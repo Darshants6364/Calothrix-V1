@@ -1,0 +1,149 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Droplets,
+  Scale,
+  Utensils,
+  Zap,
+} from 'lucide-react';
+import { useCalothrix } from '../context/CalothrixContext';
+import type { AppPage } from '../types/calothrix';
+
+interface TrackerHeaderProps {
+  title: string;
+  currentPage: Exclude<AppPage, 'today'>;
+  leftExtra?: React.ReactNode;
+  rightSlot?: React.ReactNode;
+}
+
+const TRACKER_ITEMS: Array<{
+  page: Exclude<AppPage, 'today'>;
+  label: string;
+  icon: typeof Utensils;
+  accent?: string;
+}> = [
+  { page: 'nutrition', label: 'Nutrition', icon: Utensils },
+  { page: 'activity', label: 'Activity', icon: Zap },
+  { page: 'weight', label: 'Weight', icon: Scale },
+  { page: 'water', label: 'Water', icon: Droplets, accent: 'text-brand-blue' },
+];
+
+export function TrackerHeader({
+  title,
+  currentPage,
+  leftExtra,
+  rightSlot,
+}: TrackerHeaderProps) {
+  const { navigateTo } = useCalothrix();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(e.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [menuOpen]);
+
+  return (
+    <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-5 pt-4 pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/60 lg:border-b-0">
+      <div className="flex items-center gap-2 min-w-0">
+        <button
+          type="button"
+          onClick={() => navigateTo('today')}
+          aria-label="Back to Today"
+          className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+        >
+          <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+        </button>
+        {leftExtra}
+      </div>
+
+      <div ref={menuContainerRef} className="relative flex items-center justify-center">
+        <button
+          type="button"
+          onClick={() => setMenuOpen((prev) => !prev)}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full hover:bg-surface-container-low active:scale-95 transition-all duration-100"
+        >
+          <span className="font-headline text-[22px] leading-tight font-bold text-on-surface tracking-tight whitespace-nowrap">
+            {title}
+          </span>
+          <ChevronDown
+            className={`w-5 h-5 text-on-surface-variant transition-transform duration-150 ${
+              menuOpen ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {menuOpen && (
+          <nav
+            role="menu"
+            aria-label="Switch tracker"
+            className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-52 rounded-2xl bg-surface border border-outline-variant p-1.5 shadow-lg flex flex-col gap-0.5 z-30"
+          >
+            {TRACKER_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isCurrent = item.page === currentPage;
+              return (
+                <button
+                  key={item.page}
+                  type="button"
+                  role="menuitem"
+                  aria-current={isCurrent ? 'page' : undefined}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    navigateTo(item.page);
+                  }}
+                  className={`w-full rounded-xl px-3 py-2.5 flex items-center justify-between transition-colors text-left ${
+                    isCurrent
+                      ? 'bg-surface-container-low text-on-surface'
+                      : 'hover:bg-surface-container-low text-on-surface'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon
+                      className={`w-4 h-4 ${
+                        item.accent ?? (isCurrent ? 'text-on-surface' : 'text-on-surface-variant')
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="font-label text-sm font-semibold">{item.label}</span>
+                  </span>
+                  {isCurrent ? (
+                    <Check className="w-4 h-4 text-on-surface" aria-hidden="true" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+      </div>
+
+      <div className="flex items-center justify-end gap-1.5 shrink-0 min-w-[40px]">
+        {rightSlot}
+      </div>
+    </header>
+  );
+}

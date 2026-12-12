@@ -1,0 +1,793 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Dumbbell,
+  Flag,
+  Flame,
+  History,
+  Plus,
+  Scale,
+  Timer,
+  User,
+} from 'lucide-react';
+import { CarbsIcon, FatIcon, ProteinIcon } from '../components/Icons';
+import { MealsSection } from '../components/MealsSection';
+import { formatRelativeDayLabel, useCalothrix } from '../context/CalothrixContext';
+
+export function TodayPage() {
+  const {
+    days,
+    selectedDay,
+    setSelectedDay,
+    goals,
+    nutritionTotals,
+    activeWaterDay,
+    addWater,
+    latestWeight,
+    workoutMinutesByDay,
+    caloriesBurnedByDay,
+    completedWorkoutDays,
+    streakDays,
+    navigateTo,
+    todaySlide,
+    setTodaySlide,
+    setProfileOpen,
+  } = useCalothrix();
+
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const hasRestoredSlideRef = useRef(false);
+  const programmaticTargetRef = useRef<number | null>(null);
+  const programmaticTimerRef = useRef<number | null>(null);
+
+  const restoreSlideInstantly = (slideIdx: number) => {
+    const el = carouselRef.current;
+    if (!el || !el.clientWidth) return false;
+    programmaticTargetRef.current = slideIdx;
+    el.scrollLeft = slideIdx * el.clientWidth;
+    window.requestAnimationFrame(() => {
+      if (carouselRef.current && carouselRef.current.clientWidth) {
+        carouselRef.current.scrollLeft = slideIdx * carouselRef.current.clientWidth;
+      }
+      programmaticTargetRef.current = null;
+    });
+    return true;
+  };
+
+  // Restore exact active widget slide instantly on mount (when returning from sub-pages)
+  useLayoutEffect(() => {
+    if (restoreSlideInstantly(todaySlide)) {
+      hasRestoredSlideRef.current = true;
+      return;
+    }
+    const raf = window.requestAnimationFrame(() => {
+      restoreSlideInstantly(todaySlide);
+      hasRestoredSlideRef.current = true;
+    });
+    return () => window.cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Sync carousel scroll position when todaySlide changes externally (e.g. from PlusActionSheet)
+  useEffect(() => {
+    if (!hasRestoredSlideRef.current) return;
+    const el = carouselRef.current;
+    if (!el || !el.clientWidth) return;
+    const targetLeft = todaySlide * el.clientWidth;
+    if (Math.abs(el.scrollLeft - targetLeft) > 8) {
+      programmaticTargetRef.current = todaySlide;
+      if (programmaticTimerRef.current) window.clearTimeout(programmaticTimerRef.current);
+      el.scrollTo({ left: targetLeft, behavior: 'smooth' });
+      programmaticTimerRef.current = window.setTimeout(() => {
+        programmaticTargetRef.current = null;
+      }, 450);
+    }
+  }, [todaySlide]);
+
+  useEffect(() => {
+    return () => {
+      if (programmaticTimerRef.current) window.clearTimeout(programmaticTimerRef.current);
+    };
+  }, []);
+
+  const kcalPct = Math.min(100, Math.round((nutritionTotals.kcal / goals.kcal) * 100));
+  const kcalRemaining = Math.max(0, goals.kcal - nutritionTotals.kcal);
+  const kcalDash = (247.84 * Math.min(1, nutritionTotals.kcal / goals.kcal)).toFixed(2);
+
+  const proteinPct = Math.min(100, Math.round((nutritionTotals.protein / goals.protein) * 100));
+  const carbsPct = Math.min(100, Math.round((nutritionTotals.carbs / goals.carbs) * 100));
+  const fatPct = Math.min(100, Math.round((nutritionTotals.fat / goals.fat) * 100));
+
+  const todayMins = workoutMinutesByDay[selectedDay] ?? 0;
+  const todayBurn = caloriesBurnedByDay[selectedDay] ?? 0;
+  const workoutPct = Math.min(100, Math.round((completedWorkoutDays / goals.weeklyWorkoutDays) * 100));
+  const workoutTimePct = Math.min(100, Math.round((todayMins / goals.workoutMinutes) * 100));
+  const burnPct = Math.min(100, Math.round((todayBurn / goals.workoutBurnKcal) * 100));
+  const workoutRingOffset = (314.16 * (1 - Math.min(1, completedWorkoutDays / goals.weeklyWorkoutDays))).toFixed(2);
+
+  const waterRatio = Math.min(1, activeWaterDay.ml / goals.waterGoalMl);
+  const waterPct = Math.round(waterRatio * 100);
+  const waterLiters = (activeWaterDay.ml / 1000).toFixed(2);
+  const waterGoalLiters = (goals.waterGoalMl / 1000).toFixed(1);
+  const waterLeftLiters = (Math.max(0, goals.waterGoalMl - activeWaterDay.ml) / 1000).toFixed(1);
+  const waveY = Math.round(112 - waterRatio * 96);
+
+  const weightTotalToLose = Math.max(0.1, goals.weightStartKg - goals.weightGoalKg);
+  const weightProgressPct = Math.max(
+    0,
+    Math.min(100, Math.round(((goals.weightStartKg - latestWeight) / weightTotalToLose) * 100))
+  );
+
+  const slideMeta = useMemo(() => {
+    if (todaySlide === 1) return { title: "Today's Workout", pct: `${workoutPct}% of goal` };
+    if (todaySlide === 2) return { title: "Today's Weight", pct: `${weightProgressPct}% of goal` };
+    if (todaySlide === 3) return { title: "Today's Water", pct: `${waterPct}% of goal` };
+    return { title: "Today's Nutrition", pct: `${kcalPct}% of goal` };
+  }, [todaySlide, workoutPct, weightProgressPct, waterPct, kcalPct]);
+
+  const headerDayLabel = formatRelativeDayLabel(selectedDay);
+
+  const handleScrollCarousel = () => {
+    const el = carouselRef.current;
+    if (!el || !el.clientWidth) return;
+    if (programmaticTargetRef.current !== null) {
+      const targetLeft = programmaticTargetRef.current * el.clientWidth;
+      if (Math.abs(el.scrollLeft - targetLeft) < 4) {
+        programmaticTargetRef.current = null;
+      }
+      return;
+    }
+    const idx = Math.round(el.scrollLeft / el.clientWidth);
+    if (idx !== todaySlide) setTodaySlide(idx);
+  };
+
+  const scrollToSlide = (idx: number) => {
+    programmaticTargetRef.current = idx;
+    if (programmaticTimerRef.current) window.clearTimeout(programmaticTimerRef.current);
+    setTodaySlide(idx);
+    const el = carouselRef.current;
+    if (el && el.clientWidth) {
+      el.scrollTo({ left: idx * el.clientWidth, behavior: 'smooth' });
+      programmaticTimerRef.current = window.setTimeout(() => {
+        programmaticTargetRef.current = null;
+      }, 450);
+    }
+  };
+
+  const NutritionCard = (
+    <div className="grid grid-cols-2 gap-2.5 items-stretch h-full">
+      {/* Left: Tall Calories Ring Card */}
+      <button
+        type="button"
+        onClick={() => navigateTo('nutrition', { nutritionTab: 'all', todaySlide: 0 })}
+        className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col justify-between gap-2 h-full text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
+      >
+        <div className="flex items-center justify-between gap-1 w-full">
+          <span className="font-title text-[15px] font-semibold text-on-surface">Calories</span>
+          <Flame className="w-4 h-4 text-primary fill-primary" aria-hidden="true" />
+        </div>
+
+        <div className="relative w-32 h-32 mx-auto my-auto flex items-center justify-center">
+          <svg
+            viewBox="0 0 120 120"
+            className="w-32 h-32"
+            style={{ transform: 'rotate(38deg)' }}
+            aria-hidden="true"
+          >
+            <circle
+              cx="60"
+              cy="60"
+              r="50"
+              fill="none"
+              stroke="#E2E4E9"
+              strokeWidth="9"
+              strokeLinecap="round"
+              strokeDasharray="247.84 314.16"
+            />
+            <circle
+              cx="60"
+              cy="60"
+              r="50"
+              fill="none"
+              stroke="#C2E846"
+              strokeWidth="9"
+              strokeLinecap="round"
+              strokeDasharray={`${kcalDash} 314.16`}
+              className="transition-all duration-300"
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+            <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
+              {nutritionTotals.kcal.toLocaleString()}
+            </span>
+            <span className="font-label text-[11px] font-medium text-on-surface-variant tabular-nums mt-1">
+              {goals.kcal.toLocaleString()} kcal
+            </span>
+            <span className="font-label text-[11px] font-medium text-on-surface-variant tabular-nums">
+              {kcalRemaining.toLocaleString()} left
+            </span>
+          </div>
+        </div>
+      </button>
+
+      {/* Right: 3 Stacked Macro Cards */}
+      <div className="flex flex-col gap-2 justify-between h-full">
+        <button
+          type="button"
+          onClick={() => navigateTo('nutrition', { nutritionTab: 'protein', todaySlide: 0 })}
+          className="rounded-2xl bg-surface px-3.5 py-2.5 border border-outline-variant flex flex-col gap-1 text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
+        >
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-title text-[15px] font-semibold text-on-surface">Protein</span>
+            <ProteinIcon className="w-[18px] h-[18px] shrink-0" />
+          </div>
+          <div className="flex items-baseline justify-end gap-1">
+            <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
+              {nutritionTotals.protein}
+            </span>
+            <span className="font-label text-[11px] text-on-surface-variant tabular-nums">
+              / {goals.protein}g
+            </span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+            <div
+              className="h-full rounded-full bg-brand-lime transition-all duration-200"
+              style={{ width: `${proteinPct}%` }}
+            />
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigateTo('nutrition', { nutritionTab: 'carbs', todaySlide: 0 })}
+          className="rounded-2xl bg-surface px-3.5 py-2.5 border border-outline-variant flex flex-col gap-1 text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
+        >
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-title text-[15px] font-semibold text-on-surface">Carbs</span>
+            <CarbsIcon className="w-[18px] h-[18px] shrink-0" />
+          </div>
+          <div className="flex items-baseline justify-end gap-1">
+            <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
+              {nutritionTotals.carbs}
+            </span>
+            <span className="font-label text-[11px] text-on-surface-variant tabular-nums">
+              / {goals.carbs}g
+            </span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+            <div
+              className="h-full rounded-full bg-brand-coral transition-all duration-200"
+              style={{ width: `${carbsPct}%` }}
+            />
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigateTo('nutrition', { nutritionTab: 'fat', todaySlide: 0 })}
+          className="rounded-2xl bg-surface px-3.5 py-2.5 border border-outline-variant flex flex-col gap-1 text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
+        >
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-title text-[15px] font-semibold text-on-surface">Fat</span>
+            <FatIcon className="w-[18px] h-[18px] shrink-0" />
+          </div>
+          <div className="flex items-baseline justify-end gap-1">
+            <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
+              {nutritionTotals.fat}
+            </span>
+            <span className="font-label text-[11px] text-on-surface-variant tabular-nums">
+              / {goals.fat}g
+            </span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+            <div
+              className="h-full rounded-full bg-brand-sky transition-all duration-200"
+              style={{ width: `${fatPct}%` }}
+            />
+          </div>
+        </button>
+      </div>
+    </div>
+  );
+
+  const WorkoutCard = (
+    <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col gap-2.5 h-full">
+      <div className="flex items-center justify-between">
+        <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
+          Upper Body · Push
+        </span>
+        <button
+          type="button"
+          onClick={() => navigateTo('activity', { activityTab: 'volume', todaySlide: 1 })}
+          className="font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+        >
+          Open activity
+        </button>
+      </div>
+
+      <div className="grid grid-cols-[auto_1fr] items-center gap-4 my-auto">
+        <button
+          type="button"
+          onClick={() => navigateTo('activity', { activityTab: 'time', todaySlide: 1 })}
+          aria-label="View workout activity"
+          className="relative w-32 h-32 mx-auto flex items-center justify-center shrink-0 active:scale-[0.98] transition-transform duration-100"
+        >
+          <svg viewBox="0 0 120 120" className="w-32 h-32 -rotate-90" aria-hidden="true">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#E2E4E9" strokeWidth="10" />
+            <circle
+              cx="60"
+              cy="60"
+              r="50"
+              fill="none"
+              stroke="#C2E846"
+              strokeWidth="10"
+              strokeLinecap="round"
+              strokeDasharray="314.16"
+              strokeDashoffset={workoutRingOffset}
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+            <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
+              {completedWorkoutDays} / {goals.weeklyWorkoutDays}
+            </span>
+            <span className="font-label text-[11px] text-on-surface-variant mt-1 leading-tight">
+              Days
+              <br />
+              done
+            </span>
+          </div>
+        </button>
+
+        <div className="flex flex-col gap-1.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => navigateTo('activity', { activityTab: 'time', todaySlide: 1 })}
+            className="rounded-2xl bg-brand-lime/15 px-3 py-1.5 border border-outline-variant flex flex-col gap-1 text-left active:scale-[0.98] transition-transform duration-100"
+          >
+            <div className="flex items-center gap-2">
+              <Timer className="w-4 h-4 text-on-surface shrink-0" aria-hidden="true" />
+              <div className="flex flex-col min-w-0">
+                <span className="font-label text-[11px] text-on-surface-variant">Workout Time</span>
+                <span className="font-title text-[14px] font-semibold text-on-surface tabular-nums leading-tight">
+                  {todayMins} min
+                </span>
+              </div>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+              <div className="h-full rounded-full bg-brand-lime" style={{ width: `${workoutTimePct}%` }} />
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateTo('activity', { activityTab: 'calories', todaySlide: 1 })}
+            className="rounded-2xl bg-surface px-3 py-1.5 border border-outline-variant flex flex-col gap-1 text-left active:scale-[0.98] transition-transform duration-100"
+          >
+            <div className="flex items-center gap-2">
+              <Flame className="w-4 h-4 text-on-surface shrink-0" aria-hidden="true" />
+              <div className="flex flex-col min-w-0">
+                <span className="font-label text-[11px] text-on-surface-variant">Calories</span>
+                <span className="font-title text-[14px] font-semibold text-on-surface tabular-nums leading-tight">
+                  {todayBurn} kcal
+                </span>
+              </div>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+              <div className="h-full rounded-full bg-brand-coral" style={{ width: `${burnPct}%` }} />
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateTo('activity', { activityTab: 'exercises', todaySlide: 1 })}
+            className="rounded-2xl bg-surface px-3 py-1.5 border border-outline-variant flex flex-col gap-1 text-left active:scale-[0.98] transition-transform duration-100"
+          >
+            <div className="flex items-center gap-2">
+              <Dumbbell className="w-4 h-4 text-on-surface shrink-0" aria-hidden="true" />
+              <div className="flex flex-col min-w-0">
+                <span className="font-label text-[11px] text-on-surface-variant">Weekly Days</span>
+                <span className="font-title text-[14px] font-semibold text-on-surface tabular-nums leading-tight">
+                  {completedWorkoutDays} / {goals.weeklyWorkoutDays}
+                </span>
+              </div>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+              <div className="h-full rounded-full bg-brand-sky" style={{ width: `${workoutPct}%` }} />
+            </div>
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+
+  const WeightCard = (
+    <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col justify-between gap-4 h-full">
+      <button
+        type="button"
+        onClick={() => navigateTo('weight', { todaySlide: 2 })}
+        aria-label="View weight tracking"
+        className="flex items-center justify-between gap-4 my-auto text-left active:scale-[0.98] transition-transform duration-100"
+      >
+        <div className="flex items-center gap-4 min-w-0">
+          <span className="w-12 h-12 rounded-2xl bg-brand-lime/20 border border-brand-lime/50 flex items-center justify-center text-brand-green shrink-0">
+            <Scale className="w-6 h-6" aria-hidden="true" />
+          </span>
+          <div className="flex flex-col min-w-0">
+            <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
+              Current Weight
+            </span>
+            <div className="flex items-baseline gap-1 mt-1">
+              <span className="font-display text-[32px] font-bold text-on-surface tabular-nums leading-none">
+                {latestWeight.toFixed(1)}
+              </span>
+              <span className="font-title text-lg font-semibold text-on-surface-variant">kg</span>
+            </div>
+            <div className="inline-flex items-center gap-1 py-1 text-brand-green w-fit mt-1">
+              <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="font-label text-[11px] font-semibold tabular-nums">
+                {(latestWeight - goals.weightStartKg).toFixed(1)} kg from start
+              </span>
+            </div>
+          </div>
+        </div>
+        <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+      </button>
+
+      <div className="grid grid-cols-2 gap-4 border-t border-outline-variant pt-4">
+        <div className="flex flex-col gap-1 pr-4 border-r border-outline-variant">
+          <div className="flex items-center gap-1">
+            <Flag className="w-3.5 h-3.5 text-brand-coral" aria-hidden="true" />
+            <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
+              Target Weight
+            </span>
+          </div>
+          <div className="flex items-baseline gap-1">
+            <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
+              {goals.weightGoalKg.toFixed(1)}
+            </span>
+            <span className="font-body text-sm text-on-surface-variant">kg</span>
+          </div>
+        </div>
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-1">
+            <History className="w-3.5 h-3.5 text-brand-sky" aria-hidden="true" />
+            <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
+              Starting Weight
+            </span>
+          </div>
+          <div className="flex items-baseline gap-1">
+            <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
+              {goals.weightStartKg.toFixed(1)}
+            </span>
+            <span className="font-body text-sm text-on-surface-variant">kg</span>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+
+  const WaterCard = (
+    <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col justify-between gap-4 h-full">
+      <button
+        type="button"
+        onClick={() => navigateTo('water', { todaySlide: 3 })}
+        aria-label="View water log"
+        className="flex items-center gap-4 my-auto text-left active:scale-[0.98] transition-transform duration-100"
+      >
+        <div className="relative w-32 h-32 rounded-full bg-water-tint overflow-hidden flex items-center justify-center shrink-0">
+          <svg
+            viewBox="0 0 120 120"
+            preserveAspectRatio="none"
+            className="absolute inset-0 w-full h-full pointer-events-none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="waterWaveGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#54BEF7" />
+                <stop offset="100%" stopColor="#2FA6EB" />
+              </linearGradient>
+            </defs>
+            <path
+              d={`M0,${waveY} Q30,${waveY - 8} 60,${waveY} T120,${waveY} L120,120 L0,120 Z`}
+              fill="url(#waterWaveGrad)"
+            />
+          </svg>
+          <span className="relative z-10 font-headline text-xl font-bold text-on-surface tabular-nums">
+            {waterPct}%
+          </span>
+        </div>
+
+        <div className="flex flex-col min-w-0">
+          <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
+            Water Intake
+          </span>
+          <div className="flex items-baseline gap-1 mt-1">
+            <span className="font-display text-[32px] font-bold text-on-surface tabular-nums leading-none">
+              {waterLiters}
+            </span>
+            <span className="font-title text-lg font-semibold text-on-surface-variant">L</span>
+          </div>
+          <span className="font-body text-sm text-on-surface-variant tabular-nums mt-1">
+            of {waterGoalLiters} L daily goal
+          </span>
+          <span className="font-body text-sm text-on-surface-variant tabular-nums mt-0.5">
+            {activeWaterDay.ml < goals.waterGoalMl
+              ? `${waterLeftLiters} L to go`
+              : 'Daily goal reached'}
+          </span>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => addWater(250)}
+        className="w-full py-2.5 px-4 min-h-[44px] rounded-2xl bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all duration-100 flex items-center justify-center gap-1.5"
+      >
+        <Plus className="w-4 h-4" aria-hidden="true" />
+        <span>Add water (+250 ml)</span>
+      </button>
+    </article>
+  );
+
+  return (
+    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col">
+      {/* Top Header */}
+      <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCalendarOpen((prev) => !prev)}
+            aria-haspopup="dialog"
+            aria-expanded={calendarOpen}
+            className="inline-flex items-center gap-1 text-on-surface active:scale-95 transition-transform duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-lg py-1"
+          >
+            <h1 className="font-headline text-2xl font-bold text-on-surface tracking-tight">
+              {headerDayLabel}
+            </h1>
+            <ChevronDown
+              className={`w-5 h-5 text-on-surface transition-transform duration-200 ${
+                calendarOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setProfileOpen(true)}
+          aria-label="Account and daily targets"
+          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <User className="w-5 h-5" aria-hidden="true" />
+        </button>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 px-5 lg:px-8 pt-1 pb-28 lg:pb-10 flex flex-col gap-5 max-w-5xl w-full mx-auto">
+        {/* 7-Day Circular Day Strip + Streak */}
+        <section
+          aria-label="Weekly progress strip"
+          className="flex items-center justify-between gap-2 py-1 lg:bg-surface lg:px-5 lg:py-3 lg:rounded-2xl lg:border lg:border-outline-variant"
+        >
+          <div className="flex-1 grid grid-cols-7 gap-1">
+            {days.map((d) => {
+              const isSelected = d.dayNum === selectedDay;
+              return (
+                <button
+                  key={d.dayNum}
+                  type="button"
+                  onClick={() => setSelectedDay(d.dayNum)}
+                  aria-pressed={isSelected}
+                  className="flex flex-col items-center gap-1 active:scale-95 transition-transform duration-100"
+                >
+                  <span
+                    className={`font-label text-[11px] font-medium ${
+                      isSelected ? 'text-on-surface font-semibold' : 'text-on-surface-variant'
+                    }`}
+                  >
+                    {d.weekdayShort}
+                  </span>
+                  <span
+                    className={`w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-medium tabular-nums transition-colors ${
+                      isSelected
+                        ? 'border-2 border-dashed border-primary bg-primary text-on-primary'
+                        : 'border border-outline-variant bg-surface text-on-surface-variant hover:border-outline'
+                    }`}
+                  >
+                    {d.dayNum}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="pl-3 border-l border-outline-variant flex flex-col items-center justify-center shrink-0">
+            <Flame className="w-5 h-5 text-[#EAB308] fill-[#EAB308]" aria-hidden="true" />
+            <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+              {streakDays}
+            </span>
+          </div>
+        </section>
+
+        {/* Mobile Carousel (< lg) */}
+        <section aria-label="Daily trackers" className="lg:hidden flex flex-col gap-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="font-title text-lg font-semibold text-on-surface">
+              {slideMeta.title}
+            </h2>
+            <span className="font-label text-[11px] font-medium text-on-surface-variant tabular-nums">
+              {slideMeta.pct}
+            </span>
+          </div>
+
+          <div
+            ref={carouselRef}
+            onScroll={handleScrollCarousel}
+            className="w-full flex overflow-x-auto snap-x snap-mandatory no-scrollbar"
+          >
+            <div className="w-full shrink-0 snap-center">{NutritionCard}</div>
+            <div className="w-full shrink-0 snap-center">{WorkoutCard}</div>
+            <div className="w-full shrink-0 snap-center">{WeightCard}</div>
+            <div className="w-full shrink-0 snap-center">{WaterCard}</div>
+          </div>
+
+          {/* Swipable Pagination Dots */}
+          <div
+            role="tablist"
+            aria-label="Daily tracker views"
+            className="flex items-center justify-center gap-2 py-1"
+          >
+            {[
+              "Today's Nutrition",
+              "Today's Workout",
+              "Today's Weight",
+              "Today's Water",
+            ].map((label, idx) => {
+              const isActive = todaySlide === idx;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={label}
+                  onClick={() => scrollToSlide(idx)}
+                  className={`h-2 rounded-full transition-all duration-150 ${
+                    isActive
+                      ? 'w-5 bg-primary'
+                      : 'w-2 bg-surface-container-highest hover:bg-outline'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Desktop 2x2 Grid (lg+) */}
+        <section aria-label="Daily trackers grid" className="hidden lg:grid grid-cols-2 gap-5">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-title text-base font-semibold text-on-surface">Today's Nutrition</h2>
+              <span className="font-label text-xs text-on-surface-variant tabular-nums">{kcalPct}% of goal</span>
+            </div>
+            <div className="flex-1">{NutritionCard}</div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-title text-base font-semibold text-on-surface">Today's Workout</h2>
+              <span className="font-label text-xs text-on-surface-variant tabular-nums">{workoutPct}% of goal</span>
+            </div>
+            <div className="flex-1">{WorkoutCard}</div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-title text-base font-semibold text-on-surface">Today's Weight</h2>
+              <span className="font-label text-xs text-on-surface-variant tabular-nums">{weightProgressPct}% to goal</span>
+            </div>
+            <div className="flex-1">{WeightCard}</div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-title text-base font-semibold text-on-surface">Today's Water</h2>
+              <span className="font-label text-xs text-on-surface-variant tabular-nums">{waterPct}% of goal</span>
+            </div>
+            <div className="flex-1">{WaterCard}</div>
+          </div>
+        </section>
+
+        {/* Today's Meals */}
+        <MealsSection />
+      </main>
+
+      {/* Frosted Glass Monthly Calendar Popover */}
+      {calendarOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="calendar-modal-title"
+          className="fixed inset-0 z-30 bg-black/15 flex items-start justify-center lg:justify-start lg:pl-72 px-5 pt-16"
+          onClick={() => setCalendarOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-sm rounded-3xl bg-surface/90 backdrop-blur-xl p-4 flex flex-col gap-3 border border-outline-variant shadow-[0_16px_40px_rgba(20,22,25,0.12)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span
+              aria-hidden="true"
+              className="absolute -top-2 left-8 w-4 h-4 rotate-45 bg-surface/90 border-l border-t border-outline-variant"
+            />
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="inline-flex items-center gap-1">
+                <h2 id="calendar-modal-title" className="font-title text-lg font-semibold text-on-surface">
+                  December 2026
+                </h2>
+                <ChevronRight className="w-4 h-4 text-brand-blue" aria-hidden="true" />
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedDay(Math.max(6, selectedDay - 1))}
+                  aria-label="Previous day"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface hover:bg-surface-container-low"
+                >
+                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDay(Math.min(12, selectedDay + 1))}
+                  aria-label="Next day"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface hover:bg-surface-container-low"
+                >
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 gap-y-1 text-center py-1">
+              {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((wd) => (
+                <span
+                  key={wd}
+                  className="font-label text-[11px] font-medium text-on-surface-variant py-1"
+                >
+                  {wd}
+                </span>
+              ))}
+              <span />
+              <span />
+              {Array.from({ length: 31 }, (_, i) => i + 1).map((dayNum) => {
+                const isSelected = dayNum === selectedDay;
+                const isInWeek = dayNum >= 6 && dayNum <= 12;
+                return (
+                  <button
+                    key={dayNum}
+                    type="button"
+                    onClick={() => {
+                      if (isInWeek) {
+                        setSelectedDay(dayNum);
+                      }
+                      setCalendarOpen(false);
+                    }}
+                    className={`w-9 h-9 mx-auto rounded-full flex items-center justify-center text-sm tabular-nums transition-colors ${
+                      isSelected
+                        ? 'bg-brand-blue text-on-primary font-semibold'
+                        : isInWeek
+                        ? 'text-on-surface hover:bg-surface-container-low font-medium'
+                        : 'text-on-surface-variant/60 hover:bg-surface-container-low'
+                    }`}
+                  >
+                    {dayNum}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

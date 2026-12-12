@@ -1,0 +1,601 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Add food</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-lime': '#C2E846',
+            'brand-green': '#15803D',
+            'brand-coral': '#FC7059',
+            'brand-sky': '#54BEF7',
+            'brand-blue': '#007AFF',
+            'water-tint': '#EBF7FD',
+            'surface-page': '#F2F5F8',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'primary-container': '#1E2025',
+            'on-primary-container': '#FFFFFF',
+            'secondary': '#2D3038',
+            'on-secondary': '#FFFFFF',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F6F7F9',
+            'surface-container': '#EDEEF2',
+            'surface-container-high': '#E2E4E9',
+            'surface-container-highest': '#D4D7DF',
+            'surface-bright': '#D4D7DF',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline': '#686D78',
+            'outline-variant': '#E2E4E9',
+            'scrim': '#000000',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '28px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section': '28px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'display': ['"Wix Madefor Display"', 'sans-serif'],
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+            'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '500' }],
+            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'state-change': '100ms',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased" data-new-gr-c-s-check-loaded="14.1355.0" data-gr-ext-installed>
+  <div class="min-h-[884px] bg-surface text-on-surface max-w-md mx-auto flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-surface px-page-margin pt-gutter-md pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <a href="Nutrition.html" aria-label="Close" class="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-state-change shrink-0">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+      </a>
+
+      <!-- Centered Meal Selector Dropdown -->
+      <div class="relative flex items-center justify-center">
+        <button id="meal-dropdown-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="meal-dropdown-menu" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full hover:bg-surface-container-low active:scale-95 transition-all duration-state-change">
+          <span id="meal-dropdown-label" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Breakfast</span>
+          <span id="meal-dropdown-chevron" class="material-symbols-outlined text-title-md text-on-surface-variant transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+        </button>
+
+        <div id="meal-dropdown-menu" role="listbox" aria-label="Choose meal" class="absolute top-full left-1/2 -translate-x-1/2 mt-gutter-xs w-48 rounded-lg bg-surface border border-outline-variant p-gutter-xs shadow-lg flex flex-col gap-0.5 z-30" hidden>
+          <button type="button" role="option" aria-selected="true" data-meal="Breakfast" class="meal-option-btn rounded-md px-gutter-sm py-2.5 bg-surface-container-low flex items-center justify-between text-on-surface text-left">
+            <span data-design-text-token="title-md" class="font-title text-title-md">Breakfast</span>
+            <span class="meal-check material-symbols-outlined text-title-md text-on-surface" aria-hidden="true">check</span>
+          </button>
+          <button type="button" role="option" aria-selected="false" data-meal="Lunch" class="meal-option-btn rounded-md px-gutter-sm py-2.5 hover:bg-surface-container-low flex items-center justify-between text-on-surface text-left transition-colors">
+            <span data-design-text-token="title-md" class="font-title text-title-md">Lunch</span>
+            <span class="meal-check material-symbols-outlined text-title-md text-on-surface" aria-hidden="true" hidden>check</span>
+          </button>
+          <button type="button" role="option" aria-selected="false" data-meal="Snacks" class="meal-option-btn rounded-md px-gutter-sm py-2.5 hover:bg-surface-container-low flex items-center justify-between text-on-surface text-left transition-colors">
+            <span data-design-text-token="title-md" class="font-title text-title-md">Snacks</span>
+            <span class="meal-check material-symbols-outlined text-title-md text-on-surface" aria-hidden="true" hidden>check</span>
+          </button>
+          <button type="button" role="option" aria-selected="false" data-meal="Dinner" class="meal-option-btn rounded-md px-gutter-sm py-2.5 hover:bg-surface-container-low flex items-center justify-between text-on-surface text-left transition-colors">
+            <span data-design-text-token="title-md" class="font-title text-title-md">Dinner</span>
+            <span class="meal-check material-symbols-outlined text-title-md text-on-surface" aria-hidden="true" hidden>check</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="w-10 h-10 shrink-0" aria-hidden="true"></div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-xs pb-24 flex flex-col gap-gutter-md">
+
+      <!-- Search Input -->
+      <div class="flex items-center gap-gutter-sm h-12 px-gutter-md rounded-md bg-surface-container-low">
+        <span class="material-symbols-outlined text-title-lg text-on-surface-variant shrink-0" aria-hidden="true">search</span>
+        <input id="food-search-input" type="text" aria-label="Search foods" placeholder="Search foods, brands, recipes…" class="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0">
+        <button id="clear-search-btn" type="button" aria-label="Clear search" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0" hidden>
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Compact 1-Line Underline Tabs (Left-aligned from start) -->
+      <nav aria-label="Food library tabs" class="-mt-1 flex items-center gap-gutter-lg border-b border-outline-variant overflow-x-auto no-scrollbar">
+        <button type="button" data-tab="0" aria-pressed="false" class="food-tab-btn h-9 px-0 border-b-2 border-transparent -mb-px font-label text-label-md text-on-surface-variant whitespace-nowrap transition-colors duration-state-change">All</button>
+        <button type="button" data-tab="1" aria-pressed="false" class="food-tab-btn h-9 px-0 border-b-2 border-transparent -mb-px font-label text-label-md text-on-surface-variant whitespace-nowrap transition-colors duration-state-change">My meals</button>
+        <button type="button" data-tab="2" aria-pressed="false" class="food-tab-btn h-9 px-0 border-b-2 border-transparent -mb-px font-label text-label-md text-on-surface-variant whitespace-nowrap transition-colors duration-state-change">My recipes</button>
+        <button type="button" data-tab="3" aria-pressed="true" class="food-tab-btn h-9 px-0 border-b-2 border-primary -mb-px font-label text-label-md text-on-surface whitespace-nowrap transition-colors duration-state-change">My foods</button>
+      </nav>
+
+      <!-- 4 Quick-Log Action Tiles -->
+      <section aria-label="Quick capture options" class="grid grid-cols-4 gap-gutter-sm">
+        <button type="button" data-toast="Point your camera at a barcode" class="quick-scan-btn h-20 rounded-md bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1.5 px-1 active:scale-95 transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">qr_code_scanner</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Barcode</span>
+        </button>
+        <button type="button" data-toast="Listening… say what you ate" class="quick-scan-btn h-20 rounded-md bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1.5 px-1 active:scale-95 transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">mic</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Voice log</span>
+        </button>
+        <button type="button" data-toast="Take a photo of your meal" class="quick-scan-btn h-20 rounded-md bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1.5 px-1 active:scale-95 transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">photo_camera</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Meal scan</span>
+        </button>
+        <button type="button" data-toast="Quick add: type calories only" class="quick-scan-btn h-20 rounded-md bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1.5 px-1 active:scale-95 transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">add_circle</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Quick add</span>
+        </button>
+      </section>
+
+      <!-- Describe Meal with AI (Compact at rest, expands on tap) -->
+      <section aria-label="Describe meal with AI" class="rounded-lg bg-surface border border-outline-variant overflow-hidden">
+        <button id="describe-toggle-btn" type="button" aria-expanded="false" aria-controls="describe-panel" class="w-full h-12 px-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-surface-container-low active:bg-surface-container-low transition-colors duration-state-change text-left">
+          <span class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-title-lg text-on-surface shrink-0" aria-hidden="true">auto_awesome</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant truncate">Describe what you ate…</span>
+          </span>
+          <span class="flex items-center gap-1.5 shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm bg-primary text-on-primary px-2 py-0.5 rounded-full">AI</span>
+            <span id="describe-chevron" class="material-symbols-outlined text-title-md text-on-surface-variant transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+          </span>
+        </button>
+
+        <div id="describe-panel" class="px-gutter-md pb-gutter-md pt-1 flex flex-col gap-gutter-sm border-t border-outline-variant" hidden>
+          <textarea id="describe-meal-input" rows="2" aria-label="Describe what you ate" placeholder="e.g., 2 boiled eggs, 1 toast with butter, and black coffee" class="w-full resize-none rounded-md bg-surface-container-low border-0 px-gutter-sm py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-1 focus:ring-outline-variant"></textarea>
+
+          <button id="describe-analyze-btn" type="button" class="w-full h-10 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+            <span>Analyze meal</span>
+          </button>
+
+          <!-- AI Breakdown Result (shown after Analyze) -->
+          <div id="describe-result-card" class="pt-gutter-sm border-t border-outline-variant flex flex-col gap-gutter-sm" hidden>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Estimated nutrition</span>
+              <span id="describe-total-kcal" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums"></span>
+            </div>
+            <div id="describe-items-list" class="flex flex-col divide-y divide-outline-variant"></div>
+            <div class="flex items-center justify-between gap-gutter-sm pt-1">
+              <div id="describe-macro-pills" class="flex items-center gap-2 font-label text-label-sm text-on-surface-variant tabular-nums"></div>
+              <button id="describe-log-btn" type="button" class="h-9 px-gutter-md rounded-full bg-primary text-on-primary font-label text-label-md shrink-0 active:scale-95 transition-transform duration-state-change">Log to Breakfast</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section Heading + Filter Button -->
+      <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+        <h2 id="list-section-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Your foods</h2>
+        <button id="filter-foods-btn" type="button" aria-label="Filter foods" class="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">tune</span>
+        </button>
+      </div>
+
+      <!-- Food List -->
+      <section id="food-list-container" aria-label="Foods" class="flex flex-col gap-gutter-sm"><article class="rounded-lg bg-surface px-gutter-md py-3 border border-outline-variant flex items-center justify-between gap-gutter-sm"><div class="flex flex-col min-w-0"><div class="flex items-center gap-1.5 min-w-0"><span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Whey shake</span></div><span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums"><strong class="font-mono text-mono-sm text-on-surface">120</strong> kcal · 1 scoop</span></div><button type="button" data-food-id="f1" aria-label="Remove Whey shake" class="toggle-food-btn w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-state-change"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">check</span></button></article><article class="rounded-lg bg-surface px-gutter-md py-3 border border-outline-variant flex items-center justify-between gap-gutter-sm"><div class="flex flex-col min-w-0"><div class="flex items-center gap-1.5 min-w-0"><span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Almonds</span></div><span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums"><strong class="font-mono text-mono-sm text-on-surface">164</strong> kcal · 28 g</span></div><button type="button" data-food-id="f2" aria-label="Add Almonds" class="toggle-food-btn w-10 h-10 rounded-full border border-outline-variant bg-surface-container-low text-on-surface flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-state-change"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span></button></article><article class="rounded-lg bg-surface px-gutter-md py-3 border border-outline-variant flex items-center justify-between gap-gutter-sm"><div class="flex flex-col min-w-0"><div class="flex items-center gap-1.5 min-w-0"><span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Soya chunks</span></div><span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums"><strong class="font-mono text-mono-sm text-on-surface">173</strong> kcal · 50 g</span></div><button type="button" data-food-id="f3" aria-label="Add Soya chunks" class="toggle-food-btn w-10 h-10 rounded-full border border-outline-variant bg-surface-container-low text-on-surface flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-state-change"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span></button></article><article class="rounded-lg bg-surface px-gutter-md py-3 border border-outline-variant flex items-center justify-between gap-gutter-sm"><div class="flex flex-col min-w-0"><div class="flex items-center gap-1.5 min-w-0"><span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Ragi mudde</span></div><span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums"><strong class="font-mono text-mono-sm text-on-surface">236</strong> kcal · 65 g</span></div><button type="button" data-food-id="f4" aria-label="Add Ragi mudde" class="toggle-food-btn w-10 h-10 rounded-full border border-outline-variant bg-surface-container-low text-on-surface flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-state-change"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span></button></article></section>
+
+      <!-- Empty State -->
+      <div id="food-empty-state" class="rounded-lg border border-dashed border-surface-bright p-gutter-lg flex flex-col items-center text-center gap-gutter-sm" hidden>
+        <span id="empty-state-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Nothing found</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Try another spelling, or add it yourself.</span>
+        <button id="empty-quick-add-btn" type="button" class="h-10 px-gutter-md rounded-full bg-primary text-brand-lime font-label text-label-lg active:scale-95 transition-transform duration-state-change">Quick add</button>
+      </div>
+
+    </main>
+
+    <!-- Toast Feedback -->
+    <div id="toast-banner" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none" hidden>
+      <div role="status" class="rounded-full bg-surface text-on-surface border border-outline-variant px-gutter-md py-2.5 shadow-lg">
+        <span id="toast-text" data-design-text-token="label-md" class="font-label text-label-md whitespace-nowrap"></span>
+      </div>
+    </div>
+
+    <!-- Floating Log Summary Bar -->
+    <div id="added-summary-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md px-gutter-sm z-20">
+      
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var lists = [
+        [
+          { id: 'a1', name: 'Banana milkshake', kcal: 390, serving: '1 regular', verified: true },
+          { id: 'a2', name: 'Potato, boiled', kcal: 164, serving: '1 medium', verified: true },
+          { id: 'a3', name: 'Soya chunks', kcal: 173, serving: '50 g', verified: false },
+          { id: 'a4', name: 'Oats', kcal: 369, serving: '1 cup', verified: false },
+          { id: 'a5', name: 'Milk, whole', kcal: 149, serving: '1 cup', verified: true },
+          { id: 'a6', name: 'Ragi mudde', kcal: 236, serving: '65 g', verified: false }
+        ],
+        [
+          { id: 'm1', name: 'Chicken rice bowl', kcal: 640, serving: '1 bowl', verified: false },
+          { id: 'm2', name: 'Oats and banana bowl', kcal: 380, serving: '1 bowl', verified: false },
+          { id: 'm3', name: 'Greek yogurt and almonds', kcal: 360, serving: '1 serving', verified: false }
+        ],
+        [
+          { id: 'r1', name: 'Protein pancakes', kcal: 310, serving: '2 pancakes', verified: false },
+          { id: 'r2', name: 'Veg khichdi', kcal: 420, serving: '1 bowl', verified: false }
+        ],
+        [
+          { id: 'f1', name: 'Whey shake', kcal: 120, serving: '1 scoop', verified: false },
+          { id: 'f2', name: 'Almonds', kcal: 164, serving: '28 g', verified: false },
+          { id: 'f3', name: 'Soya chunks', kcal: 173, serving: '50 g', verified: false },
+          { id: 'f4', name: 'Ragi mudde', kcal: 236, serving: '65 g', verified: false }
+        ]
+      ];
+      var titles = ['Recently logged', 'Your meals', 'Your recipes', 'Your foods'];
+      var everything = [].concat.apply([], lists);
+
+      var state = {
+        meal: 'Breakfast',
+        tab: 3,
+        query: '',
+        added: {},
+        verifiedOnly: false
+      };
+
+      var mealBtn = document.getElementById('meal-dropdown-btn');
+      var mealMenu = document.getElementById('meal-dropdown-menu');
+      var mealLabel = document.getElementById('meal-dropdown-label');
+      var mealChevron = document.getElementById('meal-dropdown-chevron');
+      var mealOptions = document.querySelectorAll('.meal-option-btn');
+
+      var searchInput = document.getElementById('food-search-input');
+      var clearSearchBtn = document.getElementById('clear-search-btn');
+      var tabBtns = document.querySelectorAll('.food-tab-btn');
+      var listTitleEl = document.getElementById('list-section-title');
+      var listContainer = document.getElementById('food-list-container');
+      var emptyState = document.getElementById('food-empty-state');
+      var emptyTitle = document.getElementById('empty-state-title');
+      var emptyQuickBtn = document.getElementById('empty-quick-add-btn');
+      var filterBtn = document.getElementById('filter-foods-btn');
+
+      var toastBanner = document.getElementById('toast-banner');
+      var toastText = document.getElementById('toast-text');
+      var toastTimer = null;
+
+      var summaryBar = document.getElementById('added-summary-bar');
+      var summaryCount = document.getElementById('added-summary-count');
+      var summaryMeal = document.getElementById('added-summary-meal');
+
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toastBanner.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastBanner.hidden = true;
+        }, 1800);
+      }
+
+      function setMealMenuOpen(open) {
+        mealMenu.hidden = !open;
+        mealBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        mealChevron.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
+      }
+
+      mealBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setMealMenuOpen(mealMenu.hidden);
+      });
+
+      mealOptions.forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          var chosen = opt.getAttribute('data-meal');
+          state.meal = chosen;
+          mealLabel.textContent = chosen;
+          mealOptions.forEach(function (o) {
+            var isOn = o.getAttribute('data-meal') === chosen;
+            o.setAttribute('aria-selected', isOn ? 'true' : 'false');
+            o.classList.toggle('bg-surface-container-low', isOn);
+            var chk = o.querySelector('.meal-check');
+            if (chk) chk.hidden = !isOn;
+          });
+          setMealMenuOpen(false);
+          updateSummaryBar();
+          if (describeLogBtn) {
+            describeLogBtn.textContent = 'Log to ' + state.meal;
+          }
+        });
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!mealMenu.hidden && !mealMenu.contains(e.target) && !mealBtn.contains(e.target)) {
+          setMealMenuOpen(false);
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !mealMenu.hidden) {
+          setMealMenuOpen(false);
+        }
+      });
+
+      function updateSummaryBar() {
+        if (!summaryCount || !summaryMeal) return;
+        var ids = Object.keys(state.added);
+        if (ids.length === 0) {
+          summaryBar.hidden = true;
+          return;
+        }
+        var total = ids.reduce(function (sum, id) {
+          var found = everything.find(function (item) { return item.id === id; });
+          return sum + (found ? found.kcal : 0);
+        }, 0);
+        summaryCount.textContent = ids.length + (ids.length === 1 ? ' item · ' : ' items · ') + total + ' kcal';
+        summaryMeal.textContent = 'to ' + state.meal;
+        summaryBar.hidden = false;
+      }
+
+      var describeToggleBtn = document.getElementById('describe-toggle-btn');
+      var describePanel = document.getElementById('describe-panel');
+      var describeChevron = document.getElementById('describe-chevron');
+      var describeInput = document.getElementById('describe-meal-input');
+      var describeAnalyzeBtn = document.getElementById('describe-analyze-btn');
+      var describeResultCard = document.getElementById('describe-result-card');
+      var describeTotalKcal = document.getElementById('describe-total-kcal');
+      var describeItemsList = document.getElementById('describe-items-list');
+      var describeMacroPills = document.getElementById('describe-macro-pills');
+      var describeLogBtn = document.getElementById('describe-log-btn');
+      var lastAnalyzedTotal = 0;
+
+      if (describeToggleBtn && describePanel) {
+        describeToggleBtn.addEventListener('click', function () {
+          var isOpen = describePanel.hidden;
+          describePanel.hidden = !isOpen;
+          describeToggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          if (describeChevron) {
+            describeChevron.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+          }
+          if (isOpen && describeInput) {
+            describeInput.focus();
+          }
+        });
+      }
+
+      function parseMealDescription(text) {
+        var lower = text.toLowerCase();
+        var items = [];
+        if (lower.indexOf('egg') !== -1) {
+          items.push({ name: '2 boiled eggs', kcal: 156, p: 13, c: 1, f: 11 });
+        }
+        if (lower.indexOf('toast') !== -1 || lower.indexOf('bread') !== -1) {
+          items.push({ name: '1 toast with butter', kcal: 165, p: 4, c: 15, f: 10 });
+        }
+        if (lower.indexOf('coffee') !== -1) {
+          items.push({ name: 'Black coffee', kcal: 5, p: 0, c: 1, f: 0 });
+        }
+        if (lower.indexOf('chicken') !== -1 || lower.indexOf('rice') !== -1) {
+          items.push({ name: 'Chicken rice bowl', kcal: 520, p: 38, c: 56, f: 14 });
+        }
+        if (lower.indexOf('salad') !== -1) {
+          items.push({ name: 'Side garden salad', kcal: 65, p: 2, c: 8, f: 3 });
+        }
+        if (items.length === 0) {
+          items.push({ name: text.trim(), kcal: 340, p: 18, c: 36, f: 12 });
+        }
+        return items;
+      }
+
+      function renderDescribeResult(text) {
+        var items = parseMealDescription(text);
+        var totals = items.reduce(function (acc, it) {
+          acc.kcal += it.kcal;
+          acc.p += it.p;
+          acc.c += it.c;
+          acc.f += it.f;
+          return acc;
+        }, { kcal: 0, p: 0, c: 0, f: 0 });
+
+        lastAnalyzedTotal = totals.kcal;
+        describeTotalKcal.textContent = totals.kcal + ' kcal';
+        describeItemsList.innerHTML = items.map(function (it) {
+          return (
+            '<div class="py-2 flex items-center justify-between gap-gutter-sm">' +
+              '<span class="font-body text-body-md text-on-surface truncate">' + it.name + '</span>' +
+              '<span class="font-mono text-mono-sm text-on-surface-variant tabular-nums shrink-0">' + it.kcal + ' kcal</span>' +
+            '</div>'
+          );
+        }).join('');
+
+        describeMacroPills.innerHTML =
+          '<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-brand-lime"></span>' + totals.p + 'g P</span>' +
+          '<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-brand-coral"></span>' + totals.c + 'g C</span>' +
+          '<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-brand-sky"></span>' + totals.f + 'g F</span>';
+
+        describeLogBtn.textContent = 'Log to ' + state.meal;
+        describeResultCard.hidden = false;
+      }
+
+      if (describeAnalyzeBtn && describeInput) {
+        describeAnalyzeBtn.addEventListener('click', function () {
+          var val = describeInput.value.trim();
+          if (!val) {
+            showToast('Describe what you ate first');
+            describeInput.focus();
+            return;
+          }
+          renderDescribeResult(val);
+        });
+      }
+
+      document.querySelectorAll('.describe-sample-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var sample = chip.getAttribute('data-sample');
+          describeInput.value = sample;
+          renderDescribeResult(sample);
+        });
+      });
+
+      if (describeLogBtn) {
+        describeLogBtn.addEventListener('click', function () {
+          showToast('Logged ' + lastAnalyzedTotal + ' kcal to ' + state.meal);
+          describeInput.value = '';
+          describeResultCard.hidden = true;
+        });
+      }
+
+      function renderList() {
+        var q = state.query.trim().toLowerCase();
+        clearSearchBtn.hidden = state.query.length === 0;
+        listTitleEl.textContent = q ? 'Results' : titles[state.tab];
+
+        var items = lists[state.tab].filter(function (x) {
+          if (state.verifiedOnly && !x.verified) return false;
+          return !q || x.name.toLowerCase().indexOf(q) !== -1;
+        });
+
+        if (items.length === 0) {
+          listContainer.innerHTML = '';
+          emptyTitle.textContent = q ? 'Nothing found for “' + state.query + '”' : 'No matching foods';
+          emptyQuickBtn.textContent = q ? 'Quick add “' + state.query + '”' : 'Quick add';
+          emptyState.hidden = false;
+          return;
+        }
+
+        emptyState.hidden = true;
+        listContainer.innerHTML = items.map(function (item) {
+          var isAdded = !!state.added[item.id];
+          var verifiedBadge = item.verified
+            ? '<span aria-label="Verified" class="w-4 h-4 rounded-full bg-primary text-brand-lime inline-flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[11px]" aria-hidden="true">check</span></span>'
+            : '';
+          var btnClass = isAdded
+            ? 'w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-state-change'
+            : 'w-10 h-10 rounded-full border border-outline-variant bg-surface-container-low text-on-surface flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-state-change';
+          var iconName = isAdded ? 'check' : 'add';
+
+          return (
+            '<article class="rounded-lg bg-surface px-gutter-md py-3 border border-outline-variant flex items-center justify-between gap-gutter-sm">' +
+              '<div class="flex flex-col min-w-0">' +
+                '<div class="flex items-center gap-1.5 min-w-0">' +
+                  '<span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">' + item.name + '</span>' +
+                  verifiedBadge +
+                '</div>' +
+                '<span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums">' +
+                  '<strong class="font-mono text-mono-sm text-on-surface">' + item.kcal + '</strong> kcal · ' + item.serving +
+                '</span>' +
+              '</div>' +
+              '<button type="button" data-food-id="' + item.id + '" aria-label="' + (isAdded ? 'Remove ' : 'Add ') + item.name + '" class="toggle-food-btn ' + btnClass + '">' +
+                '<span class="material-symbols-outlined text-title-lg" aria-hidden="true">' + iconName + '</span>' +
+              '</button>' +
+            '</article>'
+          );
+        }).join('');
+
+        listContainer.querySelectorAll('.toggle-food-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-food-id');
+            if (state.added[id]) {
+              delete state.added[id];
+            } else {
+              state.added[id] = true;
+            }
+            renderList();
+            updateSummaryBar();
+          });
+        });
+      }
+
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.tab = parseInt(btn.getAttribute('data-tab'), 10);
+          tabBtns.forEach(function (b) {
+            var on = parseInt(b.getAttribute('data-tab'), 10) === state.tab;
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            b.classList.toggle('border-primary', on);
+            b.classList.toggle('text-on-surface', on);
+            b.classList.toggle('border-transparent', !on);
+            b.classList.toggle('text-on-surface-variant', !on);
+          });
+          renderList();
+        });
+      });
+
+      searchInput.addEventListener('input', function () {
+        state.query = searchInput.value;
+        renderList();
+      });
+
+      clearSearchBtn.addEventListener('click', function () {
+        state.query = '';
+        searchInput.value = '';
+        renderList();
+      });
+
+      document.querySelectorAll('.quick-scan-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          showToast(btn.getAttribute('data-toast'));
+        });
+      });
+
+      emptyQuickBtn.addEventListener('click', function () {
+        showToast('Quick add: type calories only');
+      });
+
+      filterBtn.addEventListener('click', function () {
+        state.verifiedOnly = !state.verifiedOnly;
+        filterBtn.classList.toggle('bg-primary', state.verifiedOnly);
+        filterBtn.classList.toggle('text-on-primary', state.verifiedOnly);
+        filterBtn.classList.toggle('border-primary', state.verifiedOnly);
+        filterBtn.classList.toggle('bg-surface', !state.verifiedOnly);
+        filterBtn.classList.toggle('text-on-surface', !state.verifiedOnly);
+        filterBtn.classList.toggle('border-outline-variant', !state.verifiedOnly);
+        renderList();
+      });
+
+      renderList();
+      updateSummaryBar();
+    })();
+  </script>
+
+
+<grammarly-desktop-integration data-grammarly-shadow-root="true" style="visibility: visible !important;"></grammarly-desktop-integration></body></html>

@@ -1,0 +1,838 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Nutrition</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-lime': '#C2E846',
+            'brand-green': '#15803D',
+            'brand-coral': '#FC7059',
+            'brand-sky': '#54BEF7',
+            'brand-blue': '#007AFF',
+            'water-tint': '#EBF7FD',
+            'surface-page': '#F2F5F8',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'primary-container': '#1E2025',
+            'on-primary-container': '#FFFFFF',
+            'secondary': '#2D3038',
+            'on-secondary': '#FFFFFF',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F6F7F9',
+            'surface-container': '#EDEEF2',
+            'surface-container-high': '#E2E4E9',
+            'surface-container-highest': '#D4D7DF',
+            'surface-bright': '#D4D7DF',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline': '#686D78',
+            'outline-variant': '#E2E4E9',
+            'scrim': '#000000',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '28px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section': '28px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'display': ['"Wix Madefor Display"', 'sans-serif'],
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+            'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '500' }],
+            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'state-change': '100ms',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-surface text-on-surface max-w-md mx-auto flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-surface px-page-margin pt-gutter-md pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <a href="../homepage-editorial/HomepageEditorial-copy-ca5393.html" aria-label="Back to Today" class="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-state-change shrink-0">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chevron_left</span>
+      </a>
+
+      <div class="relative flex items-center justify-center">
+        <button id="nav-switcher-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-switcher-menu" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full hover:bg-surface-container-low active:scale-95 transition-all duration-state-change">
+          <span data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface">Nutrition</span>
+          <span id="nav-switcher-chevron" class="material-symbols-outlined text-title-lg text-on-surface-variant transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+        </button>
+
+        <nav id="nav-switcher-menu" role="menu" aria-label="Switch tracker" class="absolute top-full left-1/2 -translate-x-1/2 mt-gutter-xs w-52 rounded-xl bg-surface border border-outline-variant p-gutter-xs shadow-lg flex flex-col gap-0.5 z-30" hidden>
+          <a href="Nutrition.html" role="menuitem" aria-current="page" class="rounded-lg px-gutter-sm py-gutter-sm bg-surface-container-low flex items-center justify-between text-on-surface">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-on-surface" aria-hidden="true">restaurant</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Nutrition</span>
+            </span>
+            <span class="material-symbols-outlined text-title-sm text-on-surface" aria-hidden="true">check</span>
+          </a>
+          <a href="../workout/WorkoutActivity.html" role="menuitem" class="rounded-lg px-gutter-sm py-gutter-sm hover:bg-surface-container-low flex items-center justify-between text-on-surface transition-colors">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">bolt</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Activity</span>
+            </span>
+            <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+          <a href="../weight/WeightTracking.html" role="menuitem" class="rounded-lg px-gutter-sm py-gutter-sm hover:bg-surface-container-low flex items-center justify-between text-on-surface transition-colors">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">monitor_weight</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Weight</span>
+            </span>
+            <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+          <a href="../water/WaterLog.html" role="menuitem" class="rounded-lg px-gutter-sm py-gutter-sm hover:bg-surface-container-low flex items-center justify-between text-on-surface transition-colors">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-brand-blue" aria-hidden="true">water_drop</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Water</span>
+            </span>
+            <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+        </nav>
+      </div>
+
+      <button id="open-calendar-btn" type="button" aria-haspopup="dialog" aria-controls="pick-day-modal" aria-expanded="false" aria-label="Pick a day" class="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-state-change shrink-0">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_today</span>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pb-gutter-xl flex flex-col gap-gutter-md">
+
+      <!-- 7-Day Week Strip -->
+      <section aria-label="Week selector" class="grid grid-cols-7 gap-gutter-xs pt-gutter-xs">
+        <button type="button" data-day="6" class="week-day-btn flex flex-col items-center gap-gutter-xs active:scale-95 transition-transform duration-state-change">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">S</span>
+          <span class="day-pill w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center font-mono text-mono-sm text-on-surface tabular-nums">6</span>
+        </button>
+        <button type="button" data-day="7" class="week-day-btn flex flex-col items-center gap-gutter-xs active:scale-95 transition-transform duration-state-change">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">M</span>
+          <span class="day-pill w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center font-mono text-mono-sm text-on-surface tabular-nums">7</span>
+        </button>
+        <button type="button" data-day="8" class="week-day-btn flex flex-col items-center gap-gutter-xs active:scale-95 transition-transform duration-state-change">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">T</span>
+          <span class="day-pill w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center font-mono text-mono-sm text-on-surface tabular-nums">8</span>
+        </button>
+        <button type="button" data-day="9" class="week-day-btn flex flex-col items-center gap-gutter-xs active:scale-95 transition-transform duration-state-change">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">W</span>
+          <span class="day-pill w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center font-mono text-mono-sm text-on-surface tabular-nums">9</span>
+        </button>
+        <button type="button" data-day="10" class="week-day-btn flex flex-col items-center gap-gutter-xs active:scale-95 transition-transform duration-state-change">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">T</span>
+          <span class="day-pill w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center font-mono text-mono-sm text-on-surface tabular-nums">10</span>
+        </button>
+        <button type="button" data-day="11" aria-pressed="true" class="week-day-btn flex flex-col items-center gap-gutter-xs active:scale-95 transition-transform duration-state-change">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">F</span>
+          <span class="day-pill w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-mono text-mono-sm tabular-nums">11</span>
+        </button>
+        <button type="button" data-day="12" class="week-day-btn flex flex-col items-center gap-gutter-xs active:scale-95 transition-transform duration-state-change">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">S</span>
+          <span class="day-pill w-9 h-9 rounded-full border border-outline-variant bg-surface-container-low flex items-center justify-center font-mono text-mono-sm text-on-surface-variant tabular-nums">12</span>
+        </button>
+      </section>
+
+      <!-- Macro Category Pills -->
+      <nav aria-label="Nutrient filter" class="flex items-center gap-gutter-sm overflow-x-auto no-scrollbar py-gutter-xs">
+        <button type="button" data-tab="all" class="macro-tab-btn px-gutter-md py-gutter-sm rounded-full font-label text-label-md bg-primary text-on-primary shrink-0 active:scale-95 transition-transform duration-state-change">All</button>
+        <button type="button" data-tab="protein" class="macro-tab-btn px-gutter-md py-gutter-sm rounded-full font-label text-label-md border border-outline-variant bg-surface text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">Protein</button>
+        <button type="button" data-tab="carbs" class="macro-tab-btn px-gutter-md py-gutter-sm rounded-full font-label text-label-md border border-outline-variant bg-surface text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">Carbs</button>
+        <button type="button" data-tab="fat" class="macro-tab-btn px-gutter-md py-gutter-sm rounded-full font-label text-label-md border border-outline-variant bg-surface text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">Fat</button>
+        <button type="button" data-tab="fibre" class="macro-tab-btn px-gutter-md py-gutter-sm rounded-full font-label text-label-md border border-outline-variant bg-surface text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">Fibre</button>
+      </nav>
+
+      <!-- Section Heading + Day / Week / Month Switcher -->
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <h2 id="view-section-heading" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Today’s macros</h2>
+        <div role="group" aria-label="Timeframe" class="flex items-center gap-gutter-xs">
+          <button type="button" data-range="day" class="range-btn px-3 py-1.5 rounded-full font-label text-label-md bg-primary text-on-primary active:scale-95 transition-transform duration-state-change">Day</button>
+          <button type="button" data-range="week" class="range-btn px-3 py-1.5 rounded-full font-label text-label-md border border-outline-variant bg-surface text-on-surface active:scale-95 transition-transform duration-state-change">Week</button>
+          <button type="button" data-range="month" class="range-btn px-3 py-1.5 rounded-full font-label text-label-md border border-outline-variant bg-surface text-on-surface active:scale-95 transition-transform duration-state-change">Month</button>
+        </div>
+      </div>
+
+      <!-- ALL TAB PANEL -->
+      <section id="panel-all" class="flex flex-col gap-gutter-md">
+        <!-- Concentric Macro Rings Card -->
+        <article class="rounded-lg bg-surface p-gutter-md border border-outline-variant grid grid-cols-[auto_1fr] items-center gap-gutter-md">
+          <div class="relative w-36 h-36 flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 120 120" class="w-36 h-36" style="transform: rotate(38deg);" aria-hidden="true">
+              <!-- Outer C-Ring: Protein -->
+              <circle cx="60" cy="60" r="54" fill="none" stroke="#EDEEF2" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="267.66 339.29"></circle>
+              <circle cx="60" cy="60" r="54" fill="none" stroke="#C2E846" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="207.4 339.29"></circle>
+              <!-- Middle C-Ring: Carbs -->
+              <circle cx="60" cy="60" r="44" fill="none" stroke="#EDEEF2" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="218.10 276.46"></circle>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="#FC7059" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="146.7 276.46"></circle>
+              <!-- Inner C-Ring: Fat -->
+              <circle cx="60" cy="60" r="34" fill="none" stroke="#EDEEF2" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="168.53 213.63"></circle>
+              <circle cx="60" cy="60" r="34" fill="none" stroke="#54BEF7" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="105.9 213.63"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-2">
+              <span id="all-kcal-val" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums leading-none">1,480</span>
+              <span id="all-kcal-goal" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums mt-gutter-xs leading-tight">2,200 kcal</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm min-w-0">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-lime shrink-0"></span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Protein</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">124 <span class="text-on-surface-variant font-normal">/ 160g</span></span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-coral shrink-0"></span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Carbs</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">148 <span class="text-on-surface-variant font-normal">/ 220g</span></span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-sky shrink-0"></span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Fat</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">44 <span class="text-on-surface-variant font-normal">/ 70g</span></span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Calorie Balance Card -->
+        <article class="rounded-lg bg-surface p-gutter-md border border-outline-variant flex flex-col gap-gutter-md">
+          <div class="flex items-baseline justify-between gap-gutter-sm">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Calorie balance</h3>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">% of kcal</span>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Today</span>
+            <div class="w-full h-3 rounded-full bg-surface-container-low overflow-hidden flex gap-0.5">
+              <div class="h-full bg-brand-lime rounded-l-full" style="width: 34%;"></div>
+              <div class="h-full bg-brand-coral" style="width: 40%;"></div>
+              <div class="h-full bg-brand-sky rounded-r-full" style="width: 26%;"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Your goal</span>
+            <div class="w-full h-3 rounded-full bg-surface-container-low overflow-hidden flex gap-0.5">
+              <div class="h-full bg-brand-lime rounded-l-full" style="width: 29%;"></div>
+              <div class="h-full bg-brand-coral" style="width: 42%;"></div>
+              <div class="h-full bg-brand-sky rounded-r-full" style="width: 29%;"></div>
+            </div>
+          </div>
+
+          <p data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface text-balance">Balanced so far. 72g of carbs and 36g of protein to go.</p>
+        </article>
+
+        <!-- Total / Goal / Left Breakdown Table -->
+        <article class="rounded-lg bg-surface p-gutter-md border border-outline-variant flex flex-col gap-gutter-sm">
+          <div class="grid grid-cols-[1fr_56px_56px_56px] items-center gap-gutter-sm pb-gutter-xs">
+            <span></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant text-right">Total</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant text-right">Goal</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant text-right">Left</span>
+          </div>
+
+          <div class="grid grid-cols-[1fr_56px_56px_56px] items-center gap-gutter-sm py-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-brand-lime shrink-0"></span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Protein</span>
+            </div>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface text-right tabular-nums">124</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant text-right tabular-nums">160</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface text-right tabular-nums">36</span>
+          </div>
+
+          <div class="grid grid-cols-[1fr_56px_56px_56px] items-center gap-gutter-sm py-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-brand-coral shrink-0"></span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Carbs</span>
+            </div>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface text-right tabular-nums">148</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant text-right tabular-nums">220</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface text-right tabular-nums">72</span>
+          </div>
+
+          <div class="grid grid-cols-[1fr_56px_56px_56px] items-center gap-gutter-sm py-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-brand-sky shrink-0"></span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Fat</span>
+            </div>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface text-right tabular-nums">44</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant text-right tabular-nums">70</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface text-right tabular-nums">26</span>
+          </div>
+
+          <div class="border-t border-dashed border-outline-variant pt-gutter-sm mt-gutter-xs grid grid-cols-[1fr_56px_56px_56px] items-center gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-brand-green shrink-0"></span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Fibre</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-full">Extra</span>
+            </div>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface text-right tabular-nums">22</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant text-right tabular-nums">38</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface text-right tabular-nums">16</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- SINGLE-MACRO DETAIL PANEL (Protein / Carbs / Fat / Fibre) -->
+      <section id="panel-macro" class="flex flex-col gap-gutter-md" hidden>
+        <!-- Today Progress Card -->
+        <article class="rounded-lg bg-surface p-gutter-md border border-outline-variant flex flex-col gap-gutter-sm">
+          <span id="macro-period-label" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Today</span>
+          <div class="flex items-baseline gap-gutter-sm">
+            <span id="macro-current-val" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-on-surface tabular-nums leading-none">124g</span>
+            <span id="macro-goal-val" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">of 160g</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden">
+            <div id="macro-progress-bar" class="h-full rounded-full bg-brand-lime transition-all duration-state-change" style="width: 77%;"></div>
+          </div>
+          <span id="macro-subtext" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">36g left · 34% of your calories</span>
+        </article>
+
+        <!-- This Week Bar Chart Card -->
+        <article class="rounded-lg bg-surface p-gutter-md border border-outline-variant flex flex-col gap-gutter-md">
+          <div class="flex items-baseline justify-between gap-gutter-sm">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">This week</h3>
+            <span id="macro-chart-goal" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums">Goal 160g</span>
+          </div>
+
+          <div class="relative pt-gutter-md">
+            <div class="border-t border-dashed border-outline-variant w-full mb-gutter-md"></div>
+            <div id="macro-week-bars" class="grid grid-cols-7 items-end gap-gutter-sm h-28 pt-gutter-sm">
+              <!-- Populated by script -->
+            </div>
+          </div>
+        </article>
+
+        <!-- Top Sources List -->
+        <div class="flex flex-col gap-gutter-sm">
+          <h3 id="macro-sources-heading" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Top protein sources</h3>
+          <div id="macro-sources-list" class="flex flex-col gap-gutter-sm">
+            <!-- Populated by script -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Pick a Day Bottom Sheet Modal -->
+    <div id="pick-day-modal" role="dialog" aria-modal="true" aria-labelledby="pick-day-title" class="fixed inset-0 z-50 flex items-end justify-center bg-scrim/45" hidden>
+      <div class="w-full max-w-md rounded-t-xl bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 id="pick-day-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Pick a day</h2>
+          <button id="close-calendar-btn" type="button" aria-label="Close calendar" class="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Days / Months / Years -->
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <button type="button" data-cal-mode="days" class="cal-mode-btn py-2 rounded-full font-label text-label-md bg-primary text-on-primary active:scale-95 transition-transform duration-state-change">Days</button>
+          <button type="button" data-cal-mode="months" class="cal-mode-btn py-2 rounded-full font-label text-label-md border border-outline-variant bg-surface text-on-surface active:scale-95 transition-transform duration-state-change">Months</button>
+          <button type="button" data-cal-mode="years" class="cal-mode-btn py-2 rounded-full font-label text-label-md border border-outline-variant bg-surface text-on-surface active:scale-95 transition-transform duration-state-change">Years</button>
+        </div>
+
+        <!-- Period Navigation Header -->
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <button id="cal-prev-btn" type="button" aria-label="Previous" class="w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+          </button>
+          <button id="cal-period-label" type="button" data-design-text-token="title-md" class="font-title text-title-md text-on-surface text-center px-gutter-sm py-1 rounded-full hover:bg-surface-container-low">December 2026</button>
+          <button id="cal-next-btn" type="button" aria-label="Next" class="w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+
+        <!-- Days View -->
+        <div id="cal-days-view" class="flex flex-col gap-gutter-xs">
+          <div class="grid grid-cols-7 gap-gutter-xs text-center">
+            <span class="font-label text-label-sm text-on-surface-variant">S</span>
+            <span class="font-label text-label-sm text-on-surface-variant">M</span>
+            <span class="font-label text-label-sm text-on-surface-variant">T</span>
+            <span class="font-label text-label-sm text-on-surface-variant">W</span>
+            <span class="font-label text-label-sm text-on-surface-variant">T</span>
+            <span class="font-label text-label-sm text-on-surface-variant">F</span>
+            <span class="font-label text-label-sm text-on-surface-variant">S</span>
+          </div>
+          <div id="calendar-days-grid" class="grid grid-cols-7 gap-gutter-xs text-center">
+            <!-- Populated by script -->
+          </div>
+        </div>
+
+        <!-- Months View -->
+        <div id="cal-months-view" class="grid grid-cols-3 gap-gutter-sm" hidden>
+          <!-- Populated by script -->
+        </div>
+
+        <!-- Years View -->
+        <div id="cal-years-view" class="grid grid-cols-3 gap-gutter-sm" hidden>
+          <!-- Populated by script -->
+        </div>
+
+        <div class="flex items-center justify-between gap-gutter-sm pt-gutter-sm">
+          <span id="selected-date-readout" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Dec 11, 2026</span>
+          <button id="apply-day-btn" type="button" class="px-gutter-lg py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg active:scale-95 transition-transform duration-state-change">Apply</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script data-stitch-original-script="6a828e6924be6963===../../uploads/chicken-leg-292062.png|||6a828e6924be6963===../../uploads/chicken-leg-292062.png|||6a828e6924be6963===../../uploads/chicken-leg-292062.png|||842f09ff08b86b29===../../uploads/bread-afa4ef.png|||842f09ff08b86b29===../../uploads/bread-afa4ef.png|||842f09ff08b86b29===../../uploads/bread-afa4ef.png|||4a729e5b949e33f6===../../uploads/no-fast-food-64f448.png|||4a729e5b949e33f6===../../uploads/no-fast-food-64f448.png|||4a729e5b949e33f6===../../uploads/no-fast-food-64f448.png|||bdcf7dac9465826d===../../uploads/dietary-fiber-cbce5d.png|||bdcf7dac9465826d===../../uploads/dietary-fiber-cbce5d.png|||bdcf7dac9465826d===../../uploads/dietary-fiber-cbce5d.png">
+    (function () {
+      var macroData = {
+        protein: {
+          title: 'Protein',
+          current: 124,
+          goal: 160,
+          unit: 'g',
+          left: 36,
+          calPct: 34,
+          barClass: 'bg-brand-lime',
+          weekHeights: [58, 72, 84, 65, 90, 77, 12],
+          sourcesTitle: 'Top protein sources',
+          sources: [
+            { name: 'Grilled chicken quinoa bowl', meal: 'Lunch · 58g', amount: '58 g', icon: 'https://lh3.googleusercontent.com/aida/ALJJyrCqaAxcWHc8L4qOZbq1sthSOH-pxa-6gmxOej-drAdvWTGL7UtJuqzy5VJlOwiNoFuSa5q1a9HuKmLoCA4JRsb_YTHmmmi53xRchbi2OIgW9lMljK6y0mQ80ixSzAFBBHpF6Dt5X84hStI_sXxwRj1hAY9RNNPfAKrsv-UgakrbfLfTGH-fy8TJKdymoZEmXf3oxPcfMfMHjY32Dg1HQVdtf7VgND-1z6l9c0L1HsrRZjF7Mi2xUvX4xQ0' },
+            { name: 'Greek yogurt, berries & whey', meal: 'Breakfast · 42g', amount: '42 g', icon: 'https://lh3.googleusercontent.com/aida/ALJJyrCqaAxcWHc8L4qOZbq1sthSOH-pxa-6gmxOej-drAdvWTGL7UtJuqzy5VJlOwiNoFuSa5q1a9HuKmLoCA4JRsb_YTHmmmi53xRchbi2OIgW9lMljK6y0mQ80ixSzAFBBHpF6Dt5X84hStI_sXxwRj1hAY9RNNPfAKrsv-UgakrbfLfTGH-fy8TJKdymoZEmXf3oxPcfMfMHjY32Dg1HQVdtf7VgND-1z6l9c0L1HsrRZjF7Mi2xUvX4xQ0' },
+            { name: 'Almonds & iced protein latte', meal: 'Snack · 24g', amount: '24 g', icon: 'https://lh3.googleusercontent.com/aida/ALJJyrCqaAxcWHc8L4qOZbq1sthSOH-pxa-6gmxOej-drAdvWTGL7UtJuqzy5VJlOwiNoFuSa5q1a9HuKmLoCA4JRsb_YTHmmmi53xRchbi2OIgW9lMljK6y0mQ80ixSzAFBBHpF6Dt5X84hStI_sXxwRj1hAY9RNNPfAKrsv-UgakrbfLfTGH-fy8TJKdymoZEmXf3oxPcfMfMHjY32Dg1HQVdtf7VgND-1z6l9c0L1HsrRZjF7Mi2xUvX4xQ0' }
+          ]
+        },
+        carbs: {
+          title: 'Carbs',
+          current: 148,
+          goal: 220,
+          unit: 'g',
+          left: 72,
+          calPct: 40,
+          barClass: 'bg-brand-coral',
+          weekHeights: [64, 70, 58, 78, 82, 67, 12],
+          sourcesTitle: 'Top carb sources',
+          sources: [
+            { name: 'Quinoa & roasted sweet potato', meal: 'Lunch · 68g', amount: '68 g', icon: 'https://lh3.googleusercontent.com/aida/ALJJyrBfpUx2rTw_aeDPyR0XM1CXEhbVaXQDcjtXJIKJf63dSeN_qswIZ35RuTSmCq0gP1aFk7f6QECKm3x_Aeav4mpHyGL5zVFNlSKCSkiPLO1iiFYIpCJJRPhKJ0GKrpKEnbmEBBe3MKPkJYV_5E0a5-THkukimXemih0kRQd7kG5OB2MqopbBL2yNhqGqhcPSqUfXC_ZKYgaq8Ui8yy46h5DkWU-pXWpPFb_2Mdh84d2wHatOJixAyPfZfoo' },
+            { name: 'Greek yogurt & mixed berries', meal: 'Breakfast · 48g', amount: '48 g', icon: 'https://lh3.googleusercontent.com/aida/ALJJyrBfpUx2rTw_aeDPyR0XM1CXEhbVaXQDcjtXJIKJf63dSeN_qswIZ35RuTSmCq0gP1aFk7f6QECKm3x_Aeav4mpHyGL5zVFNlSKCSkiPLO1iiFYIpCJJRPhKJ0GKrpKEnbmEBBe3MKPkJYV_5E0a5-THkukimXemih0kRQd7kG5OB2MqopbBL2yNhqGqhcPSqUfXC_ZKYgaq8Ui8yy46h5DkWU-pXWpPFb_2Mdh84d2wHatOJixAyPfZfoo' },
+            { name: 'Oat milk latte & roasted almonds', meal: 'Snack · 32g', amount: '32 g', icon: 'https://lh3.googleusercontent.com/aida/ALJJyrBfpUx2rTw_aeDPyR0XM1CXEhbVaXQDcjtXJIKJf63dSeN_qswIZ35RuTSmCq0gP1aFk7f6QECKm3x_Aeav4mpHyGL5zVFNlSKCSkiPLO1iiFYIpCJJRPhKJ0GKrpKEnbmEBBe3MKPkJYV_5E0a5-THkukimXemih0kRQd7kG5OB2MqopbBL2yNhqGqhcPSqUfXC_ZKYgaq8Ui8yy46h5DkWU-pXWpPFb_2Mdh84d2wHatOJixAyPfZfoo' }
+          ]
+        },
+        fat: {
+          title: 'Fat',
+          current: 44,
+          goal: 70,
+          unit: 'g',
+          left: 26,
+          calPct: 26,
+          barClass: 'bg-brand-sky',
+          weekHeights: [52, 61, 68, 54, 72, 63, 12],
+          sourcesTitle: 'Top fat sources',
+          sources: [
+            { name: 'Roasted almonds & milk', meal: 'Snack · 18g', amount: '18 g', icon: 'https://lh3.googleusercontent.com/aida/ALJJyrC1yxlC5O8dQAvaz6rE9mGITQV4vw00EyZjSD291PkpsKFgOBxnoWqPVUlVz3crmNNjY5kpkXunVlOogAKkPDo2r2NQV2jqxSfJCoUP40bHyxp7LTW9A0rewhCIIK1D40HFLZv-QCulIghw9CrUgGEeKcsoXFc2qYCXmHaaXzO3fSvUVXwbMV466JkOoX4EqN0kCRRn_dfPU01cpfCp6cZq82uU0bnBVOtUQa6vOTjnuGXwiWWfXk5iu34' },
+            { name: 'Avocado & olive oil dressing', meal: 'Lunch · 16g', amount: '16 g', icon: 'https://lh3.googleusercontent.com/aida/ALJJyrC1yxlC5O8dQAvaz6rE9mGITQV4vw00EyZjSD291PkpsKFgOBxnoWqPVUlVz3crmNNjY5kpkXunVlOogAKkPDo2r2NQV2jqxSfJCoUP40bHyxp7LTW9A0rewhCIIK1D40HFLZv-QCulIghw9CrUgGEeKcsoXFc2qYCXmHaaXzO3fSvUVXwbMV466JkOoX4EqN0kCRRn_dfPU01cpfCp6cZq82uU0bnBVOtUQa6vOTjnuGXwiWWfXk5iu34' },
+            { name: 'Full-fat Greek yogurt', meal: 'Breakfast · 10g', amount: '10 g', icon: 'https://lh3.googleusercontent.com/aida/ALJJyrC1yxlC5O8dQAvaz6rE9mGITQV4vw00EyZjSD291PkpsKFgOBxnoWqPVUlVz3crmNNjY5kpkXunVlOogAKkPDo2r2NQV2jqxSfJCoUP40bHyxp7LTW9A0rewhCIIK1D40HFLZv-QCulIghw9CrUgGEeKcsoXFc2qYCXmHaaXzO3fSvUVXwbMV466JkOoX4EqN0kCRRn_dfPU01cpfCp6cZq82uU0bnBVOtUQa6vOTjnuGXwiWWfXk5iu34' }
+          ]
+        },
+        fibre: {
+          title: 'Fibre',
+          current: 22,
+          goal: 38,
+          unit: 'g',
+          left: 16,
+          calPct: 6,
+          barClass: 'bg-brand-green',
+          weekHeights: [45, 52, 60, 48, 66, 58, 12],
+          sourcesTitle: 'Top fibre sources',
+          sources: [
+            { name: 'Quinoa, greens & chickpeas', meal: 'Lunch · 11g', amount: '11 g', icon: 'https://lh3.googleusercontent.com/aida/ALJJyrD9GjochVU_M2yFoxggnvR_4nNqwcd7ZLCbM-siRa1n-LTkiwd-EHm09hiA42G3y3M7Mt8pgRdTh1BWMjJjiSxmzto2z9JjV8bXWWSc9N3u0luElOwQ3vyZ7MputRubQc3Zj6arphT3mhcgPmbgsrIXthqo6kA-ZzrpVNMqbeFABgkmK2kp09Z2MWaWTn4sy7T_V0ISiFvjmtJJuWTWG7QXMlwWHnFW2F5kn3u-xSnVUKi24CTCOb7KMi4' },
+            { name: 'Raspberries & chia seeds', meal: 'Breakfast · 7g', amount: '7 g', icon: 'https://lh3.googleusercontent.com/aida/ALJJyrD9GjochVU_M2yFoxggnvR_4nNqwcd7ZLCbM-siRa1n-LTkiwd-EHm09hiA42G3y3M7Mt8pgRdTh1BWMjJjiSxmzto2z9JjV8bXWWSc9N3u0luElOwQ3vyZ7MputRubQc3Zj6arphT3mhcgPmbgsrIXthqo6kA-ZzrpVNMqbeFABgkmK2kp09Z2MWaWTn4sy7T_V0ISiFvjmtJJuWTWG7QXMlwWHnFW2F5kn3u-xSnVUKi24CTCOb7KMi4' },
+            { name: 'Raw almonds', meal: 'Snack · 4g', amount: '4 g', icon: 'https://lh3.googleusercontent.com/aida/ALJJyrD9GjochVU_M2yFoxggnvR_4nNqwcd7ZLCbM-siRa1n-LTkiwd-EHm09hiA42G3y3M7Mt8pgRdTh1BWMjJjiSxmzto2z9JjV8bXWWSc9N3u0luElOwQ3vyZ7MputRubQc3Zj6arphT3mhcgPmbgsrIXthqo6kA-ZzrpVNMqbeFABgkmK2kp09Z2MWaWTn4sy7T_V0ISiFvjmtJJuWTWG7QXMlwWHnFW2F5kn3u-xSnVUKi24CTCOb7KMi4' }
+          ]
+        }
+      };
+
+      var tabButtons = document.querySelectorAll('.macro-tab-btn');
+      var rangeButtons = document.querySelectorAll('.range-btn');
+      var panelAll = document.getElementById('panel-all');
+      var panelMacro = document.getElementById('panel-macro');
+      var sectionHeading = document.getElementById('view-section-heading');
+      var macroCurrentEl = document.getElementById('macro-current-val');
+      var macroGoalEl = document.getElementById('macro-goal-val');
+      var macroProgressBar = document.getElementById('macro-progress-bar');
+      var macroSubtextEl = document.getElementById('macro-subtext');
+      var macroChartGoalEl = document.getElementById('macro-chart-goal');
+      var macroWeekBarsEl = document.getElementById('macro-week-bars');
+      var macroSourcesHeadingEl = document.getElementById('macro-sources-heading');
+      var macroSourcesListEl = document.getElementById('macro-sources-list');
+
+      function setActiveTab(tabKey) {
+        var normalized = macroData[tabKey] ? tabKey : 'all';
+
+        tabButtons.forEach(function (btn) {
+          var isActive = btn.getAttribute('data-tab') === normalized;
+          btn.classList.toggle('bg-primary', isActive);
+          btn.classList.toggle('text-on-primary', isActive);
+          btn.classList.toggle('border', !isActive);
+          btn.classList.toggle('border-outline-variant', !isActive);
+          btn.classList.toggle('bg-surface', !isActive);
+          btn.classList.toggle('text-on-surface', !isActive);
+        });
+
+        if (normalized === 'all') {
+          panelAll.hidden = false;
+          panelMacro.hidden = true;
+          sectionHeading.textContent = 'Today’s macros';
+          return;
+        }
+
+        var d = macroData[normalized];
+        panelAll.hidden = true;
+        panelMacro.hidden = false;
+        sectionHeading.textContent = d.title;
+
+        macroCurrentEl.textContent = d.current + d.unit;
+        macroGoalEl.textContent = 'of ' + d.goal + d.unit;
+        var pct = Math.min(100, Math.round((d.current / d.goal) * 100));
+        macroProgressBar.className = 'h-full rounded-full transition-all duration-state-change ' + d.barClass;
+        macroProgressBar.style.width = pct + '%';
+        macroSubtextEl.textContent = d.left + d.unit + ' left · ' + d.calPct + '% of your calories';
+        macroChartGoalEl.textContent = 'Goal ' + d.goal + d.unit;
+        macroSourcesHeadingEl.textContent = d.sourcesTitle;
+
+        var days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+        macroWeekBarsEl.innerHTML = d.weekHeights.map(function (h, idx) {
+          var isFriday = idx === 5;
+          var barColor = isFriday ? d.barClass : 'bg-surface-container-high';
+          return (
+            '<div class="flex flex-col items-center justify-end gap-gutter-xs h-full">' +
+              '<div class="w-full rounded-sm ' + barColor + '" style="height:' + Math.max(8, h) + '%;"></div>' +
+              '<span class="font-label text-label-sm ' + (isFriday ? 'text-on-surface font-semibold' : 'text-on-surface-variant') + '">' + days[idx] + '</span>' +
+            '</div>'
+          );
+        }).join('');
+
+        macroSourcesListEl.innerHTML = d.sources.map(function (src) {
+          return (
+            '<article class="rounded-lg bg-surface p-gutter-md border border-outline-variant flex items-center justify-between gap-gutter-md">' +
+              '<div class="flex items-center gap-gutter-md min-w-0">' +
+                '<div class="w-11 h-11 rounded-md bg-surface-container-low flex items-center justify-center shrink-0">' +
+                  '<img src="' + src.icon + '" alt="" class="w-5 h-5 object-contain" aria-hidden="true">' +
+                '</div>' +
+                '<div class="flex flex-col min-w-0">' +
+                  '<span class="font-title text-title-md text-on-surface truncate">' + src.name + '</span>' +
+                  '<span class="font-body text-body-md text-on-surface-variant truncate">' + src.meal + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<span class="font-label text-label-lg text-on-surface tabular-nums shrink-0">' + src.amount + '</span>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      tabButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setActiveTab(btn.getAttribute('data-tab'));
+        });
+      });
+
+      rangeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var selected = btn.getAttribute('data-range');
+          rangeButtons.forEach(function (b) {
+            var isActive = b.getAttribute('data-range') === selected;
+            b.classList.toggle('bg-primary', isActive);
+            b.classList.toggle('text-on-primary', isActive);
+            b.classList.toggle('border', !isActive);
+            b.classList.toggle('border-outline-variant', !isActive);
+            b.classList.toggle('bg-surface', !isActive);
+            b.classList.toggle('text-on-surface', !isActive);
+          });
+        });
+      });
+
+      document.querySelectorAll('.week-day-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.week-day-btn').forEach(function (b) {
+            var pill = b.querySelector('.day-pill');
+            pill.classList.remove('bg-primary', 'text-on-primary');
+            pill.classList.add('border', 'border-outline-variant', 'bg-surface', 'text-on-surface');
+          });
+          var activePill = btn.querySelector('.day-pill');
+          activePill.classList.remove('border', 'border-outline-variant', 'bg-surface', 'text-on-surface', 'bg-surface-container-low', 'text-on-surface-variant');
+          activePill.classList.add('bg-primary', 'text-on-primary');
+        });
+      });
+
+      var modal = document.getElementById('pick-day-modal');
+      var openCalBtn = document.getElementById('open-calendar-btn');
+      var closeCalBtn = document.getElementById('close-calendar-btn');
+      var applyCalBtn = document.getElementById('apply-day-btn');
+      var selectedDateReadout = document.getElementById('selected-date-readout');
+      var calModeBtns = document.querySelectorAll('.cal-mode-btn');
+      var calPeriodLabel = document.getElementById('cal-period-label');
+      var calPrevBtn = document.getElementById('cal-prev-btn');
+      var calNextBtn = document.getElementById('cal-next-btn');
+      var calDaysView = document.getElementById('cal-days-view');
+      var calDaysGrid = document.getElementById('calendar-days-grid');
+      var calMonthsView = document.getElementById('cal-months-view');
+      var calYearsView = document.getElementById('cal-years-view');
+
+      var monthFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      var monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      var calState = {
+        mode: 'days',
+        viewYear: 2026,
+        viewMonth: 11, // 0-indexed (11 = Dec)
+        selectedYear: 2026,
+        selectedMonth: 11,
+        selectedDay: 11,
+        yearRangeStart: 2021
+      };
+
+      function updateReadout() {
+        if (selectedDateReadout) {
+          selectedDateReadout.textContent = monthShort[calState.selectedMonth] + ' ' + calState.selectedDay + ', ' + calState.selectedYear;
+        }
+      }
+
+      function renderCalendar() {
+        calModeBtns.forEach(function (b) {
+          var active = b.getAttribute('data-cal-mode') === calState.mode;
+          b.classList.toggle('bg-primary', active);
+          b.classList.toggle('text-on-primary', active);
+          b.classList.toggle('border', !active);
+          b.classList.toggle('border-outline-variant', !active);
+          b.classList.toggle('bg-surface', !active);
+          b.classList.toggle('text-on-surface', !active);
+        });
+
+        calDaysView.hidden = calState.mode !== 'days';
+        calMonthsView.hidden = calState.mode !== 'months';
+        calYearsView.hidden = calState.mode !== 'years';
+
+        if (calState.mode === 'days') {
+          calPeriodLabel.textContent = monthFull[calState.viewMonth] + ' ' + calState.viewYear;
+          var firstDay = new Date(calState.viewYear, calState.viewMonth, 1).getDay();
+          var daysInMonth = new Date(calState.viewYear, calState.viewMonth + 1, 0).getDate();
+          var html = '';
+          for (var i = 0; i < firstDay; i++) {
+            html += '<span></span>';
+          }
+          for (var d = 1; d <= daysInMonth; d++) {
+            var isSelected = calState.viewYear === calState.selectedYear && calState.viewMonth === calState.selectedMonth && d === calState.selectedDay;
+            var isFuture = calState.viewYear === 2026 && calState.viewMonth === 11 && d > 11;
+            var cls = 'cal-day-cell h-11 rounded-md flex flex-col items-center justify-center font-label text-label-md tabular-nums leading-tight ';
+            if (isSelected) {
+              cls += 'bg-primary text-on-primary';
+            } else if (isFuture) {
+              cls += 'text-on-surface-variant/60 hover:bg-surface-container-low';
+            } else {
+              cls += 'bg-surface-container-low text-on-surface hover:bg-surface-container';
+            }
+            var consumedMap = (calState.viewYear === 2026 && calState.viewMonth === 11) ? { 3: '1,890', 11: '1,480' } : null;
+            var consumedVal = consumedMap ? consumedMap[d] : '';
+            var sub = consumedVal
+              ? '<span class="text-label-sm font-normal ' + (isSelected ? 'opacity-80' : 'text-on-surface-variant') + '">' + consumedVal + '</span>'
+              : '';
+            html += '<button type="button" data-cal-day="' + d + '" class="' + cls + '"><span>' + d + '</span>' + sub + '</button>';
+          }
+          calDaysGrid.innerHTML = html;
+          calDaysGrid.querySelectorAll('.cal-day-cell').forEach(function (cell) {
+            cell.addEventListener('click', function () {
+              calState.selectedYear = calState.viewYear;
+              calState.selectedMonth = calState.viewMonth;
+              calState.selectedDay = Number(cell.getAttribute('data-cal-day'));
+              updateReadout();
+              renderCalendar();
+            });
+          });
+        } else if (calState.mode === 'months') {
+          calPeriodLabel.textContent = String(calState.viewYear);
+          var mHtml = '';
+          for (var m = 0; m < 12; m++) {
+            var mSel = calState.viewYear === calState.selectedYear && m === calState.viewMonth;
+            var mCls = 'cal-month-cell py-3 rounded-md font-label text-label-md active:scale-95 transition-transform duration-state-change ';
+            mCls += mSel ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface hover:bg-surface-container';
+            mHtml += '<button type="button" data-cal-month="' + m + '" class="' + mCls + '">' + monthShort[m] + '</button>';
+          }
+          calMonthsView.innerHTML = mHtml;
+          calMonthsView.querySelectorAll('.cal-month-cell').forEach(function (cell) {
+            cell.addEventListener('click', function () {
+              calState.viewMonth = Number(cell.getAttribute('data-cal-month'));
+              calState.selectedYear = calState.viewYear;
+              calState.selectedMonth = calState.viewMonth;
+              var maxD = new Date(calState.selectedYear, calState.selectedMonth + 1, 0).getDate();
+              if (calState.selectedDay > maxD) calState.selectedDay = maxD;
+              calState.mode = 'days';
+              updateReadout();
+              renderCalendar();
+            });
+          });
+        } else {
+          var endY = calState.yearRangeStart + 8;
+          calPeriodLabel.textContent = calState.yearRangeStart + ' – ' + endY;
+          var yHtml = '';
+          for (var y = calState.yearRangeStart; y <= endY; y++) {
+            var ySel = y === calState.viewYear;
+            var yCls = 'cal-year-cell py-3 rounded-md font-label text-label-md tabular-nums active:scale-95 transition-transform duration-state-change ';
+            yCls += ySel ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface hover:bg-surface-container';
+            yHtml += '<button type="button" data-cal-year="' + y + '" class="' + yCls + '">' + y + '</button>';
+          }
+          calYearsView.innerHTML = yHtml;
+          calYearsView.querySelectorAll('.cal-year-cell').forEach(function (cell) {
+            cell.addEventListener('click', function () {
+              calState.viewYear = Number(cell.getAttribute('data-cal-year'));
+              calState.selectedYear = calState.viewYear;
+              calState.mode = 'months';
+              updateReadout();
+              renderCalendar();
+            });
+          });
+        }
+      }
+
+      calModeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          calState.mode = btn.getAttribute('data-cal-mode');
+          renderCalendar();
+        });
+      });
+
+      if (calPeriodLabel) {
+        calPeriodLabel.addEventListener('click', function () {
+          calState.mode = calState.mode === 'days' ? 'months' : 'years';
+          renderCalendar();
+        });
+      }
+
+      if (calPrevBtn) {
+        calPrevBtn.addEventListener('click', function () {
+          if (calState.mode === 'days') {
+            calState.viewMonth -= 1;
+            if (calState.viewMonth < 0) { calState.viewMonth = 11; calState.viewYear -= 1; }
+          } else if (calState.mode === 'months') {
+            calState.viewYear -= 1;
+          } else {
+            calState.yearRangeStart -= 9;
+          }
+          renderCalendar();
+        });
+      }
+
+      if (calNextBtn) {
+        calNextBtn.addEventListener('click', function () {
+          if (calState.mode === 'days') {
+            calState.viewMonth += 1;
+            if (calState.viewMonth > 11) { calState.viewMonth = 0; calState.viewYear += 1; }
+          } else if (calState.mode === 'months') {
+            calState.viewYear += 1;
+          } else {
+            calState.yearRangeStart += 9;
+          }
+          renderCalendar();
+        });
+      }
+
+      if (openCalBtn && modal) {
+        openCalBtn.addEventListener('click', function () {
+          renderCalendar();
+          modal.hidden = false;
+          openCalBtn.setAttribute('aria-expanded', 'true');
+        });
+      }
+      function closeCalModal() {
+        if (modal) modal.hidden = true;
+        if (openCalBtn) openCalBtn.setAttribute('aria-expanded', 'false');
+      }
+      if (closeCalBtn) closeCalBtn.addEventListener('click', closeCalModal);
+      if (applyCalBtn) applyCalBtn.addEventListener('click', closeCalModal);
+      if (modal) {
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) closeCalModal();
+        });
+      }
+
+      var navSwitcherBtn = document.getElementById('nav-switcher-btn');
+      var navSwitcherMenu = document.getElementById('nav-switcher-menu');
+      var navSwitcherChevron = document.getElementById('nav-switcher-chevron');
+      function closeNavSwitcher() {
+        if (navSwitcherMenu) navSwitcherMenu.hidden = true;
+        if (navSwitcherBtn) navSwitcherBtn.setAttribute('aria-expanded', 'false');
+        if (navSwitcherChevron) navSwitcherChevron.classList.remove('rotate-180');
+      }
+      if (navSwitcherBtn && navSwitcherMenu) {
+        navSwitcherBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var isOpen = !navSwitcherMenu.hidden;
+          navSwitcherMenu.hidden = isOpen;
+          navSwitcherBtn.setAttribute('aria-expanded', String(!isOpen));
+          if (navSwitcherChevron) navSwitcherChevron.classList.toggle('rotate-180', !isOpen);
+        });
+        document.addEventListener('click', function (e) {
+          if (!navSwitcherMenu.hidden && !navSwitcherMenu.contains(e.target) && !navSwitcherBtn.contains(e.target)) {
+            closeNavSwitcher();
+          }
+        });
+      }
+
+      var params = new URLSearchParams(window.location.search);
+      var initialTab = (params.get('tab') || 'all').toLowerCase();
+      setActiveTab(initialTab);
+      renderCalendar();
+    })();
+  </script>
+
+
+</body></html>

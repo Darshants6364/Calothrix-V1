@@ -1,0 +1,88 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { AnimatePresence, motion } from 'motion/react';
+import { BottomNav } from './components/BottomNav';
+import { PlusActionSheet } from './components/PlusActionSheet';
+import { ProfileGoalsModal } from './components/ProfileGoalsModal';
+import { CalothrixProvider, useCalothrix } from './context/CalothrixContext';
+import { ActivityPage } from './pages/ActivityPage';
+import { AddFoodPage } from './pages/AddFoodPage';
+import { DailyDiaryPage } from './pages/DailyDiaryPage';
+import { NutritionPage } from './pages/NutritionPage';
+import { TodayPage } from './pages/TodayPage';
+import { WaterPage } from './pages/WaterPage';
+import { WeightPage } from './pages/WeightPage';
+
+function AppShell() {
+  const { activePage, toastMessage } = useCalothrix();
+
+  const renderPage = () => {
+    switch (activePage) {
+      case 'nutrition':
+        return <NutritionPage />;
+      case 'add-food':
+        return <AddFoodPage />;
+      case 'diary':
+        return <DailyDiaryPage />;
+      case 'activity':
+        return <ActivityPage />;
+      case 'weight':
+        return <WeightPage />;
+      case 'water':
+        return <WaterPage />;
+      case 'today':
+      default:
+        return <TodayPage />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface lg:pl-64">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={activePage}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.16, ease: 'easeOut' }}
+        >
+          {renderPage()}
+        </motion.div>
+      </AnimatePresence>
+
+      <BottomNav />
+      <PlusActionSheet />
+      <ProfileGoalsModal />
+
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            key={toastMessage}
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.15 }}
+            className={`fixed ${
+              activePage === 'today' ? 'bottom-24' : 'bottom-6'
+            } lg:bottom-8 left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 z-50 rounded-full bg-primary text-on-primary px-4 py-2 font-label text-xs font-semibold shadow-lg whitespace-nowrap pointer-events-none`}
+          >
+            {toastMessage}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <CalothrixProvider>
+      <AppShell />
+    </CalothrixProvider>
+  );
+}

@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-lime: #C2E846;
+  --color-brand-green: #15803D;
+  --color-brand-coral: #FC7059;
+  --color-brand-sky: #54BEF7;
+  --color-brand-blue: #007AFF;
+  --color-brand-blue-dark: #005EC4;
+  --color-water-tint: #EBF7FD;
+  --color-surface-page: #F2F5F8;
+
+  --color-primary: #1E2025;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #2D3038;
+  --color-on-secondary: #FFFFFF;
+
+  --color-surface: #FFFFFF;
+  --color-surface-container-low: #F6F7F9;
+  --color-surface-container: #EDEEF2;
+  --color-surface-container-high: #E2E4E9;
+  --color-surface-container-highest: #D4D7DF;
+
+  --color-on-surface: #141619;
+  --color-on-surface-variant: #525660;
+  --color-outline: #686D78;
+  --color-outline-variant: #E2E4E9;
+
+  --font-display: "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
+  --font-headline: "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-label: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-body);
+    color: var(--color-on-surface);
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+input[type="range"].water-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  outline: none;
+}
+
+input[type="range"].water-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 3px solid #54BEF7;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(20, 22, 25, 0.14);
+}
+
+input[type="range"].water-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 3px solid #54BEF7;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(20, 22, 25, 0.14);
+}
+
+.macro-icon-mask {
+  display: inline-block;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.macro-icon-protein {
+  -webkit-mask-image: url('/assets/aistudio/chicken-leg_29206289.png');
+  mask-image: url('/assets/aistudio/chicken-leg_29206289.png');
+}
+
+.macro-icon-carbs {
+  -webkit-mask-image: url('/assets/aistudio/bread_afa4ef6f.png');
+  mask-image: url('/assets/aistudio/bread_afa4ef6f.png');
+}
+
+.macro-icon-fat {
+  -webkit-mask-image: url('/assets/aistudio/no-fast-food_64f4487b.png');
+  mask-image: url('/assets/aistudio/no-fast-food_64f4487b.png');
+}
+

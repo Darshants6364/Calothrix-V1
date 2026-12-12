@@ -1,0 +1,1061 @@
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  BadgeCheck,
+  Bookmark,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  GripHorizontal,
+  Pencil,
+  PlusCircle,
+  Trash2,
+} from 'lucide-react';
+import { formatRelativeDayLabel, useCalothrix } from '../context/CalothrixContext';
+import type { MealEntry, MealSlot } from '../types/calothrix';
+
+const MEAL_SLOTS: Array<{ slot: MealSlot; name: string }> = [
+  { slot: 'breakfast', name: 'Breakfast' },
+  { slot: 'lunch', name: 'Lunch' },
+  { slot: 'dinner', name: 'Dinner' },
+  { slot: 'snack', name: 'Snacks' },
+];
+
+const MONTHS_FULL = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+const CIRCUMFERENCE = 257.6;
+
+function computeDayMacroSummary(meals: MealEntry[]) {
+  const totals = meals.reduce(
+    (acc, m) => ({
+      kcal: acc.kcal + m.kcal,
+      protein: acc.protein + m.protein,
+      carbs: acc.carbs + m.carbs,
+      fat: acc.fat + m.fat,
+    }),
+    { kcal: 0, protein: 0, carbs: 0, fat: 0 }
+  );
+
+  const { kcal, protein, carbs, fat } = totals;
+  const macroCal = protein * 4 + carbs * 4 + fat * 9;
+  if (macroCal <= 0) {
+    return {
+      kcal,
+      protein,
+      carbs,
+      fat,
+      pPct: 0,
+      cPct: 0,
+      fPct: 0,
+      pLen: 0,
+      cLen: 0,
+      fLen: 0,
+      cOffset: 0,
+      fOffset: 0,
+    };
+  }
+
+  const cPct = Math.round(((carbs * 4) / macroCal) * 100);
+  const fPct = Math.round(((fat * 9) / macroCal) * 100);
+  const pPct = Math.max(0, 100 - cPct - fPct);
+
+  const gap = 5;
+  const pLen = Math.max(0, (pPct / 100) * CIRCUMFERENCE - gap);
+  const cLen = Math.max(0, (cPct / 100) * CIRCUMFERENCE - gap);
+  const fLen = Math.max(0, (fPct / 100) * CIRCUMFERENCE - gap);
+
+  return {
+    kcal,
+    protein,
+    carbs,
+    fat,
+    pPct,
+    cPct,
+    fPct,
+    pLen,
+    cLen,
+    fLen,
+    cOffset: -((pPct / 100) * CIRCUMFERENCE),
+    fOffset: -(((pPct + cPct) / 100) * CIRCUMFERENCE),
+  };
+}
+
+export function DailyDiaryPage() {
+  const {
+    days,
+    selectedDay,
+    setSelectedDay,
+    mealsByDay,
+    currentDayMeals,
+    diaryFocusSlot,
+    setDiaryFocusSlot,
+    logMeal,
+    removeMeal,
+    saveSelectedMeals,
+    openMealLogger,
+    navigateTo,
+    showToast,
+  } = useCalothrix();
+
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
+  const [copyMenuOpen, setCopyMenuOpen] = useState(false);
+  const [calOpen, setCalOpen] = useState(false);
+  const [calYear, setCalYear] = useState(2026);
+  const [calMonth, setCalMonth] = useState(11);
+  const [isMouseDragging, setIsMouseDragging] = useState(false);
+
+  const copyRef = useRef<HTMLDivElement>(null);
+  const calRef = useRef<HTMLDivElement>(null);
+  const slotRefs = useRef<Record<string, HTMLElement | null>>({});
+
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const hasRestoredSlideRef = useRef(false);
+  const programmaticTargetRef = useRef<number | null>(null);
+  const programmaticTimerRef = useRef<number | null>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    startScrollLeft: number;
+    draggingHorizontally: boolean;
+  } | null>(null);
+
+  const selectedDayIndex = useMemo(() => {
+    const idx = days.findIndex((d) => d.dayNum === selectedDay);
+    return idx >= 0 ? idx : days.length - 1;
+  }, [days, selectedDay]);
+
+  const restoreDaySlideInstantly = (idx: number) => {
+    const el = carouselRef.current;
+    if (!el || !el.clientWidth) return false;
+    programmaticTargetRef.current = idx;
+    el.scrollLeft = idx * el.clientWidth;
+    window.requestAnimationFrame(() => {
+      if (carouselRef.current && carouselRef.current.clientWidth) {
+        carouselRef.current.scrollLeft = idx * carouselRef.current.clientWidth;
+      }
+      programmaticTargetRef.current = null;
+    });
+    return true;
+  };
+
+  // Restore exact selected day slide instantly on mount & when exiting Edit mode
+  useLayoutEffect(() => {
+    if (isEditMode) {
+      hasRestoredSlideRef.current = false;
+      return;
+    }
+    if (restoreDaySlideInstantly(selectedDayIndex)) {
+      hasRestoredSlideRef.current = true;
+      return;
+    }
+    const raf = window.requestAnimationFrame(() => {
+      restoreDaySlideInstantly(selectedDayIndex);
+      hasRestoredSlideRef.current = true;
+    });
+    return () => window.cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditMode]);
+
+  // Smoothly slide when selectedDay changes via header arrows or calendar picker
+  useEffect(() => {
+    if (isEditMode || !hasRestoredSlideRef.current) return;
+    const el = carouselRef.current;
+    if (!el || !el.clientWidth) return;
+    const targetLeft = selectedDayIndex * el.clientWidth;
+    if (Math.abs(el.scrollLeft - targetLeft) > 8) {
+      programmaticTargetRef.current = selectedDayIndex;
+      if (programmaticTimerRef.current) window.clearTimeout(programmaticTimerRef.current);
+      el.scrollTo({ left: targetLeft, behavior: 'smooth' });
+      programmaticTimerRef.current = window.setTimeout(() => {
+        programmaticTargetRef.current = null;
+      }, 450);
+    }
+  }, [selectedDayIndex, isEditMode]);
+
+  useEffect(() => {
+    return () => {
+      if (programmaticTimerRef.current) window.clearTimeout(programmaticTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!diaryFocusSlot || diaryFocusSlot === 'breakfast') return;
+    const el = slotRefs.current[`${selectedDay}-${diaryFocusSlot}`];
+    if (el) {
+      window.setTimeout(() => {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 80);
+    }
+    setDiaryFocusSlot(null);
+  }, [diaryFocusSlot, selectedDay, setDiaryFocusSlot]);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (copyMenuOpen && copyRef.current && !copyRef.current.contains(e.target as Node)) {
+        setCopyMenuOpen(false);
+      }
+      if (calOpen && calRef.current && !calRef.current.contains(e.target as Node)) {
+        setCalOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setCopyMenuOpen(false);
+        setCalOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [copyMenuOpen, calOpen]);
+
+  const handleScrollCarousel = () => {
+    const el = carouselRef.current;
+    if (!el || !el.clientWidth || isMouseDragging) return;
+    if (programmaticTargetRef.current !== null) {
+      const targetLeft = programmaticTargetRef.current * el.clientWidth;
+      if (Math.abs(el.scrollLeft - targetLeft) < 4) {
+        programmaticTargetRef.current = null;
+      }
+      return;
+    }
+    const idx = Math.max(0, Math.min(days.length - 1, Math.round(el.scrollLeft / el.clientWidth)));
+    const nextDay = days[idx]?.dayNum;
+    if (nextDay !== undefined && nextDay !== selectedDay) {
+      setSelectedDay(nextDay);
+      setCopyMenuOpen(false);
+    }
+  };
+
+  const slideToDayIndex = (idx: number) => {
+    const clampedIdx = Math.max(0, Math.min(days.length - 1, idx));
+    const targetDay = days[clampedIdx]?.dayNum;
+    const el = carouselRef.current;
+    if (targetDay !== undefined && targetDay !== selectedDay) {
+      setSelectedDay(targetDay);
+    }
+    if (el && el.clientWidth) {
+      programmaticTargetRef.current = clampedIdx;
+      if (programmaticTimerRef.current) window.clearTimeout(programmaticTimerRef.current);
+      el.scrollTo({ left: clampedIdx * el.clientWidth, behavior: 'smooth' });
+      programmaticTimerRef.current = window.setTimeout(() => {
+        programmaticTargetRef.current = null;
+      }, 450);
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || isEditMode) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button, a, input, select, textarea, [role="menu"]')) return;
+    const el = carouselRef.current;
+    if (!el) return;
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      startScrollLeft: el.scrollLeft,
+      draggingHorizontally: false,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    const el = carouselRef.current;
+    if (!drag || !drag.active || !el) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.draggingHorizontally) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+        drag.draggingHorizontally = true;
+        setIsMouseDragging(true);
+        setCopyMenuOpen(false);
+      } else if (Math.abs(dy) > 10) {
+        dragStateRef.current = null;
+        return;
+      }
+    }
+    if (drag.draggingHorizontally) {
+      el.scrollLeft = drag.startScrollLeft - dx;
+    }
+  };
+
+  const finishMouseDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    const el = carouselRef.current;
+    dragStateRef.current = null;
+    if (!drag || !drag.draggingHorizontally || !el || !el.clientWidth) {
+      setIsMouseDragging(false);
+      return;
+    }
+    const dx = e.clientX - drag.startX;
+    let targetIdx = Math.round(el.scrollLeft / el.clientWidth);
+    if (dx < -48) {
+      targetIdx = Math.min(days.length - 1, selectedDayIndex + 1);
+    } else if (dx > 48) {
+      targetIdx = Math.max(0, selectedDayIndex - 1);
+    }
+    setIsMouseDragging(false);
+    slideToDayIndex(targetIdx);
+  };
+
+  const selectedCount = useMemo(
+    () => Object.values(selectedIds).filter(Boolean).length,
+    [selectedIds]
+  );
+
+  const yesterdayLunch = useMemo(() => {
+    const prev = mealsByDay[selectedDay - 1] ?? mealsByDay[11] ?? [];
+    const lunchItem = prev.find((m) => m.slot === 'lunch') ?? prev[0];
+    return lunchItem ?? {
+      slot: 'lunch' as MealSlot,
+      title: 'Lunch',
+      itemsSummary: 'Grilled Chicken Quinoa Bowl',
+      kcal: 520,
+      protein: 44,
+      carbs: 54,
+      fat: 14,
+      fibre: 8,
+    };
+  }, [mealsByDay, selectedDay]);
+
+  const handleCopyPreset = (preset: 'yesterday' | 'wednesday') => {
+    if (preset === 'yesterday') {
+      logMeal({
+        slot: yesterdayLunch.slot,
+        title: yesterdayLunch.title,
+        itemsSummary: yesterdayLunch.itemsSummary,
+        kcal: yesterdayLunch.kcal,
+        protein: yesterdayLunch.protein,
+        carbs: yesterdayLunch.carbs,
+        fat: yesterdayLunch.fat,
+        fibre: yesterdayLunch.fibre,
+      });
+    } else {
+      logMeal({
+        slot: 'dinner',
+        title: 'Dinner',
+        itemsSummary: 'Salmon, Greens & Rice',
+        kcal: 610,
+        protein: 46,
+        carbs: 48,
+        fat: 22,
+        fibre: 7,
+      });
+    }
+    setCopyMenuOpen(false);
+  };
+
+  const handleSaveSelected = () => {
+    const selectedItems = currentDayMeals.filter((m) => !!selectedIds[m.id]);
+    if (selectedItems.length === 0) return;
+    saveSelectedMeals(selectedItems);
+    setSelectedIds({});
+  };
+
+  const handleRemoveSelected = () => {
+    const idsToDelete = Object.keys(selectedIds).filter((id) => selectedIds[id]);
+    idsToDelete.forEach((id) => removeMeal(id));
+    setSelectedIds({});
+    if (idsToDelete.length > 0) {
+      showToast(`Deleted ${idsToDelete.length} ${idsToDelete.length === 1 ? 'item' : 'items'}`);
+    }
+  };
+
+  const toggleItem = (id: string, checked: boolean) => {
+    setSelectedIds((prev) => {
+      const next = { ...prev };
+      if (checked) next[id] = true;
+      else delete next[id];
+      return next;
+    });
+  };
+
+  const toggleMealGroup = (items: MealEntry[], checked: boolean) => {
+    setSelectedIds((prev) => {
+      const next = { ...prev };
+      items.forEach((it) => {
+        if (checked) next[it.id] = true;
+        else delete next[it.id];
+      });
+      return next;
+    });
+  };
+
+  const daysInCalMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const firstDayOffset = new Date(calYear, calMonth, 1).getDay();
+
+  return (
+    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col">
+      <div className="min-h-screen w-full max-w-md lg:max-w-2xl mx-auto flex flex-col relative">
+        {/* Top Header: View Mode vs Edit Mode */}
+        {!isEditMode ? (
+          <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 pt-4 pb-2 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => navigateTo('today')}
+              aria-label="Back to Today"
+              className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            >
+              <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+
+            <div ref={calRef} className="relative flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setSelectedDay(Math.max(6, selectedDay - 1))}
+                disabled={selectedDay <= 6}
+                aria-label="Previous day"
+                className="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100"
+              >
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCalOpen((prev) => !prev)}
+                aria-haspopup="dialog"
+                aria-expanded={calOpen}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full hover:bg-surface-container active:scale-95 transition-all duration-100"
+              >
+                <span className="font-title text-lg font-semibold text-on-surface">
+                  {formatRelativeDayLabel(selectedDay)}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-on-surface-variant transition-transform duration-100 ${
+                    calOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedDay(Math.min(12, selectedDay + 1))}
+                disabled={selectedDay >= 12}
+                aria-label="Next day"
+                className="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100"
+              >
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+
+              {/* Compact Calendar Popover */}
+              {calOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Pick a day"
+                  className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-64 rounded-2xl bg-surface border border-outline-variant p-3 shadow-lg z-40 flex flex-col gap-2"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      aria-label="Previous month"
+                      onClick={() => {
+                        if (calMonth === 0) {
+                          setCalMonth(11);
+                          setCalYear((y) => y - 1);
+                        } else {
+                          setCalMonth((m) => m - 1);
+                        }
+                      }}
+                      className="w-7 h-7 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface"
+                    >
+                      <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                    <span className="font-label text-sm font-semibold text-on-surface">
+                      {MONTHS_FULL[calMonth]} {calYear}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Next month"
+                      onClick={() => {
+                        if (calMonth === 11) {
+                          setCalMonth(0);
+                          setCalYear((y) => y + 1);
+                        } else {
+                          setCalMonth((m) => m + 1);
+                        }
+                      }}
+                      className="w-7 h-7 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface"
+                    >
+                      <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-0.5 text-center">
+                    {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((wd, idx) => (
+                      <span
+                        key={`${wd}-${idx}`}
+                        className="font-label text-[11px] font-medium text-on-surface-variant py-0.5"
+                      >
+                        {wd}
+                      </span>
+                    ))}
+                    {Array.from({ length: firstDayOffset }).map((_, i) => (
+                      <span key={`empty-${i}`} />
+                    ))}
+                    {Array.from({ length: daysInCalMonth }, (_, i) => i + 1).map((d) => {
+                      const isInCurrentWeek = calYear === 2026 && calMonth === 11 && d >= 6 && d <= 12;
+                      const isSelected = calYear === 2026 && calMonth === 11 && d === selectedDay;
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => {
+                            if (isInCurrentWeek) {
+                              setSelectedDay(d);
+                            } else {
+                              showToast(`No logged diary for ${MONTHS_SHORT[calMonth]} ${d}`);
+                            }
+                            setCalOpen(false);
+                          }}
+                          className={`h-8 rounded-lg flex items-center justify-center font-label text-[11px] tabular-nums transition-colors ${
+                            isSelected
+                              ? 'bg-primary text-on-primary font-semibold'
+                              : isInCurrentWeek
+                              ? 'text-on-surface font-semibold hover:bg-surface-container-low'
+                              : 'text-on-surface-variant/60 hover:bg-surface-container-low'
+                          }`}
+                        >
+                          {d}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="w-10 h-10 shrink-0" aria-hidden="true" />
+          </header>
+        ) : (
+          <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 pt-4 pb-2 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setIsEditMode(false);
+                setSelectedIds({});
+              }}
+              aria-label="Cancel editing"
+              className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            >
+              <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+
+            <span className="font-title text-lg font-semibold text-on-surface">Edit diary</span>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsEditMode(false);
+                setSelectedIds({});
+              }}
+              className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
+            >
+              Done
+            </button>
+          </header>
+        )}
+
+        {/* Main Content */}
+        {isEditMode ? (
+          <main className="flex-1 px-5 pt-1 pb-24 lg:pb-12 flex flex-col gap-4">
+            <section aria-label="Meals" className="flex flex-col gap-2.5">
+              {MEAL_SLOTS.map((slotDef) => {
+                const items = currentDayMeals.filter((m) => m.slot === slotDef.slot);
+                const hasItems = items.length > 0;
+                const mealTotals = items.reduce(
+                  (acc, it) => ({
+                    kcal: acc.kcal + it.kcal,
+                    p: acc.p + it.protein,
+                    c: acc.c + it.carbs,
+                    f: acc.f + it.fat,
+                  }),
+                  { kcal: 0, p: 0, c: 0, f: 0 }
+                );
+                const allChecked = hasItems && items.every((it) => !!selectedIds[it.id]);
+
+                if (!hasItems) {
+                  return (
+                    <article
+                      key={slotDef.slot}
+                      className="rounded-2xl bg-surface border border-outline-variant p-4 flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <input
+                          type="checkbox"
+                          disabled
+                          aria-label={`Select ${slotDef.name}`}
+                          className="w-5 h-5 rounded border-outline-variant text-primary opacity-40"
+                        />
+                        <h2 className="font-title text-lg font-semibold text-on-surface">
+                          {slotDef.name}
+                        </h2>
+                      </div>
+                    </article>
+                  );
+                }
+
+                return (
+                  <article
+                    key={slotDef.slot}
+                    className="rounded-2xl bg-surface border border-outline-variant p-4 flex flex-col gap-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={allChecked}
+                          onChange={(e) => toggleMealGroup(items, e.target.checked)}
+                          aria-label={`Select all in ${slotDef.name}`}
+                          className="mt-1 w-5 h-5 rounded border-outline text-primary focus:ring-primary shrink-0"
+                        />
+                        <div className="flex flex-col gap-0.5">
+                          <h2 className="font-title text-lg font-semibold text-on-surface">
+                            {slotDef.name}
+                          </h2>
+                          <p className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                            P {Math.round(mealTotals.p)}g &nbsp; C {Math.round(mealTotals.c)}g &nbsp; F{' '}
+                            {Math.round(mealTotals.f)}g
+                          </p>
+                        </div>
+                      </div>
+                      <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums shrink-0">
+                        {mealTotals.kcal} kcal
+                      </span>
+                    </div>
+
+                    <div className="border-t border-outline-variant" />
+
+                    <div className="flex flex-col divide-y divide-outline-variant/60">
+                      {items.map((item) => {
+                        const checked = !!selectedIds[item.id];
+                        return (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between gap-2 py-2"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => toggleItem(item.id, e.target.checked)}
+                                aria-label={`Select ${item.itemsSummary}`}
+                                className="w-5 h-5 rounded border-outline text-primary focus:ring-primary shrink-0"
+                              />
+                              <div className="flex flex-col min-w-0">
+                                <div className="flex items-center gap-1 min-w-0">
+                                  <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                                    {item.itemsSummary}
+                                  </span>
+                                  <BadgeCheck
+                                    className="w-4 h-4 text-brand-green shrink-0"
+                                    aria-label="Verified"
+                                  />
+                                </div>
+                                <span className="font-body text-xs text-on-surface-variant tabular-nums truncate">
+                                  P {item.protein}g · C {item.carbs}g · F {item.fat}g
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
+                                {item.kcal}
+                              </span>
+                              <GripHorizontal
+                                className="w-4 h-4 text-on-surface-variant"
+                                aria-hidden="true"
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
+          </main>
+        ) : (
+          <main
+            ref={carouselRef}
+            onScroll={handleScrollCarousel}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={finishMouseDrag}
+            onPointerCancel={finishMouseDrag}
+            className={`flex-1 w-full flex items-start overflow-x-auto no-scrollbar select-none ${
+              isMouseDragging ? 'cursor-grabbing' : 'snap-x snap-mandatory'
+            }`}
+          >
+            {days.map((day) => {
+              const dayMeals = mealsByDay[day.dayNum] ?? [];
+              const macroSummary = computeDayMacroSummary(dayMeals);
+              const isCurrentSlide = day.dayNum === selectedDay;
+
+              return (
+                <div
+                  key={day.dayNum}
+                  className="w-full shrink-0 snap-center px-5 pt-1 pb-24 lg:pb-12 flex flex-col gap-4"
+                >
+                  {/* Daily Macro Summary Card & Actions */}
+                  <section aria-label={`${day.label} macro summary`} className="flex flex-col gap-2.5">
+                    <article className="rounded-2xl bg-surface p-4 border border-outline-variant flex flex-col items-center gap-4">
+                      {/* Segmented Donut Ring */}
+                      <div className="relative w-24 h-24 flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90" aria-hidden="true">
+                          <circle cx="50" cy="50" r="41" fill="none" stroke="#EDEEF2" strokeWidth="8" />
+                          {macroSummary.pLen > 0 && (
+                            <circle
+                              cx="50"
+                              cy="50"
+                              r="41"
+                              fill="none"
+                              stroke="#C2E846"
+                              strokeWidth="8"
+                              strokeLinecap="round"
+                              strokeDasharray={`${macroSummary.pLen.toFixed(1)} ${CIRCUMFERENCE}`}
+                              strokeDashoffset="0"
+                              className="transition-all duration-300"
+                            />
+                          )}
+                          {macroSummary.cLen > 0 && (
+                            <circle
+                              cx="50"
+                              cy="50"
+                              r="41"
+                              fill="none"
+                              stroke="#FC7059"
+                              strokeWidth="8"
+                              strokeLinecap="round"
+                              strokeDasharray={`${macroSummary.cLen.toFixed(1)} ${CIRCUMFERENCE}`}
+                              strokeDashoffset={macroSummary.cOffset.toFixed(1)}
+                              className="transition-all duration-300"
+                            />
+                          )}
+                          {macroSummary.fLen > 0 && (
+                            <circle
+                              cx="50"
+                              cy="50"
+                              r="41"
+                              fill="none"
+                              stroke="#54BEF7"
+                              strokeWidth="8"
+                              strokeLinecap="round"
+                              strokeDasharray={`${macroSummary.fLen.toFixed(1)} ${CIRCUMFERENCE}`}
+                              strokeDashoffset={macroSummary.fOffset.toFixed(1)}
+                              className="transition-all duration-300"
+                            />
+                          )}
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                          <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
+                            {macroSummary.kcal.toLocaleString()}
+                          </span>
+                          <span className="font-label text-[11px] font-medium text-on-surface-variant mt-0.5">
+                            kcal
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* 3 Macro Columns */}
+                      <div className="w-full grid grid-cols-3 gap-2 text-center pt-2 border-t border-outline-variant">
+                        <div className="flex flex-col items-center gap-0.5">
+                          <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                            {macroSummary.pPct}%
+                          </span>
+                          <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
+                            {Math.round(macroSummary.protein)} g
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <span className="w-2 h-2 rounded-full bg-brand-lime shrink-0" aria-hidden="true" />
+                            <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                              Protein
+                            </span>
+                          </span>
+                        </div>
+                        <div className="flex flex-col items-center gap-0.5">
+                          <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                            {macroSummary.cPct}%
+                          </span>
+                          <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
+                            {Math.round(macroSummary.carbs)} g
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <span className="w-2 h-2 rounded-full bg-brand-coral shrink-0" aria-hidden="true" />
+                            <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                              Carbs
+                            </span>
+                          </span>
+                        </div>
+                        <div className="flex flex-col items-center gap-0.5">
+                          <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                            {macroSummary.fPct}%
+                          </span>
+                          <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
+                            {Math.round(macroSummary.fat)} g
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <span className="w-2 h-2 rounded-full bg-brand-sky shrink-0" aria-hidden="true" />
+                            <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                              Fat
+                            </span>
+                          </span>
+                        </div>
+                      </div>
+                    </article>
+
+                    {/* Copy from & Edit Row */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div ref={isCurrentSlide ? copyRef : undefined} className="relative">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!isCurrentSlide) setSelectedDay(day.dayNum);
+                            setCopyMenuOpen((prev) => !prev);
+                          }}
+                          aria-haspopup="menu"
+                          aria-expanded={isCurrentSlide && copyMenuOpen}
+                          className="w-full rounded-2xl bg-surface border border-outline-variant py-3 px-4 flex flex-col items-center justify-center gap-1 hover:bg-surface-container-low active:scale-95 transition-all duration-100"
+                        >
+                          <Copy className="w-[18px] h-[18px] text-on-surface" aria-hidden="true" />
+                          <span className="font-label text-sm font-semibold text-on-surface">
+                            Copy from
+                          </span>
+                        </button>
+
+                        {isCurrentSlide && copyMenuOpen && (
+                          <div
+                            role="menu"
+                            aria-label="Copy meals from"
+                            className="absolute top-full left-0 mt-1.5 w-64 rounded-2xl bg-surface border border-outline-variant p-1.5 shadow-lg z-30 flex flex-col gap-0.5"
+                          >
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => handleCopyPreset('yesterday')}
+                              className="w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low active:scale-[0.98] transition-all duration-100"
+                            >
+                              <div className="flex flex-col min-w-0">
+                                <span className="font-label text-sm font-semibold text-on-surface">
+                                  Yesterday
+                                </span>
+                                <span className="font-label text-[11px] text-on-surface-variant truncate">
+                                  {yesterdayLunch.title} · {yesterdayLunch.kcal} kcal
+                                </span>
+                              </div>
+                              <PlusCircle className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+                            </button>
+
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => handleCopyPreset('wednesday')}
+                              className="w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low active:scale-[0.98] transition-all duration-100"
+                            >
+                              <div className="flex flex-col min-w-0">
+                                <span className="font-label text-sm font-semibold text-on-surface">
+                                  Wed, Dec 9
+                                </span>
+                                <span className="font-label text-[11px] text-on-surface-variant truncate">
+                                  Dinner · 610 kcal
+                                </span>
+                              </div>
+                              <PlusCircle className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isCurrentSlide) setSelectedDay(day.dayNum);
+                          setIsEditMode(true);
+                          setSelectedIds({});
+                          setCopyMenuOpen(false);
+                        }}
+                        className="rounded-2xl bg-surface border border-outline-variant py-3 px-4 flex flex-col items-center justify-center gap-1 hover:bg-surface-container-low active:scale-95 transition-all duration-100"
+                      >
+                        <Pencil className="w-[18px] h-[18px] text-on-surface" aria-hidden="true" />
+                        <span className="font-label text-sm font-semibold text-on-surface">Edit</span>
+                      </button>
+                    </div>
+                  </section>
+
+                  {/* Meal Cards Container */}
+                  <section aria-label={`${day.label} meals`} className="flex flex-col gap-2.5">
+                    {MEAL_SLOTS.map((slotDef) => {
+                      const items = dayMeals.filter((m) => m.slot === slotDef.slot);
+                      const hasItems = items.length > 0;
+                      const mealTotals = items.reduce(
+                        (acc, it) => ({
+                          kcal: acc.kcal + it.kcal,
+                          p: acc.p + it.protein,
+                          c: acc.c + it.carbs,
+                          f: acc.f + it.fat,
+                        }),
+                        { kcal: 0, p: 0, c: 0, f: 0 }
+                      );
+
+                      if (!hasItems) {
+                        return (
+                          <article
+                            key={slotDef.slot}
+                            ref={(el) => {
+                              slotRefs.current[`${day.dayNum}-${slotDef.slot}`] = el;
+                            }}
+                            className="rounded-2xl bg-surface border border-outline-variant p-4 flex items-center justify-between gap-2"
+                          >
+                            <h2 className="font-title text-lg font-semibold text-on-surface">
+                              {slotDef.name}
+                            </h2>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!isCurrentSlide) setSelectedDay(day.dayNum);
+                                openMealLogger({
+                                  title: `Log ${slotDef.name.toLowerCase()}`,
+                                  slot: slotDef.slot,
+                                  mode: 'log-food',
+                                });
+                              }}
+                              className="px-4 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-100"
+                            >
+                              Log food
+                            </button>
+                          </article>
+                        );
+                      }
+
+                      return (
+                        <article
+                          key={slotDef.slot}
+                          ref={(el) => {
+                            slotRefs.current[`${day.dayNum}-${slotDef.slot}`] = el;
+                          }}
+                          className="rounded-2xl bg-surface border border-outline-variant p-4 flex flex-col gap-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex flex-col gap-0.5">
+                              <h2 className="font-title text-lg font-semibold text-on-surface">
+                                {slotDef.name}
+                              </h2>
+                              <p className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                                P {Math.round(mealTotals.p)}g &nbsp; C {Math.round(mealTotals.c)}g &nbsp; F{' '}
+                                {Math.round(mealTotals.f)}g
+                              </p>
+                            </div>
+                            <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums shrink-0">
+                              {mealTotals.kcal} kcal
+                            </span>
+                          </div>
+
+                          <div className="border-t border-outline-variant" />
+
+                          <div className="flex flex-col divide-y divide-outline-variant/60">
+                            {items.map((item) => (
+                              <div
+                                key={item.id}
+                                className="flex items-center justify-between gap-2 py-2"
+                              >
+                                <div className="flex flex-col min-w-0">
+                                  <div className="flex items-center gap-1 min-w-0">
+                                    <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                                      {item.itemsSummary}
+                                    </span>
+                                    <BadgeCheck
+                                      className="w-4 h-4 text-brand-green shrink-0"
+                                      aria-label="Verified"
+                                    />
+                                  </div>
+                                  <span className="font-body text-xs text-on-surface-variant tabular-nums truncate">
+                                    P {item.protein}g · C {item.carbs}g · F {item.fat}g
+                                  </span>
+                                </div>
+
+                                <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums shrink-0">
+                                  {item.kcal}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="flex justify-end pt-0.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!isCurrentSlide) setSelectedDay(day.dayNum);
+                                openMealLogger({
+                                  title: `Add to ${slotDef.name}`,
+                                  slot: slotDef.slot,
+                                  mode: 'log-food',
+                                });
+                              }}
+                              className="px-4 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-100"
+                            >
+                              Log more
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </section>
+                </div>
+              );
+            })}
+          </main>
+        )}
+
+        {/* Edit Mode Bottom Action Bar */}
+        {isEditMode && selectedCount > 0 && (
+          <div className="fixed bottom-10 left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 z-30">
+            <div className="rounded-2xl bg-surface border border-outline-variant p-1.5 shadow-[0_8px_28px_rgba(20,22,25,0.12)] flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleSaveSelected}
+                aria-label="Save meal"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 font-label text-xs font-semibold whitespace-nowrap"
+              >
+                <Bookmark className="w-4 h-4 text-on-surface" aria-hidden="true" />
+                <span>Save meal</span>
+              </button>
+              <span aria-hidden="true" className="w-px h-5 bg-outline-variant shrink-0" />
+              <button
+                type="button"
+                onClick={handleRemoveSelected}
+                aria-label="Delete selected"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 font-label text-xs font-semibold whitespace-nowrap"
+              >
+                <Trash2 className="w-4 h-4 text-on-surface" aria-hidden="true" />
+                <span>Delete</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
