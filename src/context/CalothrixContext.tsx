@@ -9,6 +9,7 @@ import type {
   NutritionTab,
   QuickActionMode,
   SavedMeal,
+  StreakCircleStatus,
   TimeframeRange,
   TrackedExercise,
   WaterDay,
@@ -17,15 +18,26 @@ import type {
   WorkoutExerciseLog,
 } from '../types/calothrix';
 
+export interface DayStreakInfo {
+  status: StreakCircleStatus;
+  progress: number;
+  kcal: number;
+}
+
 interface CalothrixStoreState {
+  lastTodayISO?: string;
+  selectedDateISO?: string;
   selectedDay: number;
   goals: CalothrixGoals;
+  mealsByDate?: Record<string, MealEntry[]>;
   mealsByDay: Record<number, MealEntry[]>;
   savedMeals: SavedMeal[];
   waterDays: WaterDay[];
   weightEntries: WeightEntry[];
   trackedExercises: TrackedExercise[];
   todayExercises: WorkoutExerciseLog[];
+  workoutMinutesByDate?: Record<string, number>;
+  caloriesBurnedByDate?: Record<string, number>;
   workoutMinutesByDay: Record<number, number>;
   caloriesBurnedByDay: Record<number, number>;
   completedWorkoutDays: number;
@@ -34,76 +46,245 @@ interface CalothrixStoreState {
 
 const STORAGE_KEY = 'calothrix_frontend_state_v1';
 
-export function formatRelativeDayLabel(dayNum: number): string {
-  if (dayNum === 12) return 'Today';
-  if (dayNum === 11) return 'Yesterday';
-  return `Dec ${dayNum}`;
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAY_SHORT_1 = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const WEEKDAY_SHORT_3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const SAMPLE_WORKOUT_MINS_BY_WEEKDAY = [38, 45, 0, 41, 34, 36, 32];
+const SAMPLE_WORKOUT_BURN_BY_WEEKDAY = [295, 360, 0, 340, 310, 305, 280];
+const SAMPLE_WATER_ML_BY_WEEKDAY = [2100, 2550, 1950, 2600, 2500, 2350, 1800];
+
+export const WEEK_OFFSETS = [-4, -3, -2, -1, 0, 1] as const;
+
+export function getLocalTodayDate(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
-const DEFAULT_DAYS: DaySummary[] = [
-  { dayNum: 6, weekdayShort: 'S', label: 'Dec 6', workoutMinutes: 38, caloriesBurned: 295, kcalTarget: 2200 },
-  { dayNum: 7, weekdayShort: 'M', label: 'Dec 7', workoutMinutes: 45, caloriesBurned: 360, kcalTarget: 2200 },
-  { dayNum: 8, weekdayShort: 'T', label: 'Dec 8', workoutMinutes: 0, caloriesBurned: 0, kcalTarget: 2200 },
-  { dayNum: 9, weekdayShort: 'W', label: 'Dec 9', workoutMinutes: 41, caloriesBurned: 340, kcalTarget: 2200 },
-  { dayNum: 10, weekdayShort: 'T', label: 'Dec 10', workoutMinutes: 34, caloriesBurned: 310, kcalTarget: 2200 },
-  { dayNum: 11, weekdayShort: 'F', label: 'Yesterday', workoutMinutes: 36, caloriesBurned: 305, kcalTarget: 2200 },
-  { dayNum: 12, weekdayShort: 'S', label: 'Today', workoutMinutes: 32, caloriesBurned: 280, kcalTarget: 2200 },
+export function toISODate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function parseISODate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return getLocalTodayDate();
+  return new Date(y, m - 1, d);
+}
+
+export function addDays(d: Date, delta: number): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta);
+}
+
+export function getSundayOfWeek(d: Date): Date {
+  return addDays(d, -d.getDay());
+}
+
+const MONTHS_LONG = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
-const INITIAL_STATE: CalothrixStoreState = {
-  selectedDay: 12,
-  goals: {
-    kcal: 2200,
-    protein: 160,
-    carbs: 220,
-    fat: 70,
-    fibre: 38,
-    workoutMinutes: 45,
-    workoutBurnKcal: 400,
-    weeklyWorkoutDays: 7,
-    weightStartKg: 72.0,
-    weightGoalKg: 65.0,
-    waterGoalMl: 2500,
-  },
-  mealsByDay: {
-    12: [
+export function formatOrdinalDay(day: number): string {
+  const mod100 = day % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${day}th`;
+  switch (day % 10) {
+    case 1:
+      return `${day}st`;
+    case 2:
+      return `${day}nd`;
+    case 3:
+      return `${day}rd`;
+    default:
+      return `${day}th`;
+  }
+}
+
+export function formatRelativeDateLabel(
+  dateISO: string,
+  today: Date = getLocalTodayDate(),
+  variant: 'short' | 'long' = 'short'
+): string {
+  const todayISO = toISODate(today);
+  const yesterdayISO = toISODate(addDays(today, -1));
+  if (dateISO === todayISO) return 'Today';
+  if (dateISO === yesterdayISO) return 'Yesterday';
+  const d = parseISODate(dateISO);
+  const monthName = variant === 'long' ? MONTHS_LONG[d.getMonth()] : MONTHS_SHORT[d.getMonth()];
+  return `${d.getDate()} ${monthName} ${d.getFullYear()}`;
+}
+
+export function formatDatedSectionTitle(
+  dateISO: string,
+  subject: string,
+  today: Date = getLocalTodayDate()
+): string {
+  const todayISO = toISODate(today);
+  const yesterdayISO = toISODate(addDays(today, -1));
+  if (dateISO === todayISO) return `Today's ${subject}`;
+  if (dateISO === yesterdayISO) return `Yesterday's ${subject}`;
+  const d = parseISODate(dateISO);
+  return `${d.getDate()} ${MONTHS_LONG[d.getMonth()]} ${subject}`;
+}
+
+export function formatRelativeDayLabel(dayNum: number, dateISO?: string): string {
+  if (dateISO) return formatRelativeDateLabel(dateISO);
+  const today = getLocalTodayDate();
+  const todayISO = toISODate(today);
+  const yesterdayISO = toISODate(addDays(today, -1));
+  if (dayNum === today.getDate()) return 'Today';
+  if (dayNum === addDays(today, -1).getDate()) return 'Yesterday';
+  // Check surrounding 21 days for matching dayNum
+  for (let offset = -14; offset <= 7; offset += 1) {
+    const d = addDays(today, offset);
+    if (d.getDate() === dayNum) {
+      const iso = toISODate(d);
+      if (iso === todayISO) return 'Today';
+      if (iso === yesterdayISO) return 'Yesterday';
+      return `${MONTHS_SHORT[d.getMonth()]} ${dayNum}`;
+    }
+  }
+  return `${MONTHS_SHORT[today.getMonth()]} ${dayNum}`;
+}
+
+export function buildWeekDays(weekSunday: Date, today: Date): DaySummary[] {
+  const todayISO = toISODate(today);
+  return Array.from({ length: 7 }, (_, weekdayIdx) => {
+    const date = addDays(weekSunday, weekdayIdx);
+    const iso = toISODate(date);
+    const dayNum = date.getDate();
+    const isFuture = iso > todayISO;
+    return {
+      dayNum,
+      dateISO: iso,
+      monthIndex: date.getMonth(),
+      year: date.getFullYear(),
+      weekdayShort: WEEKDAY_SHORT_1[weekdayIdx],
+      label: formatRelativeDateLabel(iso, today),
+      workoutMinutes: isFuture ? 0 : SAMPLE_WORKOUT_MINS_BY_WEEKDAY[weekdayIdx] ?? 0,
+      caloriesBurned: isFuture ? 0 : SAMPLE_WORKOUT_BURN_BY_WEEKDAY[weekdayIdx] ?? 0,
+      kcalTarget: 2200,
+    };
+  });
+}
+
+function buildSeedWeightEntries(today: Date): WeightEntry[] {
+  const weights = [68.5, 68.8, 69.4, 70.1, 70.9, 72.0];
+  const photos = [true, false, true, false, true, false];
+  return weights.map((weight, idx) => {
+    const d = addDays(today, -idx * 7);
+    return {
+      id: `w-${idx + 1}`,
+      dateISO: toISODate(d),
+      dateLabel: d.toLocaleDateString('en-GB', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }),
+      shortDate: `${d.getDate()}/${d.getMonth() + 1}`,
+      weight,
+      hasPhoto: photos[idx],
+    };
+  });
+}
+
+function buildSeedMealsForToday(dateISO: string): MealEntry[] {
+  return [
+    {
+      id: `m-${dateISO}-breakfast`,
+      slot: 'breakfast',
+      title: 'Breakfast',
+      itemsSummary: 'Greek yogurt, berries, whey',
+      kcal: 460,
+      protein: 42,
+      carbs: 48,
+      fat: 10,
+      fibre: 7,
+    },
+    {
+      id: `m-${dateISO}-lunch`,
+      slot: 'lunch',
+      title: 'Lunch',
+      itemsSummary: 'Grilled chicken quinoa bowl',
+      kcal: 680,
+      protein: 58,
+      carbs: 68,
+      fat: 16,
+      fibre: 11,
+    },
+    {
+      id: `m-${dateISO}-snack`,
+      slot: 'snack',
+      title: 'Snack',
+      itemsSummary: 'Almonds & iced protein latte',
+      kcal: 340,
+      protein: 24,
+      carbs: 32,
+      fat: 18,
+      fibre: 4,
+    },
+  ];
+}
+
+function buildSeedMealPatternForWeekday(dateISO: string, weekdayIdx: number): MealEntry[] {
+  // Sun(0), Mon(1), Tue(2), Thu(4): goal hit (~2020-2140 kcal -> solid check)
+  // Wed(3): over target (~2480 kcal -> coral ring)
+  // Fri(5): partial (~1540 kcal -> dark progress ring)
+  // Sat(6): partial (~1890 kcal -> dark progress ring, also Yesterday when Today is Sun)
+  if (weekdayIdx === 3) {
+    return [
       {
-        id: 'm-breakfast',
+        id: `m-${dateISO}-1`,
         slot: 'breakfast',
         title: 'Breakfast',
-        itemsSummary: 'Greek yogurt, berries, whey',
-        kcal: 460,
-        protein: 42,
-        carbs: 48,
-        fat: 10,
+        itemsSummary: '3 eggs, avocado toast & latte',
+        kcal: 640,
+        protein: 34,
+        carbs: 54,
+        fat: 30,
+        fibre: 8,
+      },
+      {
+        id: `m-${dateISO}-2`,
+        slot: 'lunch',
+        title: 'Lunch',
+        itemsSummary: 'Butter chicken rice bowl',
+        kcal: 920,
+        protein: 52,
+        carbs: 98,
+        fat: 34,
         fibre: 7,
       },
       {
-        id: 'm-lunch',
-        slot: 'lunch',
-        title: 'Lunch',
-        itemsSummary: 'Grilled chicken quinoa bowl',
-        kcal: 680,
-        protein: 58,
-        carbs: 68,
-        fat: 16,
-        fibre: 11,
+        id: `m-${dateISO}-3`,
+        slot: 'dinner',
+        title: 'Dinner',
+        itemsSummary: 'Loaded pasta & garlic bread',
+        kcal: 920,
+        protein: 38,
+        carbs: 104,
+        fat: 36,
+        fibre: 6,
       },
+    ];
+  }
+  if (weekdayIdx === 5) {
+    return [
       {
-        id: 'm-snack',
-        slot: 'snack',
-        title: 'Snack',
-        itemsSummary: 'Almonds & iced protein latte',
-        kcal: 340,
-        protein: 24,
-        carbs: 32,
-        fat: 18,
-        fibre: 4,
-      },
-    ],
-    11: [
-      {
-        id: 'm-11-1',
+        id: `m-${dateISO}-1`,
         slot: 'breakfast',
         title: 'Breakfast',
         itemsSummary: 'Oatmeal, banana & whey',
@@ -114,7 +295,7 @@ const INITIAL_STATE: CalothrixStoreState = {
         fibre: 8,
       },
       {
-        id: 'm-11-2',
+        id: `m-${dateISO}-2`,
         slot: 'lunch',
         title: 'Lunch',
         itemsSummary: 'Salmon & jasmine rice',
@@ -125,7 +306,44 @@ const INITIAL_STATE: CalothrixStoreState = {
         fibre: 6,
       },
       {
-        id: 'm-11-3',
+        id: `m-${dateISO}-3`,
+        slot: 'snack',
+        title: 'Snack',
+        itemsSummary: 'Greek yogurt & honey',
+        kcal: 380,
+        protein: 24,
+        carbs: 42,
+        fat: 12,
+        fibre: 2,
+      },
+    ];
+  }
+  if (weekdayIdx === 6) {
+    return [
+      {
+        id: `m-${dateISO}-1`,
+        slot: 'breakfast',
+        title: 'Breakfast',
+        itemsSummary: 'Oatmeal, banana & whey',
+        kcal: 490,
+        protein: 38,
+        carbs: 62,
+        fat: 9,
+        fibre: 8,
+      },
+      {
+        id: `m-${dateISO}-2`,
+        slot: 'lunch',
+        title: 'Lunch',
+        itemsSummary: 'Salmon & jasmine rice',
+        kcal: 670,
+        protein: 46,
+        carbs: 72,
+        fat: 20,
+        fibre: 6,
+      },
+      {
+        id: `m-${dateISO}-3`,
         slot: 'dinner',
         title: 'Dinner',
         itemsSummary: 'Chicken stir-fry & veggies',
@@ -135,94 +353,273 @@ const INITIAL_STATE: CalothrixStoreState = {
         fat: 22,
         fibre: 11,
       },
+    ];
+  }
+  // Sun, Mon, Tue, Thu -> goal-hitting ~2040-2120 kcal
+  const mains = [
+    ['Paneer bhurji & roti', 620, 40, 56, 22, 8],
+    ['Steak, sweet potato & greens', 780, 58, 66, 26, 9],
+    ['Seared salmon & roasted potatoes', 720, 52, 64, 24, 9],
+  ] as const;
+  return [
+    {
+      id: `m-${dateISO}-1`,
+      slot: 'breakfast',
+      title: 'Breakfast',
+      itemsSummary: 'Scrambled eggs & sourdough',
+      kcal: 540,
+      protein: 38,
+      carbs: 48,
+      fat: 20,
+      fibre: 6,
+    },
+    {
+      id: `m-${dateISO}-2`,
+      slot: 'lunch',
+      title: 'Lunch',
+      itemsSummary: 'Turkey avocado wrap & whey',
+      kcal: mains[weekdayIdx % 3][1] + 180,
+      protein: mains[weekdayIdx % 3][2] + 14,
+      carbs: mains[weekdayIdx % 3][3],
+      fat: mains[weekdayIdx % 3][4],
+      fibre: mains[weekdayIdx % 3][5],
+    },
+    {
+      id: `m-${dateISO}-3`,
+      slot: 'dinner',
+      title: 'Dinner',
+      itemsSummary: mains[(weekdayIdx + 1) % 3][0],
+      kcal: mains[(weekdayIdx + 1) % 3][1],
+      protein: mains[(weekdayIdx + 1) % 3][2],
+      carbs: mains[(weekdayIdx + 1) % 3][3],
+      fat: mains[(weekdayIdx + 1) % 3][4],
+      fibre: mains[(weekdayIdx + 1) % 3][5],
+    },
+  ];
+}
+
+function buildSeedHistoryMaps(today: Date): {
+  mealsByDate: Record<string, MealEntry[]>;
+  workoutMinutesByDate: Record<string, number>;
+  caloriesBurnedByDate: Record<string, number>;
+} {
+  const todayISO = toISODate(today);
+  const currentSunday = getSundayOfWeek(today);
+  const mealsByDate: Record<string, MealEntry[]> = {};
+  const workoutMinutesByDate: Record<string, number> = {};
+  const caloriesBurnedByDate: Record<string, number> = {};
+
+  // Populate past 2 weeks (Sun-Sat) + up to Today in current week
+  for (let weekOffset = -2; weekOffset <= 0; weekOffset += 1) {
+    const weekSun = addDays(currentSunday, weekOffset * 7);
+    for (let wd = 0; wd < 7; wd += 1) {
+      const d = addDays(weekSun, wd);
+      const iso = toISODate(d);
+      if (iso > todayISO) continue;
+
+      workoutMinutesByDate[iso] = SAMPLE_WORKOUT_MINS_BY_WEEKDAY[wd] ?? 0;
+      caloriesBurnedByDate[iso] = SAMPLE_WORKOUT_BURN_BY_WEEKDAY[wd] ?? 0;
+
+      if (iso === todayISO) {
+        mealsByDate[iso] = buildSeedMealsForToday(iso);
+      } else if (weekOffset >= -1) {
+        mealsByDate[iso] = buildSeedMealPatternForWeekday(iso, wd);
+      }
+    }
+  }
+
+  return { mealsByDate, workoutMinutesByDate, caloriesBurnedByDate };
+}
+
+function buildWaterDaysForWeek(
+  weekSunday: Date,
+  today: Date,
+  existingWater: WaterDay[],
+  isInitial: boolean
+): WaterDay[] {
+  const todayISO = toISODate(today);
+  return Array.from({ length: 7 }, (_, wd) => {
+    const d = addDays(weekSunday, wd);
+    const iso = toISODate(d);
+    const dayNum = d.getDate();
+    const prev = existingWater.find((w) => w.dateISO === iso);
+    const isFuture = iso > todayISO;
+    const defaultMl = isFuture ? 0 : isInitial ? SAMPLE_WATER_ML_BY_WEEKDAY[wd] ?? 1800 : 0;
+    return {
+      dayNum,
+      dateISO: iso,
+      short: WEEKDAY_SHORT_3[wd],
+      label: formatRelativeDateLabel(iso, today),
+      dateSub: `${MONTHS_SHORT[d.getMonth()]} ${dayNum}`,
+      ml: prev ? prev.ml : defaultMl,
+      lastAddedMl: prev ? prev.lastAddedMl : iso === todayISO && isInitial ? 250 : 0,
+      isToday: iso === todayISO,
+    };
+  });
+}
+
+function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreState {
+  const todayISO = toISODate(today);
+  const currentSunday = getSundayOfWeek(today);
+  const { mealsByDate, workoutMinutesByDate, caloriesBurnedByDate } = buildSeedHistoryMaps(today);
+
+  const waterDays = [
+    ...buildWaterDaysForWeek(addDays(currentSunday, -7), today, [], true),
+    ...buildWaterDaysForWeek(currentSunday, today, [], true),
+  ];
+
+  const mealsByDay: Record<number, MealEntry[]> = {};
+  const workoutMinutesByDay: Record<number, number> = {};
+  const caloriesBurnedByDay: Record<number, number> = {};
+  for (const [iso, meals] of Object.entries(mealsByDate)) {
+    mealsByDay[parseISODate(iso).getDate()] = meals;
+  }
+  for (const [iso, mins] of Object.entries(workoutMinutesByDate)) {
+    workoutMinutesByDay[parseISODate(iso).getDate()] = mins;
+  }
+  for (const [iso, cals] of Object.entries(caloriesBurnedByDate)) {
+    caloriesBurnedByDay[parseISODate(iso).getDate()] = cals;
+  }
+
+  return {
+    lastTodayISO: todayISO,
+    selectedDateISO: todayISO,
+    selectedDay: today.getDate(),
+    goals: {
+      kcal: 2200,
+      protein: 160,
+      carbs: 220,
+      fat: 70,
+      fibre: 38,
+      workoutMinutes: 45,
+      workoutBurnKcal: 400,
+      weeklyWorkoutDays: 7,
+      weightStartKg: 72.0,
+      weightGoalKg: 65.0,
+      waterGoalMl: 2500,
+    },
+    mealsByDate,
+    mealsByDay,
+    savedMeals: [],
+    waterDays,
+    weightEntries: buildSeedWeightEntries(today),
+    trackedExercises: [
+      { id: 'ex-1', name: 'Barbell bench press', bestText: 'Best: 82.5 kg × 8 reps · +2.5 kg', rmText: '104 kg 1RM', isTopPr: true },
+      { id: 'ex-2', name: 'Barbell back squat', bestText: 'Best: 110 kg × 6 reps · +5 kg', rmText: '128 kg 1RM' },
+      { id: 'ex-3', name: 'Deadlift', bestText: 'Best: 140 kg × 5 reps · +5 kg', rmText: '158 kg 1RM' },
     ],
-    10: [
-      {
-        id: 'm-10-1',
-        slot: 'breakfast',
-        title: 'Breakfast',
-        itemsSummary: 'Scrambled eggs & sourdough',
-        kcal: 510,
-        protein: 36,
-        carbs: 46,
-        fat: 18,
-        fibre: 6,
-      },
-      {
-        id: 'm-10-2',
-        slot: 'lunch',
-        title: 'Lunch',
-        itemsSummary: 'Turkey avocado wrap',
-        kcal: 640,
-        protein: 48,
-        carbs: 60,
-        fat: 20,
-        fibre: 9,
-      },
-      {
-        id: 'm-10-3',
-        slot: 'dinner',
-        title: 'Dinner',
-        itemsSummary: 'Seared salmon & roasted potatoes',
-        kcal: 740,
-        protein: 54,
-        carbs: 68,
-        fat: 24,
-        fibre: 10,
-      },
+    todayExercises: [
+      { id: 'log-1', name: 'Barbell bench press', muscleGroup: 'Chest', setsReps: '4 sets × 8 · 82.5 kg', volumeText: 'PR', isPr: true },
+      { id: 'log-2', name: 'Incline dumbbell press', muscleGroup: 'Chest', setsReps: '3 sets × 10 · 30 kg', volumeText: '900 kg' },
+      { id: 'log-3', name: 'Overhead shoulder press', muscleGroup: 'Shoulders', setsReps: '3 sets × 10 · 45 kg', volumeText: '1,350 kg' },
+      { id: 'log-4', name: 'Cable lateral raise', muscleGroup: 'Shoulders', setsReps: '3 sets × 15 · 10 kg', volumeText: '450 kg' },
+      { id: 'log-5', name: 'Tricep rope pushdown', muscleGroup: 'Triceps', setsReps: '3 sets × 12 · 25 kg', volumeText: '900 kg' },
     ],
-  },
-  savedMeals: [],
-  waterDays: [
-    { dayNum: 6, short: 'Sun', label: 'Dec 6', dateSub: 'Dec 6', ml: 2100, lastAddedMl: 0 },
-    { dayNum: 7, short: 'Mon', label: 'Dec 7', dateSub: 'Dec 7', ml: 2550, lastAddedMl: 0 },
-    { dayNum: 8, short: 'Tue', label: 'Dec 8', dateSub: 'Dec 8', ml: 1950, lastAddedMl: 0 },
-    { dayNum: 9, short: 'Wed', label: 'Dec 9', dateSub: 'Dec 9', ml: 2600, lastAddedMl: 0 },
-    { dayNum: 10, short: 'Thu', label: 'Dec 10', dateSub: 'Dec 10', ml: 2500, lastAddedMl: 0 },
-    { dayNum: 11, short: 'Fri', label: 'Yesterday', dateSub: 'Dec 11', ml: 2350, lastAddedMl: 0 },
-    { dayNum: 12, short: 'Sat', label: 'Today', dateSub: 'Dec 12', ml: 1800, lastAddedMl: 250, isToday: true },
-  ],
-  weightEntries: [
-    { id: 'w-1', dateISO: '2026-12-12', dateLabel: 'Saturday, 12 December 2026', shortDate: '12/12', weight: 68.5, hasPhoto: true },
-    { id: 'w-2', dateISO: '2026-12-05', dateLabel: 'Saturday, 5 December 2026', shortDate: '5/12', weight: 68.8, hasPhoto: false },
-    { id: 'w-3', dateISO: '2026-11-28', dateLabel: 'Saturday, 28 November 2026', shortDate: '28/11', weight: 69.4, hasPhoto: true },
-    { id: 'w-4', dateISO: '2026-11-21', dateLabel: 'Saturday, 21 November 2026', shortDate: '21/11', weight: 70.1, hasPhoto: false },
-    { id: 'w-5', dateISO: '2026-11-14', dateLabel: 'Saturday, 14 November 2026', shortDate: '14/11', weight: 70.9, hasPhoto: true },
-    { id: 'w-6', dateISO: '2026-11-07', dateLabel: 'Saturday, 7 November 2026', shortDate: '7/11', weight: 72.0, hasPhoto: false },
-  ],
-  trackedExercises: [
-    { id: 'ex-1', name: 'Barbell bench press', bestText: 'Best: 82.5 kg × 8 reps · +2.5 kg', rmText: '104 kg 1RM', isTopPr: true },
-    { id: 'ex-2', name: 'Barbell back squat', bestText: 'Best: 110 kg × 6 reps · +5 kg', rmText: '128 kg 1RM' },
-    { id: 'ex-3', name: 'Deadlift', bestText: 'Best: 140 kg × 5 reps · +5 kg', rmText: '158 kg 1RM' },
-  ],
-  todayExercises: [
-    { id: 'log-1', name: 'Barbell bench press', muscleGroup: 'Chest', setsReps: '4 sets × 8 · 82.5 kg', volumeText: 'PR', isPr: true },
-    { id: 'log-2', name: 'Incline dumbbell press', muscleGroup: 'Chest', setsReps: '3 sets × 10 · 30 kg', volumeText: '900 kg' },
-    { id: 'log-3', name: 'Overhead shoulder press', muscleGroup: 'Shoulders', setsReps: '3 sets × 10 · 45 kg', volumeText: '1,350 kg' },
-    { id: 'log-4', name: 'Cable lateral raise', muscleGroup: 'Shoulders', setsReps: '3 sets × 15 · 10 kg', volumeText: '450 kg' },
-    { id: 'log-5', name: 'Tricep rope pushdown', muscleGroup: 'Triceps', setsReps: '3 sets × 12 · 25 kg', volumeText: '900 kg' },
-  ],
-  workoutMinutesByDay: {
-    6: 38,
-    7: 45,
-    8: 0,
-    9: 41,
-    10: 34,
-    11: 36,
-    12: 32,
-  },
-  caloriesBurnedByDay: {
-    6: 295,
-    7: 360,
-    8: 0,
-    9: 340,
-    10: 310,
-    11: 305,
-    12: 280,
-  },
-  completedWorkoutDays: 6,
-  streakDays: 7,
-};
+    workoutMinutesByDate,
+    caloriesBurnedByDate,
+    workoutMinutesByDay,
+    caloriesBurnedByDay,
+    completedWorkoutDays: 6,
+    streakDays: 7,
+  };
+}
+
+function rollStoreToToday(
+  parsed: Partial<CalothrixStoreState>,
+  today: Date
+): CalothrixStoreState {
+  const seed = buildInitialState(today);
+  const todayISO = toISODate(today);
+  const isSameCalendarDay = parsed.lastTodayISO === todayISO;
+  const hasISOMigration = !!parsed.mealsByDate;
+
+  // Migrate mealsByDate from seed + existing mealsByDate or legacy mealsByDay
+  const mealsByDate: Record<string, MealEntry[]> = {
+    ...(seed.mealsByDate ?? {}),
+    ...(parsed.mealsByDate ?? {}),
+  };
+
+  if (!hasISOMigration && parsed.mealsByDay) {
+    // Map legacy dayNums (6..13) into their real dates in current/prev week
+    for (let offset = -14; offset <= 0; offset += 1) {
+      const d = addDays(today, offset);
+      const iso = toISODate(d);
+      const legacy = parsed.mealsByDay[d.getDate()];
+      if (legacy && legacy.length > 0) {
+        mealsByDate[iso] = legacy;
+      }
+    }
+  }
+
+  const workoutMinutesByDate: Record<string, number> = {
+    ...(seed.workoutMinutesByDate ?? {}),
+    ...(parsed.workoutMinutesByDate ?? {}),
+  };
+  const caloriesBurnedByDate: Record<string, number> = {
+    ...(seed.caloriesBurnedByDate ?? {}),
+    ...(parsed.caloriesBurnedByDate ?? {}),
+  };
+
+  // Preserve waterDays across last week + current week + any extra ISO entries
+  const prevWaterList = parsed.waterDays ?? [];
+  const currentSunday = getSundayOfWeek(today);
+  const baseWaterDays = [
+    ...buildWaterDaysForWeek(addDays(currentSunday, -7), today, prevWaterList, !hasISOMigration),
+    ...buildWaterDaysForWeek(currentSunday, today, prevWaterList, !hasISOMigration),
+  ];
+  // Merge any extra water days outside the 2-week range if user logged them
+  const seenWaterISO = new Set(baseWaterDays.map((w) => w.dateISO));
+  const extraWaterDays = prevWaterList
+    .filter((w) => w.dateISO && !seenWaterISO.has(w.dateISO))
+    .map((w) => ({
+      ...w,
+      label: formatRelativeDateLabel(w.dateISO, today),
+      isToday: w.dateISO === todayISO,
+    }));
+
+  // Update legacy default weight entry dates if user hasn't logged custom weights
+  let weightEntries = parsed.weightEntries ?? seed.weightEntries;
+  if (
+    !hasISOMigration &&
+    weightEntries.length === 6 &&
+    weightEntries[0]?.id === 'w-1' &&
+    weightEntries[0]?.dateISO === '2026-12-12'
+  ) {
+    weightEntries = seed.weightEntries;
+  }
+
+  const resolvedSelectedDateISO =
+    isSameCalendarDay && parsed.selectedDateISO && parsed.selectedDateISO <= todayISO
+      ? parsed.selectedDateISO
+      : todayISO;
+  const resolvedSelectedDay = parseISODate(resolvedSelectedDateISO).getDate();
+
+  return {
+    ...seed,
+    ...parsed,
+    lastTodayISO: todayISO,
+    selectedDateISO: resolvedSelectedDateISO,
+    selectedDay: resolvedSelectedDay,
+    mealsByDate,
+    waterDays: [...baseWaterDays, ...extraWaterDays],
+    weightEntries,
+    workoutMinutesByDate,
+    caloriesBurnedByDate,
+    goals: { ...seed.goals, ...(parsed.goals || {}) },
+  };
+}
+
+function loadStoredState(): CalothrixStoreState {
+  const today = getLocalTodayDate();
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return buildInitialState(today);
+    const parsed = JSON.parse(raw) as Partial<CalothrixStoreState>;
+    return rollStoreToToday(parsed, today);
+  } catch {
+    return buildInitialState(today);
+  }
+}
 
 interface NavigationOptions {
   nutritionTab?: NutritionTab;
@@ -247,13 +644,21 @@ interface CalothrixContextValue {
   weightRange: WeightRange;
   setWeightRange: (range: WeightRange) => void;
 
+  todayDate: Date;
+  todayISO: string;
+  weekPages: DaySummary[][];
   days: DaySummary[];
+  diaryDays: DaySummary[];
+  selectedDateISO: string;
+  setSelectedDateISO: (dateISO: string) => void;
   selectedDay: number;
   setSelectedDay: (day: number) => void;
+  getDayStreakInfo: (dateISO: string) => DayStreakInfo;
   goals: CalothrixGoals;
   updateGoals: (patch: Partial<CalothrixGoals>) => void;
 
   // Nutrition
+  mealsByDate: Record<string, MealEntry[]>;
   mealsByDay: Record<number, MealEntry[]>;
   currentDayMeals: MealEntry[];
   nutritionTotals: {
@@ -295,6 +700,8 @@ interface CalothrixContextValue {
     minutes: number;
     caloriesBurned: number;
   }) => void;
+  workoutMinutesByDate: Record<string, number>;
+  caloriesBurnedByDate: Record<string, number>;
   workoutMinutesByDay: Record<number, number>;
   caloriesBurnedByDay: Record<number, number>;
   completedWorkoutDays: number;
@@ -318,59 +725,6 @@ interface CalothrixContextValue {
 
 const CalothrixContext = createContext<CalothrixContextValue | null>(null);
 
-function loadStoredState(): CalothrixStoreState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL_STATE;
-    const parsed = JSON.parse(raw) as Partial<CalothrixStoreState>;
-    const mergedMeals = {
-      ...INITIAL_STATE.mealsByDay,
-      ...(parsed.mealsByDay || {}),
-    };
-    const mergedWaterDays = (parsed.waterDays && parsed.waterDays.length > 0
-      ? parsed.waterDays
-      : INITIAL_STATE.waterDays
-    ).map((d) => ({
-      ...d,
-      label: formatRelativeDayLabel(d.dayNum),
-      isToday: d.dayNum === 12,
-      ml: d.dayNum === 12 && d.ml === 0 && !parsed.mealsByDay?.[12] ? 1800 : d.ml,
-    }));
-
-    const workoutMinutesByDay: Record<number, number> = {
-      ...INITIAL_STATE.workoutMinutesByDay,
-      ...(parsed.workoutMinutesByDay || {}),
-    };
-    if (workoutMinutesByDay[12] === 0 && !parsed.mealsByDay?.[12]) {
-      workoutMinutesByDay[12] = INITIAL_STATE.workoutMinutesByDay[12] ?? 32;
-    }
-
-    const caloriesBurnedByDay: Record<number, number> = {
-      ...INITIAL_STATE.caloriesBurnedByDay,
-      ...(parsed.caloriesBurnedByDay || {}),
-    };
-    if (caloriesBurnedByDay[12] === 0 && !parsed.mealsByDay?.[12]) {
-      caloriesBurnedByDay[12] = INITIAL_STATE.caloriesBurnedByDay[12] ?? 280;
-    }
-
-    return {
-      ...INITIAL_STATE,
-      ...parsed,
-      selectedDay:
-        parsed.selectedDay === 11 && !parsed.mealsByDay?.[12]
-          ? 12
-          : parsed.selectedDay ?? INITIAL_STATE.selectedDay,
-      mealsByDay: mergedMeals,
-      waterDays: mergedWaterDays,
-      workoutMinutesByDay,
-      caloriesBurnedByDay,
-      goals: { ...INITIAL_STATE.goals, ...(parsed.goals || {}) },
-    };
-  } catch {
-    return INITIAL_STATE;
-  }
-}
-
 export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [store, setStore] = useState<CalothrixStoreState>(loadStoredState);
   const [activePage, setActivePage] = useState<AppPage>('today');
@@ -389,6 +743,52 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  const todayDate = useMemo(() => {
+    const iso = store.lastTodayISO;
+    if (iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      if (y && m && d) return new Date(y, m - 1, d);
+    }
+    return getLocalTodayDate();
+  }, [store.lastTodayISO]);
+
+  const todayISO = useMemo(() => toISODate(todayDate), [todayDate]);
+  const selectedDateISO =
+    store.selectedDateISO && store.selectedDateISO <= todayISO ? store.selectedDateISO : todayISO;
+
+  // All 6 Sunday-to-Saturday weeks (4 past weeks, current week, next week)
+  const weekPages = useMemo(() => {
+    const currentSunday = getSundayOfWeek(todayDate);
+    return WEEK_OFFSETS.map((offset) =>
+      buildWeekDays(addDays(currentSunday, offset * 7), todayDate)
+    );
+  }, [todayDate]);
+
+  // Active Sunday-to-Saturday week containing selectedDateISO
+  const activeWeekDays = useMemo(() => {
+    const selSun = getSundayOfWeek(parseISODate(selectedDateISO));
+    return buildWeekDays(selSun, todayDate);
+  }, [selectedDateISO, todayDate]);
+
+  // Extended day list for DailyDiaryPage so swiping left from Sunday crosses cleanly into last week's Saturday
+  const diaryDays = useMemo(() => {
+    const currentSunday = getSundayOfWeek(todayDate);
+    const startOffset = -2;
+    const endOffset = 0;
+    const result: DaySummary[] = [];
+    for (let w = startOffset; w <= endOffset; w += 1) {
+      result.push(...buildWeekDays(addDays(currentSunday, w * 7), todayDate));
+    }
+    // Include days only up to Today (unless selectedDateISO is in the future)
+    const maxISO = selectedDateISO > todayISO ? selectedDateISO : todayISO;
+    const filtered = result.filter((d) => d.dateISO <= maxISO);
+    // If user selected a day even earlier than 2 weeks ago, prepend its week
+    if (!filtered.some((d) => d.dateISO === selectedDateISO)) {
+      return [...activeWeekDays, ...filtered];
+    }
+    return filtered;
+  }, [todayDate, todayISO, selectedDateISO, activeWeekDays]);
+
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
@@ -396,6 +796,30 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage quota errors
     }
   }, [store]);
+
+  // Automatically advance to the new day at midnight or when tab regains focus
+  useEffect(() => {
+    const checkDateRollover = () => {
+      const nowToday = getLocalTodayDate();
+      const nowISO = toISODate(nowToday);
+      setStore((prev) => {
+        if (prev.lastTodayISO === nowISO) return prev;
+        return rollStoreToToday(prev, nowToday);
+      });
+    };
+
+    const timer = window.setInterval(checkDateRollover, 30000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') checkDateRollover();
+    };
+    window.addEventListener('focus', checkDateRollover);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', checkDateRollover);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -422,8 +846,25 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
+  const setSelectedDateISO = (dateISO: string) => {
+    if (dateISO > todayISO) return;
+    const d = parseISODate(dateISO);
+    setStore((prev) => ({
+      ...prev,
+      selectedDateISO: dateISO,
+      selectedDay: d.getDate(),
+    }));
+  };
+
   const setSelectedDay = (day: number) => {
-    setStore((prev) => ({ ...prev, selectedDay: day }));
+    // Prefer match inside activeWeekDays, then all weekPages, then current month
+    const matchInActive = activeWeekDays.find((d) => d.dayNum === day);
+    const matchInAnyWeek = weekPages.flat().find((d) => d.dayNum === day);
+    const targetISO =
+      matchInActive?.dateISO ??
+      matchInAnyWeek?.dateISO ??
+      toISODate(new Date(todayDate.getFullYear(), todayDate.getMonth(), day));
+    setSelectedDateISO(targetISO);
   };
 
   const updateGoals = (patch: Partial<CalothrixGoals>) => {
@@ -433,9 +874,41 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const mealsByDate = store.mealsByDate ?? {};
+
+  // Backward-compatible dayNum map scoped to activeWeekDays
+  const mealsByDay = useMemo(() => {
+    const map: Record<number, MealEntry[]> = { ...store.mealsByDay };
+    for (const d of weekPages.flat()) {
+      if (mealsByDate[d.dateISO]) {
+        map[d.dayNum] = mealsByDate[d.dateISO];
+      }
+    }
+    return map;
+  }, [store.mealsByDay, weekPages, mealsByDate]);
+
+  const workoutMinutesByDate = store.workoutMinutesByDate ?? {};
+  const caloriesBurnedByDate = store.caloriesBurnedByDate ?? {};
+
+  const workoutMinutesByDay = useMemo(() => {
+    const map: Record<number, number> = { ...store.workoutMinutesByDay };
+    for (const d of activeWeekDays) {
+      map[d.dayNum] = workoutMinutesByDate[d.dateISO] ?? d.workoutMinutes ?? 0;
+    }
+    return map;
+  }, [store.workoutMinutesByDay, activeWeekDays, workoutMinutesByDate]);
+
+  const caloriesBurnedByDay = useMemo(() => {
+    const map: Record<number, number> = { ...store.caloriesBurnedByDay };
+    for (const d of activeWeekDays) {
+      map[d.dayNum] = caloriesBurnedByDate[d.dateISO] ?? d.caloriesBurned ?? 0;
+    }
+    return map;
+  }, [store.caloriesBurnedByDay, activeWeekDays, caloriesBurnedByDate]);
+
   const currentDayMeals = useMemo(() => {
-    return store.mealsByDay[store.selectedDay] ?? [];
-  }, [store.mealsByDay, store.selectedDay]);
+    return mealsByDate[selectedDateISO] ?? [];
+  }, [mealsByDate, selectedDateISO]);
 
   const nutritionTotals = useMemo(() => {
     return currentDayMeals.reduce(
@@ -450,6 +923,26 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     );
   }, [currentDayMeals]);
 
+  const getDayStreakInfo = (dateISO: string): DayStreakInfo => {
+    if (dateISO > todayISO) {
+      return { status: 'empty', progress: 0, kcal: 0 };
+    }
+    const meals = mealsByDate[dateISO] ?? [];
+    const kcal = meals.reduce((sum, m) => sum + m.kcal, 0);
+    if (kcal <= 0) {
+      return { status: 'empty', progress: 0, kcal: 0 };
+    }
+    const goal = Math.max(1, store.goals.kcal);
+    if (kcal >= goal * 0.8) {
+      return { status: 'complete', progress: 1, kcal };
+    }
+    return {
+      status: 'partial',
+      progress: Math.max(0.14, Math.min(0.79, kcal / goal)),
+      kcal,
+    };
+  };
+
   const logMeal = (
     meal: Omit<MealEntry, 'id'>,
     options?: { silent?: boolean }
@@ -459,12 +952,18 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       id: `meal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     };
     setStore((prev) => {
-      const existing = prev.mealsByDay[prev.selectedDay] ?? [];
+      const targetISO = prev.selectedDateISO ?? todayISO;
+      const existing = prev.mealsByDate?.[targetISO] ?? [];
+      const updated = [...existing, newEntry];
       return {
         ...prev,
+        mealsByDate: {
+          ...(prev.mealsByDate ?? {}),
+          [targetISO]: updated,
+        },
         mealsByDay: {
           ...prev.mealsByDay,
-          [prev.selectedDay]: [...existing, newEntry],
+          [parseISODate(targetISO).getDate()]: updated,
         },
       };
     });
@@ -476,19 +975,26 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
   const removeMeal = (mealId: string) => {
     setStore((prev) => {
-      const existing = prev.mealsByDay[prev.selectedDay] ?? [];
+      const targetISO = prev.selectedDateISO ?? todayISO;
+      const existing = prev.mealsByDate?.[targetISO] ?? [];
+      const updated = existing.filter((m) => m.id !== mealId);
       return {
         ...prev,
+        mealsByDate: {
+          ...(prev.mealsByDate ?? {}),
+          [targetISO]: updated,
+        },
         mealsByDay: {
           ...prev.mealsByDay,
-          [prev.selectedDay]: existing.filter((m) => m.id !== mealId),
+          [parseISODate(targetISO).getDate()]: updated,
         },
       };
     });
   };
 
   const repeatPreviousDaySlot = (slot: MealSlot) => {
-    const prevMeals = (store.mealsByDay[store.selectedDay - 1] ?? []).filter((m) => m.slot === slot);
+    const prevISO = toISODate(addDays(parseISODate(selectedDateISO), -1));
+    const prevMeals = (mealsByDate[prevISO] ?? []).filter((m) => m.slot === slot);
     if (prevMeals.length === 0) return;
 
     const copied: MealEntry[] = prevMeals.map((m, idx) => ({
@@ -497,12 +1003,18 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     }));
 
     setStore((prev) => {
-      const existing = prev.mealsByDay[prev.selectedDay] ?? [];
+      const targetISO = prev.selectedDateISO ?? todayISO;
+      const existing = prev.mealsByDate?.[targetISO] ?? [];
+      const updated = [...existing, ...copied];
       return {
         ...prev,
+        mealsByDate: {
+          ...(prev.mealsByDate ?? {}),
+          [targetISO]: updated,
+        },
         mealsByDay: {
           ...prev.mealsByDay,
-          [prev.selectedDay]: [...existing, ...copied],
+          [parseISODate(targetISO).getDate()]: updated,
         },
       };
     });
@@ -514,12 +1026,18 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
   const clearMealSlot = (slot: MealSlot) => {
     setStore((prev) => {
-      const existing = prev.mealsByDay[prev.selectedDay] ?? [];
+      const targetISO = prev.selectedDateISO ?? todayISO;
+      const existing = prev.mealsByDate?.[targetISO] ?? [];
+      const updated = existing.filter((m) => m.slot !== slot);
       return {
         ...prev,
+        mealsByDate: {
+          ...(prev.mealsByDate ?? {}),
+          [targetISO]: updated,
+        },
         mealsByDay: {
           ...prev.mealsByDay,
-          [prev.selectedDay]: existing.filter((m) => m.slot !== slot),
+          [parseISODate(targetISO).getDate()]: updated,
         },
       };
     });
@@ -528,7 +1046,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const saveMealSlot = (slot: MealSlot) => {
-    const slotMeals = (store.mealsByDay[store.selectedDay] ?? []).filter((m) => m.slot === slot);
+    const slotMeals = (mealsByDate[selectedDateISO] ?? []).filter((m) => m.slot === slot);
     const slotLabel = slot === 'snack' ? 'Snacks' : slot.charAt(0).toUpperCase() + slot.slice(1);
     if (slotMeals.length === 0) {
       showToast(`Log food in ${slotLabel} first to save`);
@@ -608,30 +1126,65 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const activeWeekWaterDays = useMemo(() => {
+    return buildWaterDaysForWeek(
+      getSundayOfWeek(parseISODate(selectedDateISO)),
+      todayDate,
+      store.waterDays,
+      false
+    );
+  }, [selectedDateISO, todayDate, store.waterDays]);
+
   const activeWaterDay = useMemo(() => {
     return (
-      store.waterDays.find((d) => d.dayNum === store.selectedDay) ??
-      store.waterDays.find((d) => d.isToday) ??
-      store.waterDays[store.waterDays.length - 1]
+      activeWeekWaterDays.find((d) => d.dateISO === selectedDateISO) ??
+      activeWeekWaterDays.find((d) => d.isToday) ??
+      activeWeekWaterDays[activeWeekWaterDays.length - 1]
     );
-  }, [store.waterDays, store.selectedDay]);
+  }, [activeWeekWaterDays, selectedDateISO]);
 
   const addWater = (ml: number, dayNum?: number) => {
-    const targetDay = dayNum ?? activeWaterDay.dayNum;
-    setStore((prev) => ({
-      ...prev,
-      waterDays: prev.waterDays.map((d) =>
-        d.dayNum === targetDay ? { ...d, ml: d.ml + ml, lastAddedMl: ml } : d
-      ),
-    }));
+    const targetISO =
+      dayNum !== undefined
+        ? activeWeekWaterDays.find((d) => d.dayNum === dayNum)?.dateISO ?? selectedDateISO
+        : activeWaterDay.dateISO;
+    setStore((prev) => {
+      const exists = prev.waterDays.some((d) => d.dateISO === targetISO);
+      if (exists) {
+        return {
+          ...prev,
+          waterDays: prev.waterDays.map((d) =>
+            d.dateISO === targetISO ? { ...d, ml: d.ml + ml, lastAddedMl: ml } : d
+          ),
+        };
+      }
+      const dObj = parseISODate(targetISO);
+      const newEntry: WaterDay = {
+        dayNum: dObj.getDate(),
+        dateISO: targetISO,
+        short: WEEKDAY_SHORT_3[dObj.getDay()],
+        label: formatRelativeDateLabel(targetISO, todayDate),
+        dateSub: `${MONTHS_SHORT[dObj.getMonth()]} ${dObj.getDate()}`,
+        ml,
+        lastAddedMl: ml,
+        isToday: targetISO === todayISO,
+      };
+      return {
+        ...prev,
+        waterDays: [...prev.waterDays, newEntry],
+      };
+    });
   };
 
   const undoWater = (dayNum?: number) => {
-    const targetDay = dayNum ?? activeWaterDay.dayNum;
+    const targetISO =
+      dayNum !== undefined
+        ? activeWeekWaterDays.find((d) => d.dayNum === dayNum)?.dateISO ?? selectedDateISO
+        : activeWaterDay.dateISO;
     setStore((prev) => ({
       ...prev,
       waterDays: prev.waterDays.map((d) => {
-        if (d.dayNum !== targetDay || d.lastAddedMl <= 0) return d;
+        if (d.dateISO !== targetISO || d.lastAddedMl <= 0) return d;
         return { ...d, ml: Math.max(0, d.ml - d.lastAddedMl), lastAddedMl: 0 };
       }),
     }));
@@ -700,12 +1253,21 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     caloriesBurned: number;
   }) => {
     setStore((prev) => {
-      const day = prev.selectedDay;
-      const prevMins = prev.workoutMinutesByDay[day] ?? 0;
-      const prevCals = prev.caloriesBurnedByDay[day] ?? 0;
+      const targetISO = prev.selectedDateISO ?? todayISO;
+      const day = parseISODate(targetISO).getDate();
+      const prevMins = prev.workoutMinutesByDate?.[targetISO] ?? prev.workoutMinutesByDay[day] ?? 0;
+      const prevCals = prev.caloriesBurnedByDate?.[targetISO] ?? prev.caloriesBurnedByDay[day] ?? 0;
       const wasZero = prevMins === 0;
       return {
         ...prev,
+        workoutMinutesByDate: {
+          ...(prev.workoutMinutesByDate ?? {}),
+          [targetISO]: prevMins + input.minutes,
+        },
+        caloriesBurnedByDate: {
+          ...(prev.caloriesBurnedByDate ?? {}),
+          [targetISO]: prevCals + input.caloriesBurned,
+        },
         workoutMinutesByDay: {
           ...prev.workoutMinutesByDay,
           [day]: prevMins + input.minutes,
@@ -751,7 +1313,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resetDemoData = () => {
-    setStore(INITIAL_STATE);
+    setStore(buildInitialState(getLocalTodayDate()));
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -775,12 +1337,20 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     setTimeframe,
     weightRange,
     setWeightRange,
-    days: DEFAULT_DAYS,
-    selectedDay: store.selectedDay,
+    todayDate,
+    todayISO,
+    weekPages,
+    days: activeWeekDays,
+    diaryDays,
+    selectedDateISO,
+    setSelectedDateISO,
+    selectedDay: parseISODate(selectedDateISO).getDate(),
     setSelectedDay,
+    getDayStreakInfo,
     goals: store.goals,
     updateGoals,
-    mealsByDay: store.mealsByDay,
+    mealsByDate,
+    mealsByDay,
     currentDayMeals,
     nutritionTotals,
     logMeal,
@@ -791,7 +1361,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     saveMealSlot,
     saveSelectedMeals,
     removeSavedMeal,
-    waterDays: store.waterDays,
+    waterDays: activeWeekWaterDays,
     activeWaterDay,
     addWater,
     undoWater,
@@ -803,8 +1373,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     addTrackedExercise,
     todayExercises: store.todayExercises,
     logWorkoutSession,
-    workoutMinutesByDay: store.workoutMinutesByDay,
-    caloriesBurnedByDay: store.caloriesBurnedByDay,
+    workoutMinutesByDate,
+    caloriesBurnedByDate,
+    workoutMinutesByDay,
+    caloriesBurnedByDay,
     completedWorkoutDays: store.completedWorkoutDays,
     streakDays: store.streakDays,
     plusSheetOpen,

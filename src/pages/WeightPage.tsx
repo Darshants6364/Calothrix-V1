@@ -20,6 +20,7 @@ const RANGE_OPTIONS: WeightRange[] = ['1 Week', '1 Month', '3 Months', '1 Year',
 
 export function WeightPage() {
   const {
+    todayISO,
     goals,
     weightEntries,
     latestWeight,
@@ -35,7 +36,7 @@ export function WeightPage() {
   const [rangePickerOpen, setRangePickerOpen] = useState(false);
 
   const [inputWeight, setInputWeight] = useState(() => (latestWeight - 0.3).toFixed(1));
-  const [inputDate, setInputDate] = useState('2026-12-12');
+  const [inputDate, setInputDate] = useState(todayISO);
 
   const sortedNewest = useMemo(
     () => [...weightEntries].sort((a, b) => (a.dateISO < b.dateISO ? 1 : -1)),

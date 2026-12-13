@@ -11,7 +11,7 @@ import {
   LunchIcon,
   SnacksIcon,
 } from './Icons';
-import { useCalothrix } from '../context/CalothrixContext';
+import { addDays, parseISODate, toISODate, useCalothrix } from '../context/CalothrixContext';
 import type { MealEntry, MealSlot } from '../types/calothrix';
 
 const MEAL_SLOTS: Array<{
@@ -276,8 +276,8 @@ function MealSlotCard({
 
 export function MealsSection() {
   const {
-    selectedDay,
-    mealsByDay,
+    selectedDateISO,
+    mealsByDate,
     currentDayMeals,
     openMealLogger,
     repeatPreviousDaySlot,
@@ -288,10 +288,10 @@ export function MealsSection() {
 
   const [openMenuSlot, setOpenMenuSlot] = useState<MealSlot | null>(null);
 
-  const prevDayMeals = useMemo(
-    () => mealsByDay[selectedDay - 1] ?? [],
-    [mealsByDay, selectedDay]
-  );
+  const prevDayMeals = useMemo(() => {
+    const prevISO = toISODate(addDays(parseISODate(selectedDateISO), -1));
+    return mealsByDate[prevISO] ?? [];
+  }, [mealsByDate, selectedDateISO]);
 
   return (
     <section aria-label="Meals" className="flex flex-col gap-2.5">

@@ -11,7 +11,13 @@ import {
   PlusCircle,
   Trash2,
 } from 'lucide-react';
-import { formatRelativeDayLabel, useCalothrix } from '../context/CalothrixContext';
+import {
+  addDays,
+  formatRelativeDateLabel,
+  parseISODate,
+  toISODate,
+  useCalothrix,
+} from '../context/CalothrixContext';
 import type { MealEntry, MealSlot } from '../types/calothrix';
 
 const MEAL_SLOTS: Array<{ slot: MealSlot; name: string }> = [
@@ -97,10 +103,11 @@ function computeDayMacroSummary(meals: MealEntry[]) {
 
 export function DailyDiaryPage() {
   const {
-    days,
-    selectedDay,
-    setSelectedDay,
-    mealsByDay,
+    todayDate,
+    diaryDays,
+    selectedDateISO,
+    setSelectedDateISO,
+    mealsByDate,
     currentDayMeals,
     diaryFocusSlot,
     setDiaryFocusSlot,
@@ -116,8 +123,8 @@ export function DailyDiaryPage() {
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [copyMenuOpen, setCopyMenuOpen] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
-  const [calYear, setCalYear] = useState(2026);
-  const [calMonth, setCalMonth] = useState(11);
+  const [calYear, setCalYear] = useState(() => todayDate.getFullYear());
+  const [calMonth, setCalMonth] = useState(() => todayDate.getMonth());
   const [isMouseDragging, setIsMouseDragging] = useState(false);
 
   const copyRef = useRef<HTMLDivElement>(null);
@@ -137,9 +144,9 @@ export function DailyDiaryPage() {
   } | null>(null);
 
   const selectedDayIndex = useMemo(() => {
-    const idx = days.findIndex((d) => d.dayNum === selectedDay);
-    return idx >= 0 ? idx : days.length - 1;
-  }, [days, selectedDay]);
+    const idx = diaryDays.findIndex((d) => d.dateISO === selectedDateISO);
+    return idx >= 0 ? idx : diaryDays.length - 1;
+  }, [diaryDays, selectedDateISO]);
 
   const restoreDaySlideInstantly = (idx: number) => {
     const el = carouselRef.current;
@@ -197,14 +204,14 @@ export function DailyDiaryPage() {
 
   useEffect(() => {
     if (!diaryFocusSlot || diaryFocusSlot === 'breakfast') return;
-    const el = slotRefs.current[`${selectedDay}-${diaryFocusSlot}`];
+    const el = slotRefs.current[`${selectedDateISO}-${diaryFocusSlot}`];
     if (el) {
       window.setTimeout(() => {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 80);
     }
     setDiaryFocusSlot(null);
-  }, [diaryFocusSlot, selectedDay, setDiaryFocusSlot]);
+  }, [diaryFocusSlot, selectedDateISO, setDiaryFocusSlot]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -239,20 +246,20 @@ export function DailyDiaryPage() {
       }
       return;
     }
-    const idx = Math.max(0, Math.min(days.length - 1, Math.round(el.scrollLeft / el.clientWidth)));
-    const nextDay = days[idx]?.dayNum;
-    if (nextDay !== undefined && nextDay !== selectedDay) {
-      setSelectedDay(nextDay);
+    const idx = Math.max(0, Math.min(diaryDays.length - 1, Math.round(el.scrollLeft / el.clientWidth)));
+    const nextISO = diaryDays[idx]?.dateISO;
+    if (nextISO !== undefined && nextISO !== selectedDateISO) {
+      setSelectedDateISO(nextISO);
       setCopyMenuOpen(false);
     }
   };
 
   const slideToDayIndex = (idx: number) => {
-    const clampedIdx = Math.max(0, Math.min(days.length - 1, idx));
-    const targetDay = days[clampedIdx]?.dayNum;
+    const clampedIdx = Math.max(0, Math.min(diaryDays.length - 1, idx));
+    const targetISO = diaryDays[clampedIdx]?.dateISO;
     const el = carouselRef.current;
-    if (targetDay !== undefined && targetDay !== selectedDay) {
-      setSelectedDay(targetDay);
+    if (targetISO !== undefined && targetISO !== selectedDateISO) {
+      setSelectedDateISO(targetISO);
     }
     if (el && el.clientWidth) {
       programmaticTargetRef.current = clampedIdx;
@@ -311,7 +318,7 @@ export function DailyDiaryPage() {
     const dx = e.clientX - drag.startX;
     let targetIdx = Math.round(el.scrollLeft / el.clientWidth);
     if (dx < -48) {
-      targetIdx = Math.min(days.length - 1, selectedDayIndex + 1);
+      targetIdx = Math.min(diaryDays.length - 1, selectedDayIndex + 1);
     } else if (dx > 48) {
       targetIdx = Math.max(0, selectedDayIndex - 1);
     }
@@ -325,7 +332,8 @@ export function DailyDiaryPage() {
   );
 
   const yesterdayLunch = useMemo(() => {
-    const prev = mealsByDay[selectedDay - 1] ?? mealsByDay[11] ?? [];
+    const prevISO = toISODate(addDays(parseISODate(selectedDateISO), -1));
+    const prev = mealsByDate[prevISO] ?? [];
     const lunchItem = prev.find((m) => m.slot === 'lunch') ?? prev[0];
     return lunchItem ?? {
       slot: 'lunch' as MealSlot,
@@ -337,7 +345,16 @@ export function DailyDiaryPage() {
       fat: 14,
       fibre: 8,
     };
-  }, [mealsByDay, selectedDay]);
+  }, [mealsByDate, selectedDateISO]);
+
+  const threeDaysAgoLabel = useMemo(() => {
+    const target = addDays(parseISODate(selectedDateISO), -3);
+    return target.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    });
+  }, [selectedDateISO]);
 
   const handleCopyPreset = (preset: 'yesterday' | 'wednesday') => {
     if (preset === 'yesterday') {
@@ -423,8 +440,8 @@ export function DailyDiaryPage() {
             <div ref={calRef} className="relative flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setSelectedDay(Math.max(6, selectedDay - 1))}
-                disabled={selectedDay <= 6}
+                onClick={() => slideToDayIndex(selectedDayIndex - 1)}
+                disabled={selectedDayIndex <= 0}
                 aria-label="Previous day"
                 className="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100"
               >
@@ -433,13 +450,20 @@ export function DailyDiaryPage() {
 
               <button
                 type="button"
-                onClick={() => setCalOpen((prev) => !prev)}
+                onClick={() => {
+                  if (!calOpen) {
+                    const sel = parseISODate(selectedDateISO);
+                    setCalYear(sel.getFullYear());
+                    setCalMonth(sel.getMonth());
+                  }
+                  setCalOpen((prev) => !prev);
+                }}
                 aria-haspopup="dialog"
                 aria-expanded={calOpen}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full hover:bg-surface-container active:scale-95 transition-all duration-100"
               >
                 <span className="font-title text-lg font-semibold text-on-surface">
-                  {formatRelativeDayLabel(selectedDay)}
+                  {formatRelativeDateLabel(selectedDateISO, todayDate)}
                 </span>
                 <ChevronDown
                   className={`w-4 h-4 text-on-surface-variant transition-transform duration-100 ${
@@ -451,8 +475,8 @@ export function DailyDiaryPage() {
 
               <button
                 type="button"
-                onClick={() => setSelectedDay(Math.min(12, selectedDay + 1))}
-                disabled={selectedDay >= 12}
+                onClick={() => slideToDayIndex(selectedDayIndex + 1)}
+                disabled={selectedDayIndex >= diaryDays.length - 1}
                 aria-label="Next day"
                 className="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100"
               >
@@ -515,15 +539,17 @@ export function DailyDiaryPage() {
                       <span key={`empty-${i}`} />
                     ))}
                     {Array.from({ length: daysInCalMonth }, (_, i) => i + 1).map((d) => {
-                      const isInCurrentWeek = calYear === 2026 && calMonth === 11 && d >= 6 && d <= 12;
-                      const isSelected = calYear === 2026 && calMonth === 11 && d === selectedDay;
+                      const cellISO = toISODate(new Date(calYear, calMonth, d));
+                      const matchingDay = diaryDays.find((item) => item.dateISO === cellISO);
+                      const isAvailable = !!matchingDay;
+                      const isSelected = cellISO === selectedDateISO;
                       return (
                         <button
                           key={d}
                           type="button"
                           onClick={() => {
-                            if (isInCurrentWeek) {
-                              setSelectedDay(d);
+                            if (isAvailable) {
+                              setSelectedDateISO(cellISO);
                             } else {
                               showToast(`No logged diary for ${MONTHS_SHORT[calMonth]} ${d}`);
                             }
@@ -532,7 +558,7 @@ export function DailyDiaryPage() {
                           className={`h-8 rounded-lg flex items-center justify-center font-label text-[11px] tabular-nums transition-colors ${
                             isSelected
                               ? 'bg-primary text-on-primary font-semibold'
-                              : isInCurrentWeek
+                              : isAvailable
                               ? 'text-on-surface font-semibold hover:bg-surface-container-low'
                               : 'text-on-surface-variant/60 hover:bg-surface-container-low'
                           }`}
@@ -709,14 +735,14 @@ export function DailyDiaryPage() {
               isMouseDragging ? 'cursor-grabbing' : 'snap-x snap-mandatory'
             }`}
           >
-            {days.map((day) => {
-              const dayMeals = mealsByDay[day.dayNum] ?? [];
+            {diaryDays.map((day) => {
+              const dayMeals = mealsByDate[day.dateISO] ?? [];
               const macroSummary = computeDayMacroSummary(dayMeals);
-              const isCurrentSlide = day.dayNum === selectedDay;
+              const isCurrentSlide = day.dateISO === selectedDateISO;
 
               return (
                 <div
-                  key={day.dayNum}
+                  key={day.dateISO}
                   className="w-full shrink-0 snap-center px-5 pt-1 pb-24 lg:pb-12 flex flex-col gap-4"
                 >
                   {/* Daily Macro Summary Card & Actions */}
@@ -832,7 +858,7 @@ export function DailyDiaryPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            if (!isCurrentSlide) setSelectedDay(day.dayNum);
+                            if (!isCurrentSlide) setSelectedDateISO(day.dateISO);
                             setCopyMenuOpen((prev) => !prev);
                           }}
                           aria-haspopup="menu"
@@ -876,7 +902,7 @@ export function DailyDiaryPage() {
                             >
                               <div className="flex flex-col min-w-0">
                                 <span className="font-label text-sm font-semibold text-on-surface">
-                                  Wed, Dec 9
+                                  {threeDaysAgoLabel}
                                 </span>
                                 <span className="font-label text-[11px] text-on-surface-variant truncate">
                                   Dinner · 610 kcal
@@ -891,7 +917,7 @@ export function DailyDiaryPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          if (!isCurrentSlide) setSelectedDay(day.dayNum);
+                          if (!isCurrentSlide) setSelectedDateISO(day.dateISO);
                           setIsEditMode(true);
                           setSelectedIds({});
                           setCopyMenuOpen(false);
@@ -924,7 +950,7 @@ export function DailyDiaryPage() {
                           <article
                             key={slotDef.slot}
                             ref={(el) => {
-                              slotRefs.current[`${day.dayNum}-${slotDef.slot}`] = el;
+                              slotRefs.current[`${day.dateISO}-${slotDef.slot}`] = el;
                             }}
                             className="rounded-2xl bg-surface border border-outline-variant p-4 flex items-center justify-between gap-2"
                           >
@@ -935,7 +961,7 @@ export function DailyDiaryPage() {
                             <button
                               type="button"
                               onClick={() => {
-                                if (!isCurrentSlide) setSelectedDay(day.dayNum);
+                                if (!isCurrentSlide) setSelectedDateISO(day.dateISO);
                                 openMealLogger({
                                   title: `Log ${slotDef.name.toLowerCase()}`,
                                   slot: slotDef.slot,
@@ -954,7 +980,7 @@ export function DailyDiaryPage() {
                         <article
                           key={slotDef.slot}
                           ref={(el) => {
-                            slotRefs.current[`${day.dayNum}-${slotDef.slot}`] = el;
+                            slotRefs.current[`${day.dateISO}-${slotDef.slot}`] = el;
                           }}
                           className="rounded-2xl bg-surface border border-outline-variant p-4 flex flex-col gap-2.5"
                         >
@@ -1007,7 +1033,7 @@ export function DailyDiaryPage() {
                             <button
                               type="button"
                               onClick={() => {
-                                if (!isCurrentSlide) setSelectedDay(day.dayNum);
+                                if (!isCurrentSlide) setSelectedDateISO(day.dateISO);
                                 openMealLogger({
                                   title: `Add to ${slotDef.name}`,
                                   slot: slotDef.slot,

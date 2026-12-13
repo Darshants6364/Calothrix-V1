@@ -58,6 +58,7 @@ export interface WorkoutExerciseLog {
 
 export interface WaterDay {
   dayNum: number;
+  dateISO: string;
   short: string;
   label: string;
   dateSub: string;
@@ -82,9 +83,14 @@ export interface CalothrixGoals {
 
 export interface DaySummary {
   dayNum: number;
+  dateISO: string;
+  monthIndex: number;
+  year: number;
   weekdayShort: string;
   label: string;
   workoutMinutes: number;
   caloriesBurned: number;
   kcalTarget: number;
 }
+
+export type StreakCircleStatus = 'complete' | 'over' | 'partial' | 'empty';

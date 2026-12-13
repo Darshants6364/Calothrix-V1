@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar, Dumbbell, Flame, Plus, Timer, Trophy, X } from 'lucide-react';
 import { TrackerHeader } from '../components/TrackerHeader';
-import { useCalothrix } from '../context/CalothrixContext';
+import { WeekStreakStrip } from '../components/WeekStreakStrip';
+import { addDays, formatDatedSectionTitle, getSundayOfWeek, useCalothrix } from '../context/CalothrixContext';
 import type { ActivityTab, TimeframeRange } from '../types/calothrix';
 
 const ACTIVITY_TABS: Array<{ id: ActivityTab; label: string }> = [
@@ -24,11 +25,14 @@ const QUICK_TRACK_LIFTS = [
   { name: 'Weighted pull-up', best: '+15 kg × 8 reps', rm: '96 kg total' },
 ];
 
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 export function ActivityPage() {
   const {
+    todayDate,
     days,
-    selectedDay,
-    setSelectedDay,
+    selectedDateISO,
+    setSelectedDateISO,
     goals,
     activityTab,
     setActivityTab,
@@ -38,8 +42,8 @@ export function ActivityPage() {
     addTrackedExercise,
     todayExercises,
     logWorkoutSession,
-    workoutMinutesByDay,
-    caloriesBurnedByDay,
+    workoutMinutesByDate,
+    caloriesBurnedByDate,
     completedWorkoutDays,
   } = useCalothrix();
 
@@ -57,21 +61,21 @@ export function ActivityPage() {
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(3);
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(5);
 
-  const selectedDayMins = workoutMinutesByDay[selectedDay] ?? 0;
-  const selectedDayBurn = caloriesBurnedByDay[selectedDay] ?? 0;
+  const selectedDayMins = workoutMinutesByDate[selectedDateISO] ?? 0;
+  const selectedDayBurn = caloriesBurnedByDate[selectedDateISO] ?? 0;
 
   const weeklyMinsTotal = useMemo(
-    () => days.reduce((sum, d) => sum + (workoutMinutesByDay[d.dayNum] ?? 0), 0),
-    [days, workoutMinutesByDay]
+    () => days.reduce((sum, d) => sum + (workoutMinutesByDate[d.dateISO] ?? 0), 0),
+    [days, workoutMinutesByDate]
   );
   const weeklyBurnTotal = useMemo(
-    () => days.reduce((sum, d) => sum + (caloriesBurnedByDay[d.dayNum] ?? 0), 0),
-    [days, caloriesBurnedByDay]
+    () => days.reduce((sum, d) => sum + (caloriesBurnedByDate[d.dateISO] ?? 0), 0),
+    [days, caloriesBurnedByDate]
   );
 
   const activeWorkDays = Math.max(
     1,
-    days.filter((d) => (workoutMinutesByDay[d.dayNum] ?? 0) > 0).length
+    days.filter((d) => (workoutMinutesByDate[d.dateISO] ?? 0) > 0).length
   );
   const weeklyMinsAvg = Math.round(weeklyMinsTotal / activeWorkDays);
   const weeklyBurnAvg = Math.round(weeklyBurnTotal / activeWorkDays);
@@ -79,27 +83,41 @@ export function ActivityPage() {
   const monthlyMinsAvg = Math.max(24, Math.round((weeklyMinsAvg * 6 + 34 * 24) / 30));
   const monthlyBurnAvg = Math.max(180, Math.round((weeklyBurnAvg * 6 + 295 * 24) / 30));
 
-  const weekSlots = useMemo(
-    () => [
-      { id: 'w1', short: 'Wk 1', sub: 'Nov 16', avgMins: 34, avgBurn: 285 },
-      { id: 'w2', short: 'Wk 2', sub: 'Nov 23', avgMins: 40, avgBurn: 345 },
-      { id: 'w3', short: 'Wk 3', sub: 'Nov 30', avgMins: 36, avgBurn: 310 },
-      { id: 'w4', short: 'This wk', sub: 'Dec 6', avgMins: weeklyMinsAvg, avgBurn: weeklyBurnAvg },
-    ],
-    [weeklyMinsAvg, weeklyBurnAvg]
-  );
+  const weekSlots = useMemo(() => {
+    const thisSunday = getSundayOfWeek(todayDate);
+    const formatWeekSub = (weekDeltaDays: number) => {
+      const start = addDays(thisSunday, weekDeltaDays);
+      return `${MONTHS_SHORT[start.getMonth()]} ${start.getDate()}`;
+    };
+    return [
+      { id: 'w1', short: 'Wk 1', sub: formatWeekSub(-21), avgMins: 34, avgBurn: 285 },
+      { id: 'w2', short: 'Wk 2', sub: formatWeekSub(-14), avgMins: 40, avgBurn: 345 },
+      { id: 'w3', short: 'Wk 3', sub: formatWeekSub(-7), avgMins: 36, avgBurn: 310 },
+      { id: 'w4', short: 'This wk', sub: formatWeekSub(0), avgMins: weeklyMinsAvg, avgBurn: weeklyBurnAvg },
+    ];
+  }, [todayDate, weeklyMinsAvg, weeklyBurnAvg]);
 
-  const monthSlots = useMemo(
-    () => [
-      { id: 'jul', short: 'Jul', sub: '2026', avgMins: 32, avgBurn: 270 },
-      { id: 'aug', short: 'Aug', sub: '2026', avgMins: 35, avgBurn: 295 },
-      { id: 'sep', short: 'Sep', sub: '2026', avgMins: 38, avgBurn: 325 },
-      { id: 'oct', short: 'Oct', sub: '2026', avgMins: 34, avgBurn: 290 },
-      { id: 'nov', short: 'Nov', sub: '2026', avgMins: 37, avgBurn: 315 },
-      { id: 'dec', short: 'Dec', sub: '2026', avgMins: monthlyMinsAvg, avgBurn: monthlyBurnAvg },
-    ],
-    [monthlyMinsAvg, monthlyBurnAvg]
-  );
+  const monthSlots = useMemo(() => {
+    const presets = [
+      { avgMins: 32, avgBurn: 270 },
+      { avgMins: 35, avgBurn: 295 },
+      { avgMins: 38, avgBurn: 325 },
+      { avgMins: 34, avgBurn: 290 },
+      { avgMins: 37, avgBurn: 315 },
+    ];
+    return [-5, -4, -3, -2, -1, 0].map((offset, idx) => {
+      const mDate = new Date(todayDate.getFullYear(), todayDate.getMonth() + offset, 1);
+      const short = MONTHS_SHORT[mDate.getMonth()];
+      const sub = `${mDate.getFullYear()}`;
+      return {
+        id: `${short.toLowerCase()}-${sub}`,
+        short,
+        sub,
+        avgMins: offset === 0 ? monthlyMinsAvg : presets[idx].avgMins,
+        avgBurn: offset === 0 ? monthlyBurnAvg : presets[idx].avgBurn,
+      };
+    });
+  }, [todayDate, monthlyMinsAvg, monthlyBurnAvg]);
 
   const activeWeekSlot = weekSlots[selectedWeekIdx] ?? weekSlots[3];
   const activeMonthSlot = monthSlots[selectedMonthIdx] ?? monthSlots[5];
@@ -143,7 +161,7 @@ export function ActivityPage() {
 
   const sectionHeading =
     timeframe === 'day'
-      ? 'Today’s workout'
+      ? formatDatedSectionTitle(selectedDateISO, 'workout', todayDate)
       : timeframe === 'week'
       ? 'Weekly avg'
       : 'Monthly avg';
@@ -208,37 +226,9 @@ export function ActivityPage() {
         {timeframe === 'day' && (
           <section
             aria-label="Day selector"
-            className="grid grid-cols-7 gap-1 pt-1 lg:bg-surface lg:px-5 lg:py-3 lg:rounded-2xl lg:border lg:border-outline-variant"
+            className="flex pt-1 lg:bg-surface lg:px-5 lg:py-3 lg:rounded-2xl lg:border lg:border-outline-variant"
           >
-            {days.map((d) => {
-              const isSelected = d.dayNum === selectedDay;
-              return (
-                <button
-                  key={d.dayNum}
-                  type="button"
-                  onClick={() => setSelectedDay(d.dayNum)}
-                  aria-pressed={isSelected}
-                  className="flex flex-col items-center gap-1 active:scale-95 transition-transform duration-100"
-                >
-                  <span
-                    className={`font-label text-[11px] ${
-                      isSelected ? 'text-on-surface font-semibold' : 'text-on-surface-variant font-medium'
-                    }`}
-                  >
-                    {d.weekdayShort}
-                  </span>
-                  <span
-                    className={`w-9 h-9 rounded-full flex items-center justify-center font-mono text-xs tabular-nums transition-colors ${
-                      isSelected
-                        ? 'bg-primary text-on-primary font-semibold'
-                        : 'border border-outline-variant bg-surface text-on-surface hover:border-outline'
-                    }`}
-                  >
-                    {d.dayNum}
-                  </span>
-                </button>
-              );
-            })}
+            <WeekStreakStrip />
           </section>
         )}
 
@@ -503,14 +493,14 @@ export function ActivityPage() {
                 </div>
                 <div className="grid grid-cols-7 gap-2 items-end h-28 pt-2">
                   {days.map((d) => {
-                    const m = workoutMinutesByDay[d.dayNum] ?? 0;
-                    const isSelected = d.dayNum === selectedDay;
+                    const m = workoutMinutesByDate[d.dateISO] ?? 0;
+                    const isSelected = d.dateISO === selectedDateISO;
                     const pct = m === 0 ? 10 : Math.max(18, Math.min(100, Math.round((m / 52) * 100)));
                     return (
                       <button
-                        key={d.dayNum}
+                        key={d.dateISO}
                         type="button"
-                        onClick={() => setSelectedDay(d.dayNum)}
+                        onClick={() => setSelectedDateISO(d.dateISO)}
                         className="flex flex-col items-center gap-1.5 h-full justify-end"
                       >
                         <div
@@ -618,14 +608,14 @@ export function ActivityPage() {
               </div>
               <div className="grid grid-cols-7 gap-2 items-end h-28 pt-2">
                 {days.map((d) => {
-                  const c = caloriesBurnedByDay[d.dayNum] ?? 0;
-                  const isSelected = d.dayNum === selectedDay;
+                  const c = caloriesBurnedByDate[d.dateISO] ?? 0;
+                  const isSelected = d.dateISO === selectedDateISO;
                   const pct = c === 0 ? 10 : Math.max(18, Math.min(100, Math.round((c / 410) * 100)));
                   return (
                     <button
-                      key={d.dayNum}
+                      key={d.dateISO}
                       type="button"
-                      onClick={() => setSelectedDay(d.dayNum)}
+                      onClick={() => setSelectedDateISO(d.dateISO)}
                       className="flex flex-col items-center gap-1.5 h-full justify-end"
                     >
                       <div
@@ -764,12 +754,12 @@ export function ActivityPage() {
             </div>
 
             <p className="font-label text-xs font-semibold text-on-surface-variant">
-              December 2026 · Workout time
+              {todayDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} · Workout time
             </p>
 
             <div className="grid grid-cols-7 gap-1 text-center">
               {days.map((d) => (
-                <span key={d.dayNum} className="font-label text-[11px] text-on-surface-variant">
+                <span key={d.dateISO} className="font-label text-[11px] text-on-surface-variant">
                   {d.weekdayShort}
                 </span>
               ))}
@@ -777,14 +767,14 @@ export function ActivityPage() {
 
             <div className="grid grid-cols-7 gap-1.5">
               {days.map((d) => {
-                const m = workoutMinutesByDay[d.dayNum] ?? 0;
-                const isSelected = d.dayNum === selectedDay;
+                const m = workoutMinutesByDate[d.dateISO] ?? 0;
+                const isSelected = d.dateISO === selectedDateISO;
                 return (
                   <button
-                    key={d.dayNum}
+                    key={d.dateISO}
                     type="button"
                     onClick={() => {
-                      setSelectedDay(d.dayNum);
+                      setSelectedDateISO(d.dateISO);
                       setCalendarOpen(false);
                     }}
                     className={`h-12 rounded-xl flex flex-col items-center justify-center transition-colors ${

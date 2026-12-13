@@ -2,7 +2,16 @@ import React, { useMemo, useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 import { CarbsIcon, FatIcon, FibreIcon, ProteinIcon } from '../components/Icons';
 import { TrackerHeader } from '../components/TrackerHeader';
-import { formatRelativeDayLabel, useCalothrix } from '../context/CalothrixContext';
+import { WeekStreakStrip } from '../components/WeekStreakStrip';
+import {
+  addDays,
+  formatDatedSectionTitle,
+  formatRelativeDateLabel,
+  getSundayOfWeek,
+  parseISODate,
+  toISODate,
+  useCalothrix,
+} from '../context/CalothrixContext';
 import type { NutritionTab, TimeframeRange } from '../types/calothrix';
 
 const MACRO_TABS: Array<{ id: NutritionTab; label: string }> = [
@@ -35,23 +44,28 @@ const MONTHS_LONG = [
   'December',
 ];
 
-const WEEKLY_BASELINE_BY_DAY: Record<
-  number,
-  { kcal: number; protein: number; carbs: number; fat: number; fibre: number }
-> = {
-  6: { kcal: 1940, protein: 142, carbs: 186, fat: 61, fibre: 27 },
-  7: { kcal: 2140, protein: 158, carbs: 204, fat: 65, fibre: 32 },
-  8: { kcal: 1780, protein: 132, carbs: 172, fat: 54, fibre: 24 },
-  9: { kcal: 2060, protein: 152, carbs: 196, fat: 64, fibre: 30 },
-};
+const WEEKLY_BASELINE_BY_OFFSET: Array<{
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+}> = [
+  { kcal: 1940, protein: 142, carbs: 186, fat: 61, fibre: 27 },
+  { kcal: 2140, protein: 158, carbs: 204, fat: 65, fibre: 32 },
+  { kcal: 1780, protein: 132, carbs: 172, fat: 54, fibre: 24 },
+  { kcal: 2060, protein: 152, carbs: 196, fat: 64, fibre: 30 },
+];
 
 export function NutritionPage() {
   const {
+    todayDate,
+    todayISO,
     days,
-    selectedDay,
-    setSelectedDay,
+    selectedDateISO,
+    setSelectedDateISO,
     goals,
-    mealsByDay,
+    mealsByDate,
     currentDayMeals,
     nutritionTotals,
     nutritionTab,
@@ -64,20 +78,19 @@ export function NutritionPage() {
 
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calMode, setCalMode] = useState<'days' | 'months' | 'years'>('days');
-  const [calYear, setCalYear] = useState(2026);
-  const [calMonth, setCalMonth] = useState(11); // December (0-indexed)
-  const [draftDay, setDraftDay] = useState(selectedDay);
+  const [calYear, setCalYear] = useState(() => todayDate.getFullYear());
+  const [calMonth, setCalMonth] = useState(() => todayDate.getMonth());
+  const [draftDateISO, setDraftDateISO] = useState(selectedDateISO);
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(3); // 0=Wk 1 .. 3=This wk
-  const [selectedMonthIdx, setSelectedMonthIdx] = useState(5); // 0=Jul .. 5=Dec
+  const [selectedMonthIdx, setSelectedMonthIdx] = useState(5); // 0..5=current month
 
   // Weekly & monthly daily averages computed from logged meals + weekly history
   const weeklyAvgTotals = useMemo(() => {
-    const activeDayNums = [6, 7, 8, 9, 10, 11, 12];
     let countedDays = 0;
 
-    const sum = activeDayNums.reduce(
-      (acc, dayNum) => {
-        const meals = mealsByDay[dayNum];
+    const sum = days.reduce(
+      (acc, d, idx) => {
+        const meals = mealsByDate[d.dateISO];
         if (meals && meals.length > 0) {
           countedDays += 1;
           for (const m of meals) {
@@ -89,7 +102,7 @@ export function NutritionPage() {
           }
           return acc;
         }
-        const base = WEEKLY_BASELINE_BY_DAY[dayNum];
+        const base = WEEKLY_BASELINE_BY_OFFSET[idx];
         if (base) {
           countedDays += 1;
           acc.kcal += base.kcal;
@@ -111,10 +124,9 @@ export function NutritionPage() {
       fat: Math.round(sum.fat / count),
       fibre: Math.round(sum.fibre / count),
     };
-  }, [mealsByDay]);
+  }, [days, mealsByDate]);
 
   const monthlyAvgTotals = useMemo(() => {
-    // Blend 24 prior-month days with the current week's daily average for realistic 30-day average
     const priorDays = 24;
     const weekDays = 6;
     const totalDays = priorDays + weekDays;
@@ -127,27 +139,40 @@ export function NutritionPage() {
     };
   }, [weeklyAvgTotals]);
 
-  const weekSlots = useMemo(
-    () => [
-      { id: 'w1', short: 'Wk 1', sub: 'Nov 16', totals: { kcal: 1890, protein: 141, carbs: 182, fat: 59, fibre: 27 } },
-      { id: 'w2', short: 'Wk 2', sub: 'Nov 23', totals: { kcal: 2040, protein: 151, carbs: 198, fat: 63, fibre: 30 } },
-      { id: 'w3', short: 'Wk 3', sub: 'Nov 30', totals: { kcal: 1960, protein: 146, carbs: 190, fat: 61, fibre: 28 } },
-      { id: 'w4', short: 'This wk', sub: 'Dec 6', totals: weeklyAvgTotals },
-    ],
-    [weeklyAvgTotals]
-  );
+  const weekSlots = useMemo(() => {
+    const thisSunday = getSundayOfWeek(todayDate);
+    const formatWeekSub = (weekDeltaDays: number) => {
+      const start = addDays(thisSunday, weekDeltaDays);
+      return `${MONTHS_SHORT[start.getMonth()]} ${start.getDate()}`;
+    };
+    return [
+      { id: 'w1', short: 'Wk 1', sub: formatWeekSub(-21), totals: { kcal: 1890, protein: 141, carbs: 182, fat: 59, fibre: 27 } },
+      { id: 'w2', short: 'Wk 2', sub: formatWeekSub(-14), totals: { kcal: 2040, protein: 151, carbs: 198, fat: 63, fibre: 30 } },
+      { id: 'w3', short: 'Wk 3', sub: formatWeekSub(-7), totals: { kcal: 1960, protein: 146, carbs: 190, fat: 61, fibre: 28 } },
+      { id: 'w4', short: 'This wk', sub: formatWeekSub(0), totals: weeklyAvgTotals },
+    ];
+  }, [todayDate, weeklyAvgTotals]);
 
-  const monthSlots = useMemo(
-    () => [
-      { id: 'jul', short: 'Jul', sub: '2026', totals: { kcal: 2010, protein: 144, carbs: 202, fat: 64, fibre: 27 } },
-      { id: 'aug', short: 'Aug', sub: '2026', totals: { kcal: 1980, protein: 147, carbs: 196, fat: 62, fibre: 28 } },
-      { id: 'sep', short: 'Sep', sub: '2026', totals: { kcal: 2050, protein: 150, carbs: 200, fat: 65, fibre: 30 } },
-      { id: 'oct', short: 'Oct', sub: '2026', totals: { kcal: 1940, protein: 145, carbs: 191, fat: 59, fibre: 29 } },
-      { id: 'nov', short: 'Nov', sub: '2026', totals: { kcal: 1995, protein: 149, carbs: 195, fat: 61, fibre: 29 } },
-      { id: 'dec', short: 'Dec', sub: '2026', totals: monthlyAvgTotals },
-    ],
-    [monthlyAvgTotals]
-  );
+  const monthSlots = useMemo(() => {
+    const basePresets = [
+      { kcal: 2010, protein: 144, carbs: 202, fat: 64, fibre: 27 },
+      { kcal: 1980, protein: 147, carbs: 196, fat: 62, fibre: 28 },
+      { kcal: 2050, protein: 150, carbs: 200, fat: 65, fibre: 30 },
+      { kcal: 1940, protein: 145, carbs: 191, fat: 59, fibre: 29 },
+      { kcal: 1995, protein: 149, carbs: 195, fat: 61, fibre: 29 },
+    ];
+    return [-5, -4, -3, -2, -1, 0].map((offset, idx) => {
+      const mDate = new Date(todayDate.getFullYear(), todayDate.getMonth() + offset, 1);
+      const short = MONTHS_SHORT[mDate.getMonth()];
+      const sub = `${mDate.getFullYear()}`;
+      return {
+        id: `${short.toLowerCase()}-${sub}`,
+        short,
+        sub,
+        totals: offset === 0 ? monthlyAvgTotals : basePresets[idx],
+      };
+    });
+  }, [todayDate, monthlyAvgTotals]);
 
   const activeWeekSlot = weekSlots[selectedWeekIdx] ?? weekSlots[3];
   const activeMonthSlot = monthSlots[selectedMonthIdx] ?? monthSlots[5];
@@ -249,7 +274,7 @@ export function NutritionPage() {
     const cfg = metaMap[nutritionTab];
     const selectedIdx = Math.max(
       0,
-      days.findIndex((d) => d.dayNum === selectedDay)
+      days.findIndex((d) => d.dateISO === selectedDateISO)
     );
     const livePct = Math.min(100, Math.round((cfg.current / Math.max(1, cfg.goal)) * 100));
     const weekHeights = cfg.baseWeekHeights.map((h, i) => (i === selectedIdx ? Math.max(10, livePct) : h));
@@ -277,19 +302,19 @@ export function NutritionPage() {
     todayCShare,
     todayFShare,
     days,
-    selectedDay,
+    selectedDateISO,
     currentDayMeals,
   ]);
 
   const sectionHeading =
     nutritionTab === 'all'
       ? timeframe === 'day'
-        ? 'Today’s macros'
+        ? formatDatedSectionTitle(selectedDateISO, 'macros', todayDate)
         : timeframe === 'week'
         ? 'Weekly avg'
         : 'Monthly avg'
       : timeframe === 'day'
-      ? singleMacroConfig?.title ?? 'Macros'
+      ? formatDatedSectionTitle(selectedDateISO, singleMacroConfig?.title ?? 'Macros', todayDate)
       : timeframe === 'week'
       ? `${singleMacroConfig?.title ?? 'Macros'} · Weekly avg`
       : `${singleMacroConfig?.title ?? 'Macros'} · Monthly avg`;
@@ -300,20 +325,19 @@ export function NutritionPage() {
   const yearGridStart = Math.floor(calYear / 12) * 12;
 
   const handleOpenCalendar = () => {
-    setDraftDay(selectedDay);
-    setCalMonth(11);
-    setCalYear(2026);
+    const sel = parseISODate(selectedDateISO);
+    setDraftDateISO(selectedDateISO);
+    setCalMonth(sel.getMonth());
+    setCalYear(sel.getFullYear());
     setCalMode('days');
     setCalendarOpen(true);
   };
 
   const handleApplyCalendar = () => {
-    if (calYear === 2026 && calMonth === 11 && draftDay >= 6 && draftDay <= 12) {
-      setSelectedDay(draftDay);
-    } else {
-      const clamped = Math.max(6, Math.min(12, draftDay));
-      setSelectedDay(clamped);
-      showToast(`Showing ${MONTHS_SHORT[calMonth]} ${draftDay}, ${calYear}`);
+    setSelectedDateISO(draftDateISO);
+    const dObj = parseISODate(draftDateISO);
+    if (!days.some((d) => d.dateISO === draftDateISO)) {
+      showToast(`Showing ${MONTHS_SHORT[dObj.getMonth()]} ${dObj.getDate()}, ${dObj.getFullYear()}`);
     }
     setCalendarOpen(false);
   };
@@ -350,37 +374,9 @@ export function NutritionPage() {
         {timeframe === 'day' && (
           <section
             aria-label="Day selector"
-            className="grid grid-cols-7 gap-1 pt-1 lg:bg-surface lg:px-5 lg:py-3 lg:rounded-2xl lg:border lg:border-outline-variant"
+            className="flex pt-1 lg:bg-surface lg:px-5 lg:py-3 lg:rounded-2xl lg:border lg:border-outline-variant"
           >
-            {days.map((d) => {
-              const isSelected = d.dayNum === selectedDay;
-              return (
-                <button
-                  key={d.dayNum}
-                  type="button"
-                  onClick={() => setSelectedDay(d.dayNum)}
-                  aria-pressed={isSelected}
-                  className="flex flex-col items-center gap-1 active:scale-95 transition-transform duration-100"
-                >
-                  <span
-                    className={`font-label text-[11px] ${
-                      isSelected ? 'text-on-surface font-semibold' : 'text-on-surface-variant font-medium'
-                    }`}
-                  >
-                    {d.weekdayShort}
-                  </span>
-                  <span
-                    className={`w-9 h-9 rounded-full flex items-center justify-center font-mono text-xs tabular-nums transition-colors ${
-                      isSelected
-                        ? 'bg-primary text-on-primary font-semibold'
-                        : 'border border-outline-variant bg-surface text-on-surface hover:border-outline'
-                    }`}
-                  >
-                    {d.dayNum}
-                  </span>
-                </button>
-              );
-            })}
+            <WeekStreakStrip />
           </section>
         )}
 
@@ -646,7 +642,11 @@ export function NutritionPage() {
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center justify-between">
                     <span className="font-label text-[11px] text-on-surface-variant">
-                      {timeframe === 'day' ? formatRelativeDayLabel(selectedDay) : timeframe === 'week' ? 'Weekly avg' : 'Monthly avg'}
+                      {timeframe === 'day'
+                        ? formatRelativeDateLabel(selectedDateISO, todayDate)
+                        : timeframe === 'week'
+                        ? 'Weekly avg'
+                        : 'Monthly avg'}
                     </span>
                     <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
                       {todayPShare}% P · {todayCShare}% C · {todayFShare}% F
@@ -742,7 +742,7 @@ export function NutritionPage() {
                 <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col justify-between gap-2.5">
                   <span className="font-label text-xs font-semibold text-on-surface-variant">
                     {timeframe === 'day'
-                      ? formatRelativeDayLabel(selectedDay)
+                      ? formatRelativeDateLabel(selectedDateISO, todayDate)
                       : timeframe === 'week'
                       ? 'Weekly avg (per day)'
                       : 'Monthly avg (per day)'}
@@ -789,9 +789,9 @@ export function NutritionPage() {
                           const h = singleMacroConfig.weekHeights[idx] ?? 12;
                           return (
                             <button
-                              key={d.dayNum}
+                              key={d.dateISO}
                               type="button"
-                              onClick={() => setSelectedDay(d.dayNum)}
+                              onClick={() => setSelectedDateISO(d.dateISO)}
                               className="flex flex-col items-center justify-end gap-1.5 h-full group"
                             >
                               <div
@@ -1071,15 +1071,22 @@ export function NutritionPage() {
                     <span key={`empty-${i}`} />
                   ))}
                   {Array.from({ length: daysInCalMonth }, (_, i) => i + 1).map((d) => {
-                    const isSelected = d === draftDay;
+                    const cellISO = toISODate(new Date(calYear, calMonth, d));
+                    const isFutureCell = cellISO > todayISO;
+                    const isSelected = cellISO === draftDateISO;
                     return (
                       <button
                         key={d}
                         type="button"
-                        onClick={() => setDraftDay(d)}
+                        disabled={isFutureCell}
+                        onClick={() => {
+                          if (!isFutureCell) setDraftDateISO(cellISO);
+                        }}
                         className={`w-9 h-9 mx-auto rounded-full font-mono text-xs tabular-nums flex items-center justify-center transition-colors ${
                           isSelected
                             ? 'bg-primary text-on-primary font-semibold'
+                            : isFutureCell
+                            ? 'text-on-surface-variant/35 cursor-default'
                             : 'text-on-surface hover:bg-surface-container-low'
                         }`}
                       >
@@ -1137,7 +1144,10 @@ export function NutritionPage() {
 
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
               <span className="font-title text-[15px] font-semibold text-on-surface">
-                {MONTHS_SHORT[calMonth]} {draftDay}, {calYear}
+                {(() => {
+                  const sel = parseISODate(draftDateISO);
+                  return `${MONTHS_SHORT[sel.getMonth()]} ${sel.getDate()}, ${sel.getFullYear()}`;
+                })()}
               </span>
               <button
                 type="button"

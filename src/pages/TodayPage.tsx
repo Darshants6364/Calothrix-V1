@@ -15,20 +15,29 @@ import {
 } from 'lucide-react';
 import { CarbsIcon, FatIcon, ProteinIcon } from '../components/Icons';
 import { MealsSection } from '../components/MealsSection';
-import { formatRelativeDayLabel, useCalothrix } from '../context/CalothrixContext';
+import { WeekStreakStrip } from '../components/WeekStreakStrip';
+import {
+  formatDatedSectionTitle,
+  formatRelativeDateLabel,
+  toISODate,
+  useCalothrix,
+} from '../context/CalothrixContext';
 
 export function TodayPage() {
   const {
-    days,
-    selectedDay,
-    setSelectedDay,
+    todayDate,
+    todayISO,
+    weekPages,
+    diaryDays,
+    selectedDateISO,
+    setSelectedDateISO,
     goals,
     nutritionTotals,
     activeWaterDay,
     addWater,
     latestWeight,
-    workoutMinutesByDay,
-    caloriesBurnedByDay,
+    workoutMinutesByDate,
+    caloriesBurnedByDate,
     completedWorkoutDays,
     streakDays,
     navigateTo,
@@ -38,6 +47,9 @@ export function TodayPage() {
   } = useCalothrix();
 
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calMonthDate, setCalMonthDate] = useState(
+    () => new Date(todayDate.getFullYear(), todayDate.getMonth(), 1)
+  );
   const carouselRef = useRef<HTMLDivElement>(null);
   const hasRestoredSlideRef = useRef(false);
   const programmaticTargetRef = useRef<number | null>(null);
@@ -101,8 +113,8 @@ export function TodayPage() {
   const carbsPct = Math.min(100, Math.round((nutritionTotals.carbs / goals.carbs) * 100));
   const fatPct = Math.min(100, Math.round((nutritionTotals.fat / goals.fat) * 100));
 
-  const todayMins = workoutMinutesByDay[selectedDay] ?? 0;
-  const todayBurn = caloriesBurnedByDay[selectedDay] ?? 0;
+  const todayMins = workoutMinutesByDate[selectedDateISO] ?? 0;
+  const todayBurn = caloriesBurnedByDate[selectedDateISO] ?? 0;
   const workoutPct = Math.min(100, Math.round((completedWorkoutDays / goals.weeklyWorkoutDays) * 100));
   const workoutTimePct = Math.min(100, Math.round((todayMins / goals.workoutMinutes) * 100));
   const burnPct = Math.min(100, Math.round((todayBurn / goals.workoutBurnKcal) * 100));
@@ -121,14 +133,29 @@ export function TodayPage() {
     Math.min(100, Math.round(((goals.weightStartKg - latestWeight) / weightTotalToLose) * 100))
   );
 
-  const slideMeta = useMemo(() => {
-    if (todaySlide === 1) return { title: "Today's Workout", pct: `${workoutPct}% of goal` };
-    if (todaySlide === 2) return { title: "Today's Weight", pct: `${weightProgressPct}% of goal` };
-    if (todaySlide === 3) return { title: "Today's Water", pct: `${waterPct}% of goal` };
-    return { title: "Today's Nutrition", pct: `${kcalPct}% of goal` };
-  }, [todaySlide, workoutPct, weightProgressPct, waterPct, kcalPct]);
+  const nutritionTitle = formatDatedSectionTitle(selectedDateISO, 'Nutrition', todayDate);
+  const workoutTitle = formatDatedSectionTitle(selectedDateISO, 'Workout', todayDate);
+  const weightTitle = formatDatedSectionTitle(selectedDateISO, 'Weight', todayDate);
+  const waterTitle = formatDatedSectionTitle(selectedDateISO, 'Water', todayDate);
 
-  const headerDayLabel = formatRelativeDayLabel(selectedDay);
+  const slideMeta = useMemo(() => {
+    if (todaySlide === 1) return { title: workoutTitle, pct: `${workoutPct}% of goal` };
+    if (todaySlide === 2) return { title: weightTitle, pct: `${weightProgressPct}% of goal` };
+    if (todaySlide === 3) return { title: waterTitle, pct: `${waterPct}% of goal` };
+    return { title: nutritionTitle, pct: `${kcalPct}% of goal` };
+  }, [
+    todaySlide,
+    nutritionTitle,
+    workoutTitle,
+    weightTitle,
+    waterTitle,
+    workoutPct,
+    weightProgressPct,
+    waterPct,
+    kcalPct,
+  ]);
+
+  const headerDayLabel = formatRelativeDateLabel(selectedDateISO, todayDate, 'long');
 
   const handleScrollCarousel = () => {
     const el = carouselRef.current;
@@ -568,42 +595,12 @@ export function TodayPage() {
 
       {/* Main Content */}
       <main className="flex-1 px-5 lg:px-8 pt-1 pb-28 lg:pb-10 flex flex-col gap-5 max-w-5xl w-full mx-auto">
-        {/* 7-Day Circular Day Strip + Streak */}
+        {/* Scrollable Sunday-to-Saturday Streak Strip */}
         <section
           aria-label="Weekly progress strip"
           className="flex items-center justify-between gap-2 py-1 lg:bg-surface lg:px-5 lg:py-3 lg:rounded-2xl lg:border lg:border-outline-variant"
         >
-          <div className="flex-1 grid grid-cols-7 gap-1">
-            {days.map((d) => {
-              const isSelected = d.dayNum === selectedDay;
-              return (
-                <button
-                  key={d.dayNum}
-                  type="button"
-                  onClick={() => setSelectedDay(d.dayNum)}
-                  aria-pressed={isSelected}
-                  className="flex flex-col items-center gap-1 active:scale-95 transition-transform duration-100"
-                >
-                  <span
-                    className={`font-label text-[11px] font-medium ${
-                      isSelected ? 'text-on-surface font-semibold' : 'text-on-surface-variant'
-                    }`}
-                  >
-                    {d.weekdayShort}
-                  </span>
-                  <span
-                    className={`w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-medium tabular-nums transition-colors ${
-                      isSelected
-                        ? 'border-2 border-dashed border-primary bg-primary text-on-primary'
-                        : 'border border-outline-variant bg-surface text-on-surface-variant hover:border-outline'
-                    }`}
-                  >
-                    {d.dayNum}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <WeekStreakStrip />
 
           <div className="pl-3 border-l border-outline-variant flex flex-col items-center justify-center shrink-0">
             <Flame className="w-5 h-5 text-[#EAB308] fill-[#EAB308]" aria-hidden="true" />
@@ -616,10 +613,10 @@ export function TodayPage() {
         {/* Mobile Carousel (< lg) */}
         <section aria-label="Daily trackers" className="lg:hidden flex flex-col gap-2.5">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-title text-lg font-semibold text-on-surface">
+            <h2 className="font-title text-base sm:text-lg font-semibold text-on-surface truncate min-w-0">
               {slideMeta.title}
             </h2>
-            <span className="font-label text-[11px] font-medium text-on-surface-variant tabular-nums">
+            <span className="font-label text-[11px] font-medium text-on-surface-variant tabular-nums shrink-0">
               {slideMeta.pct}
             </span>
           </div>
@@ -642,15 +639,15 @@ export function TodayPage() {
             className="flex items-center justify-center gap-2 py-1"
           >
             {[
-              "Today's Nutrition",
-              "Today's Workout",
-              "Today's Weight",
-              "Today's Water",
+              nutritionTitle,
+              workoutTitle,
+              weightTitle,
+              waterTitle,
             ].map((label, idx) => {
               const isActive = todaySlide === idx;
               return (
                 <button
-                  key={label}
+                  key={idx}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
@@ -670,30 +667,30 @@ export function TodayPage() {
         {/* Desktop 2x2 Grid (lg+) */}
         <section aria-label="Daily trackers grid" className="hidden lg:grid grid-cols-2 gap-5">
           <div className="flex flex-col gap-2">
-            <div className="flex items-baseline justify-between">
-              <h2 className="font-title text-base font-semibold text-on-surface">Today's Nutrition</h2>
-              <span className="font-label text-xs text-on-surface-variant tabular-nums">{kcalPct}% of goal</span>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="font-title text-base font-semibold text-on-surface">{nutritionTitle}</h2>
+              <span className="font-label text-xs text-on-surface-variant tabular-nums shrink-0">{kcalPct}% of goal</span>
             </div>
             <div className="flex-1">{NutritionCard}</div>
           </div>
           <div className="flex flex-col gap-2">
-            <div className="flex items-baseline justify-between">
-              <h2 className="font-title text-base font-semibold text-on-surface">Today's Workout</h2>
-              <span className="font-label text-xs text-on-surface-variant tabular-nums">{workoutPct}% of goal</span>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="font-title text-base font-semibold text-on-surface">{workoutTitle}</h2>
+              <span className="font-label text-xs text-on-surface-variant tabular-nums shrink-0">{workoutPct}% of goal</span>
             </div>
             <div className="flex-1">{WorkoutCard}</div>
           </div>
           <div className="flex flex-col gap-2">
-            <div className="flex items-baseline justify-between">
-              <h2 className="font-title text-base font-semibold text-on-surface">Today's Weight</h2>
-              <span className="font-label text-xs text-on-surface-variant tabular-nums">{weightProgressPct}% to goal</span>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="font-title text-base font-semibold text-on-surface">{weightTitle}</h2>
+              <span className="font-label text-xs text-on-surface-variant tabular-nums shrink-0">{weightProgressPct}% to goal</span>
             </div>
             <div className="flex-1">{WeightCard}</div>
           </div>
           <div className="flex flex-col gap-2">
-            <div className="flex items-baseline justify-between">
-              <h2 className="font-title text-base font-semibold text-on-surface">Today's Water</h2>
-              <span className="font-label text-xs text-on-surface-variant tabular-nums">{waterPct}% of goal</span>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="font-title text-base font-semibold text-on-surface">{waterTitle}</h2>
+              <span className="font-label text-xs text-on-surface-variant tabular-nums shrink-0">{waterPct}% of goal</span>
             </div>
             <div className="flex-1">{WaterCard}</div>
           </div>
@@ -724,23 +721,27 @@ export function TodayPage() {
             <div className="flex items-center justify-between gap-2 pt-1">
               <div className="inline-flex items-center gap-1">
                 <h2 id="calendar-modal-title" className="font-title text-lg font-semibold text-on-surface">
-                  December 2026
+                  {calMonthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                 </h2>
                 <ChevronRight className="w-4 h-4 text-brand-blue" aria-hidden="true" />
               </div>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => setSelectedDay(Math.max(6, selectedDay - 1))}
-                  aria-label="Previous day"
+                  onClick={() =>
+                    setCalMonthDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))
+                  }
+                  aria-label="Previous month"
                   className="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface hover:bg-surface-container-low"
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSelectedDay(Math.min(12, selectedDay + 1))}
-                  aria-label="Next day"
+                  onClick={() =>
+                    setCalMonthDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))
+                  }
+                  aria-label="Next month"
                   className="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface hover:bg-surface-container-low"
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -757,27 +758,51 @@ export function TodayPage() {
                   {wd}
                 </span>
               ))}
-              <span />
-              <span />
-              {Array.from({ length: 31 }, (_, i) => i + 1).map((dayNum) => {
-                const isSelected = dayNum === selectedDay;
-                const isInWeek = dayNum >= 6 && dayNum <= 12;
+              {Array.from({
+                length: new Date(calMonthDate.getFullYear(), calMonthDate.getMonth(), 1).getDay(),
+              }).map((_, i) => (
+                <span key={`empty-${i}`} />
+              ))}
+              {Array.from(
+                {
+                  length: new Date(
+                    calMonthDate.getFullYear(),
+                    calMonthDate.getMonth() + 1,
+                    0
+                  ).getDate(),
+                },
+                (_, i) => i + 1
+              ).map((dayNum) => {
+                const cellISO = toISODate(
+                  new Date(calMonthDate.getFullYear(), calMonthDate.getMonth(), dayNum)
+                );
+                const isFutureCell = cellISO > todayISO;
+                const isTodayCell = cellISO === todayISO;
+                const isSelected = cellISO === selectedDateISO;
+                const inWeekRange =
+                  !isFutureCell &&
+                  (weekPages.some((wk) => wk.some((d) => d.dateISO === cellISO)) ||
+                    diaryDays.some((d) => d.dateISO === cellISO));
                 return (
                   <button
                     key={dayNum}
                     type="button"
+                    disabled={isFutureCell}
                     onClick={() => {
-                      if (isInWeek) {
-                        setSelectedDay(dayNum);
-                      }
+                      if (isFutureCell) return;
+                      setSelectedDateISO(cellISO);
                       setCalendarOpen(false);
                     }}
                     className={`w-9 h-9 mx-auto rounded-full flex items-center justify-center text-sm tabular-nums transition-colors ${
                       isSelected
                         ? 'bg-brand-blue text-on-primary font-semibold'
-                        : isInWeek
+                        : isFutureCell
+                        ? 'text-on-surface-variant/35 cursor-default'
+                        : isTodayCell
+                        ? 'border border-brand-blue text-brand-blue font-semibold'
+                        : inWeekRange
                         ? 'text-on-surface hover:bg-surface-container-low font-medium'
-                        : 'text-on-surface-variant/60 hover:bg-surface-container-low'
+                        : 'text-on-surface-variant/65 hover:bg-surface-container-low'
                     }`}
                   >
                     {dayNum}

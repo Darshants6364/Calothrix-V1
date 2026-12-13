@@ -11,7 +11,7 @@ export function WaterPage() {
     updateGoals,
     waterDays,
     activeWaterDay,
-    setSelectedDay,
+    setSelectedDateISO,
     addWater,
     undoWater,
     showToast,
@@ -460,13 +460,13 @@ export function WaterPage() {
                   Math.min(100, Math.round((item.ml / Math.max(1, goals.waterGoalMl)) * 100))
                 );
                 const metGoal = item.ml >= goals.waterGoalMl;
-                const isSelected = item.dayNum === activeWaterDay.dayNum;
+                const isSelected = item.dateISO === activeWaterDay.dateISO;
                 return (
                   <button
-                    key={item.dayNum}
+                    key={item.dateISO}
                     type="button"
                     onClick={() => {
-                      setSelectedDay(item.dayNum);
+                      setSelectedDateISO(item.dateISO);
                       setHistoryOpen(false);
                     }}
                     className="grid grid-cols-[3.25rem_1fr_auto] items-center gap-2 text-left hover:opacity-85"
