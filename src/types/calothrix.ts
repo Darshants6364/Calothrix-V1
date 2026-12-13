@@ -84,6 +84,37 @@ export interface CustomFood {
   fibre: number;
 }
 
+export interface TrainerProfile {
+  id: string;
+  name: string;
+  initials: string;
+  program: string;
+}
+
+export interface TrainerRecipe {
+  id: string;
+  tag: string;
+  name: string;
+  coachNote: string;
+  serving: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+}
+
+export interface FavoriteFood {
+  id: string;
+  name: string;
+  serving: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+}
+
 export interface WeightEntry {
   id: string;
   dateISO: string;

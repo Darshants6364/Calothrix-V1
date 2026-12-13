@@ -5,6 +5,7 @@ import type {
   CalothrixGoals,
   CustomFood,
   DaySummary,
+  FavoriteFood,
   FoodLibraryTab,
   MealEntry,
   MealSlot,
@@ -15,6 +16,8 @@ import type {
   StreakCircleStatus,
   TimeframeRange,
   TrackedExercise,
+  TrainerProfile,
+  TrainerRecipe,
   WaterDay,
   WeightEntry,
   WeightRange,
@@ -37,6 +40,10 @@ interface CalothrixStoreState {
   savedMeals: SavedMeal[];
   savedRecipes?: SavedRecipe[];
   customFoods?: CustomFood[];
+  trainerConnected?: boolean;
+  trainerProfile?: TrainerProfile;
+  trainerRecipes?: TrainerRecipe[];
+  favoriteFoods?: FavoriteFood[];
   waterDays: WaterDay[];
   weightEntries: WeightEntry[];
   trackedExercises: TrackedExercise[];
@@ -58,6 +65,107 @@ const WEEKDAY_SHORT_3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const SAMPLE_WORKOUT_MINS_BY_WEEKDAY = [38, 45, 0, 41, 34, 36, 32];
 const SAMPLE_WORKOUT_BURN_BY_WEEKDAY = [295, 360, 0, 340, 310, 305, 280];
 const SAMPLE_WATER_ML_BY_WEEKDAY = [2100, 2550, 1950, 2600, 2500, 2350, 1800];
+
+const DEFAULT_TRAINER_PROFILE: TrainerProfile = {
+  id: 'trainer-mp',
+  name: 'Coach Maya Patel',
+  initials: 'MP',
+  program: 'Lean Cut',
+};
+
+const DEFAULT_TRAINER_RECIPES: TrainerRecipe[] = [
+  {
+    id: 'tr-1',
+    tag: 'Lunch · Post-Lift',
+    name: 'Peri-Peri Chicken & Sweet Potato',
+    coachNote: 'Coach note: High-glycogen recovery meal',
+    serving: '1 meal',
+    kcal: 540,
+    protein: 48,
+    carbs: 56,
+    fat: 12,
+    fibre: 7,
+  },
+  {
+    id: 'tr-2',
+    tag: 'Dinner · Omega-3',
+    name: 'Miso Glazed Salmon & Greens',
+    coachNote: 'Coach note: Light carb, anti-inflammatory',
+    serving: '1 meal',
+    kcal: 490,
+    protein: 42,
+    carbs: 24,
+    fat: 22,
+    fibre: 6,
+  },
+  {
+    id: 'tr-3',
+    tag: 'Breakfast · Quick',
+    name: 'Greek Yogurt & Chia Crunch Bowl',
+    coachNote: 'Coach note: 5-min morning protein base',
+    serving: '1 bowl',
+    kcal: 340,
+    protein: 32,
+    carbs: 29,
+    fat: 9,
+    fibre: 8,
+  },
+  {
+    id: 'tr-4',
+    tag: 'Snacks · Pre-Workout',
+    name: 'Turkey & Avocado Rice Cakes',
+    coachNote: 'Coach note: Easy digestion 45 min pre-lift',
+    serving: '1 serving',
+    kcal: 265,
+    protein: 24,
+    carbs: 22,
+    fat: 8,
+    fibre: 4,
+  },
+];
+
+const DEFAULT_FAVORITE_FOODS: FavoriteFood[] = [
+  {
+    id: 'fav-1',
+    name: 'Avocado Toast & Eggs',
+    serving: '1 serving · 240 g',
+    kcal: 420,
+    protein: 18,
+    carbs: 34,
+    fat: 24,
+    fibre: 6,
+  },
+  {
+    id: 'fav-2',
+    name: 'Seared Salmon & Quinoa',
+    serving: '1 bowl · 320 g',
+    kcal: 510,
+    protein: 40,
+    carbs: 36,
+    fat: 22,
+    fibre: 5,
+  },
+  {
+    id: 'fav-3',
+    name: 'Greek Yogurt & Berries',
+    serving: '1 bowl · 220 g',
+    kcal: 290,
+    protein: 24,
+    carbs: 32,
+    fat: 6,
+    fibre: 4,
+  },
+  {
+    id: 'fav-4',
+    name: 'Grilled Chicken Rice Bowl',
+    serving: '1 bowl · 350 g',
+    kcal: 480,
+    protein: 46,
+    carbs: 52,
+    fat: 8,
+    fibre: 5,
+  },
+];
 
 export const WEEK_OFFSETS = [-4, -3, -2, -1, 0, 1] as const;
 
@@ -508,6 +616,10 @@ function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreSta
     savedMeals: [],
     savedRecipes: [],
     customFoods: [],
+    trainerConnected: true,
+    trainerProfile: DEFAULT_TRAINER_PROFILE,
+    trainerRecipes: DEFAULT_TRAINER_RECIPES,
+    favoriteFoods: DEFAULT_FAVORITE_FOODS,
     waterDays,
     weightEntries: buildSeedWeightEntries(today),
     trackedExercises: [
@@ -612,6 +724,10 @@ function rollStoreToToday(
     weightEntries,
     workoutMinutesByDate,
     caloriesBurnedByDate,
+    trainerConnected: parsed.trainerConnected ?? seed.trainerConnected,
+    trainerProfile: parsed.trainerProfile ?? seed.trainerProfile,
+    trainerRecipes: parsed.trainerRecipes ?? seed.trainerRecipes,
+    favoriteFoods: parsed.favoriteFoods ?? seed.favoriteFoods,
     goals: { ...seed.goals, ...(parsed.goals || {}) },
   };
 }
@@ -692,6 +808,15 @@ interface CalothrixContextValue {
   customFoods: CustomFood[];
   addCustomFood: (food: Omit<CustomFood, 'id'>) => CustomFood;
   removeCustomFood: (id: string) => void;
+  trainerConnected: boolean;
+  trainerProfile: TrainerProfile;
+  trainerRecipes: TrainerRecipe[];
+  connectTrainer: (inviteCode?: string) => void;
+  disconnectTrainer: () => void;
+  favoriteFoods: FavoriteFood[];
+  toggleFavoriteFood: (food: Omit<FavoriteFood, 'id'>) => void;
+  removeFavoriteFood: (id: string) => void;
+  isFoodFavorited: (name: string) => boolean;
 
   // Water
   waterDays: WaterDay[];
@@ -1206,6 +1331,76 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     showToast('Removed from My foods');
   };
 
+  const trainerConnected = store.trainerConnected ?? true;
+  const trainerProfile = store.trainerProfile ?? DEFAULT_TRAINER_PROFILE;
+  const trainerRecipes = store.trainerRecipes ?? DEFAULT_TRAINER_RECIPES;
+  const favoriteFoods = store.favoriteFoods ?? DEFAULT_FAVORITE_FOODS;
+
+  const connectTrainer = (inviteCode?: string) => {
+    const normalized = inviteCode?.trim().toUpperCase();
+    setStore((prev) => ({
+      ...prev,
+      trainerConnected: true,
+      trainerProfile: prev.trainerProfile ?? DEFAULT_TRAINER_PROFILE,
+      trainerRecipes:
+        prev.trainerRecipes && prev.trainerRecipes.length > 0
+          ? prev.trainerRecipes
+          : DEFAULT_TRAINER_RECIPES,
+    }));
+    showToast(
+      normalized
+        ? `Connected with trainer code ${normalized}`
+        : `Connected with ${trainerProfile.name}`
+    );
+  };
+
+  const disconnectTrainer = () => {
+    setStore((prev) => ({
+      ...prev,
+      trainerConnected: false,
+    }));
+    showToast('Disconnected from trainer');
+  };
+
+  const isFoodFavorited = (name: string) => {
+    const normalized = name.trim().toLowerCase();
+    return favoriteFoods.some((f) => f.name.trim().toLowerCase() === normalized);
+  };
+
+  const toggleFavoriteFood = (food: Omit<FavoriteFood, 'id'>) => {
+    const normalized = food.name.trim().toLowerCase();
+    const existing = favoriteFoods.find((f) => f.name.trim().toLowerCase() === normalized);
+    if (existing) {
+      setStore((prev) => ({
+        ...prev,
+        favoriteFoods: (prev.favoriteFoods ?? DEFAULT_FAVORITE_FOODS).filter(
+          (f) => f.id !== existing.id
+        ),
+      }));
+      showToast(`Removed “${food.name}” from My favorite`);
+      return;
+    }
+
+    const entry: FavoriteFood = {
+      ...food,
+      id: `fav-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    };
+    setStore((prev) => ({
+      ...prev,
+      favoriteFoods: [entry, ...(prev.favoriteFoods ?? DEFAULT_FAVORITE_FOODS)],
+    }));
+    showToast(`Saved “${food.name}” to My favorite`);
+  };
+
+  const removeFavoriteFood = (id: string) => {
+    const target = favoriteFoods.find((f) => f.id === id);
+    setStore((prev) => ({
+      ...prev,
+      favoriteFoods: (prev.favoriteFoods ?? DEFAULT_FAVORITE_FOODS).filter((f) => f.id !== id),
+    }));
+    showToast(target ? `Removed “${target.name}” from My favorite` : 'Removed from My favorite');
+  };
+
   const activeWeekWaterDays = useMemo(() => {
     return buildWaterDaysForWeek(
       getSundayOfWeek(parseISODate(selectedDateISO)),
@@ -1450,6 +1645,15 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     customFoods: store.customFoods ?? [],
     addCustomFood,
     removeCustomFood,
+    trainerConnected,
+    trainerProfile,
+    trainerRecipes,
+    connectTrainer,
+    disconnectTrainer,
+    favoriteFoods,
+    toggleFavoriteFood,
+    removeFavoriteFood,
+    isFoodFavorited,
     waterDays: activeWeekWaterDays,
     activeWaterDay,
     addWater,
