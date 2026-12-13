@@ -1,0 +1,777 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Check, ChevronDown, Minus, Plus, X } from 'lucide-react';
+import { useCalothrix } from '../../context/CalothrixContext';
+import type { MealSlot } from '../../types/calothrix';
+
+export interface FoodDetailItem {
+  id: string;
+  name: string;
+  serving: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+  verified: boolean;
+  brand: string;
+}
+
+interface PairedFoodOption {
+  id: string;
+  name: string;
+  serving: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+  verified: boolean;
+}
+
+const PAIRED_FOOD_CANDIDATES: PairedFoodOption[] = [
+  {
+    id: 'p-soya',
+    name: 'Soya Chunks',
+    serving: 'Soya Vadi, 50 g',
+    kcal: 173,
+    protein: 26,
+    carbs: 16,
+    fat: 1,
+    fibre: 6,
+    verified: false,
+  },
+  {
+    id: 'p-milkshake',
+    name: 'Banana Milkshake',
+    serving: '1 regular',
+    kcal: 390,
+    protein: 12,
+    carbs: 64,
+    fat: 9,
+    fibre: 3,
+    verified: true,
+  },
+  {
+    id: 'p-potato',
+    name: 'Potato',
+    serving: '1 medium boiled',
+    kcal: 164,
+    protein: 4,
+    carbs: 37,
+    fat: 0,
+    fibre: 3,
+    verified: true,
+  },
+  {
+    id: 'p-eggs',
+    name: 'Boiled Eggs',
+    serving: '2 large',
+    kcal: 156,
+    protein: 13,
+    carbs: 1,
+    fat: 11,
+    fibre: 0,
+    verified: true,
+  },
+];
+
+const MEAL_OPTIONS: Array<{ slot: MealSlot; label: string }> = [
+  { slot: 'breakfast', label: 'Breakfast' },
+  { slot: 'lunch', label: 'Lunch' },
+  { slot: 'snack', label: 'Snacks' },
+  { slot: 'dinner', label: 'Dinner' },
+];
+
+const REPORT_REASONS = [
+  'Incorrect Food Name',
+  'Incorrect Brand',
+  'Wrong/Missing Nutrition Information',
+  'Duplicate of Existing Entry',
+  'Inappropriate Listing',
+  'Preferred Serving Size Not Available',
+] as const;
+
+const RING_CIRCUMFERENCE = 2 * Math.PI * 40; // ~251.327
+
+function buildServingOptions(baseServing: string): Array<{ label: string; multiplier: number }> {
+  const trimmed = baseServing.trim() || '1 serving';
+  const lower = trimmed.toLowerCase();
+
+  if (lower.includes('medium')) {
+    return [
+      { label: trimmed, multiplier: 1 },
+      { label: trimmed.replace(/medium/i, 'large'), multiplier: 1.4 },
+      { label: '100 g', multiplier: 0.75 },
+    ];
+  }
+  if (lower.includes('regular')) {
+    return [
+      { label: trimmed, multiplier: 1 },
+      { label: trimmed.replace(/regular/i, 'large'), multiplier: 1.4 },
+      { label: '250 ml', multiplier: 0.75 },
+    ];
+  }
+  if (lower.includes('scoop')) {
+    return [
+      { label: trimmed, multiplier: 1 },
+      { label: '2 scoops (60 g)', multiplier: 2 },
+      { label: '100 g', multiplier: 3.3 },
+    ];
+  }
+  if (/^\d+\s*g$/i.test(trimmed)) {
+    const grams = parseFloat(trimmed) || 100;
+    return [
+      { label: trimmed, multiplier: 1 },
+      { label: `${Math.round(grams * 1.5)} g`, multiplier: 1.5 },
+      { label: `${Math.max(25, Math.round(grams * 0.5))} g`, multiplier: 0.5 },
+    ];
+  }
+  return [
+    { label: trimmed, multiplier: 1 },
+    { label: `Large (${trimmed})`, multiplier: 1.4 },
+    { label: `Half (${trimmed})`, multiplier: 0.5 },
+  ];
+}
+
+function formatMacroGrams(val: number): string {
+  const rounded = Math.round(val * 10) / 10;
+  return Number.isInteger(rounded) ? `${rounded} g` : `${rounded.toFixed(1)} g`;
+}
+
+interface FoodDetailViewProps {
+  food: FoodDetailItem;
+  initialSlot: MealSlot;
+  targetMealName?: string;
+  onBack: () => void;
+  onLogFoods: (
+    targetSlot: MealSlot,
+    items: Array<{
+      id: string;
+      name: string;
+      serving: string;
+      kcal: number;
+      protein: number;
+      carbs: number;
+      fat: number;
+      fibre: number;
+    }>
+  ) => void;
+}
+
+export function FoodDetailView({
+  food,
+  initialSlot,
+  targetMealName,
+  onBack,
+  onLogFoods,
+}: FoodDetailViewProps) {
+  const { goals, showToast } = useCalothrix();
+
+  const servingOptions = useMemo(() => buildServingOptions(food.serving), [food.serving]);
+  const [selectedServingIdx, setSelectedServingIdx] = useState(0);
+  const [servingsCount, setServingsCount] = useState(1);
+  const [mealSlot, setMealSlot] = useState<MealSlot>(initialSlot);
+  const [selectedPairedIds, setSelectedPairedIds] = useState<string[]>([]);
+
+  const [reportOpen, setReportOpen] = useState(false);
+  const [selectedReason, setSelectedReason] = useState('');
+
+  useEffect(() => {
+    setSelectedServingIdx(0);
+    setServingsCount(1);
+    setMealSlot(initialSlot);
+    setSelectedPairedIds([]);
+    setReportOpen(false);
+    setSelectedReason('');
+  }, [food.id, initialSlot]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (reportOpen) {
+        e.stopPropagation();
+        setReportOpen(false);
+      }
+    };
+    if (reportOpen) {
+      document.addEventListener('keydown', onKeyDown, true);
+      return () => document.removeEventListener('keydown', onKeyDown, true);
+    }
+    return undefined;
+  }, [reportOpen]);
+
+  const pairedFoods = useMemo(() => {
+    const currentLower = food.name.trim().toLowerCase();
+    return PAIRED_FOOD_CANDIDATES.filter((p) => p.name.toLowerCase() !== currentLower).slice(0, 3);
+  }, [food.name]);
+
+  const activeServing = servingOptions[selectedServingIdx] ?? servingOptions[0];
+  const factor = activeServing.multiplier * servingsCount;
+
+  const scaledKcal = Math.round(food.kcal * factor);
+  const scaledCarbs = Math.round(food.carbs * factor * 10) / 10;
+  const scaledFat = Math.round(food.fat * factor * 10) / 10;
+  const scaledProtein = Math.round(food.protein * factor * 10) / 10;
+  const scaledFibre = Math.round(food.fibre * factor);
+
+  const carbsCal = scaledCarbs * 4;
+  const fatCal = scaledFat * 9;
+  const proteinCal = scaledProtein * 4;
+  const macroTotal = carbsCal + fatCal + proteinCal || 1;
+
+  const carbsPct = Math.round((carbsCal / macroTotal) * 100);
+  const fatPct = Math.round((fatCal / macroTotal) * 100);
+  const proteinPct = Math.max(0, 100 - carbsPct - fatPct);
+
+  const cLen = (carbsPct / 100) * RING_CIRCUMFERENCE;
+  const fLen = (fatPct / 100) * RING_CIRCUMFERENCE;
+  const pLen = (proteinPct / 100) * RING_CIRCUMFERENCE;
+
+  const goalCalPct = Math.min(100, Math.round((scaledKcal / Math.max(1, goals.kcal)) * 100));
+  const goalCarbsPct = Math.min(100, Math.round((scaledCarbs / Math.max(1, goals.carbs)) * 100));
+  const goalFatPct = Math.min(100, Math.round((scaledFat / Math.max(1, goals.fat)) * 100));
+  const goalProteinPct = Math.min(
+    100,
+    Math.round((scaledProtein / Math.max(1, goals.protein)) * 100)
+  );
+
+  const togglePairedFood = (id: string) => {
+    setSelectedPairedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleLog = () => {
+    const servingsLabel =
+      servingsCount === 1
+        ? activeServing.label
+        : `${servingsCount} × ${activeServing.label}`;
+
+    const itemsToLog = [
+      {
+        id: food.id,
+        name: food.name,
+        serving: servingsLabel,
+        kcal: scaledKcal,
+        protein: Math.round(scaledProtein),
+        carbs: Math.round(scaledCarbs),
+        fat: Math.round(scaledFat),
+        fibre: scaledFibre,
+      },
+      ...pairedFoods
+        .filter((p) => selectedPairedIds.includes(p.id))
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          serving: p.serving,
+          kcal: p.kcal,
+          protein: p.protein,
+          carbs: p.carbs,
+          fat: p.fat,
+          fibre: p.fibre,
+        })),
+    ];
+
+    onLogFoods(mealSlot, itemsToLog);
+  };
+
+  const handleSubmitReport = () => {
+    if (!selectedReason) {
+      showToast('Select a reason first');
+      return;
+    }
+    setReportOpen(false);
+    showToast(`Feedback submitted: ${selectedReason}`);
+  };
+
+  const logActionLabel = targetMealName
+    ? selectedPairedIds.length > 0
+      ? `Add (${1 + selectedPairedIds.length})`
+      : 'Add'
+    : selectedPairedIds.length > 0
+    ? `Log (${1 + selectedPairedIds.length})`
+    : 'Log';
+
+  return (
+    <div className="flex-1 flex flex-col bg-surface-page text-on-surface relative">
+      {/* Top Header */}
+      <header className="sticky top-0 z-20 bg-surface border-b border-outline-variant px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2 lg:rounded-t-3xl">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to add food"
+          className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+        >
+          <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+        </button>
+
+        <h1 className="font-title text-lg font-semibold text-on-surface truncate">
+          {targetMealName ? 'Add to meal' : 'Add food'}
+        </h1>
+
+        <button
+          type="button"
+          onClick={handleLog}
+          className="h-9 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
+        >
+          <span>{logActionLabel}</span>
+        </button>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col gap-2 pb-8">
+        {/* Food Title + Serving Controls + Calorie Ring Card */}
+        <section
+          aria-label="Food details and nutrition summary"
+          className="bg-surface border-b border-outline-variant px-5 lg:px-8 pt-4 pb-6 flex flex-col gap-4"
+        >
+          {/* Food Title & Verified Badge */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface truncate">
+                {food.name}
+              </h2>
+              {food.verified && (
+                <span
+                  aria-label="Verified nutrition"
+                  className="w-5 h-5 rounded-full bg-primary text-brand-lime inline-flex items-center justify-center shrink-0"
+                >
+                  <Check className="w-3 h-3" strokeWidth={3} aria-hidden="true" />
+                </span>
+              )}
+            </div>
+            <span className="font-label text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-full shrink-0">
+              {food.brand}
+            </span>
+          </div>
+
+          {/* Serving & Meal Form Rows */}
+          <div className="flex flex-col divide-y divide-outline-variant border-y border-outline-variant">
+            {/* Serving Size */}
+            <div className="py-3 flex items-center justify-between gap-4">
+              <label htmlFor="serving-size-select" className="font-body text-sm text-on-surface">
+                Serving size
+              </label>
+              <div className="relative">
+                <select
+                  id="serving-size-select"
+                  value={selectedServingIdx}
+                  onChange={(e) => setSelectedServingIdx(Number(e.target.value) || 0)}
+                  className="appearance-none h-9 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
+                >
+                  {servingOptions.map((opt, idx) => (
+                    <option key={`${opt.label}-${idx}`} value={idx}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
+
+            {/* Number of Servings */}
+            <div className="py-3 flex items-center justify-between gap-4">
+              <span className="font-body text-sm text-on-surface">Number of servings</span>
+              <div className="inline-flex items-center rounded-xl border border-outline-variant bg-surface-container-low h-9 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setServingsCount((prev) =>
+                      prev > 0.5 ? Math.round((prev - 0.5) * 10) / 10 : prev
+                    )
+                  }
+                  aria-label="Decrease servings"
+                  className="w-9 h-full flex items-center justify-center text-on-surface-variant hover:text-on-surface active:bg-surface-container transition-colors"
+                >
+                  <Minus className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <span className="font-mono text-sm font-semibold text-on-surface tabular-nums min-w-[2.5rem] text-center">
+                  {servingsCount}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setServingsCount((prev) =>
+                      prev < 10 ? Math.round((prev + 0.5) * 10) / 10 : prev
+                    )
+                  }
+                  aria-label="Increase servings"
+                  className="w-9 h-full flex items-center justify-center text-on-surface-variant hover:text-on-surface active:bg-surface-container transition-colors"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {/* Meal */}
+            <div className="py-3 flex items-center justify-between gap-4">
+              <label htmlFor="meal-type-select" className="font-body text-sm text-on-surface">
+                Meal
+              </label>
+              <div className="relative">
+                <select
+                  id="meal-type-select"
+                  value={mealSlot}
+                  onChange={(e) => setMealSlot(e.target.value as MealSlot)}
+                  className="appearance-none h-9 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
+                >
+                  {MEAL_OPTIONS.map((opt) => (
+                    <option key={opt.slot} value={opt.slot}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Calorie Ring & Macro Breakdown */}
+          <div className="pt-1 flex items-center justify-between gap-4">
+            <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90" aria-hidden="true">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#EDEEF2" strokeWidth="9" />
+                {cLen > 0 && (
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#54BEF7"
+                    strokeWidth="9"
+                    strokeLinecap="round"
+                    strokeDasharray={`${cLen.toFixed(1)} ${RING_CIRCUMFERENCE.toFixed(1)}`}
+                    strokeDashoffset="0"
+                  />
+                )}
+                {fLen > 0 && (
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#FC7059"
+                    strokeWidth="9"
+                    strokeLinecap="round"
+                    strokeDasharray={`${fLen.toFixed(1)} ${RING_CIRCUMFERENCE.toFixed(1)}`}
+                    strokeDashoffset={(-cLen).toFixed(1)}
+                  />
+                )}
+                {pLen > 0 && (
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#C2E846"
+                    strokeWidth="9"
+                    strokeLinecap="round"
+                    strokeDasharray={`${pLen.toFixed(1)} ${RING_CIRCUMFERENCE.toFixed(1)}`}
+                    strokeDashoffset={(-(cLen + fLen)).toFixed(1)}
+                  />
+                )}
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span className="font-display text-2xl font-bold text-on-surface tabular-nums leading-none">
+                  {scaledKcal}
+                </span>
+                <span className="font-label text-[11px] font-medium text-on-surface-variant mt-0.5">
+                  kcal
+                </span>
+              </div>
+            </div>
+
+            {/* 3 Macro Columns */}
+            <div className="flex-1 grid grid-cols-3 gap-2 text-center">
+              <div className="flex flex-col items-center">
+                <div className="flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-brand-sky shrink-0" />
+                  <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                    {carbsPct}%
+                  </span>
+                </div>
+                <span className="font-mono text-[15px] font-semibold text-on-surface tabular-nums mt-1">
+                  {formatMacroGrams(scaledCarbs)}
+                </span>
+                <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                  Carbs
+                </span>
+              </div>
+
+              <div className="flex flex-col items-center">
+                <div className="flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-brand-coral shrink-0" />
+                  <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                    {fatPct}%
+                  </span>
+                </div>
+                <span className="font-mono text-[15px] font-semibold text-on-surface tabular-nums mt-1">
+                  {formatMacroGrams(scaledFat)}
+                </span>
+                <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                  Fat
+                </span>
+              </div>
+
+              <div className="flex flex-col items-center">
+                <div className="flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-brand-lime shrink-0" />
+                  <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                    {proteinPct}%
+                  </span>
+                </div>
+                <span className="font-mono text-[15px] font-semibold text-on-surface tabular-nums mt-1">
+                  {formatMacroGrams(scaledProtein)}
+                </span>
+                <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                  Protein
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Percent of Daily Goals Card */}
+        <section
+          aria-label="Percent of daily goals"
+          className="bg-surface border-y border-outline-variant px-5 lg:px-8 py-4 flex flex-col gap-4"
+        >
+          <h3 className="font-title text-[15px] font-semibold text-on-surface">
+            Percent of Daily Goals
+          </h3>
+
+          <div className="grid grid-cols-4 gap-2">
+            <div className="flex flex-col items-center gap-1.5">
+              <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-100"
+                  style={{ width: `${Math.max(4, goalCalPct)}%` }}
+                />
+              </div>
+              <span className="font-mono text-xs font-medium text-on-surface tabular-nums">
+                {goalCalPct}%
+              </span>
+              <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                Calories
+              </span>
+            </div>
+
+            <div className="flex flex-col items-center gap-1.5">
+              <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-brand-sky transition-all duration-100"
+                  style={{ width: `${Math.max(4, goalCarbsPct)}%` }}
+                />
+              </div>
+              <span className="font-mono text-xs font-medium text-on-surface tabular-nums">
+                {goalCarbsPct}%
+              </span>
+              <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                Carbs
+              </span>
+            </div>
+
+            <div className="flex flex-col items-center gap-1.5">
+              <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-brand-coral transition-all duration-100"
+                  style={{ width: `${Math.max(4, goalFatPct)}%` }}
+                />
+              </div>
+              <span className="font-mono text-xs font-medium text-on-surface tabular-nums">
+                {goalFatPct}%
+              </span>
+              <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                Fat
+              </span>
+            </div>
+
+            <div className="flex flex-col items-center gap-1.5">
+              <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-brand-lime transition-all duration-100"
+                  style={{ width: `${Math.max(4, goalProteinPct)}%` }}
+                />
+              </div>
+              <span className="font-mono text-xs font-medium text-on-surface tabular-nums">
+                {goalProteinPct}%
+              </span>
+              <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                Protein
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Add Frequently Paired Foods */}
+        <section
+          aria-label="Add frequently paired foods"
+          className="bg-surface border-y border-outline-variant flex flex-col"
+        >
+          <div className="px-5 lg:px-8 pt-4 pb-2">
+            <h3 className="font-title text-[15px] font-semibold text-on-surface">
+              Add Frequently Paired Foods
+            </h3>
+          </div>
+
+          <div className="divide-y divide-outline-variant">
+            {pairedFoods.map((item) => {
+              const isSelected = selectedPairedIds.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => togglePairedFood(item.id)}
+                  aria-pressed={isSelected}
+                  className="w-full px-5 lg:px-8 py-3 flex items-center justify-between gap-4 text-left hover:bg-surface-container-low transition-colors"
+                >
+                  <div className="flex items-center gap-4 min-w-0">
+                    <span
+                      className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                        isSelected
+                          ? 'bg-primary border-primary'
+                          : 'border-outline-variant bg-transparent'
+                      }`}
+                    >
+                      {isSelected && (
+                        <Check
+                          className="w-3.5 h-3.5 text-brand-lime"
+                          strokeWidth={3}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                          {item.name}
+                        </span>
+                        {item.verified && (
+                          <span
+                            aria-label="Verified"
+                            className="w-4 h-4 rounded-full bg-primary text-brand-lime inline-flex items-center justify-center shrink-0"
+                          >
+                            <Check className="w-2.5 h-2.5" strokeWidth={3} aria-hidden="true" />
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-label text-xs font-semibold text-on-surface-variant truncate">
+                        {item.serving}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="font-mono text-sm font-semibold text-on-surface tabular-nums shrink-0">
+                    {item.kcal}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Footer Report Link */}
+        <footer className="px-5 lg:px-8 pt-2 pb-4 flex items-center justify-center gap-1.5 text-center">
+          <span className="font-label text-xs font-semibold text-on-surface-variant">
+            Is this information incorrect?
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedReason('');
+              setReportOpen(true);
+            }}
+            className="font-label text-xs font-semibold text-on-surface underline underline-offset-2 hover:text-primary active:opacity-70"
+          >
+            Report food
+          </button>
+        </footer>
+      </main>
+
+      {/* Report Food Feedback Sheet */}
+      {reportOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-modal-title"
+          className="fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setReportOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md h-full sm:h-auto sm:max-h-[85vh] bg-surface sm:rounded-3xl sm:border sm:border-outline-variant sm:shadow-xl flex flex-col overflow-hidden">
+            {/* Header */}
+            <header className="bg-surface border-b border-outline-variant px-5 pt-4 pb-2.5 flex items-center justify-between gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setReportOpen(false)}
+                aria-label="Close feedback"
+                className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-100 shrink-0"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <h2 id="report-modal-title" className="font-title text-lg font-semibold text-on-surface">
+                Feedback
+              </h2>
+              <button
+                type="button"
+                onClick={handleSubmitReport}
+                aria-label="Submit feedback"
+                className={`w-10 h-10 rounded-full flex items-center justify-center active:scale-95 transition-all duration-100 shrink-0 ${
+                  selectedReason
+                    ? 'bg-primary text-brand-lime'
+                    : 'bg-surface-container text-on-surface-variant'
+                }`}
+              >
+                <Check className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </header>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto px-5 pt-6 pb-8 flex flex-col gap-4">
+              <h3 className="font-headline text-xl font-semibold text-on-surface">
+                What&apos;s wrong with the food?
+              </h3>
+
+              <div
+                role="radiogroup"
+                aria-label="Report reason"
+                className="divide-y divide-outline-variant border-y border-outline-variant"
+              >
+                {REPORT_REASONS.map((reason) => {
+                  const isSel = selectedReason === reason;
+                  return (
+                    <button
+                      key={reason}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSel}
+                      onClick={() => setSelectedReason(reason)}
+                      className="w-full py-3.5 flex items-center gap-4 text-left hover:bg-surface-container-low transition-colors"
+                    >
+                      <span
+                        className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                          isSel
+                            ? 'bg-primary border-primary'
+                            : 'border-outline-variant bg-transparent'
+                        }`}
+                      >
+                        {isSel && <span className="w-2.5 h-2.5 rounded-full bg-brand-lime" />}
+                      </span>
+                      <span className="font-body text-base text-on-surface">{reason}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
-export type AppPage = 'today' | 'nutrition' | 'add-food' | 'diary' | 'activity' | 'weight' | 'water';
+export type AppPage = 'today' | 'nutrition' | 'add-food' | 'diary' | 'activity' | 'weight' | 'water' | 'profile';
 
 export type NutritionTab = 'all' | 'protein' | 'carbs' | 'fat' | 'fibre';
 export type ActivityTab = 'volume' | 'time' | 'calories' | 'exercises';
@@ -84,6 +84,30 @@ export interface CustomFood {
   fibre: number;
 }
 
+export interface UserProfile {
+  name: string;
+  handle: string;
+  since: string;
+  memberSinceFull: string;
+  email: string;
+  gender: 'Male' | 'Female' | 'Other';
+  dob: string;
+  height: string;
+  activityLevel: string;
+  plan: string;
+  avatarUrl: string;
+  units: 'metric' | 'imperial';
+  energyUnit?: 'kcal' | 'kJ';
+  appearance?: 'Light' | 'Dark' | 'System';
+  startOfWeek?: 'Monday' | 'Sunday';
+  restTimerSound?: boolean;
+  autoFillRecentMeals?: boolean;
+  shareNutritionWithTrainer?: boolean;
+  shareWorkoutActivity?: boolean;
+  profileVisibility?: 'Private' | 'Trainer only';
+  usageAnalytics?: boolean;
+}
+
 export interface TrainerProfile {
   id: string;
   name: string;
@@ -158,12 +182,21 @@ export interface CalothrixGoals {
   carbs: number;
   fat: number;
   fibre: number;
+  calorieGoalType?: 'Fat loss' | 'Maintenance' | 'Muscle gain';
+  activityBonus?: 'Include workout burn' | 'Fixed daily target';
   workoutMinutes: number;
   workoutBurnKcal: number;
   weeklyWorkoutDays: number;
+  preferredSplit?: 'Push / Pull / Legs' | 'Upper / Lower' | 'Full body';
+  trainingDays?: boolean[];
   weightStartKg: number;
   weightGoalKg: number;
+  weightGoalType?: 'Lose weight' | 'Maintain weight' | 'Gain weight';
+  weeklyPace?: '0.25 kg / week' | '0.5 kg / week' | '0.75 kg / week' | '1.0 kg / week';
   waterGoalMl: number;
+  cupSizeMl?: number;
+  hydrationUnit?: 'Milliliters (ml)' | 'Fluid ounces (oz)';
+  workoutDayBoostMl?: number;
 }
 
 export interface DaySummary {

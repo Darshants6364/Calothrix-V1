@@ -1,0 +1,329 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, ChevronRight, Pencil } from 'lucide-react';
+import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
+import { CalorieMacroTargetsView } from '../components/profile/CalorieMacroTargetsView';
+import { DailyHydrationView } from '../components/profile/DailyHydrationView';
+import { HelpSupportView } from '../components/profile/HelpSupportView';
+import { PrivacyView } from '../components/profile/PrivacyView';
+import { ProfileDetailsView } from '../components/profile/ProfileDetailsView';
+import { SettingsView } from '../components/profile/SettingsView';
+import { TargetWeightView } from '../components/profile/TargetWeightView';
+import { WeeklyWorkoutGoalView } from '../components/profile/WeeklyWorkoutGoalView';
+import { useCalothrix } from '../context/CalothrixContext';
+
+type ProfileSubView =
+  | null
+  | 'profile-details'
+  | 'calorie-macros'
+  | 'target-weight'
+  | 'weekly-workout'
+  | 'daily-hydration'
+  | 'trainer-connect'
+  | 'settings'
+  | 'privacy'
+  | 'help';
+
+export function ProfilePage() {
+  const { navigateTo, userProfile, connectTrainer, showToast } = useCalothrix();
+
+  const [activeSubView, setActiveSubView] = useState<ProfileSubView>(null);
+  const [openDetailsInEditMode, setOpenDetailsInEditMode] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  const openProfileDetails = (editMode: boolean) => {
+    setOpenDetailsInEditMode(editMode);
+    setActiveSubView('profile-details');
+  };
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [userProfile.avatarUrl]);
+
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && activeSubView) {
+        setActiveSubView(null);
+      }
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [activeSubView]);
+
+  const initials = userProfile.name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+
+  if (activeSubView === 'profile-details') {
+    return (
+      <ProfileDetailsView
+        onBack={() => setActiveSubView(null)}
+        initialEditing={openDetailsInEditMode}
+      />
+    );
+  }
+
+  if (activeSubView === 'calorie-macros') {
+    return <CalorieMacroTargetsView onBack={() => setActiveSubView(null)} />;
+  }
+
+  if (activeSubView === 'target-weight') {
+    return <TargetWeightView onBack={() => setActiveSubView(null)} />;
+  }
+
+  if (activeSubView === 'weekly-workout') {
+    return <WeeklyWorkoutGoalView onBack={() => setActiveSubView(null)} />;
+  }
+
+  if (activeSubView === 'daily-hydration') {
+    return <DailyHydrationView onBack={() => setActiveSubView(null)} />;
+  }
+
+  if (activeSubView === 'settings') {
+    return <SettingsView onBack={() => setActiveSubView(null)} />;
+  }
+
+  if (activeSubView === 'privacy') {
+    return <PrivacyView onBack={() => setActiveSubView(null)} />;
+  }
+
+  if (activeSubView === 'help') {
+    return <HelpSupportView onBack={() => setActiveSubView(null)} />;
+  }
+
+  if (activeSubView === 'trainer-connect') {
+    return (
+      <div className="min-h-screen bg-surface-page lg:bg-surface-container-low flex flex-col text-on-surface">
+        <div className="min-h-screen lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
+          <ConnectTrainerView
+            onBack={() => setActiveSubView(null)}
+            onSkip={() => setActiveSubView(null)}
+            onConnect={(code) => {
+              connectTrainer(code);
+              setActiveSubView(null);
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col">
+      <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
+        {/* Top Header */}
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => navigateTo('today')}
+            aria-label="Back to Today"
+            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+          >
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+          </button>
+
+          <h1 className="font-title text-lg font-semibold text-on-surface">Profile</h1>
+
+          <button
+            type="button"
+            onClick={() => openProfileDetails(true)}
+            aria-label="Edit profile"
+            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+          >
+            <Pencil className="w-[18px] h-[18px]" aria-hidden="true" />
+          </button>
+        </header>
+
+        {/* Main Content */}
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-8 flex flex-col gap-4">
+          {/* User Profile Header Card */}
+          <button
+            type="button"
+            onClick={() => openProfileDetails(false)}
+            aria-label="View profile details"
+            className="w-full rounded-[20px] bg-surface border border-outline-variant p-4 flex items-center gap-4 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all duration-100"
+          >
+            {!avatarFailed && userProfile.avatarUrl ? (
+              <img
+                src={userProfile.avatarUrl}
+                alt={`${userProfile.name} profile photo`}
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarFailed(true)}
+                className="w-14 h-14 rounded-full object-cover border border-outline-variant shrink-0"
+              />
+            ) : (
+              <span className="w-14 h-14 rounded-full bg-primary text-on-primary border border-outline-variant flex items-center justify-center font-headline text-lg font-bold shrink-0">
+                {initials || 'AM'}
+              </span>
+            )}
+
+            <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+              <h2 className="font-headline text-xl font-semibold leading-[26px] tracking-[-0.15px] text-on-surface truncate">
+                {userProfile.name}
+              </h2>
+              <p className="font-label text-xs font-semibold tracking-[0.2px] text-on-surface-variant truncate">
+                {userProfile.handle} · Since {userProfile.since}
+              </p>
+              <div className="pt-1">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium leading-[14px] tracking-[0.25px]">
+                  {userProfile.plan}
+                </span>
+              </div>
+            </div>
+
+            <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+          </button>
+
+          {/* Personal Goals Section */}
+          <section aria-label="Personal goals" className="flex flex-col gap-1.5">
+            <h3 className="font-title text-lg font-semibold text-on-surface">Personal goals</h3>
+
+            <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setActiveSubView('calorie-macros')}
+                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+              >
+                <span className="font-title text-[15px] font-semibold text-on-surface">
+                  Calorie &amp; macro targets
+                </span>
+                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveSubView('target-weight')}
+                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+              >
+                <span className="font-title text-[15px] font-semibold text-on-surface">
+                  Target weight
+                </span>
+                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveSubView('weekly-workout')}
+                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+              >
+                <span className="font-title text-[15px] font-semibold text-on-surface">
+                  Weekly workout goal
+                </span>
+                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveSubView('daily-hydration')}
+                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+              >
+                <span className="font-title text-[15px] font-semibold text-on-surface">
+                  Daily hydration
+                </span>
+                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => showToast('Notification preferences')}
+                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+              >
+                <span className="font-title text-[15px] font-semibold text-on-surface">
+                  Notifications
+                </span>
+                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+
+          {/* Connected Trainer Section */}
+          <section aria-label="Trainer" className="flex flex-col gap-1.5">
+            <h3 className="font-title text-lg font-semibold text-on-surface">Trainer</h3>
+
+            <div className="rounded-[20px] bg-surface border border-outline-variant overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setActiveSubView('trainer-connect')}
+                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+              >
+                <span className="font-title text-[15px] font-semibold text-on-surface">
+                  Connect with a trainer
+                </span>
+                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+
+          {/* App Settings Section */}
+          <section aria-label="App settings" className="flex flex-col gap-1.5">
+            <h3 className="font-title text-lg font-semibold text-on-surface">App settings</h3>
+
+            <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setActiveSubView('settings')}
+                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+              >
+                <span className="font-title text-[15px] font-semibold text-on-surface">
+                  Settings
+                </span>
+                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveSubView('privacy')}
+                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+              >
+                <span className="font-title text-[15px] font-semibold text-on-surface">
+                  Privacy
+                </span>
+                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveSubView('help')}
+                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+              >
+                <span className="font-title text-[15px] font-semibold text-on-surface">Help</span>
+                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => showToast('Data is synced')}
+                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+              >
+                <span className="font-title text-[15px] font-semibold text-on-surface">Sync</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="inline-flex items-center gap-1 font-label text-[11px] font-medium text-brand-green">
+                    <span className="w-1.5 h-1.5 rounded-full bg-brand-green" />
+                    <span>Synced</span>
+                  </span>
+                  <ChevronRight className="w-5 h-5 text-on-surface-variant" aria-hidden="true" />
+                </div>
+              </button>
+            </div>
+          </section>
+
+          {/* Footer */}
+          <footer className="pt-1 pb-2 flex flex-col items-center gap-1">
+            <button
+              type="button"
+              onClick={() => showToast('Signed out of Calothrix')}
+              className="px-6 py-1.5 rounded-full font-label text-sm font-semibold text-brand-coral hover:bg-surface active:scale-95 transition-all"
+            >
+              Log out
+            </button>
+            <span className="font-label text-[11px] font-medium text-on-surface-variant">
+              Calothrix v2.4
+            </span>
+          </footer>
+        </main>
+      </div>
+    </div>
+  );
+}

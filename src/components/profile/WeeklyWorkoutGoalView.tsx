@@ -1,0 +1,258 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { useCalothrix } from '../../context/CalothrixContext';
+import type { CalothrixGoals } from '../../types/calothrix';
+
+interface WeeklyWorkoutGoalViewProps {
+  onBack: () => void;
+}
+
+type SplitOption = NonNullable<CalothrixGoals['preferredSplit']>;
+
+const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
+const DAY_FULL_NAMES = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+] as const;
+
+const DEFAULT_TRAINING_DAYS = [true, true, false, true, true, true, false];
+
+export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
+  const { goals, updateGoals, completedWorkoutDays, showToast } = useCalothrix();
+
+  const [isEditing, setIsEditing] = useState(false);
+
+  const currentSplit: SplitOption = goals.preferredSplit ?? 'Push / Pull / Legs';
+  const trainingDays =
+    goals.trainingDays && goals.trainingDays.length === 7
+      ? goals.trainingDays
+      : DEFAULT_TRAINING_DAYS;
+
+  const [daysPerWeekInput, setDaysPerWeekInput] = useState(
+    `${goals.weeklyWorkoutDays} days / week`
+  );
+  const [durationInput, setDurationInput] = useState(`${goals.workoutMinutes} min`);
+  const [burnInput, setBurnInput] = useState(`${goals.workoutBurnKcal} kcal`);
+  const [splitInput, setSplitInput] = useState<SplitOption>(currentSplit);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setDaysPerWeekInput(`${goals.weeklyWorkoutDays} days / week`);
+      setDurationInput(`${goals.workoutMinutes} min`);
+      setBurnInput(`${goals.workoutBurnKcal} kcal`);
+      setSplitInput(goals.preferredSplit ?? 'Push / Pull / Legs');
+    }
+  }, [isEditing, goals]);
+
+  const parseNum = (val: string, fallback: number, min: number, max: number) => {
+    const match = val.replace(/,/g, '').match(/\d+/);
+    if (!match) return fallback;
+    const num = Number(match[0]);
+    if (!Number.isFinite(num)) return fallback;
+    return Math.min(max, Math.max(min, num));
+  };
+
+  const handleToggleDay = (index: number) => {
+    const nextDays = trainingDays.map((active, i) => (i === index ? !active : active));
+    updateGoals({ trainingDays: nextDays });
+  };
+
+  const handleToggleEdit = () => {
+    if (!isEditing) {
+      setIsEditing(true);
+      return;
+    }
+
+    const nextWeeklyDays = parseNum(daysPerWeekInput, goals.weeklyWorkoutDays, 1, 7);
+    const nextDuration = parseNum(durationInput, goals.workoutMinutes, 10, 240);
+    const nextBurn = parseNum(burnInput, goals.workoutBurnKcal, 50, 2000);
+
+    updateGoals({
+      weeklyWorkoutDays: nextWeeklyDays,
+      workoutMinutes: nextDuration,
+      workoutBurnKcal: nextBurn,
+      preferredSplit: splitInput,
+    });
+
+    setIsEditing(false);
+    showToast('Weekly workout goal saved');
+  };
+
+  const doneCount = Math.min(completedWorkoutDays, goals.weeklyWorkoutDays);
+
+  return (
+    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col">
+      <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
+        {/* Top Header */}
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to Profile"
+            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+          >
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+          </button>
+
+          <h1 className="font-title text-lg font-semibold text-on-surface truncate">
+            Weekly workout goal
+          </h1>
+
+          <button
+            type="button"
+            onClick={handleToggleEdit}
+            className={`px-4 h-10 rounded-full font-label text-sm font-semibold active:scale-95 transition-all duration-100 shrink-0 ${
+              isEditing
+                ? 'bg-primary text-on-primary hover:bg-secondary'
+                : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
+            }`}
+          >
+            {isEditing ? 'Save' : 'Edit'}
+          </button>
+        </header>
+
+        {/* Main Content */}
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-8 flex flex-col gap-4">
+          {/* Summary Header */}
+          <section
+            aria-label="Weekly workout summary"
+            className="flex flex-col items-center gap-1 py-1 text-center"
+          >
+            <p className="font-label text-xs font-semibold tracking-[0.2px] text-on-surface-variant">
+              Weekly target
+            </p>
+            <h2 className="font-display text-[32px] leading-[36px] tracking-[-0.5px] font-bold text-on-surface tabular-nums">
+              {`${goals.weeklyWorkoutDays} days / week`}
+            </h2>
+            <span className="mt-1 inline-flex items-center px-3.5 py-1.5 rounded-lg bg-surface border border-outline-variant font-title text-[15px] font-semibold text-brand-green tabular-nums">
+              {`${doneCount} of ${goals.weeklyWorkoutDays} done`}
+            </span>
+          </section>
+
+          {/* Session Targets Section */}
+          <section aria-label="Workout target" className="flex flex-col gap-1.5">
+            <h3 className="font-title text-lg font-semibold text-on-surface">Session targets</h3>
+
+            <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+              <div className="px-4 py-3 flex items-center justify-between gap-4">
+                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+                  Workouts per week
+                </span>
+                {isEditing ? (
+                  <select
+                    value={daysPerWeekInput}
+                    onChange={(e) => setDaysPerWeekInput(e.target.value)}
+                    aria-label="Workouts per week"
+                    className="font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                  >
+                    <option value="3 days / week">3 days / week</option>
+                    <option value="4 days / week">4 days / week</option>
+                    <option value="5 days / week">5 days / week</option>
+                    <option value="6 days / week">6 days / week</option>
+                    <option value="7 days / week">7 days / week</option>
+                  </select>
+                ) : (
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                    {`${goals.weeklyWorkoutDays} days / week`}
+                  </span>
+                )}
+              </div>
+
+              <div className="px-4 py-3 flex items-center justify-between gap-4">
+                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+                  Session duration
+                </span>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={durationInput}
+                    onChange={(e) => setDurationInput(e.target.value)}
+                    aria-label="Session duration"
+                    className="w-24 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                  />
+                ) : (
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                    {`${goals.workoutMinutes} min`}
+                  </span>
+                )}
+              </div>
+
+              <div className="px-4 py-3 flex items-center justify-between gap-4">
+                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+                  Active burn goal
+                </span>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={burnInput}
+                    onChange={(e) => setBurnInput(e.target.value)}
+                    aria-label="Active burn goal"
+                    className="w-28 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                  />
+                ) : (
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                    {`${goals.workoutBurnKcal} kcal`}
+                  </span>
+                )}
+              </div>
+
+              <div className="px-4 py-3 flex items-center justify-between gap-4">
+                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+                  Preferred split
+                </span>
+                {isEditing ? (
+                  <select
+                    value={splitInput}
+                    onChange={(e) => setSplitInput(e.target.value as SplitOption)}
+                    aria-label="Preferred split"
+                    className="font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                  >
+                    <option value="Push / Pull / Legs">Push / Pull / Legs</option>
+                    <option value="Upper / Lower">Upper / Lower</option>
+                    <option value="Full body">Full body</option>
+                  </select>
+                ) : (
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right">
+                    {currentSplit}
+                  </span>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* Training Days Section */}
+          <section aria-label="Training days" className="flex flex-col gap-1.5">
+            <h3 className="font-title text-lg font-semibold text-on-surface">Training days</h3>
+
+            <div className="rounded-[20px] bg-surface border border-outline-variant p-4 flex items-center justify-between gap-2">
+              {DAY_LABELS.map((label, idx) => {
+                const active = trainingDays[idx];
+                return (
+                  <button
+                    key={DAY_FULL_NAMES[idx]}
+                    type="button"
+                    onClick={() => handleToggleDay(idx)}
+                    aria-label={`Toggle ${DAY_FULL_NAMES[idx]}`}
+                    aria-pressed={active}
+                    className={`w-10 h-10 rounded-full font-label text-xs font-semibold transition-colors ${
+                      active
+                        ? 'bg-primary text-on-primary'
+                        : 'bg-surface-container-low text-on-surface-variant border border-outline-variant hover:text-on-surface'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  );
+}

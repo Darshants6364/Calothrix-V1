@@ -43,7 +43,6 @@ export function TodayPage() {
     navigateTo,
     todaySlide,
     setTodaySlide,
-    setProfileOpen,
   } = useCalothrix();
 
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -585,8 +584,8 @@ export function TodayPage() {
 
         <button
           type="button"
-          onClick={() => setProfileOpen(true)}
-          aria-label="Account and daily targets"
+          onClick={() => navigateTo('profile')}
+          aria-label="Open profile"
           className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
         >
           <User className="w-5 h-5" aria-hidden="true" />
@@ -602,8 +601,11 @@ export function TodayPage() {
         >
           <WeekStreakStrip />
 
-          <div className="pl-3 border-l border-outline-variant flex flex-col items-center justify-center shrink-0">
-            <Flame className="w-5 h-5 text-[#EAB308] fill-[#EAB308]" aria-hidden="true" />
+          <div
+            aria-label={`${streakDays} day streak`}
+            className="pl-3 border-l border-outline-variant flex flex-col items-center justify-center shrink-0"
+          >
+            <Flame className="w-7 h-7 text-[#EAB308] fill-[#EAB308]" aria-hidden="true" />
             <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
               {streakDays}
             </span>

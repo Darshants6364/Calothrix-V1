@@ -12,6 +12,7 @@ import { ActivityPage } from './pages/ActivityPage';
 import { AddFoodPage } from './pages/AddFoodPage';
 import { DailyDiaryPage } from './pages/DailyDiaryPage';
 import { NutritionPage } from './pages/NutritionPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { TodayPage } from './pages/TodayPage';
 import { WaterPage } from './pages/WaterPage';
 import { WeightPage } from './pages/WeightPage';
@@ -33,6 +34,8 @@ function AppShell() {
         return <WeightPage />;
       case 'water':
         return <WaterPage />;
+      case 'profile':
+        return <ProfilePage />;
       case 'today':
       default:
         return <TodayPage />;
