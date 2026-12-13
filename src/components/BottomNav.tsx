@@ -4,7 +4,7 @@ import type { AppPage } from '../types/calothrix';
 import { CalothrixLogo } from './Icons';
 
 export function BottomNav() {
-  const { activePage, navigateTo, setPlusSheetOpen, setProfileOpen } = useCalothrix();
+  const { activePage, workoutSubView, navigateTo, setPlusSheetOpen, setProfileOpen } = useCalothrix();
 
   const navItems: Array<{
     id: AppPage;
@@ -25,10 +25,10 @@ export function BottomNav() {
       onClick: () => navigateTo('add-food'),
     },
     {
-      id: 'activity',
+      id: 'workout',
       label: 'Workout',
       icon: Dumbbell,
-      onClick: () => navigateTo('activity', { activityTab: 'volume' }),
+      onClick: () => navigateTo('workout'),
     },
     {
       id: 'weight',
@@ -65,6 +65,8 @@ export function BottomNav() {
                   ? activePage === 'add-food' || activePage === 'nutrition'
                   : item.id === 'today'
                   ? activePage === 'today' || activePage === 'diary'
+                  : item.id === 'workout'
+                  ? activePage === 'workout' || activePage === 'activity'
                   : activePage === item.id;
               return (
                 <button
@@ -122,8 +124,8 @@ export function BottomNav() {
         </div>
       </aside>
 
-      {/* Mobile Floating 5-Slot Bottom Navigation (< lg) — homepage only */}
-      {activePage === 'today' && (
+      {/* Mobile Floating 5-Slot Bottom Navigation (< lg) — Today & Workout setup */}
+      {(activePage === 'today' || (activePage === 'workout' && workoutSubView === 'setup')) && (
         <nav
           aria-label="Primary navigation"
           className="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md z-20 px-5 pointer-events-none"
@@ -132,8 +134,12 @@ export function BottomNav() {
           <button
             type="button"
             onClick={() => navigateTo('today')}
-            aria-current="page"
-            className="flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] bg-surface-container text-on-surface"
+            aria-current={activePage === 'today' ? 'page' : undefined}
+            className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
+              activePage === 'today'
+                ? 'bg-surface-container text-on-surface'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
           >
             <Home className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
             <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
@@ -165,8 +171,13 @@ export function BottomNav() {
 
           <button
             type="button"
-            onClick={() => navigateTo('activity', { activityTab: 'volume' })}
-            className="flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] text-on-surface-variant hover:text-on-surface"
+            onClick={() => navigateTo('workout')}
+            aria-current={activePage === 'workout' ? 'page' : undefined}
+            className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
+              activePage === 'workout'
+                ? 'bg-surface-container text-on-surface'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
           >
             <Dumbbell className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
             <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">

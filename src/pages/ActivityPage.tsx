@@ -45,6 +45,8 @@ export function ActivityPage() {
     workoutMinutesByDate,
     caloriesBurnedByDate,
     completedWorkoutDays,
+    activityReturnPage,
+    navigateTo,
   } = useCalothrix();
 
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -199,6 +201,8 @@ export function ActivityPage() {
       <TrackerHeader
         title="Activity"
         currentPage="activity"
+        onBack={() => navigateTo(activityReturnPage)}
+        backLabel={activityReturnPage === 'workout' ? 'Back to Workout' : 'Back to Today'}
         rightSlot={
           <div className="flex items-center gap-1.5">
             <button

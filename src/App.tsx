@@ -16,9 +16,10 @@ import { ProfilePage } from './pages/ProfilePage';
 import { TodayPage } from './pages/TodayPage';
 import { WaterPage } from './pages/WaterPage';
 import { WeightPage } from './pages/WeightPage';
+import { WorkoutPage } from './pages/WorkoutPage';
 
 function AppShell() {
-  const { activePage, toastMessage } = useCalothrix();
+  const { activePage, workoutSubView, toastMessage } = useCalothrix();
 
   const renderPage = () => {
     switch (activePage) {
@@ -28,6 +29,8 @@ function AppShell() {
         return <AddFoodPage />;
       case 'diary':
         return <DailyDiaryPage />;
+      case 'workout':
+        return <WorkoutPage />;
       case 'activity':
         return <ActivityPage />;
       case 'weight':
@@ -71,7 +74,9 @@ function AppShell() {
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.15 }}
             className={`fixed ${
-              activePage === 'today' ? 'bottom-24' : 'bottom-6'
+              activePage === 'today' || (activePage === 'workout' && workoutSubView === 'setup')
+                ? 'bottom-24'
+                : 'bottom-6'
             } lg:bottom-8 left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 z-50 rounded-full bg-primary text-on-primary px-4 py-2 font-label text-xs font-semibold shadow-lg whitespace-nowrap pointer-events-none`}
           >
             {toastMessage}

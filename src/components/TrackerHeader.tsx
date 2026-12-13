@@ -17,6 +17,8 @@ interface TrackerHeaderProps {
   currentPage: Exclude<AppPage, 'today'>;
   leftExtra?: React.ReactNode;
   rightSlot?: React.ReactNode;
+  onBack?: () => void;
+  backLabel?: string;
 }
 
 const TRACKER_ITEMS: Array<{
@@ -36,6 +38,8 @@ export function TrackerHeader({
   currentPage,
   leftExtra,
   rightSlot,
+  onBack,
+  backLabel,
 }: TrackerHeaderProps) {
   const { navigateTo } = useCalothrix();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -67,8 +71,8 @@ export function TrackerHeader({
       <div className="flex items-center gap-2 min-w-0">
         <button
           type="button"
-          onClick={() => navigateTo('today')}
-          aria-label="Back to Today"
+          onClick={onBack ?? (() => navigateTo('today'))}
+          aria-label={backLabel ?? 'Back to Today'}
           className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
         >
           <ChevronLeft className="w-5 h-5" aria-hidden="true" />

@@ -1,0 +1,278 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Browse Exercises</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'secondary': '#2D3038',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F6F7F9',
+            'surface-container': '#EDEEF2',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline-variant': '#E2E4E9',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '28px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+          },
+          fontSize: {
+            'headline-md': ['20px', { lineHeight: '26px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } .no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-surface text-on-surface max-w-md mx-auto flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-20 bg-surface px-page-margin pt-gutter-md pb-gutter-sm flex items-center justify-between gap-2">
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Add to Monday</h1>
+      <a href="BuildDay.html" aria-label="Close" class="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </a>
+    </header>
+
+    <main class="flex-1 px-page-margin pt-gutter-xs pb-6 flex flex-col justify-between gap-3">
+      <div class="flex flex-col gap-3">
+        <!-- Search Bar -->
+        <div class="h-11 rounded-md bg-surface-container-low px-3.5 flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">search</span>
+          <input id="ex-search-input" type="text" placeholder="Search 200+ exercises" class="flex-1 border-0 bg-transparent p-0 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0">
+        </div>
+
+        <!-- 4x2 Muscle Category Grid -->
+        <div class="grid grid-cols-4 gap-2">
+          <button type="button" data-cat="Chest" class="cat-tile h-14 rounded-DEFAULT bg-primary text-on-primary flex flex-col items-center justify-center">
+            <span class="font-label text-label-md">Chest</span>
+            <span class="font-label text-label-sm opacity-75">42</span>
+          </button>
+          <button type="button" data-cat="Back" class="cat-tile h-14 rounded-DEFAULT border border-outline-variant bg-surface text-on-surface flex flex-col items-center justify-center">
+            <span class="font-label text-label-md">Back</span>
+            <span class="font-label text-label-sm text-on-surface-variant">38</span>
+          </button>
+          <button type="button" data-cat="Shoulders" class="cat-tile h-14 rounded-DEFAULT border border-outline-variant bg-surface text-on-surface flex flex-col items-center justify-center">
+            <span class="font-label text-label-md">Shoulders</span>
+            <span class="font-label text-label-sm text-on-surface-variant">31</span>
+          </button>
+          <button type="button" data-cat="Biceps" class="cat-tile h-14 rounded-DEFAULT border border-outline-variant bg-surface text-on-surface flex flex-col items-center justify-center">
+            <span class="font-label text-label-md">Biceps</span>
+            <span class="font-label text-label-sm text-on-surface-variant">24</span>
+          </button>
+          <button type="button" data-cat="Triceps" class="cat-tile h-14 rounded-DEFAULT border border-outline-variant bg-surface text-on-surface flex flex-col items-center justify-center">
+            <span class="font-label text-label-md">Triceps</span>
+            <span class="font-label text-label-sm text-on-surface-variant">22</span>
+          </button>
+          <button type="button" data-cat="Legs" class="cat-tile h-14 rounded-DEFAULT border border-outline-variant bg-surface text-on-surface flex flex-col items-center justify-center">
+            <span class="font-label text-label-md">Legs</span>
+            <span class="font-label text-label-sm text-on-surface-variant">56</span>
+          </button>
+          <button type="button" data-cat="Glutes" class="cat-tile h-14 rounded-DEFAULT border border-outline-variant bg-surface text-on-surface flex flex-col items-center justify-center">
+            <span class="font-label text-label-md">Glutes</span>
+            <span class="font-label text-label-sm text-on-surface-variant">18</span>
+          </button>
+          <button type="button" data-cat="Core" class="cat-tile h-14 rounded-DEFAULT border border-outline-variant bg-surface text-on-surface flex flex-col items-center justify-center">
+            <span class="font-label text-label-md">Core</span>
+            <span class="font-label text-label-sm text-on-surface-variant">30</span>
+          </button>
+        </div>
+
+        <!-- Equipment Filter Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+          <button type="button" data-eq="All" class="eq-pill px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md shrink-0">All</button>
+          <button type="button" data-eq="Barbell" class="eq-pill px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0">Barbell</button>
+          <button type="button" data-eq="Dumbbell" class="eq-pill px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0">Dumbbell</button>
+          <button type="button" data-eq="Machine" class="eq-pill px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0">Machine</button>
+          <button type="button" data-eq="Cable" class="eq-pill px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0">Cable</button>
+          <button type="button" data-eq="Bodyweight" class="eq-pill px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0">Bodyweight</button>
+        </div>
+
+        <!-- Exercise List -->
+        <div class="flex flex-col gap-2">
+          <span id="cat-count-label" class="font-label text-label-md text-on-surface-variant">Chest · 42 exercises</span>
+          <div id="browse-list" class="flex flex-col gap-2">
+            <!-- Populated by script -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Dark Selection Tray -->
+      <div class="rounded-lg bg-primary p-3.5 flex flex-col gap-3">
+        <div id="selected-chips-row" class="flex flex-wrap gap-1.5">
+          <!-- Populated by script -->
+        </div>
+        <a id="add-selected-cta" href="EditDay.html" class="h-12 rounded-full bg-surface text-on-surface font-label text-label-lg flex items-center justify-center hover:bg-surface-container-low">
+          Add 3 exercises
+        </a>
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      var exercises = [
+        { name: 'Barbell bench press', short: 'Bench press', cat: 'Chest', eq: 'Barbell', selected: true },
+        { name: 'Incline dumbbell press', short: 'Incline press', cat: 'Chest', eq: 'Dumbbell', selected: true },
+        { name: 'Cable fly', short: 'Cable fly', cat: 'Chest', eq: 'Cable', selected: true },
+        { name: 'Pec deck', short: 'Pec deck', cat: 'Chest', eq: 'Machine', selected: false },
+        { name: 'Barbell bent-over row', short: 'Barbell row', cat: 'Back', eq: 'Barbell', selected: false },
+        { name: 'Lat pulldown', short: 'Lat pulldown', cat: 'Back', eq: 'Cable', selected: false },
+        { name: 'Overhead press', short: 'Overhead press', cat: 'Shoulders', eq: 'Barbell', selected: false },
+        { name: 'Incline dumbbell curl', short: 'Incline curl', cat: 'Biceps', eq: 'Dumbbell', selected: false },
+        { name: 'Triceps pushdown', short: 'Pushdown', cat: 'Triceps', eq: 'Cable', selected: false },
+        { name: 'Back squat', short: 'Back squat', cat: 'Legs', eq: 'Barbell', selected: false },
+        { name: 'Hip thrust', short: 'Hip thrust', cat: 'Glutes', eq: 'Barbell', selected: false },
+        { name: 'Hanging leg raise', short: 'Leg raise', cat: 'Core', eq: 'Bodyweight', selected: false }
+      ];
+
+      var activeCat = 'Chest';
+      var activeEq = 'All';
+      var query = '';
+
+      var listEl = document.getElementById('browse-list');
+      var catCountEl = document.getElementById('cat-count-label');
+      var chipsEl = document.getElementById('selected-chips-row');
+      var ctaEl = document.getElementById('add-selected-cta');
+      var searchInput = document.getElementById('ex-search-input');
+
+      function render() {
+        var filtered = exercises.filter(function (ex) {
+          var matchCat = query ? true : ex.cat === activeCat;
+          var matchEq = activeEq === 'All' || ex.eq === activeEq;
+          var matchQ = !query || ex.name.toLowerCase().indexOf(query.toLowerCase()) !== -1;
+          return matchCat && matchEq && matchQ;
+        });
+
+        if (catCountEl) {
+          catCountEl.textContent = query
+            ? filtered.length + ' results'
+            : activeCat + ' · ' + filtered.length + ' exercises';
+        }
+
+        if (listEl) {
+          listEl.innerHTML = filtered.map(function (ex) {
+            var idx = exercises.indexOf(ex);
+            var btn = ex.selected
+              ? '<button type="button" data-ex-idx="' + idx + '" class="browse-toggle w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span></button>'
+              : '<button type="button" data-ex-idx="' + idx + '" class="browse-toggle w-9 h-9 rounded-full border border-outline-variant bg-surface text-on-surface flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span></button>';
+            return (
+              '<div class="h-[52px] rounded-lg border border-outline-variant bg-surface px-3.5 flex items-center gap-3">' +
+                '<div class="flex-1 min-w-0">' +
+                  '<p class="font-title text-title-md text-on-surface truncate">' + ex.name + '</p>' +
+                  '<p class="font-label text-label-md text-on-surface-variant font-normal truncate">' + ex.eq + '</p>' +
+                '</div>' +
+                btn +
+              '</div>'
+            );
+          }).join('');
+
+          listEl.querySelectorAll('.browse-toggle').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var i = Number(b.getAttribute('data-ex-idx'));
+              exercises[i].selected = !exercises[i].selected;
+              render();
+            });
+          });
+        }
+
+        var selected = exercises.filter(function (ex) { return ex.selected; });
+        if (chipsEl) {
+          chipsEl.innerHTML = selected.map(function (ex) {
+            var idx = exercises.indexOf(ex);
+            return (
+              '<button type="button" data-rm-idx="' + idx + '" class="rm-chip inline-flex items-center gap-1.5 rounded-full bg-secondary text-on-primary px-3 py-1.5 font-label text-label-md">' +
+                '<span>' + ex.short + '</span>' +
+                '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>' +
+              '</button>'
+            );
+          }).join('');
+          chipsEl.querySelectorAll('.rm-chip').forEach(function (c) {
+            c.addEventListener('click', function () {
+              exercises[Number(c.getAttribute('data-rm-idx'))].selected = false;
+              render();
+            });
+          });
+        }
+        if (ctaEl) {
+          ctaEl.textContent = 'Add ' + selected.length + ' exercise' + (selected.length === 1 ? '' : 's');
+        }
+      }
+
+      document.querySelectorAll('.cat-tile').forEach(function (tile) {
+        tile.addEventListener('click', function () {
+          activeCat = tile.getAttribute('data-cat');
+          document.querySelectorAll('.cat-tile').forEach(function (t) {
+            var active = t === tile;
+            t.classList.toggle('bg-primary', active);
+            t.classList.toggle('text-on-primary', active);
+            t.classList.toggle('border', !active);
+            t.classList.toggle('border-outline-variant', !active);
+            t.classList.toggle('bg-surface', !active);
+            t.classList.toggle('text-on-surface', !active);
+          });
+          render();
+        });
+      });
+
+      document.querySelectorAll('.eq-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          activeEq = pill.getAttribute('data-eq');
+          document.querySelectorAll('.eq-pill').forEach(function (p) {
+            var active = p === pill;
+            p.classList.toggle('bg-primary', active);
+            p.classList.toggle('text-on-primary', active);
+            p.classList.toggle('border', !active);
+            p.classList.toggle('border-outline-variant', !active);
+            p.classList.toggle('bg-surface', !active);
+            p.classList.toggle('text-on-surface', !active);
+          });
+          render();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          query = searchInput.value.trim();
+          render();
+        });
+      }
+
+      render();
+    })();
+  </script>
+
+</body></html>

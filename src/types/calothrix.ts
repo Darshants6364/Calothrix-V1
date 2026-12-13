@@ -1,4 +1,13 @@
-export type AppPage = 'today' | 'nutrition' | 'add-food' | 'diary' | 'activity' | 'weight' | 'water' | 'profile';
+export type AppPage =
+  | 'today'
+  | 'nutrition'
+  | 'add-food'
+  | 'diary'
+  | 'workout'
+  | 'activity'
+  | 'weight'
+  | 'water'
+  | 'profile';
 
 export type NutritionTab = 'all' | 'protein' | 'carbs' | 'fat' | 'fibre';
 export type ActivityTab = 'volume' | 'time' | 'calories' | 'exercises';
@@ -165,6 +174,35 @@ export interface WorkoutExerciseLog {
   isPr?: boolean;
 }
 
+export interface WorkoutPlanExercise {
+  id: string;
+  name: string;
+  setsReps: string;
+  muscleGroup: string;
+}
+
+export interface WorkoutPlanDay {
+  dayIndex: number; // 0 (Sun) - 6 (Sat)
+  dayShort: string;
+  dayName: string;
+  isRest: boolean;
+  focus: string;
+  durationMin: number;
+  exercises: WorkoutPlanExercise[];
+}
+
+export interface WorkoutPlan {
+  id: string;
+  level: 'Beginner' | 'Intermediate' | 'Advanced';
+  goal: 'Build muscle' | 'Lose fat' | 'Get stronger' | 'Athletic conditioning';
+  split: 'Push / Pull / Legs' | 'Upper / Lower' | 'Full body' | 'One muscle a day';
+  equipment: 'Full gym' | 'Dumbbells only' | 'Bodyweight';
+  daysPerWeek: number;
+  sessionMinutes: number;
+  days: WorkoutPlanDay[];
+  updatedAtISO: string;
+}
+
 export interface WaterDay {
   dayNum: number;
   dateISO: string;
@@ -187,7 +225,7 @@ export interface CalothrixGoals {
   workoutMinutes: number;
   workoutBurnKcal: number;
   weeklyWorkoutDays: number;
-  preferredSplit?: 'Push / Pull / Legs' | 'Upper / Lower' | 'Full body';
+  preferredSplit?: 'Push / Pull / Legs' | 'Upper / Lower' | 'Full body' | 'One muscle a day';
   trainingDays?: boolean[];
   weightStartKg: number;
   weightGoalKg: number;

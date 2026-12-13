@@ -23,6 +23,7 @@ import type {
   WeightEntry,
   WeightRange,
   WorkoutExerciseLog,
+  WorkoutPlan,
 } from '../types/calothrix';
 
 export interface DayStreakInfo {
@@ -55,6 +56,7 @@ interface CalothrixStoreState {
   caloriesBurnedByDay: Record<number, number>;
   completedWorkoutDays: number;
   streakDays: number;
+  workoutPlan?: WorkoutPlan | null;
   userProfile?: UserProfile;
 }
 
@@ -789,10 +791,12 @@ interface NavigationOptions {
   diarySlot?: MealSlot;
   libraryTab?: FoodLibraryTab;
   mealSlot?: MealSlot | null;
+  returnTo?: AppPage;
 }
 
 interface CalothrixContextValue {
   activePage: AppPage;
+  activityReturnPage: AppPage;
   navigateTo: (page: AppPage, options?: NavigationOptions) => void;
   nutritionTab: NutritionTab;
   setNutritionTab: (tab: NutritionTab) => void;
@@ -885,6 +889,10 @@ interface CalothrixContextValue {
   caloriesBurnedByDay: Record<number, number>;
   completedWorkoutDays: number;
   streakDays: number;
+  workoutPlan: WorkoutPlan | null;
+  saveWorkoutPlan: (plan: WorkoutPlan, options?: { silent?: boolean }) => void;
+  workoutSubView: 'setup' | 'ask-ai' | 'connect-trainer';
+  setWorkoutSubView: (view: 'setup' | 'ask-ai' | 'connect-trainer') => void;
 
   // Global overlays & feedback
   plusSheetOpen: boolean;
@@ -915,6 +923,8 @@ const CalothrixContext = createContext<CalothrixContextValue | null>(null);
 export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [store, setStore] = useState<CalothrixStoreState>(loadStoredState);
   const [activePage, setActivePage] = useState<AppPage>('today');
+  const [activityReturnPage, setActivityReturnPage] = useState<AppPage>('workout');
+  const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer'>('setup');
   const [nutritionTab, setNutritionTab] = useState<NutritionTab>('all');
   const [activityTab, setActivityTab] = useState<ActivityTab>('volume');
   const [todaySlide, setTodaySlide] = useState<number>(0);
@@ -1030,6 +1040,16 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       setMealModalTitle('Add food');
       setMealModalTab(options?.libraryTab ?? 0);
       setMealReturnPage('today');
+    }
+    if (page === 'workout') {
+      setWorkoutSubView('setup');
+    }
+    if (page === 'activity') {
+      if (options?.returnTo) {
+        setActivityReturnPage(options.returnTo);
+      } else if (activePage === 'workout' || activePage === 'today') {
+        setActivityReturnPage(activePage);
+      }
     }
     setActivePage(page);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -1621,6 +1641,30 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     showToast(`Logged ${input.name} (+${input.minutes} min)`);
   };
 
+  const saveWorkoutPlan = (plan: WorkoutPlan, options?: { silent?: boolean }) => {
+    // WeeklyWorkoutGoalView uses Mon..Sun [0..6] whereas plan.days uses Sun..Sat [0..6]
+    const trainingDaysMonSun = [1, 2, 3, 4, 5, 6, 0].map((sunIdx) => {
+      const found = plan.days.find((d) => d.dayIndex === sunIdx);
+      return found ? !found.isRest : false;
+    });
+    const activeCount = Math.max(1, plan.days.filter((d) => !d.isRest).length);
+
+    setStore((prev) => ({
+      ...prev,
+      workoutPlan: plan,
+      goals: {
+        ...prev.goals,
+        weeklyWorkoutDays: activeCount,
+        workoutMinutes: plan.sessionMinutes,
+        preferredSplit: plan.split,
+        trainingDays: trainingDaysMonSun,
+      },
+    }));
+    if (!options?.silent) {
+      showToast(`Saved ${plan.split} training week (${activeCount} days/wk)`);
+    }
+  };
+
   const openMealLogger = (options?: {
     title?: string;
     slot?: MealSlot | null;
@@ -1653,6 +1697,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
   const value: CalothrixContextValue = {
     activePage,
+    activityReturnPage,
     navigateTo,
     nutritionTab,
     setNutritionTab,
@@ -1724,6 +1769,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     caloriesBurnedByDay,
     completedWorkoutDays: store.completedWorkoutDays,
     streakDays: store.streakDays,
+    workoutPlan: store.workoutPlan ?? null,
+    saveWorkoutPlan,
+    workoutSubView,
+    setWorkoutSubView,
     plusSheetOpen,
     setPlusSheetOpen,
     mealModalTitle,

@@ -215,6 +215,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     <option value="Push / Pull / Legs">Push / Pull / Legs</option>
                     <option value="Upper / Lower">Upper / Lower</option>
                     <option value="Full body">Full body</option>
+                    <option value="One muscle a day">One muscle a day</option>
                   </select>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right">

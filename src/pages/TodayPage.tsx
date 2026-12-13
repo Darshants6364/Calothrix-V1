@@ -19,6 +19,7 @@ import { WeekStreakStrip } from '../components/WeekStreakStrip';
 import {
   formatDatedSectionTitle,
   formatRelativeDateLabel,
+  parseISODate,
   toISODate,
   useCalothrix,
 } from '../context/CalothrixContext';
@@ -43,6 +44,7 @@ export function TodayPage() {
     navigateTo,
     todaySlide,
     setTodaySlide,
+    workoutPlan,
   } = useCalothrix();
 
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -319,11 +321,19 @@ export function TodayPage() {
     </div>
   );
 
+  const selectedWeekday = parseISODate(selectedDateISO).getDay();
+  const plannedToday = workoutPlan?.days.find((d) => d.dayIndex === selectedWeekday);
+  const workoutCardLabel = workoutPlan
+    ? plannedToday && !plannedToday.isRest
+      ? `${workoutPlan.split} · ${plannedToday.focus}`
+      : `${workoutPlan.split} · Rest`
+    : goals.preferredSplit ?? 'Push / Pull / Legs';
+
   const WorkoutCard = (
     <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col gap-2.5 h-full">
       <div className="flex items-center justify-between">
-        <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
-          Upper Body · Push
+        <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider truncate pr-2">
+          {workoutCardLabel}
         </span>
         <button
           type="button"
