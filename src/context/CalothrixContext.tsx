@@ -3,12 +3,15 @@ import type {
   ActivityTab,
   AppPage,
   CalothrixGoals,
+  CustomFood,
   DaySummary,
+  FoodLibraryTab,
   MealEntry,
   MealSlot,
   NutritionTab,
   QuickActionMode,
   SavedMeal,
+  SavedRecipe,
   StreakCircleStatus,
   TimeframeRange,
   TrackedExercise,
@@ -32,6 +35,8 @@ interface CalothrixStoreState {
   mealsByDate?: Record<string, MealEntry[]>;
   mealsByDay: Record<number, MealEntry[]>;
   savedMeals: SavedMeal[];
+  savedRecipes?: SavedRecipe[];
+  customFoods?: CustomFood[];
   waterDays: WaterDay[];
   weightEntries: WeightEntry[];
   trackedExercises: TrackedExercise[];
@@ -501,6 +506,8 @@ function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreSta
     mealsByDate,
     mealsByDay,
     savedMeals: [],
+    savedRecipes: [],
+    customFoods: [],
     waterDays,
     weightEntries: buildSeedWeightEntries(today),
     trackedExercises: [
@@ -626,6 +633,8 @@ interface NavigationOptions {
   activityTab?: ActivityTab;
   todaySlide?: number;
   diarySlot?: MealSlot;
+  libraryTab?: FoodLibraryTab;
+  mealSlot?: MealSlot | null;
 }
 
 interface CalothrixContextValue {
@@ -673,9 +682,16 @@ interface CalothrixContextValue {
   repeatPreviousDaySlot: (slot: MealSlot) => void;
   clearMealSlot: (slot: MealSlot) => void;
   savedMeals: SavedMeal[];
+  addSavedMeal: (meal: Omit<SavedMeal, 'id'>) => SavedMeal;
   saveMealSlot: (slot: MealSlot) => void;
   saveSelectedMeals: (items: MealEntry[]) => void;
   removeSavedMeal: (id: string) => void;
+  savedRecipes: SavedRecipe[];
+  addSavedRecipe: (recipe: Omit<SavedRecipe, 'id'>) => SavedRecipe;
+  removeSavedRecipe: (id: string) => void;
+  customFoods: CustomFood[];
+  addCustomFood: (food: Omit<CustomFood, 'id'>) => CustomFood;
+  removeCustomFood: (id: string) => void;
 
   // Water
   waterDays: WaterDay[];
@@ -711,10 +727,16 @@ interface CalothrixContextValue {
   plusSheetOpen: boolean;
   setPlusSheetOpen: (open: boolean) => void;
   mealModalTitle: string;
-  mealModalSlot: MealSlot;
+  mealModalSlot: MealSlot | null;
   mealModalMode: QuickActionMode;
+  mealModalTab: FoodLibraryTab;
   mealReturnPage: AppPage;
-  openMealLogger: (options?: { title?: string; slot?: MealSlot; mode?: QuickActionMode }) => void;
+  openMealLogger: (options?: {
+    title?: string;
+    slot?: MealSlot | null;
+    mode?: QuickActionMode;
+    tab?: FoodLibraryTab;
+  }) => void;
   closeMealLogger: () => void;
   profileOpen: boolean;
   setProfileOpen: (open: boolean) => void;
@@ -737,8 +759,9 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
   const [plusSheetOpen, setPlusSheetOpen] = useState(false);
   const [mealModalTitle, setMealModalTitle] = useState('Add food');
-  const [mealModalSlot, setMealModalSlot] = useState<MealSlot>('breakfast');
+  const [mealModalSlot, setMealModalSlot] = useState<MealSlot | null>('breakfast');
   const [mealModalMode, setMealModalMode] = useState<QuickActionMode>('log-food');
+  const [mealModalTab, setMealModalTab] = useState<FoodLibraryTab>(0);
   const [mealReturnPage, setMealReturnPage] = useState<AppPage>('nutrition');
   const [profileOpen, setProfileOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -837,9 +860,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       setDiaryFocusSlot(options?.diarySlot ?? null);
     }
     if (page === 'add-food') {
-      setMealModalSlot('breakfast');
+      setMealModalSlot(options?.mealSlot !== undefined ? options.mealSlot : null);
       setMealModalMode('log-food');
       setMealModalTitle('Add food');
+      setMealModalTab(options?.libraryTab ?? 1);
       setMealReturnPage('today');
     }
     setActivePage(page);
@@ -1119,11 +1143,67 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     showToast('Saved to My meals');
   };
 
+  const addSavedMeal = (meal: Omit<SavedMeal, 'id'>): SavedMeal => {
+    const entry: SavedMeal = {
+      ...meal,
+      id: `saved-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    };
+    setStore((prev) => ({
+      ...prev,
+      savedMeals: [entry, ...(prev.savedMeals ?? [])],
+    }));
+    showToast(`Saved “${entry.name}” to My meals`);
+    return entry;
+  };
+
   const removeSavedMeal = (id: string) => {
     setStore((prev) => ({
       ...prev,
       savedMeals: (prev.savedMeals ?? []).filter((s) => s.id !== id),
     }));
+    showToast('Removed from My meals');
+  };
+
+  const addSavedRecipe = (recipe: Omit<SavedRecipe, 'id'>): SavedRecipe => {
+    const entry: SavedRecipe = {
+      ...recipe,
+      id: `recipe-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    };
+    setStore((prev) => ({
+      ...prev,
+      savedRecipes: [entry, ...(prev.savedRecipes ?? [])],
+    }));
+    showToast(`Saved “${entry.name}” to My recipes`);
+    return entry;
+  };
+
+  const removeSavedRecipe = (id: string) => {
+    setStore((prev) => ({
+      ...prev,
+      savedRecipes: (prev.savedRecipes ?? []).filter((r) => r.id !== id),
+    }));
+    showToast('Removed from My recipes');
+  };
+
+  const addCustomFood = (food: Omit<CustomFood, 'id'>): CustomFood => {
+    const entry: CustomFood = {
+      ...food,
+      id: `food-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    };
+    setStore((prev) => ({
+      ...prev,
+      customFoods: [entry, ...(prev.customFoods ?? [])],
+    }));
+    showToast(`Saved “${entry.name}” to My foods`);
+    return entry;
+  };
+
+  const removeCustomFood = (id: string) => {
+    setStore((prev) => ({
+      ...prev,
+      customFoods: (prev.customFoods ?? []).filter((f) => f.id !== id),
+    }));
+    showToast('Removed from My foods');
   };
 
   const activeWeekWaterDays = useMemo(() => {
@@ -1296,12 +1376,14 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
   const openMealLogger = (options?: {
     title?: string;
-    slot?: MealSlot;
+    slot?: MealSlot | null;
     mode?: QuickActionMode;
+    tab?: FoodLibraryTab;
   }) => {
     setMealModalTitle(options?.title ?? 'Add food');
-    setMealModalSlot(options?.slot ?? 'breakfast');
+    setMealModalSlot(options?.slot !== undefined ? options.slot : 'breakfast');
     setMealModalMode(options?.mode ?? 'log-food');
+    setMealModalTab(options?.tab ?? 0);
     setMealReturnPage(activePage === 'add-food' ? mealReturnPage : activePage);
     setActivePage('add-food');
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -1358,9 +1440,16 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     repeatPreviousDaySlot,
     clearMealSlot,
     savedMeals: store.savedMeals ?? [],
+    addSavedMeal,
     saveMealSlot,
     saveSelectedMeals,
     removeSavedMeal,
+    savedRecipes: store.savedRecipes ?? [],
+    addSavedRecipe,
+    removeSavedRecipe,
+    customFoods: store.customFoods ?? [],
+    addCustomFood,
+    removeCustomFood,
     waterDays: activeWeekWaterDays,
     activeWaterDay,
     addWater,
@@ -1384,6 +1473,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     mealModalTitle,
     mealModalSlot,
     mealModalMode,
+    mealModalTab,
     mealReturnPage,
     openMealLogger,
     closeMealLogger,

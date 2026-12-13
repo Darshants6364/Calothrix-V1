@@ -15,6 +15,16 @@ interface QuickAddViewProps {
   onSlotChange: (slot: MealSlot) => void;
   onBack: () => void;
   onComplete: () => void;
+  targetMealName?: string;
+  onPickItem?: (item: {
+    name: string;
+    serving: string;
+    kcal: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+    fibre: number;
+  }) => void;
 }
 
 export function QuickAddView({
@@ -22,6 +32,8 @@ export function QuickAddView({
   onSlotChange,
   onBack,
   onComplete,
+  targetMealName,
+  onPickItem,
 }: QuickAddViewProps) {
   const { logMeal, showToast } = useCalothrix();
 
@@ -74,6 +86,20 @@ export function QuickAddView({
     const pNum = parseInt(protein, 10) || 0;
     const cNum = parseInt(carbs, 10) || 0;
     const fNum = parseInt(fat, 10) || 0;
+
+    if (onPickItem) {
+      onPickItem({
+        name: `Quick add (${kcalNum} kcal)`,
+        serving: 'Quick add',
+        kcal: kcalNum,
+        protein: pNum,
+        carbs: cNum,
+        fat: fNum,
+        fibre: 0,
+      });
+      onComplete();
+      return;
+    }
 
     logMeal({
       slot,
@@ -128,59 +154,70 @@ export function QuickAddView({
           className="rounded-2xl bg-surface border border-outline-variant divide-y divide-outline-variant"
         >
           {/* Meal Row */}
-          <div ref={mealMenuRef} className="relative px-4 py-3.5 flex items-center justify-between gap-2">
-            <span className="font-title text-[15px] font-semibold text-on-surface">Meal</span>
-            <button
-              type="button"
-              onClick={() => setMealMenuOpen((prev) => !prev)}
-              aria-haspopup="listbox"
-              aria-expanded={mealMenuOpen}
-              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 -mr-2 hover:bg-surface-container-low text-on-surface active:scale-95 transition-all duration-100"
-            >
-              <span className="font-label text-sm font-semibold text-on-surface">
-                {activeSlotLabel}
+          {onPickItem ? (
+            <div className="px-4 py-3.5 flex items-center justify-between gap-2">
+              <span className="font-title text-[15px] font-semibold text-on-surface">
+                Adding to
               </span>
-              <ChevronDown
-                className={`w-4 h-4 text-on-surface-variant transition-transform duration-100 ${
-                  mealMenuOpen ? 'rotate-180' : ''
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-
-            {mealMenuOpen && (
-              <div
-                role="listbox"
-                aria-label="Choose meal"
-                className="absolute right-4 top-full mt-1 w-44 rounded-2xl bg-surface border border-outline-variant p-1 shadow-lg flex flex-col gap-0.5 z-30"
+              <span className="font-label text-sm font-semibold text-primary truncate">
+                {targetMealName?.trim() || 'Meal items'}
+              </span>
+            </div>
+          ) : (
+            <div ref={mealMenuRef} className="relative px-4 py-3.5 flex items-center justify-between gap-2">
+              <span className="font-title text-[15px] font-semibold text-on-surface">Meal</span>
+              <button
+                type="button"
+                onClick={() => setMealMenuOpen((prev) => !prev)}
+                aria-haspopup="listbox"
+                aria-expanded={mealMenuOpen}
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 -mr-2 hover:bg-surface-container-low text-on-surface active:scale-95 transition-all duration-100"
               >
-                {SLOT_OPTIONS.map((opt) => {
-                  const isSelected = opt.slot === slot;
-                  return (
-                    <button
-                      key={opt.slot}
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      onClick={() => {
-                        setSlot(opt.slot);
-                        onSlotChange(opt.slot);
-                        setMealMenuOpen(false);
-                      }}
-                      className={`rounded-xl px-3 py-2 flex items-center justify-between text-left transition-colors ${
-                        isSelected ? 'bg-surface-container-low' : 'hover:bg-surface-container-low'
-                      }`}
-                    >
-                      <span className="font-label text-sm font-semibold text-on-surface">
-                        {opt.label}
-                      </span>
-                      {isSelected && <Check className="w-4 h-4 text-on-surface" aria-hidden="true" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                <span className="font-label text-sm font-semibold text-on-surface">
+                  {activeSlotLabel}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-on-surface-variant transition-transform duration-100 ${
+                    mealMenuOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {mealMenuOpen && (
+                <div
+                  role="listbox"
+                  aria-label="Choose meal"
+                  className="absolute right-4 top-full mt-1 w-44 rounded-2xl bg-surface border border-outline-variant p-1 shadow-lg flex flex-col gap-0.5 z-30"
+                >
+                  {SLOT_OPTIONS.map((opt) => {
+                    const isSelected = opt.slot === slot;
+                    return (
+                      <button
+                        key={opt.slot}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => {
+                          setSlot(opt.slot);
+                          onSlotChange(opt.slot);
+                          setMealMenuOpen(false);
+                        }}
+                        className={`rounded-xl px-3 py-2 flex items-center justify-between text-left transition-colors ${
+                          isSelected ? 'bg-surface-container-low' : 'hover:bg-surface-container-low'
+                        }`}
+                      >
+                        <span className="font-label text-sm font-semibold text-on-surface">
+                          {opt.label}
+                        </span>
+                        {isSelected && <Check className="w-4 h-4 text-on-surface" aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Calories Row */}
           <div className="px-4 py-3.5 flex items-center justify-between gap-2">

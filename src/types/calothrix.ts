@@ -6,6 +6,7 @@ export type TimeframeRange = 'day' | 'week' | 'month';
 export type WeightRange = '1 Week' | '1 Month' | '3 Months' | '1 Year' | 'All';
 export type MealSlot = 'breakfast' | 'lunch' | 'snack' | 'dinner';
 export type QuickActionMode = 'log-food' | 'barcode-scan' | 'voice-log' | 'meal-scan';
+export type FoodLibraryTab = 0 | 1 | 2 | 3;
 
 export interface MealEntry {
   id: string;
@@ -19,10 +20,63 @@ export interface MealEntry {
   fibre: number;
 }
 
+export interface MealComponentItem {
+  id: string;
+  name: string;
+  serving: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+}
+
 export interface SavedMeal {
   id: string;
   slot: MealSlot;
   name: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+  servings?: number;
+  directions?: string;
+  photoDataUrl?: string;
+  items?: MealComponentItem[];
+}
+
+export interface RecipeIngredient {
+  id: string;
+  name: string;
+  amount: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+}
+
+export interface SavedRecipe {
+  id: string;
+  name: string;
+  servings: number;
+  prepMinutes?: number;
+  ingredients: RecipeIngredient[];
+  kcalPerServing: number;
+  proteinPerServing: number;
+  carbsPerServing: number;
+  fatPerServing: number;
+  fibrePerServing: number;
+  instructions?: string;
+  sourceUrl?: string;
+}
+
+export interface CustomFood {
+  id: string;
+  name: string;
+  brand?: string;
+  serving: string;
   kcal: number;
   protein: number;
   carbs: number;
