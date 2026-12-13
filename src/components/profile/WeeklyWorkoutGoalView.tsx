@@ -9,18 +9,18 @@ interface WeeklyWorkoutGoalViewProps {
 
 type SplitOption = NonNullable<CalothrixGoals['preferredSplit']>;
 
-const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
+const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
 const DAY_FULL_NAMES = [
+  'Sunday',
   'Monday',
   'Tuesday',
   'Wednesday',
   'Thursday',
   'Friday',
   'Saturday',
-  'Sunday',
 ] as const;
 
-const DEFAULT_TRAINING_DAYS = [true, true, false, true, true, true, false];
+const DEFAULT_TRAINING_DAYS = [false, true, true, true, true, true, false];
 
 export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
   const { goals, updateGoals, completedWorkoutDays, showToast } = useCalothrix();
@@ -212,6 +212,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     aria-label="Preferred split"
                     className="font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
                   >
+                    <option value="AI Hybrid Split">AI Hybrid Split</option>
                     <option value="Push / Pull / Legs">Push / Pull / Legs</option>
                     <option value="Upper / Lower">Upper / Lower</option>
                     <option value="Full body">Full body</option>

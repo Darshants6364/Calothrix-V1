@@ -14,7 +14,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
     userProfile.units === 'imperial' ? 'Imperial (lb, oz)' : 'Metric (kg, ml)';
   const energyUnit = userProfile.energyUnit ?? 'kcal';
   const appearance = userProfile.appearance ?? 'Light';
-  const startOfWeek = userProfile.startOfWeek ?? 'Monday';
+  const startOfWeek = userProfile.startOfWeek ?? 'Sunday';
   const restTimerSound = userProfile.restTimerSound ?? true;
   const autoFillRecentMeals = userProfile.autoFillRecentMeals ?? true;
 
@@ -139,8 +139,8 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                   aria-label="Start of week"
                   className="font-title text-[15px] font-semibold text-on-surface-variant bg-transparent border-0 text-right pr-6 py-0 focus:ring-0 focus:outline-none cursor-pointer"
                 >
-                  <option value="Monday">Monday</option>
                   <option value="Sunday">Sunday</option>
+                  <option value="Monday">Monday</option>
                 </select>
               </div>
 

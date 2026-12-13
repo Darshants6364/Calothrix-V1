@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Dumbbell,
+  Moon,
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
@@ -18,12 +19,19 @@ import { BrowseExercisesView } from './BrowseExercisesView';
 import { BuildDayView } from './BuildDayView';
 import { EditDayView } from './EditDayView';
 import { PlanReadyView } from './PlanReadyView';
+import { formatMuscleBreakdown } from './exerciseCatalog';
 
 interface AskAIWorkoutViewProps {
   onBack: () => void;
   onSaved: () => void;
   initialDayIndex?: number;
-  initialMode?: 'chat' | 'plan-ready' | 'build-day' | 'customize';
+  initialMode?:
+    | 'chat'
+    | 'plan-ready'
+    | 'build-day'
+    | 'customize'
+    | 'edit-day'
+    | 'browse-exercises';
 }
 
 type ChatStage = 'ask-level' | 'ask-days' | 'ask-style' | 'plan-ready';
@@ -71,6 +79,11 @@ const STYLE_OPTIONS: Array<{
   description: string;
 }> = [
   {
+    value: 'AI Hybrid Split',
+    title: 'AI Design for You',
+    description: 'Tailored weekly mix for your schedule',
+  },
+  {
     value: 'Push / Pull / Legs',
     title: 'Push / Pull / Legs',
     description: 'Three focused days, then repeat',
@@ -81,14 +94,9 @@ const STYLE_OPTIONS: Array<{
     description: 'Alternate upper and lower body',
   },
   {
-    value: 'Full body',
-    title: 'Full body',
-    description: 'Whole body each session',
-  },
-  {
     value: 'One muscle a day',
-    title: 'One muscle a day',
-    description: 'Chest day, back day, leg day…',
+    title: 'One Body Part ("Bro Split")',
+    description: 'Chest, back, legs, shoulders, arms',
   },
 ];
 
@@ -102,7 +110,7 @@ const WEEKDAYS_SUN_SAT = [
   { index: 6, short: 'Sat', letter: 'S', name: 'Saturday' },
 ];
 
-const MON_TO_SUN_INDICES = [1, 2, 3, 4, 5, 6, 0] as const;
+const SUN_TO_SAT_INDICES = [0, 1, 2, 3, 4, 5, 6] as const;
 
 const DEFAULT_DAYS_BY_COUNT: Record<number, number[]> = {
   1: [1],
@@ -135,208 +143,224 @@ const EXERCISE_LIBRARY: Record<
 > = {
   'Full gym': {
     push: [
-      { name: 'Barbell bench press', setsReps: '4 sets × 6–8', muscleGroup: 'Chest' },
-      { name: 'Incline dumbbell press', setsReps: '3 sets × 10', muscleGroup: 'Chest' },
-      { name: 'Overhead shoulder press', setsReps: '3 sets × 8–10', muscleGroup: 'Shoulders' },
-      { name: 'Cable lateral raise', setsReps: '3 sets × 14', muscleGroup: 'Shoulders' },
-      { name: 'Tricep rope pushdown', setsReps: '3 sets × 12', muscleGroup: 'Triceps' },
+      { name: 'Barbell bench press', setsReps: '4 × 8', muscleGroup: 'Chest' },
+      { name: 'Incline dumbbell press', setsReps: '3 × 10', muscleGroup: 'Upper chest' },
+      { name: 'Overhead press', setsReps: '3 × 10', muscleGroup: 'Shoulders' },
+      { name: 'Cable lateral raise', setsReps: '3 × 14', muscleGroup: 'Side delts' },
+      { name: 'Triceps pushdown', setsReps: '3 × 12', muscleGroup: 'Triceps' },
     ],
     pull: [
-      { name: 'Weighted pull-up / lat pulldown', setsReps: '4 sets × 8', muscleGroup: 'Back' },
-      { name: 'Barbell bent-over row', setsReps: '4 sets × 8–10', muscleGroup: 'Back' },
-      { name: 'Seated cable row', setsReps: '3 sets × 12', muscleGroup: 'Back' },
-      { name: 'Face pull', setsReps: '3 sets × 15', muscleGroup: 'Shoulders' },
-      { name: 'Incline dumbbell curl', setsReps: '3 sets × 12', muscleGroup: 'Biceps' },
+      { name: 'Weighted pull-ups', setsReps: '4 × 8', muscleGroup: 'Back' },
+      { name: 'Barbell bent-over row', setsReps: '4 × 8', muscleGroup: 'Mid back' },
+      { name: 'Seated cable row', setsReps: '3 × 12', muscleGroup: 'Mid back' },
+      { name: 'Face pulls', setsReps: '3 × 15', muscleGroup: 'Rear delts' },
+      { name: 'Incline dumbbell curl', setsReps: '3 × 12', muscleGroup: 'Biceps' },
     ],
     legs: [
-      { name: 'Barbell back squat', setsReps: '4 sets × 6–8', muscleGroup: 'Legs' },
-      { name: 'Romanian deadlift', setsReps: '3 sets × 8–10', muscleGroup: 'Legs' },
-      { name: 'Leg press', setsReps: '3 sets × 12', muscleGroup: 'Legs' },
-      { name: 'Seated hamstring curl', setsReps: '3 sets × 12', muscleGroup: 'Legs' },
-      { name: 'Standing calf raise', setsReps: '4 sets × 15', muscleGroup: 'Legs' },
+      { name: 'Back squat', setsReps: '4 × 8', muscleGroup: 'Quads · Glutes' },
+      { name: 'Romanian deadlift', setsReps: '3 × 10', muscleGroup: 'Hamstrings' },
+      { name: 'Leg press', setsReps: '3 × 12', muscleGroup: 'Quads' },
+      { name: 'Seated leg curl', setsReps: '3 × 12', muscleGroup: 'Hamstrings' },
+      { name: 'Standing calf raise', setsReps: '4 × 15', muscleGroup: 'Calves' },
     ],
     upper: [
-      { name: 'Barbell bench press', setsReps: '4 sets × 8', muscleGroup: 'Chest' },
-      { name: 'Chest-supported row', setsReps: '4 sets × 8–10', muscleGroup: 'Back' },
-      { name: 'Seated dumbbell shoulder press', setsReps: '3 sets × 10', muscleGroup: 'Shoulders' },
-      { name: 'Lat pulldown', setsReps: '3 sets × 12', muscleGroup: 'Back' },
-      { name: 'Hammer curl & pushdown superset', setsReps: '3 sets × 12', muscleGroup: 'Arms' },
+      { name: 'Barbell bench press', setsReps: '4 × 8', muscleGroup: 'Chest' },
+      { name: 'Chest-supported machine row', setsReps: '3 × 12', muscleGroup: 'Mid back' },
+      { name: 'Seated dumbbell shoulder press', setsReps: '3 × 10', muscleGroup: 'Front delts' },
+      { name: 'Lat pulldown', setsReps: '3 × 10', muscleGroup: 'Lats' },
+      { name: 'Hammer curl', setsReps: '3 × 12', muscleGroup: 'Biceps' },
     ],
     lower: [
-      { name: 'Barbell back squat', setsReps: '4 sets × 6–8', muscleGroup: 'Legs' },
-      { name: 'Deadlift', setsReps: '3 sets × 5', muscleGroup: 'Legs' },
-      { name: 'Walking lunges', setsReps: '3 sets × 12 / leg', muscleGroup: 'Legs' },
-      { name: 'Standing calf raise', setsReps: '4 sets × 15', muscleGroup: 'Legs' },
-      { name: 'Cable crunch', setsReps: '3 sets × 15', muscleGroup: 'Core' },
+      { name: 'Back squat', setsReps: '4 × 8', muscleGroup: 'Quads · Glutes' },
+      { name: 'Deadlift', setsReps: '3 × 5', muscleGroup: 'Posterior chain' },
+      { name: 'Hip thrust', setsReps: '4 × 10', muscleGroup: 'Glutes' },
+      { name: 'Walking lunges', setsReps: '3 × 12', muscleGroup: 'Quads' },
+      { name: 'Cable crunch', setsReps: '3 × 15', muscleGroup: 'Abs' },
     ],
     full: [
-      { name: 'Barbell back squat', setsReps: '3 sets × 8', muscleGroup: 'Legs' },
-      { name: 'Dumbbell bench press', setsReps: '3 sets × 10', muscleGroup: 'Chest' },
-      { name: 'Lat pulldown', setsReps: '3 sets × 10', muscleGroup: 'Back' },
-      { name: 'Romanian deadlift', setsReps: '3 sets × 10', muscleGroup: 'Legs' },
-      { name: 'Plank hold', setsReps: '3 sets × 45 sec', muscleGroup: 'Core' },
+      { name: 'Back squat', setsReps: '4 × 8', muscleGroup: 'Quads · Glutes' },
+      { name: 'Flat dumbbell press', setsReps: '3 × 10', muscleGroup: 'Chest' },
+      { name: 'Lat pulldown', setsReps: '3 × 10', muscleGroup: 'Lats' },
+      { name: 'Romanian deadlift', setsReps: '3 × 10', muscleGroup: 'Hamstrings' },
+      { name: 'Plank hold', setsReps: '3 × 45s', muscleGroup: 'Core' },
     ],
     chest: [
-      { name: 'Flat barbell bench press', setsReps: '4 sets × 6–8', muscleGroup: 'Chest' },
-      { name: 'Incline dumbbell press', setsReps: '3 sets × 10', muscleGroup: 'Chest' },
-      { name: 'Cable chest fly', setsReps: '3 sets × 12', muscleGroup: 'Chest' },
-      { name: 'Weighted chest dips', setsReps: '3 sets × 10', muscleGroup: 'Chest' },
+      { name: 'Barbell bench press', setsReps: '4 × 8', muscleGroup: 'Chest' },
+      { name: 'Incline dumbbell press', setsReps: '3 × 10', muscleGroup: 'Upper chest' },
+      { name: 'Cable fly', setsReps: '3 × 12', muscleGroup: 'Chest' },
+      { name: 'Pec deck', setsReps: '3 × 12', muscleGroup: 'Chest' },
+      { name: 'Chest dips', setsReps: '3 × 12', muscleGroup: 'Lower chest' },
     ],
     back: [
-      { name: 'Pull-ups / lat pulldown', setsReps: '4 sets × 8–10', muscleGroup: 'Back' },
-      { name: 'Barbell row', setsReps: '4 sets × 8', muscleGroup: 'Back' },
-      { name: 'Single-arm cable row', setsReps: '3 sets × 12', muscleGroup: 'Back' },
-      { name: 'Back extension', setsReps: '3 sets × 15', muscleGroup: 'Back' },
+      { name: 'Weighted pull-ups', setsReps: '4 × 8', muscleGroup: 'Back' },
+      { name: 'Barbell bent-over row', setsReps: '4 × 8', muscleGroup: 'Mid back' },
+      { name: 'Lat pulldown', setsReps: '3 × 10', muscleGroup: 'Lats' },
+      { name: 'Seated cable row', setsReps: '3 × 12', muscleGroup: 'Mid back' },
+      { name: 'Single-arm dumbbell row', setsReps: '3 × 10', muscleGroup: 'Lats' },
     ],
     shoulders: [
-      { name: 'Seated overhead barbell press', setsReps: '4 sets × 8', muscleGroup: 'Shoulders' },
-      { name: 'Dumbbell lateral raise', setsReps: '4 sets × 15', muscleGroup: 'Shoulders' },
-      { name: 'Reverse pec deck fly', setsReps: '3 sets × 15', muscleGroup: 'Shoulders' },
-      { name: 'Dumbbell shrugs', setsReps: '3 sets × 12', muscleGroup: 'Shoulders' },
+      { name: 'Overhead press', setsReps: '3 × 10', muscleGroup: 'Shoulders' },
+      { name: 'Lateral raise', setsReps: '3 × 12', muscleGroup: 'Side delts' },
+      { name: 'Face pulls', setsReps: '3 × 15', muscleGroup: 'Rear delts' },
+      { name: 'Machine shoulder press', setsReps: '3 × 10', muscleGroup: 'Shoulders' },
+      { name: 'Cable lateral raise', setsReps: '3 × 14', muscleGroup: 'Side delts' },
     ],
     arms: [
-      { name: 'EZ-bar bicep curl', setsReps: '4 sets × 10', muscleGroup: 'Biceps' },
-      { name: 'Skullcrushers', setsReps: '4 sets × 10', muscleGroup: 'Triceps' },
-      { name: 'Incline hammer curl', setsReps: '3 sets × 12', muscleGroup: 'Biceps' },
-      { name: 'Overhead cable tricep extension', setsReps: '3 sets × 12', muscleGroup: 'Triceps' },
+      { name: 'Barbell bicep curl', setsReps: '3 × 10', muscleGroup: 'Biceps' },
+      { name: 'Skullcrushers', setsReps: '3 × 10', muscleGroup: 'Triceps' },
+      { name: 'Hammer curl', setsReps: '3 × 12', muscleGroup: 'Brachialis' },
+      { name: 'Overhead rope extension', setsReps: '3 × 12', muscleGroup: 'Long head' },
+      { name: 'Cable rope curl', setsReps: '3 × 12', muscleGroup: 'Biceps' },
     ],
     cardio: [
-      { name: 'Incline treadmill walk / run', setsReps: '20 min steady', muscleGroup: 'Cardio' },
-      { name: 'Rowing machine intervals', setsReps: '6 × 250m fast', muscleGroup: 'Cardio' },
-      { name: 'Hanging leg raises', setsReps: '3 sets × 12', muscleGroup: 'Core' },
-      { name: 'Pallof press', setsReps: '3 sets × 12 / side', muscleGroup: 'Core' },
+      { name: 'Hanging leg raise', setsReps: '3 × 12', muscleGroup: 'Abs' },
+      { name: 'Cable crunch', setsReps: '3 × 15', muscleGroup: 'Abs' },
+      { name: 'Pallof press', setsReps: '3 × 12', muscleGroup: 'Obliques' },
+      { name: 'Plank hold', setsReps: '3 × 45s', muscleGroup: 'Core' },
+      { name: 'Mountain climbers', setsReps: '3 × 30s', muscleGroup: 'Core' },
     ],
   },
   'Dumbbells only': {
     push: [
-      { name: 'Flat dumbbell bench press', setsReps: '4 sets × 8–10', muscleGroup: 'Chest' },
-      { name: 'Incline dumbbell fly', setsReps: '3 sets × 12', muscleGroup: 'Chest' },
-      { name: 'Seated dumbbell overhead press', setsReps: '3 sets × 10', muscleGroup: 'Shoulders' },
-      { name: 'Dumbbell lateral raise', setsReps: '3 sets × 15', muscleGroup: 'Shoulders' },
-      { name: 'Overhead dumbbell tricep extension', setsReps: '3 sets × 12', muscleGroup: 'Triceps' },
+      { name: 'Flat dumbbell press', setsReps: '3 × 10', muscleGroup: 'Chest' },
+      { name: 'Incline dumbbell press', setsReps: '3 × 10', muscleGroup: 'Upper chest' },
+      { name: 'Seated dumbbell shoulder press', setsReps: '3 × 10', muscleGroup: 'Front delts' },
+      { name: 'Lateral raise', setsReps: '3 × 12', muscleGroup: 'Side delts' },
+      { name: 'Dumbbell overhead extension', setsReps: '3 × 12', muscleGroup: 'Triceps' },
     ],
     pull: [
-      { name: 'Single-arm dumbbell row', setsReps: '4 sets × 10 / side', muscleGroup: 'Back' },
-      { name: 'Chest-supported dumbbell row', setsReps: '3 sets × 12', muscleGroup: 'Back' },
-      { name: 'Dumbbell rear delt fly', setsReps: '3 sets × 15', muscleGroup: 'Shoulders' },
-      { name: 'Alternating bicep curl', setsReps: '3 sets × 12', muscleGroup: 'Biceps' },
-      { name: 'Hammer curl', setsReps: '3 sets × 12', muscleGroup: 'Biceps' },
+      { name: 'Single-arm dumbbell row', setsReps: '3 × 10', muscleGroup: 'Lats' },
+      { name: 'Chest-supported dumbbell row', setsReps: '3 × 12', muscleGroup: 'Mid back' },
+      { name: 'Dumbbell rear delt fly', setsReps: '3 × 15', muscleGroup: 'Rear delts' },
+      { name: 'Incline dumbbell curl', setsReps: '3 × 12', muscleGroup: 'Biceps' },
+      { name: 'Hammer curl', setsReps: '3 × 12', muscleGroup: 'Brachialis' },
     ],
     legs: [
-      { name: 'Dumbbell goblet squat', setsReps: '4 sets × 10', muscleGroup: 'Legs' },
-      { name: 'Dumbbell Romanian deadlift', setsReps: '4 sets × 10', muscleGroup: 'Legs' },
-      { name: 'Bulgarian split squat', setsReps: '3 sets × 10 / leg', muscleGroup: 'Legs' },
-      { name: 'Single-leg dumbbell calf raise', setsReps: '3 sets × 15', muscleGroup: 'Legs' },
+      { name: 'Dumbbell goblet squat', setsReps: '4 × 10', muscleGroup: 'Quads' },
+      { name: 'Dumbbell Romanian deadlift', setsReps: '4 × 10', muscleGroup: 'Hamstrings' },
+      { name: 'Bulgarian split squat', setsReps: '3 × 10', muscleGroup: 'Quads · Glutes' },
+      { name: 'Dumbbell step-ups', setsReps: '3 × 12', muscleGroup: 'Glutes · Quads' },
+      { name: 'Weighted Russian twist', setsReps: '3 × 20', muscleGroup: 'Obliques' },
     ],
     upper: [
-      { name: 'Dumbbell floor or bench press', setsReps: '4 sets × 10', muscleGroup: 'Chest' },
-      { name: 'Bent-over dumbbell row', setsReps: '4 sets × 10', muscleGroup: 'Back' },
-      { name: 'Arnold press', setsReps: '3 sets × 10', muscleGroup: 'Shoulders' },
-      { name: 'Dumbbell curl to press', setsReps: '3 sets × 12', muscleGroup: 'Arms' },
+      { name: 'Flat dumbbell press', setsReps: '3 × 10', muscleGroup: 'Chest' },
+      { name: 'Single-arm dumbbell row', setsReps: '3 × 10', muscleGroup: 'Lats' },
+      { name: 'Arnold press', setsReps: '3 × 10', muscleGroup: 'Shoulders' },
+      { name: 'Chest-supported dumbbell row', setsReps: '3 × 12', muscleGroup: 'Mid back' },
+      { name: 'Hammer curl', setsReps: '3 × 12', muscleGroup: 'Brachialis' },
     ],
     lower: [
-      { name: 'Dumbbell front squat', setsReps: '4 sets × 10', muscleGroup: 'Legs' },
-      { name: 'Dumbbell RDL', setsReps: '4 sets × 10', muscleGroup: 'Legs' },
-      { name: 'Reverse lunges', setsReps: '3 sets × 12 / leg', muscleGroup: 'Legs' },
-      { name: 'Dead bug core hold', setsReps: '3 sets × 12', muscleGroup: 'Core' },
+      { name: 'Dumbbell goblet squat', setsReps: '4 × 10', muscleGroup: 'Quads' },
+      { name: 'Dumbbell Romanian deadlift', setsReps: '4 × 10', muscleGroup: 'Hamstrings' },
+      { name: 'Bulgarian split squat', setsReps: '3 × 10', muscleGroup: 'Quads · Glutes' },
+      { name: 'Dumbbell step-ups', setsReps: '3 × 12', muscleGroup: 'Glutes · Quads' },
+      { name: 'Weighted Russian twist', setsReps: '3 × 20', muscleGroup: 'Obliques' },
     ],
     full: [
-      { name: 'Dumbbell goblet squat', setsReps: '3 sets × 12', muscleGroup: 'Legs' },
-      { name: 'Dumbbell bench press', setsReps: '3 sets × 10', muscleGroup: 'Chest' },
-      { name: 'Single-arm dumbbell row', setsReps: '3 sets × 10 / side', muscleGroup: 'Back' },
-      { name: 'Dumbbell RDL', setsReps: '3 sets × 12', muscleGroup: 'Legs' },
+      { name: 'Dumbbell goblet squat', setsReps: '4 × 10', muscleGroup: 'Quads' },
+      { name: 'Flat dumbbell press', setsReps: '3 × 10', muscleGroup: 'Chest' },
+      { name: 'Single-arm dumbbell row', setsReps: '3 × 10', muscleGroup: 'Lats' },
+      { name: 'Dumbbell Romanian deadlift', setsReps: '4 × 10', muscleGroup: 'Hamstrings' },
+      { name: 'Arnold press', setsReps: '3 × 10', muscleGroup: 'Shoulders' },
     ],
     chest: [
-      { name: 'Flat dumbbell press', setsReps: '4 sets × 10', muscleGroup: 'Chest' },
-      { name: 'Incline dumbbell press', setsReps: '3 sets × 10', muscleGroup: 'Chest' },
-      { name: 'Dumbbell squeeze press', setsReps: '3 sets × 12', muscleGroup: 'Chest' },
-      { name: 'Dumbbell fly', setsReps: '3 sets × 12', muscleGroup: 'Chest' },
+      { name: 'Flat dumbbell press', setsReps: '3 × 10', muscleGroup: 'Chest' },
+      { name: 'Incline dumbbell press', setsReps: '3 × 10', muscleGroup: 'Upper chest' },
+      { name: 'Incline dumbbell fly', setsReps: '3 × 12', muscleGroup: 'Upper chest' },
+      { name: 'Dumbbell pullover', setsReps: '3 × 12', muscleGroup: 'Lats' },
     ],
     back: [
-      { name: 'Single-arm dumbbell row', setsReps: '4 sets × 10 / side', muscleGroup: 'Back' },
-      { name: 'Chest-supported dumbbell row', setsReps: '4 sets × 12', muscleGroup: 'Back' },
-      { name: 'Dumbbell pullover', setsReps: '3 sets × 12', muscleGroup: 'Back' },
-      { name: 'Rear delt raise', setsReps: '3 sets × 15', muscleGroup: 'Shoulders' },
+      { name: 'Single-arm dumbbell row', setsReps: '3 × 10', muscleGroup: 'Lats' },
+      { name: 'Chest-supported dumbbell row', setsReps: '3 × 12', muscleGroup: 'Mid back' },
+      { name: 'Dumbbell pullover', setsReps: '3 × 12', muscleGroup: 'Lats' },
+      { name: 'Dumbbell rear delt fly', setsReps: '3 × 15', muscleGroup: 'Rear delts' },
     ],
     shoulders: [
-      { name: 'Seated dumbbell press', setsReps: '4 sets × 10', muscleGroup: 'Shoulders' },
-      { name: 'Dumbbell lateral raise', setsReps: '4 sets × 15', muscleGroup: 'Shoulders' },
-      { name: 'Front raise', setsReps: '3 sets × 12', muscleGroup: 'Shoulders' },
-      { name: 'Dumbbell shrugs', setsReps: '3 sets × 15', muscleGroup: 'Shoulders' },
+      { name: 'Seated dumbbell shoulder press', setsReps: '3 × 10', muscleGroup: 'Front delts' },
+      { name: 'Arnold press', setsReps: '3 × 10', muscleGroup: 'Shoulders' },
+      { name: 'Lateral raise', setsReps: '3 × 12', muscleGroup: 'Side delts' },
+      { name: 'Dumbbell rear delt fly', setsReps: '3 × 15', muscleGroup: 'Rear delts' },
     ],
     arms: [
-      { name: 'Standing dumbbell curl', setsReps: '4 sets × 10', muscleGroup: 'Biceps' },
-      { name: 'Overhead tricep extension', setsReps: '4 sets × 12', muscleGroup: 'Triceps' },
-      { name: 'Hammer curl', setsReps: '3 sets × 12', muscleGroup: 'Biceps' },
-      { name: 'Dumbbell kickback', setsReps: '3 sets × 12', muscleGroup: 'Triceps' },
+      { name: 'Incline dumbbell curl', setsReps: '3 × 12', muscleGroup: 'Biceps' },
+      { name: 'Dumbbell overhead extension', setsReps: '3 × 12', muscleGroup: 'Triceps' },
+      { name: 'Hammer curl', setsReps: '3 × 12', muscleGroup: 'Brachialis' },
+      { name: 'Bench dips', setsReps: '3 × 15', muscleGroup: 'Triceps' },
     ],
     cardio: [
-      { name: 'Dumbbell thrusters', setsReps: '4 sets × 12', muscleGroup: 'Full body' },
-      { name: 'Farmer carries', setsReps: '4 × 40m walks', muscleGroup: 'Core' },
-      { name: 'Renegade rows', setsReps: '3 sets × 12', muscleGroup: 'Back' },
+      { name: 'Weighted Russian twist', setsReps: '3 × 20', muscleGroup: 'Obliques' },
+      { name: 'Plank hold', setsReps: '3 × 45s', muscleGroup: 'Core' },
+      { name: 'Mountain climbers', setsReps: '3 × 30s', muscleGroup: 'Core' },
     ],
   },
   Bodyweight: {
     push: [
-      { name: 'Tempo push-ups', setsReps: '4 sets × 12–15', muscleGroup: 'Chest' },
-      { name: 'Pike shoulder push-ups', setsReps: '3 sets × 10', muscleGroup: 'Shoulders' },
-      { name: 'Decline push-ups', setsReps: '3 sets × 12', muscleGroup: 'Chest' },
-      { name: 'Bench or chair dips', setsReps: '3 sets × 15', muscleGroup: 'Triceps' },
+      { name: 'Push-ups', setsReps: '3 × 15', muscleGroup: 'Chest' },
+      { name: 'Decline push-ups', setsReps: '3 × 12', muscleGroup: 'Upper chest' },
+      { name: 'Pike push-ups', setsReps: '3 × 10', muscleGroup: 'Shoulders' },
+      { name: 'Diamond push-ups', setsReps: '4 × 12', muscleGroup: 'Triceps' },
+      { name: 'Bench dips', setsReps: '3 × 15', muscleGroup: 'Triceps' },
     ],
     pull: [
-      { name: 'Pull-ups / inverted table rows', setsReps: '4 sets × 8–10', muscleGroup: 'Back' },
-      { name: 'Towel or band face pulls', setsReps: '3 sets × 15', muscleGroup: 'Shoulders' },
-      { name: 'Superman back extensions', setsReps: '3 sets × 15', muscleGroup: 'Back' },
-      { name: 'Hollow body hold', setsReps: '3 sets × 35 sec', muscleGroup: 'Core' },
+      { name: 'Weighted pull-ups', setsReps: '4 × 8', muscleGroup: 'Back' },
+      { name: 'Inverted rows', setsReps: '4 × 10', muscleGroup: 'Back' },
+      { name: 'Chin-ups', setsReps: '4 × 8', muscleGroup: 'Biceps' },
+      { name: 'Hanging leg raise', setsReps: '3 × 12', muscleGroup: 'Abs' },
+      { name: 'Plank hold', setsReps: '3 × 45s', muscleGroup: 'Core' },
     ],
     legs: [
-      { name: 'Tempo bodyweight squat', setsReps: '4 sets × 20', muscleGroup: 'Legs' },
-      { name: 'Bulgarian split squat', setsReps: '3 sets × 12 / leg', muscleGroup: 'Legs' },
-      { name: 'Single-leg glute bridge', setsReps: '3 sets × 15 / leg', muscleGroup: 'Legs' },
-      { name: 'Standing calf raises', setsReps: '4 sets × 20', muscleGroup: 'Legs' },
+      { name: 'Bodyweight squats', setsReps: '4 × 15', muscleGroup: 'Quads' },
+      { name: 'Bulgarian split squat', setsReps: '3 × 10', muscleGroup: 'Quads · Glutes' },
+      { name: 'Walking lunges', setsReps: '3 × 12', muscleGroup: 'Quads' },
+      { name: 'Glute bridge', setsReps: '3 × 15', muscleGroup: 'Glutes' },
+      { name: 'Standing calf raise', setsReps: '4 × 15', muscleGroup: 'Calves' },
     ],
     upper: [
-      { name: 'Push-ups', setsReps: '4 sets × 15', muscleGroup: 'Chest' },
-      { name: 'Inverted rows', setsReps: '4 sets × 10', muscleGroup: 'Back' },
-      { name: 'Pike push-ups', setsReps: '3 sets × 10', muscleGroup: 'Shoulders' },
-      { name: 'Plank shoulder taps', setsReps: '3 sets × 20', muscleGroup: 'Core' },
+      { name: 'Push-ups', setsReps: '3 × 15', muscleGroup: 'Chest' },
+      { name: 'Inverted rows', setsReps: '4 × 10', muscleGroup: 'Back' },
+      { name: 'Pike push-ups', setsReps: '3 × 10', muscleGroup: 'Shoulders' },
+      { name: 'Chin-ups', setsReps: '4 × 8', muscleGroup: 'Biceps' },
+      { name: 'Bench dips', setsReps: '3 × 15', muscleGroup: 'Triceps' },
     ],
     lower: [
-      { name: 'Jump or tempo squats', setsReps: '4 sets × 15', muscleGroup: 'Legs' },
-      { name: 'Walking lunges', setsReps: '3 sets × 14 / leg', muscleGroup: 'Legs' },
-      { name: 'Glute bridge march', setsReps: '3 sets × 16', muscleGroup: 'Legs' },
-      { name: 'Side plank', setsReps: '3 sets × 30 sec / side', muscleGroup: 'Core' },
+      { name: 'Bodyweight squats', setsReps: '4 × 15', muscleGroup: 'Quads' },
+      { name: 'Walking lunges', setsReps: '3 × 12', muscleGroup: 'Quads' },
+      { name: 'Glute bridge', setsReps: '3 × 15', muscleGroup: 'Glutes' },
+      { name: 'Hanging leg raise', setsReps: '3 × 12', muscleGroup: 'Abs' },
+      { name: 'Plank hold', setsReps: '3 × 45s', muscleGroup: 'Core' },
     ],
     full: [
-      { name: 'Bodyweight squats', setsReps: '3 sets × 20', muscleGroup: 'Legs' },
-      { name: 'Push-ups', setsReps: '3 sets × 12–15', muscleGroup: 'Chest' },
-      { name: 'Inverted rows', setsReps: '3 sets × 10', muscleGroup: 'Back' },
-      { name: 'Mountain climbers', setsReps: '3 sets × 30 sec', muscleGroup: 'Core' },
+      { name: 'Bodyweight squats', setsReps: '4 × 15', muscleGroup: 'Quads' },
+      { name: 'Push-ups', setsReps: '3 × 15', muscleGroup: 'Chest' },
+      { name: 'Inverted rows', setsReps: '4 × 10', muscleGroup: 'Back' },
+      { name: 'Glute bridge', setsReps: '3 × 15', muscleGroup: 'Glutes' },
+      { name: 'Mountain climbers', setsReps: '3 × 30s', muscleGroup: 'Core' },
     ],
     chest: [
-      { name: 'Standard push-ups', setsReps: '4 sets × 15', muscleGroup: 'Chest' },
-      { name: 'Wide-grip push-ups', setsReps: '3 sets × 12', muscleGroup: 'Chest' },
-      { name: 'Decline push-ups', setsReps: '3 sets × 12', muscleGroup: 'Chest' },
+      { name: 'Push-ups', setsReps: '3 × 15', muscleGroup: 'Chest' },
+      { name: 'Decline push-ups', setsReps: '3 × 12', muscleGroup: 'Upper chest' },
+      { name: 'Chest dips', setsReps: '3 × 12', muscleGroup: 'Lower chest' },
+      { name: 'Diamond push-ups', setsReps: '4 × 12', muscleGroup: 'Triceps' },
     ],
     back: [
-      { name: 'Pull-ups', setsReps: '4 sets × 8', muscleGroup: 'Back' },
-      { name: 'Inverted rows', setsReps: '4 sets × 12', muscleGroup: 'Back' },
-      { name: 'Prone Y-T-W raises', setsReps: '3 sets × 12', muscleGroup: 'Back' },
+      { name: 'Weighted pull-ups', setsReps: '4 × 8', muscleGroup: 'Back' },
+      { name: 'Inverted rows', setsReps: '4 × 10', muscleGroup: 'Back' },
+      { name: 'Chin-ups', setsReps: '4 × 8', muscleGroup: 'Biceps' },
     ],
     shoulders: [
-      { name: 'Pike push-ups', setsReps: '4 sets × 10', muscleGroup: 'Shoulders' },
-      { name: 'Handstand wall hold', setsReps: '3 sets × 30 sec', muscleGroup: 'Shoulders' },
-      { name: 'Plank walkouts', setsReps: '3 sets × 10', muscleGroup: 'Shoulders' },
+      { name: 'Pike push-ups', setsReps: '3 × 10', muscleGroup: 'Shoulders' },
+      { name: 'Decline push-ups', setsReps: '3 × 12', muscleGroup: 'Upper chest' },
+      { name: 'Plank hold', setsReps: '3 × 45s', muscleGroup: 'Core' },
     ],
     arms: [
-      { name: 'Diamond push-ups', setsReps: '4 sets × 12', muscleGroup: 'Triceps' },
-      { name: 'Chin-ups (underhand)', setsReps: '4 sets × 8', muscleGroup: 'Biceps' },
-      { name: 'Bench dips', setsReps: '3 sets × 15', muscleGroup: 'Triceps' },
+      { name: 'Diamond push-ups', setsReps: '4 × 12', muscleGroup: 'Triceps' },
+      { name: 'Chin-ups', setsReps: '4 × 8', muscleGroup: 'Biceps' },
+      { name: 'Bench dips', setsReps: '3 × 15', muscleGroup: 'Triceps' },
     ],
     cardio: [
-      { name: 'Burpee + high-knee circuit', setsReps: '5 rounds × 45 sec', muscleGroup: 'Cardio' },
-      { name: 'Jump lunges', setsReps: '3 sets × 16', muscleGroup: 'Legs' },
-      { name: 'Plank to push-up', setsReps: '3 sets × 12', muscleGroup: 'Core' },
+      { name: 'Mountain climbers', setsReps: '3 × 30s', muscleGroup: 'Core' },
+      { name: 'Hanging leg raise', setsReps: '3 × 12', muscleGroup: 'Abs' },
+      { name: 'Plank hold', setsReps: '3 × 45s', muscleGroup: 'Core' },
     ],
   },
 };
@@ -348,7 +372,7 @@ function buildExercisesForFocus(
   sessionMinutes: number,
   seedTag: string
 ): WorkoutPlanExercise[] {
-  const maxExercises = sessionMinutes <= 30 ? 3 : sessionMinutes <= 45 ? 4 : 5;
+  const maxExercises = sessionMinutes <= 30 ? 4 : 5;
   return EXERCISE_LIBRARY[equipment][poolKey].slice(0, maxExercises).map((ex, i) => ({
     id: `ai-ex-${seedTag}-${i}-${Date.now()}`,
     name: ex.name,
@@ -371,11 +395,61 @@ function generatePlanDays(params: {
 }): WorkoutPlanDay[] {
   const { level, split, equipment, sessionMinutes, selectedDayMap } = params;
 
-  const activeOrder = MON_TO_SUN_INDICES.filter((idx) => selectedDayMap[idx]);
+  const activeOrder = SUN_TO_SAT_INDICES.filter((idx) => selectedDayMap[idx]);
   const focusBySunSatIdx: Record<number, { focus: string; pool: PoolKey }> = {};
 
   activeOrder.forEach((sunSatIdx, orderIdx) => {
-    if (split === 'Push / Pull / Legs') {
+    if (split === 'AI Hybrid Split') {
+      const total = activeOrder.length;
+      const hybridPlan: Array<{ focus: string; pool: PoolKey }> =
+        total <= 2
+          ? total === 2
+            ? [
+                { focus: 'Upper', pool: 'upper' },
+                { focus: 'Lower', pool: 'lower' },
+              ]
+            : [{ focus: 'Full body', pool: 'full' }]
+          : total === 3
+          ? [
+              { focus: 'Push', pool: 'push' },
+              { focus: 'Pull', pool: 'pull' },
+              { focus: 'Legs', pool: 'legs' },
+            ]
+          : total === 4
+          ? [
+              { focus: 'Upper', pool: 'upper' },
+              { focus: 'Lower', pool: 'lower' },
+              { focus: 'Push', pool: 'push' },
+              { focus: 'Pull', pool: 'pull' },
+            ]
+          : total === 5
+          ? [
+              { focus: 'Push', pool: 'push' },
+              { focus: 'Pull', pool: 'pull' },
+              { focus: 'Legs', pool: 'legs' },
+              { focus: 'Upper', pool: 'upper' },
+              { focus: 'Lower', pool: 'lower' },
+            ]
+          : total === 6
+          ? [
+              { focus: 'Push', pool: 'push' },
+              { focus: 'Pull', pool: 'pull' },
+              { focus: 'Legs', pool: 'legs' },
+              { focus: 'Upper', pool: 'upper' },
+              { focus: 'Lower', pool: 'lower' },
+              { focus: 'Arms', pool: 'arms' },
+            ]
+          : [
+              { focus: 'Push', pool: 'push' },
+              { focus: 'Pull', pool: 'pull' },
+              { focus: 'Legs', pool: 'legs' },
+              { focus: 'Upper', pool: 'upper' },
+              { focus: 'Lower', pool: 'lower' },
+              { focus: 'Arms', pool: 'arms' },
+              { focus: 'Cardio & Core', pool: 'cardio' },
+            ];
+      focusBySunSatIdx[sunSatIdx] = hybridPlan[orderIdx % hybridPlan.length];
+    } else if (split === 'Push / Pull / Legs') {
       const cycle = [
         { focus: 'Push', pool: 'push' as PoolKey },
         { focus: 'Pull', pool: 'pull' as PoolKey },
@@ -484,6 +558,8 @@ export function AskAIWorkoutView({
   const [panelMode, setPanelMode] = useState<PanelMode>(() => {
     if (initialMode === 'plan-ready' && workoutPlan) return 'plan-ready';
     if (initialMode === 'customize' && workoutPlan) return 'customize';
+    if (initialMode === 'edit-day' && workoutPlan) return 'edit-day';
+    if (initialMode === 'browse-exercises' && workoutPlan) return 'browse-exercises';
     if ((initialMode === 'build-day' || typeof initialDayIndex === 'number') && workoutPlan) {
       return 'build-day';
     }
@@ -493,18 +569,22 @@ export function AskAIWorkoutView({
   const [isPlanFinalized, setIsPlanFinalized] = useState<boolean>(() =>
     Boolean(workoutPlan && (initialMode || typeof initialDayIndex === 'number'))
   );
+  const [isCustomizingFlow, setIsCustomizingFlow] = useState<boolean>(false);
 
   const [dayEditorReturn, setDayEditorReturn] = useState<
     'chat' | 'plan-ready' | 'customize' | 'exit'
   >(() =>
-    typeof initialDayIndex === 'number' && workoutPlan ? 'exit' : 'plan-ready'
+    (initialMode === 'edit-day' || initialMode === 'browse-exercises' || typeof initialDayIndex === 'number') &&
+    workoutPlan
+      ? 'exit'
+      : 'plan-ready'
   );
   const [customizeReturn, setCustomizeReturn] = useState<'chat' | 'plan-ready' | 'exit'>(() =>
     initialMode === 'customize' ? 'exit' : 'chat'
   );
   const [browseReturn, setBrowseReturn] = useState<
-    'chat' | 'customize' | 'build-day' | 'edit-day'
-  >('build-day');
+    'chat' | 'customize' | 'build-day' | 'edit-day' | 'exit'
+  >(() => (initialMode === 'browse-exercises' ? 'exit' : 'build-day'));
   const [buildBackTarget, setBuildBackTarget] = useState<
     'chat' | 'plan-ready' | 'customize' | 'browse-exercises' | 'exit'
   >(() =>
@@ -512,7 +592,7 @@ export function AskAIWorkoutView({
   );
   const [editBackTarget, setEditBackTarget] = useState<
     'build-day' | 'browse-exercises' | 'day-return'
-  >('build-day');
+  >(() => (initialMode === 'edit-day' ? 'day-return' : 'build-day'));
 
   const [stage, setStage] = useState<ChatStage>(() =>
     typeof initialDayIndex === 'number' && workoutPlan ? 'plan-ready' : 'ask-level'
@@ -525,7 +605,7 @@ export function AskAIWorkoutView({
     workoutPlan?.goal ?? 'Build muscle'
   );
   const [split, setSplit] = useState<WorkoutPlan['split']>(
-    workoutPlan?.split ?? goals.preferredSplit ?? 'Push / Pull / Legs'
+    workoutPlan?.split ?? goals.preferredSplit ?? 'AI Hybrid Split'
   );
   const [equipment, setEquipment] = useState<WorkoutPlan['equipment']>(
     workoutPlan?.equipment ?? 'Full gym'
@@ -538,6 +618,7 @@ export function AskAIWorkoutView({
   );
 
   const [chatInput, setChatInput] = useState('');
+  const [isDesigning, setIsDesigning] = useState(false);
 
   const [draftDays, setDraftDays] = useState<WorkoutPlanDay[]>(() =>
     workoutPlan
@@ -573,31 +654,54 @@ export function AskAIWorkoutView({
   });
 
   const [activeDayIdx, setActiveDayIdx] = useState<number>(
-    typeof initialDayIndex === 'number' ? initialDayIndex : 1
+    typeof initialDayIndex === 'number' ? initialDayIndex : 0
   );
 
   const bottomAnchorRef = useRef<HTMLDivElement>(null);
+  const designTimerRef = useRef<number | null>(null);
+  const draftDaysRef = useRef<WorkoutPlanDay[]>(draftDays);
+
+  useEffect(() => {
+    draftDaysRef.current = draftDays;
+  }, [draftDays]);
+
+  useEffect(() => {
+    return () => {
+      if (designTimerRef.current !== null) {
+        window.clearTimeout(designTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (panelMode === 'chat') {
       bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
-  }, [messages.length, stage, panelMode]);
+  }, [messages.length, stage, panelMode, isDesigning]);
 
   const activeDraftDay =
-    draftDays.find((d) => d.dayIndex === activeDayIdx) ?? draftDays[1];
+    draftDays.find((d) => d.dayIndex === activeDayIdx) ?? draftDays[0];
 
-  const orderedActiveDays = useMemo(() => {
-    return MON_TO_SUN_INDICES.map((idx) => draftDays.find((d) => d.dayIndex === idx)).filter(
-      (d): d is WorkoutPlanDay => Boolean(d && !d.isRest)
-    );
+  const orderedAllDays = useMemo(() => {
+    return SUN_TO_SAT_INDICES.map((idx) =>
+      draftDays.find((d) => d.dayIndex === idx)
+    ).filter((d): d is WorkoutPlanDay => Boolean(d));
   }, [draftDays]);
 
+  const orderedActiveDays = useMemo(() => {
+    return orderedAllDays.filter((d) => !d.isRest && d.exercises.length > 0);
+  }, [orderedAllDays]);
+
   const handleRestartChat = () => {
+    if (designTimerRef.current !== null) {
+      window.clearTimeout(designTimerRef.current);
+      designTimerRef.current = null;
+    }
+    setIsDesigning(false);
     setStage('ask-level');
     setLevel('Intermediate');
     setDaysCount(5);
-    setSplit('Push / Pull / Legs');
+    setSplit('AI Hybrid Split');
     setChangedDayIndices([]);
     setChatInput('');
     setMessages([
@@ -627,22 +731,20 @@ export function AskAIWorkoutView({
   // Stage 2: User picks or types Days count
   const handleSelectDays = (count: number, displayText?: string) => {
     setDaysCount(count);
-    setSplit(
-      count >= 5 ? 'Push / Pull / Legs' : count === 4 ? 'Upper / Lower' : 'Full body'
-    );
+    setSplit('AI Hybrid Split');
     setMessages((prev) => [
       ...prev,
       { id: `u-days-${Date.now()}`, sender: 'user', text: displayText ?? `${count} days` },
       {
         id: `ai-style-${Date.now() + 1}`,
         sender: 'ai',
-        text: 'Great. Which style fits you best?',
+        text: 'Great. Any training style you prefer, or should I design the best mix for you?',
       },
     ]);
     setStage('ask-style');
   };
 
-  // Stage 3: User picks or types Style -> builds weekly plan right in the chat
+  // Stage 3: User picks or types Style -> AI briefly designs weekly plan right in the chat
   const handleSelectStyle = (
     chosenSplit: WorkoutPlan['split'],
     overrides?: {
@@ -654,6 +756,10 @@ export function AskAIWorkoutView({
       level?: WorkoutPlan['level'];
     }
   ) => {
+    if (designTimerRef.current !== null) {
+      window.clearTimeout(designTimerRef.current);
+    }
+
     const finalSplit = chosenSplit;
     const finalEquip = overrides?.equipment ?? equipment;
     const finalGoal = overrides?.goal ?? goal;
@@ -668,30 +774,57 @@ export function AskAIWorkoutView({
     if (overrides?.days) setDaysCount(finalDays);
     if (overrides?.level) setLevel(finalLevel);
 
-    const generated = generatePlanDays({
-      level: finalLevel,
-      split: finalSplit,
-      equipment: finalEquip,
-      sessionMinutes: finalDuration,
-      selectedDayMap: getDayMapForCount(finalDays),
-    });
-    setDraftDays(generated);
-    setChangedDayIndices([]);
+    const userBubbleText =
+      overrides?.displayText ??
+      (finalSplit === 'AI Hybrid Split'
+        ? 'AI Design for You'
+        : finalSplit === 'One muscle a day'
+        ? 'One Body Part ("Bro Split")'
+        : finalSplit);
 
     setMessages((prev) => [
       ...prev,
       {
         id: `u-style-${Date.now()}`,
         sender: 'user',
-        text: overrides?.displayText ?? finalSplit,
-      },
-      {
-        id: `ai-done-${Date.now() + 1}`,
-        sender: 'ai',
-        text: `Done. Here is your ${finalSplit} week.`,
+        text: userBubbleText,
       },
     ]);
-    setStage('plan-ready');
+    setIsDesigning(true);
+
+    designTimerRef.current = window.setTimeout(() => {
+      designTimerRef.current = null;
+      const generated = generatePlanDays({
+        level: finalLevel,
+        split: finalSplit,
+        equipment: finalEquip,
+        sessionMinutes: finalDuration,
+        selectedDayMap: getDayMapForCount(finalDays),
+      });
+      setDraftDays(generated);
+      setChangedDayIndices([]);
+
+      const activeFocusPreview = SUN_TO_SAT_INDICES.map((idx) =>
+        generated.find((d) => d.dayIndex === idx)
+      )
+        .filter((d): d is WorkoutPlanDay => Boolean(d && !d.isRest))
+        .map((d) => `${d.dayShort} ${d.focus}`)
+        .join(', ');
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-done-${Date.now() + 1}`,
+          sender: 'ai',
+          text:
+            finalSplit === 'AI Hybrid Split'
+              ? `Done. I designed a ${finalDays}-day ${finalLevel.toLowerCase()} mix for you (${activeFocusPreview}). Use this plan or tap Customize to build each day yourself.`
+              : `Done. Here is your ${finalDays}-day ${finalSplit} week (${activeFocusPreview}). Use this plan or tap Customize to pick days and exercises.`,
+        },
+      ]);
+      setIsDesigning(false);
+      setStage('plan-ready');
+    }, 600);
   };
 
   // Stage 4: Free-form modifications once plan is generated
@@ -862,16 +995,20 @@ export function AskAIWorkoutView({
         setDaysCount(nextDays);
         rebuiltNeeded = true;
       }
-      if (lower.includes('upper') || lower.includes('lower')) {
+      if (lower.includes('hybrid') || lower.includes('best mix')) {
+        nextSplit = 'AI Hybrid Split';
+        setSplit(nextSplit);
+        rebuiltNeeded = true;
+      } else if (lower.includes('push') || lower.includes('pull') || lower.includes('ppl')) {
+        nextSplit = 'Push / Pull / Legs';
+        setSplit(nextSplit);
+        rebuiltNeeded = true;
+      } else if (lower.includes('upper') || lower.includes('lower')) {
         nextSplit = 'Upper / Lower';
         setSplit(nextSplit);
         rebuiltNeeded = true;
       } else if (lower.includes('full body')) {
         nextSplit = 'Full body';
-        setSplit(nextSplit);
-        rebuiltNeeded = true;
-      } else if (lower.includes('push') || lower.includes('pull') || lower.includes('ppl')) {
-        nextSplit = 'Push / Pull / Legs';
         setSplit(nextSplit);
         rebuiltNeeded = true;
       } else if (lower.includes('one muscle')) {
@@ -958,6 +1095,7 @@ export function AskAIWorkoutView({
   // Unified bottom input handler across ALL stages
   const handleChatSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDesigning) return;
     const raw = chatInput.trim();
 
     if (stage === 'ask-level') {
@@ -978,22 +1116,32 @@ export function AskAIWorkoutView({
       // If user already typed days AND split in one message, fast-forward cleanly!
       const dayMatch = lower.match(/\b([2-7])\s*(?:day|days|x)\b/);
       const hasSplit =
+        lower.includes('hybrid') ||
+        lower.includes('best mix') ||
         lower.includes('upper') ||
         lower.includes('lower') ||
         lower.includes('full body') ||
         lower.includes('push') ||
         lower.includes('ppl') ||
-        lower.includes('one muscle');
+        lower.includes('one muscle') ||
+        lower.includes('body part') ||
+        lower.includes('bro');
 
       if (dayMatch && hasSplit) {
-        let detectedSplit: WorkoutPlan['split'] = 'Push / Pull / Legs';
-        if (lower.includes('push') || lower.includes('pull') || lower.includes('ppl')) {
+        let detectedSplit: WorkoutPlan['split'] = 'AI Hybrid Split';
+        if (lower.includes('hybrid') || lower.includes('best mix') || lower.includes('ai design')) {
+          detectedSplit = 'AI Hybrid Split';
+        } else if (lower.includes('push') || lower.includes('pull') || lower.includes('ppl')) {
           detectedSplit = 'Push / Pull / Legs';
         } else if (lower.includes('upper') || lower.includes('lower')) {
           detectedSplit = 'Upper / Lower';
         } else if (lower.includes('full body')) {
           detectedSplit = 'Full body';
-        } else if (lower.includes('one muscle')) {
+        } else if (
+          lower.includes('one muscle') ||
+          lower.includes('body part') ||
+          lower.includes('bro')
+        ) {
           detectedSplit = 'One muscle a day';
         }
 
@@ -1011,16 +1159,14 @@ export function AskAIWorkoutView({
         const cnt = Number(dayMatch[1]);
         setLevel(detectedLevel);
         setDaysCount(cnt);
-        setSplit(
-          cnt >= 5 ? 'Push / Pull / Legs' : cnt === 4 ? 'Upper / Lower' : 'Full body'
-        );
+        setSplit('AI Hybrid Split');
         setMessages((prev) => [
           ...prev,
           { id: `u-lvl-${Date.now()}`, sender: 'user', text: raw },
           {
             id: `ai-style-${Date.now() + 1}`,
             sender: 'ai',
-            text: `Got it (${detectedLevel}, ${cnt} days). Which style fits you best?`,
+            text: `Got it (${detectedLevel}, ${cnt} days). Any training style you prefer, or should I design the best mix for you?`,
           },
         ]);
         setStage('ask-style');
@@ -1051,13 +1197,26 @@ export function AskAIWorkoutView({
       }
       const lower = raw.toLowerCase();
       let detectedSplit: WorkoutPlan['split'] = split;
-      if (lower.includes('push') || lower.includes('pull') || lower.includes('ppl')) {
+      if (
+        lower.includes('hybrid') ||
+        lower.includes('best') ||
+        lower.includes('mix') ||
+        lower.includes('you pick') ||
+        lower.includes('design') ||
+        lower.includes('recommend')
+      ) {
+        detectedSplit = 'AI Hybrid Split';
+      } else if (lower.includes('push') || lower.includes('pull') || lower.includes('ppl')) {
         detectedSplit = 'Push / Pull / Legs';
       } else if (lower.includes('upper') || lower.includes('lower')) {
         detectedSplit = 'Upper / Lower';
       } else if (lower.includes('full')) {
         detectedSplit = 'Full body';
-      } else if (lower.includes('one muscle') || lower.includes('bro')) {
+      } else if (
+        lower.includes('one muscle') ||
+        lower.includes('body part') ||
+        lower.includes('bro')
+      ) {
         detectedSplit = 'One muscle a day';
       }
 
@@ -1101,41 +1260,39 @@ export function AskAIWorkoutView({
   };
 
   const handleToggleDayRest = (dayIdx: number) => {
-    setDraftDays((prev) => {
-      const nextDays = prev.map((d) => {
-        if (d.dayIndex !== dayIdx) return d;
-        if (d.isRest) {
-          return {
-            ...d,
-            isRest: false,
-            focus: d.focus === 'Rest' ? 'Full body' : d.focus,
-            durationMin: sessionMinutes,
-            exercises:
-              d.exercises.length > 0
-                ? d.exercises
-                : buildExercisesForFocus('full', equipment, level, sessionMinutes, String(dayIdx)),
-          };
-        }
-        return { ...d, isRest: true, durationMin: 0 };
-      });
-      if (isPlanFinalized) {
-        saveWorkoutPlan(buildPlanSnapshot(nextDays), { silent: true });
+    const nextDays = draftDaysRef.current.map((d) => {
+      if (d.dayIndex !== dayIdx) return d;
+      if (d.isRest) {
+        return {
+          ...d,
+          isRest: false,
+          focus: d.focus === 'Rest' ? 'Full body' : d.focus,
+          durationMin: sessionMinutes,
+          exercises:
+            d.exercises.length > 0
+              ? d.exercises
+              : buildExercisesForFocus('full', equipment, level, sessionMinutes, String(dayIdx)),
+        };
       }
-      return nextDays;
+      return { ...d, isRest: true, focus: 'Rest', durationMin: 0, exercises: [] };
     });
+    draftDaysRef.current = nextDays;
+    setDraftDays(nextDays);
+    if (isPlanFinalized) {
+      saveWorkoutPlan(buildPlanSnapshot(nextDays), { silent: true });
+    }
     setChangedDayIndices((prev) => (prev.includes(dayIdx) ? prev : [...prev, dayIdx]));
   };
 
   const handleUpdateDay = (updated: WorkoutPlanDay) => {
-    setDraftDays((prev) => {
-      const nextDays = prev.map((d) =>
-        d.dayIndex === updated.dayIndex ? updated : d
-      );
-      if (isPlanFinalized) {
-        saveWorkoutPlan(buildPlanSnapshot(nextDays), { silent: true });
-      }
-      return nextDays;
-    });
+    const nextDays = draftDaysRef.current.map((d) =>
+      d.dayIndex === updated.dayIndex ? updated : d
+    );
+    draftDaysRef.current = nextDays;
+    setDraftDays(nextDays);
+    if (isPlanFinalized) {
+      saveWorkoutPlan(buildPlanSnapshot(nextDays), { silent: true });
+    }
     setChangedDayIndices((prev) =>
       prev.includes(updated.dayIndex) ? prev : [...prev, updated.dayIndex]
     );
@@ -1149,9 +1306,19 @@ export function AskAIWorkoutView({
     const plan = buildPlanSnapshot(draftDays);
     saveWorkoutPlan(plan);
     setIsPlanFinalized(true);
-    setActiveDayIdx(orderedActiveDays[0].dayIndex);
-    setBrowseReturn(panelMode === 'customize' ? 'customize' : 'chat');
+    setIsCustomizingFlow(false);
+    setPanelMode('plan-ready');
+  };
+
+  const handleStartCustomizeDesign = () => {
+    if (orderedActiveDays.length === 0) {
+      showToast('Include at least 1 training day');
+      return;
+    }
+    setActiveDayIdx((orderedAllDays[0] ?? orderedActiveDays[0]).dayIndex);
+    setBrowseReturn('customize');
     setDayEditorReturn('plan-ready');
+    setIsCustomizingFlow(true);
     setPanelMode('browse-exercises');
   };
 
@@ -1208,39 +1375,62 @@ export function AskAIWorkoutView({
 
   if (panelMode === 'browse-exercises') {
     const isDesigningPlan = browseReturn === 'chat' || browseReturn === 'customize';
+    const commitDayState = (exercises: WorkoutPlanExercise[]): WorkoutPlanDay =>
+      exercises.length === 0
+        ? {
+            ...activeDraftDay,
+            isRest: true,
+            focus: 'Rest',
+            durationMin: 0,
+            exercises: [],
+          }
+        : {
+            ...activeDraftDay,
+            isRest: false,
+            focus:
+              activeDraftDay.focus === 'Rest' ? 'Custom' : activeDraftDay.focus,
+            durationMin: activeDraftDay.durationMin || sessionMinutes,
+            exercises,
+          };
+
     return (
       <BrowseExercisesView
         key={activeDraftDay.dayIndex}
         day={activeDraftDay}
-        planDays={orderedActiveDays}
+        planDays={orderedAllDays}
         stepByStep={isDesigningPlan}
         onSelectPlanDay={(nextDayIdx, currentExercises) => {
-          handleUpdateDay({
-            ...activeDraftDay,
-            isRest: false,
-            durationMin: activeDraftDay.durationMin || sessionMinutes,
-            exercises: currentExercises,
-          });
+          handleUpdateDay(commitDayState(currentExercises));
           setActiveDayIdx(nextDayIdx);
         }}
         onOpenBuildDay={(currentExercises) => {
-          handleUpdateDay({
-            ...activeDraftDay,
-            isRest: false,
-            durationMin: activeDraftDay.durationMin || sessionMinutes,
-            exercises: currentExercises,
-          });
+          handleUpdateDay(commitDayState(currentExercises));
           setBuildBackTarget('browse-exercises');
           setPanelMode('build-day');
         }}
-        onClose={() => setPanelMode(browseReturn)}
+        commitLabel={browseReturn === 'exit' ? 'Save workout' : undefined}
+        onClose={() => {
+          if (browseReturn === 'exit') onBack();
+          else setPanelMode(browseReturn);
+        }}
         onCommitExercises={(exercises) => {
-          handleUpdateDay({
-            ...activeDraftDay,
-            isRest: false,
-            durationMin: activeDraftDay.durationMin || sessionMinutes,
-            exercises,
-          });
+          const committedDay = commitDayState(exercises);
+          const nextDays = draftDaysRef.current.map((d) =>
+            d.dayIndex === committedDay.dayIndex ? committedDay : d
+          );
+          handleUpdateDay(committedDay);
+          if (browseReturn === 'exit') {
+            onBack();
+            return;
+          }
+          if (isDesigningPlan) {
+            const firstWorkoutDay = SUN_TO_SAT_INDICES.map((idx) =>
+              nextDays.find((d) => d.dayIndex === idx)
+            ).find((d) => d && !d.isRest && d.exercises.length > 0);
+            if (firstWorkoutDay) {
+              setActiveDayIdx(firstWorkoutDay.dayIndex);
+            }
+          }
           setEditBackTarget(
             browseReturn === 'build-day'
               ? 'build-day'
@@ -1255,12 +1445,15 @@ export function AskAIWorkoutView({
   }
 
   if (panelMode === 'edit-day') {
+    const isFinalizingCustomPlan =
+      isCustomizingFlow || editBackTarget === 'browse-exercises';
     return (
       <EditDayView
         key={activeDraftDay.dayIndex}
         day={activeDraftDay}
-        planDays={orderedActiveDays}
+        planDays={orderedAllDays}
         onSelectPlanDay={(nextDayIdx) => setActiveDayIdx(nextDayIdx)}
+        doneLabel={isFinalizingCustomPlan ? 'Create plan' : 'Done'}
         onBack={() => {
           if (editBackTarget === 'build-day') {
             setPanelMode('build-day');
@@ -1273,6 +1466,10 @@ export function AskAIWorkoutView({
           }
         }}
         onDone={() => {
+          if (isFinalizingCustomPlan) {
+            handleUsePlan();
+            return;
+          }
           if (isPlanFinalized) {
             saveWorkoutPlan(buildPlanSnapshot(draftDays), { silent: true });
           }
@@ -1327,13 +1524,25 @@ export function AskAIWorkoutView({
               <span>Start over</span>
             </button>
           ) : panelMode === 'customize' ? (
-            <button
-              type="button"
-              onClick={handleUsePlan}
-              className="px-3.5 h-9 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
-            >
-              Done
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  handleRestartChat();
+                  setPanelMode('chat');
+                }}
+                className="px-3 h-9 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all"
+              >
+                New AI plan
+              </button>
+              <button
+                type="button"
+                onClick={handleUsePlan}
+                className="px-3.5 h-9 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+              >
+                Save
+              </button>
+            </div>
           ) : null}
         </header>
 
@@ -1358,8 +1567,20 @@ export function AskAIWorkoutView({
                 )
               )}
 
+              {/* AI Designing Indicator */}
+              {isDesigning && (
+                <div className="flex justify-start">
+                  <div className="max-w-[290px] sm:max-w-md px-3.5 py-2.5 rounded-2xl rounded-bl-lg bg-surface-container-low font-body text-sm leading-5 text-on-surface-variant inline-flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-primary animate-pulse shrink-0" aria-hidden="true" />
+                    <span>
+                      Designing your {daysCount}-day {level.toLowerCase()} plan…
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {/* Active Prompt Options: LEVEL */}
-              {stage === 'ask-level' && (
+              {!isDesigning && stage === 'ask-level' && (
                 <div className="flex flex-col gap-2 pt-1" role="radiogroup" aria-label="Training level">
                   {LEVEL_OPTIONS.map((opt) => {
                     const isDefault = level === opt.value;
@@ -1398,7 +1619,7 @@ export function AskAIWorkoutView({
               )}
 
               {/* Active Prompt Options: DAYS PER WEEK */}
-              {stage === 'ask-days' && (
+              {!isDesigning && stage === 'ask-days' && (
                 <div className="flex flex-col gap-2 pt-1" role="group" aria-label="Training days per week">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {DAY_COUNT_OPTIONS.map((cnt) => {
@@ -1426,14 +1647,10 @@ export function AskAIWorkoutView({
               )}
 
               {/* Active Prompt Options: SPLIT STYLE */}
-              {stage === 'ask-style' && (
+              {!isDesigning && stage === 'ask-style' && (
                 <div className="flex flex-col gap-2 pt-1" role="radiogroup" aria-label="Training split style">
                   {STYLE_OPTIONS.map((opt) => {
                     const isSelected = split === opt.value;
-                    const showBestBadge =
-                      (opt.value === 'Push / Pull / Legs' && daysCount >= 5) ||
-                      (opt.value === 'Upper / Lower' && daysCount === 4) ||
-                      (opt.value === 'Full body' && daysCount <= 3);
                     return (
                       <button
                         key={opt.value}
@@ -1462,11 +1679,6 @@ export function AskAIWorkoutView({
                             {opt.description}
                           </p>
                         </div>
-                        {showBestBadge && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium shrink-0">
-                            Best for {daysCount}
-                          </span>
-                        )}
                       </button>
                     );
                   })}
@@ -1480,8 +1692,9 @@ export function AskAIWorkoutView({
                     aria-label="Generated weekly split"
                     className="rounded-[20px] border border-outline-variant bg-surface px-3 py-2 flex flex-col divide-y divide-outline-variant/40"
                   >
-                    {orderedActiveDays.map((day) => {
+                    {orderedAllDays.map((day) => {
                       const isChanged = changedDayIndices.includes(day.dayIndex);
+                      const isRest = day.isRest || day.exercises.length === 0;
                       return (
                         <button
                           key={day.dayIndex}
@@ -1501,9 +1714,16 @@ export function AskAIWorkoutView({
                           <span className="w-8 font-label text-xs font-semibold text-on-surface shrink-0">
                             {day.dayShort}
                           </span>
-                          <span className="flex-1 font-title text-[15px] font-semibold text-on-surface truncate">
-                            {day.focus}
-                          </span>
+                          {isRest ? (
+                            <span className="flex-1 inline-flex items-center gap-1.5 font-title text-sm font-medium text-on-surface-variant truncate">
+                              <Moon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                              <span>Rest day</span>
+                            </span>
+                          ) : (
+                            <span className="flex-1 font-title text-[15px] font-semibold text-on-surface truncate">
+                              {day.focus}
+                            </span>
+                          )}
                           {isChanged ? (
                             <span className="px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium shrink-0">
                               Changed
@@ -1522,20 +1742,20 @@ export function AskAIWorkoutView({
                   <div className="flex items-center gap-2.5">
                     <button
                       type="button"
+                      onClick={handleUsePlan}
+                      className="flex-1 h-12 rounded-full border border-outline-variant bg-surface font-label text-sm font-semibold text-on-surface flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-all"
+                    >
+                      Use this plan
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         setCustomizeReturn('chat');
                         setPanelMode('customize');
                       }}
-                      className="flex-1 h-12 rounded-full border border-outline-variant bg-surface font-label text-sm font-semibold text-on-surface flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-all"
-                    >
-                      Customize
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleUsePlan}
                       className="flex-[2] h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.98] transition-all"
                     >
-                      Use this plan
+                      Customize
                     </button>
                   </div>
                 </div>
@@ -1569,18 +1789,18 @@ export function AskAIWorkoutView({
 
         {/* FULL 7-DAY CUSTOMIZE VIEW */}
         {panelMode === 'customize' && (
-          <main className="flex-1 px-5 lg:px-8 pt-2 pb-8 flex flex-col gap-4">
-            <section className="rounded-[20px] border border-outline-variant bg-surface p-4 flex flex-col gap-3">
+          <main className="flex-1 px-5 lg:px-8 pt-2 pb-8 flex flex-col gap-3">
+            <section className="rounded-[20px] border border-outline-variant bg-surface p-3.5 flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
                 <span className="font-title text-[15px] font-semibold text-on-surface">
-                  Schedule (Mon–Sun)
+                  Schedule (Sun–Sat)
                 </span>
                 <span className="font-label text-xs text-on-surface-variant">
                   {orderedActiveDays.length} training days
                 </span>
               </div>
               <div className="grid grid-cols-7 gap-1.5 text-center">
-                {MON_TO_SUN_INDICES.map((sunSatIdx) => {
+                {SUN_TO_SAT_INDICES.map((sunSatIdx) => {
                   const day = draftDays.find((d) => d.dayIndex === sunSatIdx);
                   if (!day) return null;
                   return (
@@ -1589,7 +1809,7 @@ export function AskAIWorkoutView({
                       type="button"
                       onClick={() => handleToggleDayRest(day.dayIndex)}
                       aria-pressed={!day.isRest}
-                      className="flex flex-col items-center gap-1 py-1"
+                      className="flex flex-col items-center gap-1 py-0.5"
                     >
                       <span className="font-label text-[11px] text-on-surface-variant">
                         {day.dayShort}
@@ -1609,83 +1829,72 @@ export function AskAIWorkoutView({
               </div>
             </section>
 
-            <section className="rounded-[20px] border border-outline-variant bg-surface p-4 flex flex-col gap-3">
-              <span className="font-title text-[15px] font-semibold text-on-surface">
-                Equipment &amp; goal
-              </span>
-              <div className="grid grid-cols-3 gap-2">
-                {(['Full gym', 'Dumbbells only', 'Bodyweight'] as const).map((eq) => (
-                  <button
-                    key={eq}
-                    type="button"
-                    onClick={() => setEquipment(eq)}
-                    className={`min-h-[40px] px-2.5 rounded-xl font-label text-xs font-semibold transition-colors ${
-                      equipment === eq
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-low text-on-surface hover:bg-surface-container'
-                    }`}
-                  >
-                    {eq}
-                  </button>
-                ))}
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {(['Build muscle', 'Lose fat', 'Get stronger', 'Athletic conditioning'] as const).map(
-                  (g) => (
-                    <button
-                      key={g}
-                      type="button"
-                      onClick={() => setGoal(g)}
-                      className={`min-h-[40px] px-3 rounded-xl font-label text-xs font-semibold text-left transition-colors ${
-                        goal === g
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-surface-container-low text-on-surface hover:bg-surface-container'
-                      }`}
-                    >
-                      {g}
-                    </button>
-                  )
-                )}
-              </div>
-            </section>
-
             <section className="rounded-[20px] border border-outline-variant bg-surface px-3 py-2 flex flex-col divide-y divide-outline-variant/40">
-              {orderedActiveDays.map((day) => (
-                <button
-                  key={day.dayIndex}
-                  type="button"
-                  onClick={() => {
-                    setActiveDayIdx(day.dayIndex);
-                    setDayEditorReturn('customize');
-                    setBuildBackTarget('customize');
-                    setPanelMode('build-day');
-                  }}
-                  className="h-12 px-1.5 flex items-center gap-3 text-left hover:bg-surface-container-low rounded-lg transition-colors"
-                >
-                  <span className="w-8 font-label text-xs font-semibold text-on-surface shrink-0">
-                    {day.dayShort}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-title text-[15px] font-semibold text-on-surface truncate">
-                      {day.focus}
-                    </p>
-                    <p className="font-label text-[11px] text-on-surface-variant truncate">
-                      {day.exercises.length} exercises · {day.durationMin} min
-                    </p>
-                  </div>
-                  <ChevronRight className="w-[18px] h-[18px] text-on-surface-variant shrink-0" aria-hidden="true" />
-                </button>
-              ))}
+              {orderedAllDays.map((day) => {
+                const isRest = day.isRest || day.exercises.length === 0;
+                return (
+                  <button
+                    key={day.dayIndex}
+                    type="button"
+                    onClick={() => {
+                      setActiveDayIdx(day.dayIndex);
+                      setDayEditorReturn('customize');
+                      setBuildBackTarget('customize');
+                      setPanelMode('build-day');
+                    }}
+                    className="h-12 px-1.5 flex items-center gap-3 text-left hover:bg-surface-container-low rounded-lg transition-colors"
+                  >
+                    <span className="w-8 font-label text-xs font-semibold text-on-surface shrink-0">
+                      {day.dayShort}
+                    </span>
+                    {isRest ? (
+                      <>
+                        <span className="w-7 h-7 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant shrink-0">
+                          <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-title text-[15px] font-medium text-on-surface-variant truncate">
+                            Rest day
+                          </p>
+                          <p className="font-label text-[11px] text-on-surface-variant/80 truncate">
+                            Recovery &amp; mobility
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex-1 min-w-0">
+                        <p className="font-title text-[15px] font-semibold text-on-surface truncate">
+                          {day.focus}
+                        </p>
+                        <p className="font-label text-[11px] text-on-surface-variant truncate">
+                          {formatMuscleBreakdown(day.exercises)} · {day.exercises.length} lifts
+                        </p>
+                      </div>
+                    )}
+                    <ChevronRight className="w-[18px] h-[18px] text-on-surface-variant shrink-0" aria-hidden="true" />
+                  </button>
+                );
+              })}
             </section>
 
-            <button
-              type="button"
-              onClick={handleUsePlan}
-              className="w-full h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-[0.98] transition-all"
-            >
-              <Check className="w-4 h-4" aria-hidden="true" />
-              <span>Use this plan</span>
-            </button>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleUsePlan}
+                className="flex-1 h-12 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-surface-container-low active:scale-[0.98] transition-all"
+              >
+                <Check className="w-4 h-4" aria-hidden="true" />
+                <span>Create plan</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleStartCustomizeDesign}
+                className="flex-[2] h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-[0.98] transition-all"
+              >
+                <span>Design workouts</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
           </main>
         )}
       </div>

@@ -1,12 +1,58 @@
-import { useState } from 'react';
-import { ChevronRight, Dumbbell, Sparkles, UserPlus } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import {
+  Check,
+  ChevronRight,
+  Dumbbell,
+  Moon,
+  Pencil,
+  Play,
+  SlidersHorizontal,
+  Sparkles,
+  UserPlus,
+} from 'lucide-react';
 import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
+import { ActiveSessionView } from '../components/workout/ActiveSessionView';
 import { AskAIWorkoutView } from '../components/workout/AskAIWorkoutView';
-import { useCalothrix } from '../context/CalothrixContext';
+import {
+  groupExercisesByMuscle,
+  parseSetsCount,
+} from '../components/workout/exerciseCatalog';
+import { parseISODate, useCalothrix } from '../context/CalothrixContext';
+
+const MONTHS_SHORT = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+function formatFocusHeadline(focus: string): string {
+  const trimmed = focus.trim();
+  if (!trimmed) return 'Workout day';
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.includes('day') ||
+    lower === 'full body' ||
+    lower === 'core & cardio' ||
+    lower === 'cardio & core'
+  ) {
+    return trimmed;
+  }
+  return `${trimmed} day`;
+}
 
 export function WorkoutPage() {
   const {
     days,
+    todayDate,
     navigateTo,
     connectTrainer,
     trainerConnected,
@@ -14,12 +60,52 @@ export function WorkoutPage() {
     workoutPlan,
     workoutSubView,
     setWorkoutSubView,
+    logWorkoutSession,
+    completedWorkoutsByDate,
+    trackedExercises,
   } = useCalothrix();
 
-  const [selectedAiDayIdx, setSelectedAiDayIdx] = useState<number | undefined>(undefined);
+  const [selectedWeekdayIdx, setSelectedWeekdayIdx] = useState<number>(() =>
+    todayDate.getDay()
+  );
+
+  const [selectedAiDayIdx, setSelectedAiDayIdx] = useState<number | undefined>(
+    undefined
+  );
   const [selectedAiMode, setSelectedAiMode] = useState<
-    'chat' | 'plan-ready' | 'build-day' | 'customize' | undefined
+    | 'chat'
+    | 'plan-ready'
+    | 'build-day'
+    | 'customize'
+    | 'edit-day'
+    | 'browse-exercises'
+    | undefined
   >(undefined);
+
+  const selectedDaySummary =
+    days[selectedWeekdayIdx] ?? days[todayDate.getDay()] ?? days[0];
+
+  const selectedPlanDay = useMemo(() => {
+    if (!workoutPlan) return null;
+    return (
+      workoutPlan.days.find((pd) => pd.dayIndex === selectedWeekdayIdx) ??
+      workoutPlan.days[0] ??
+      null
+    );
+  }, [workoutPlan, selectedWeekdayIdx]);
+
+  const muscleGroups = useMemo(() => {
+    if (!selectedPlanDay || selectedPlanDay.isRest) return [];
+    return groupExercisesByMuscle(selectedPlanDay.exercises);
+  }, [selectedPlanDay]);
+
+  const totalSets = useMemo(() => {
+    if (!selectedPlanDay || selectedPlanDay.isRest) return 0;
+    return selectedPlanDay.exercises.reduce(
+      (sum, ex) => sum + parseSetsCount(ex.setsReps),
+      0
+    );
+  }, [selectedPlanDay]);
 
   if (workoutSubView === 'connect-trainer') {
     return (
@@ -51,9 +137,446 @@ export function WorkoutPage() {
         onSaved={() => {
           setSelectedAiDayIdx(undefined);
           setSelectedAiMode(undefined);
+          setSelectedWeekdayIdx(todayDate.getDay());
           setWorkoutSubView('setup');
         }}
       />
+    );
+  }
+
+  if (
+    workoutSubView === 'active-session' &&
+    selectedPlanDay &&
+    !selectedPlanDay.isRest
+  ) {
+    const selDateObj = selectedDaySummary
+      ? parseISODate(selectedDaySummary.dateISO)
+      : todayDate;
+    const sessionDateLabel = `${selectedPlanDay.dayName}, ${selDateObj.getDate()} ${MONTHS_SHORT[selDateObj.getMonth()]}`;
+    const shortDateUpper = `${selDateObj.getDate()} ${MONTHS_SHORT[selDateObj.getMonth()].toUpperCase()}`;
+    const focusHeadline = formatFocusHeadline(selectedPlanDay.focus);
+
+    return (
+      <ActiveSessionView
+        day={selectedPlanDay}
+        dateLabel={sessionDateLabel}
+        shortDateUpper={shortDateUpper}
+        focusHeadline={focusHeadline}
+        trackedExercises={trackedExercises}
+        onBack={() => setWorkoutSubView('setup')}
+        onFinish={(summary) => {
+          logWorkoutSession({
+            ...summary,
+            dateISO: selectedDaySummary?.dateISO,
+          });
+          setWorkoutSubView('setup');
+        }}
+      />
+    );
+  }
+
+  // POST-PLANNING HOME: Today's Workout or Workout Done view
+  if (workoutPlan && selectedPlanDay) {
+    const isRestDay =
+      selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0;
+    const selDateObj = selectedDaySummary
+      ? parseISODate(selectedDaySummary.dateISO)
+      : todayDate;
+    const isToday = selectedWeekdayIdx === todayDate.getDay();
+    const dateLabel = `${isToday ? 'Today · ' : ''}${
+      selectedPlanDay.dayName
+    }, ${selDateObj.getDate()} ${MONTHS_SHORT[selDateObj.getMonth()]}`;
+    const estMinutes =
+      selectedPlanDay.durationMin > 0
+        ? selectedPlanDay.durationMin
+        : workoutPlan.sessionMinutes || 45;
+
+    const completedRecord =
+      !isRestDay && selectedDaySummary
+        ? completedWorkoutsByDate[selectedDaySummary.dateISO]
+        : undefined;
+
+    // Find next scheduled workout day after selectedWeekdayIdx
+    let nextWorkoutOffset: number | null = null;
+    for (let offset = 1; offset <= 6; offset += 1) {
+      const candidateIdx = (selectedWeekdayIdx + offset) % 7;
+      const candidatePlan = workoutPlan.days.find(
+        (pd) => pd.dayIndex === candidateIdx
+      );
+      if (
+        candidatePlan &&
+        !candidatePlan.isRest &&
+        candidatePlan.exercises.length > 0
+      ) {
+        nextWorkoutOffset = offset;
+        break;
+      }
+    }
+    const nextPlanDay =
+      nextWorkoutOffset !== null
+        ? workoutPlan.days.find(
+            (pd) => pd.dayIndex === (selectedWeekdayIdx + nextWorkoutOffset) % 7
+          ) ?? null
+        : null;
+    const nextTotalSets = nextPlanDay
+      ? nextPlanDay.exercises.reduce(
+          (sum, ex) => sum + parseSetsCount(ex.setsReps),
+          0
+        )
+      : 0;
+    const nextEstMin = nextPlanDay
+      ? nextPlanDay.durationMin > 0
+        ? nextPlanDay.durationMin
+        : workoutPlan.sessionMinutes || 45
+      : 45;
+
+    return (
+      <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
+        <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
+          {/* Header */}
+          <header className="sticky top-0 z-20 bg-surface/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2">
+            <h1 className="font-headline text-[28px] leading-[34px] tracking-[-0.25px] font-bold text-on-surface">
+              Workout
+            </h1>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedAiDayIdx(selectedWeekdayIdx);
+                setSelectedAiMode('customize');
+                setWorkoutSubView('ask-ai');
+              }}
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 min-h-[36px] rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold"
+            >
+              <span>My plan</span>
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </header>
+
+          {/* Main Content */}
+          <main className="flex-1 px-5 lg:px-8 pt-1 pb-28 lg:pb-12 flex flex-col gap-4">
+            {/* Week Calendar Strip (Sun–Sat) */}
+            <section
+              aria-label="Weekly schedule"
+              className="grid grid-cols-7 gap-1 text-center lg:bg-surface lg:px-5 lg:py-3.5 lg:rounded-2xl lg:border lg:border-outline-variant"
+            >
+              {days.map((d, idx) => {
+                const planDay = workoutPlan.days.find(
+                  (pd) => pd.dayIndex === idx
+                );
+                const isScheduled = Boolean(
+                  planDay && !planDay.isRest && planDay.exercises.length > 0
+                );
+                const isLogged = Boolean(completedWorkoutsByDate[d.dateISO]);
+                const isSelected = idx === selectedWeekdayIdx;
+
+                return (
+                  <button
+                    key={d.dateISO}
+                    type="button"
+                    onClick={() => setSelectedWeekdayIdx(idx)}
+                    aria-pressed={isSelected}
+                    aria-label={`${d.weekdayShort} ${d.dayNum}${
+                      isScheduled && planDay ? `, ${planDay.focus}` : ', Rest day'
+                    }`}
+                    className="flex flex-col items-center gap-1 py-0.5 group"
+                  >
+                    <span
+                      className={`font-label text-[11px] leading-[14px] ${
+                        isSelected
+                          ? 'font-semibold text-primary'
+                          : 'font-medium text-on-surface-variant'
+                      }`}
+                    >
+                      {d.weekdayShort.charAt(0)}
+                    </span>
+                    <span
+                      className={`w-9 h-9 rounded-full flex items-center justify-center font-mono text-xs font-semibold tabular-nums transition-colors ${
+                        isSelected
+                          ? 'bg-primary text-on-primary'
+                          : 'border border-outline-variant bg-surface text-on-surface group-hover:bg-surface-container-low'
+                      }`}
+                    >
+                      {d.dayNum}
+                    </span>
+                    {isScheduled ? (
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          isLogged
+                            ? 'bg-primary'
+                            : 'border-[1.5px] border-primary'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span className="w-1.5 h-1.5" aria-hidden="true" />
+                    )}
+                  </button>
+                );
+              })}
+            </section>
+
+            {completedRecord ? (
+              <>
+                {/* Completed Workout Card */}
+                <section className="rounded-[22px] border border-outline-variant bg-surface p-4 flex flex-col gap-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span className="font-label text-xs text-on-surface-variant font-normal">
+                        {dateLabel}
+                      </span>
+                      <h2 className="font-headline text-[20px] leading-[26px] tracking-[-0.15px] font-bold text-on-surface">
+                        {completedRecord.focusHeadline}
+                      </h2>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
+                      <Check
+                        className="w-3.5 h-3.5"
+                        strokeWidth={2.5}
+                        aria-hidden="true"
+                      />
+                      <span>Completed</span>
+                    </span>
+                  </div>
+
+                  {/* Big Duration Hero */}
+                  <div className="rounded-2xl bg-surface-container-low px-4 py-3.5 flex items-end justify-between gap-3">
+                    <div className="flex flex-col">
+                      <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider">
+                        Workout duration
+                      </span>
+                      <div className="flex items-baseline gap-1.5 mt-1">
+                        <span className="font-headline text-[42px] leading-none font-bold tracking-tight text-on-surface tabular-nums">
+                          {completedRecord.durationMinutes}
+                        </span>
+                        <span className="font-title text-[18px] font-semibold text-on-surface-variant">
+                          min
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end text-right gap-0.5">
+                      <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+                        {completedRecord.exercisesCount}{' '}
+                        {completedRecord.exercisesCount === 1
+                          ? 'exercise'
+                          : 'exercises'}
+                      </span>
+                      <span className="font-label text-xs text-on-surface-variant font-normal tabular-nums">
+                        {completedRecord.setsCount} sets ·{' '}
+                        {completedRecord.totalVolumeKg.toLocaleString()} kg
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Completed Exercises Summary */}
+                  <div className="flex flex-col gap-2 pt-1 border-t border-outline-variant">
+                    {completedRecord.muscleSummaries.map((m, idx) => (
+                      <div
+                        key={m.muscle}
+                        className={`flex items-center justify-between gap-2.5 ${
+                          idx === 0 ? 'pt-1' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-5 h-5 rounded-full bg-brand-green/15 text-brand-green flex items-center justify-center shrink-0">
+                            <Check
+                              className="w-3.5 h-3.5"
+                              strokeWidth={2.5}
+                              aria-hidden="true"
+                            />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-title text-sm font-semibold text-on-surface">
+                              {m.muscle}
+                            </p>
+                            <p className="font-label text-xs text-on-surface-variant font-normal truncate">
+                              {m.exerciseNames}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-mono text-xs font-semibold text-on-surface-variant shrink-0 tabular-nums">
+                          {m.completedCount}/{m.totalCount}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Up Next Section */}
+                {nextPlanDay && nextWorkoutOffset !== null && (
+                  <section className="flex flex-col gap-2">
+                    <span className="font-label text-xs text-on-surface-variant font-normal">
+                      Up next
+                    </span>
+                    <div className="rounded-2xl bg-surface-container-low p-4 flex flex-col gap-1">
+                      <span className="font-label text-xs text-on-surface-variant font-normal">
+                        {nextWorkoutOffset === 1
+                          ? `Tomorrow · ${nextPlanDay.dayName}`
+                          : nextPlanDay.dayName}
+                      </span>
+                      <h3 className="font-headline text-[22px] leading-[28px] font-bold text-on-surface">
+                        {formatFocusHeadline(nextPlanDay.focus)}
+                      </h3>
+                      <span className="font-label text-xs text-on-surface-variant font-normal">
+                        {nextPlanDay.exercises.length}{' '}
+                        {nextPlanDay.exercises.length === 1
+                          ? 'exercise'
+                          : 'exercises'}{' '}
+                        · {nextTotalSets} sets · about {nextEstMin} min
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedWeekdayIdx(nextPlanDay.dayIndex);
+                        setWorkoutSubView('active-session');
+                      }}
+                      className="h-[52px] rounded-full border border-surface-container-highest bg-surface text-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-all"
+                    >
+                      Start early
+                    </button>
+                  </section>
+                )}
+              </>
+            ) : (
+              <>
+                {/* Selected Day Summary */}
+                <section className="flex items-start justify-between gap-3 pt-1">
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span className="font-label text-xs text-on-surface-variant font-normal">
+                      {dateLabel}
+                    </span>
+                    <h2 className="font-headline text-[28px] leading-[34px] tracking-[-0.25px] font-bold text-on-surface">
+                      {isRestDay
+                        ? 'Rest day'
+                        : formatFocusHeadline(selectedPlanDay.focus)}
+                    </h2>
+                    <span className="font-label text-xs text-on-surface-variant font-normal">
+                      {isRestDay
+                        ? 'Recovery & light mobility'
+                        : `${selectedPlanDay.exercises.length} ${
+                            selectedPlanDay.exercises.length === 1
+                              ? 'exercise'
+                              : 'exercises'
+                          } · ${totalSets} sets · about ${estMinutes} min`}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedAiDayIdx(selectedWeekdayIdx);
+                      setSelectedAiMode('edit-day');
+                      setWorkoutSubView('ask-ai');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold shrink-0 mt-1"
+                  >
+                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                </section>
+
+                {/* Muscle Groups or Rest Day Card */}
+                {isRestDay ? (
+                  <section
+                    aria-label="Rest day recovery"
+                    className="rounded-[20px] border border-dashed border-outline-variant bg-surface-container-low/70 p-6 text-center flex flex-col items-center gap-2.5"
+                  >
+                    <span className="w-12 h-12 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface">
+                      <Moon className="w-5 h-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="font-title text-[15px] font-semibold text-on-surface">
+                        Rest &amp; recovery
+                      </p>
+                      <p className="font-body text-xs text-on-surface-variant mt-1 max-w-[260px]">
+                        {selectedPlanDay.dayName} is scheduled as a rest day. Tap Design workout if you want to add exercises.
+                      </p>
+                    </div>
+                  </section>
+                ) : (
+                  <section
+                    aria-label="Muscle groups"
+                    className="flex flex-col gap-2"
+                  >
+                    {muscleGroups.map((group) => (
+                      <button
+                        key={group.muscle}
+                        type="button"
+                        onClick={() => {
+                          setSelectedAiDayIdx(selectedWeekdayIdx);
+                          setSelectedAiMode('edit-day');
+                          setWorkoutSubView('ask-ai');
+                        }}
+                        className="rounded-[20px] border border-outline-variant bg-surface px-3.5 py-3 flex items-center gap-3 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all"
+                      >
+                        <div className="flex-1 min-w-0">
+                          <p className="font-title text-[15px] leading-5 font-semibold text-on-surface">
+                            {group.muscle}
+                          </p>
+                          <p className="font-label text-xs leading-4 text-on-surface-variant font-normal truncate">
+                            {group.exercises.map((ex) => ex.name).join(', ')}
+                          </p>
+                        </div>
+                        <span className="font-mono text-[13px] font-semibold text-on-surface-variant shrink-0 tabular-nums">
+                          {group.exercises.length}{' '}
+                          {group.exercises.length === 1 ? 'exercise' : 'exercises'}
+                        </span>
+                        <ChevronRight
+                          className="w-[18px] h-[18px] text-on-surface-variant shrink-0"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ))}
+                  </section>
+                )}
+
+                {/* Session Actions */}
+                <div className="flex flex-col gap-2 mt-1">
+                  {!isRestDay && (
+                    <button
+                      type="button"
+                      onClick={() => setWorkoutSubView('active-session')}
+                      className="h-14 rounded-full bg-primary text-on-primary font-title text-base font-bold flex items-center justify-center gap-2 hover:bg-secondary active:scale-[0.98] transition-all"
+                    >
+                      <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                      <span>Start workout</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedAiDayIdx(selectedWeekdayIdx);
+                      setSelectedAiMode('browse-exercises');
+                      setWorkoutSubView('ask-ai');
+                    }}
+                    className={`h-12 rounded-full font-label text-sm font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all ${
+                      isRestDay
+                        ? 'bg-primary text-on-primary hover:bg-secondary'
+                        : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+                    <span>Design workout</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigateTo('activity', {
+                        activityTab: 'volume',
+                        returnTo: 'workout',
+                      })
+                    }
+                    className="min-h-[36px] text-center font-label text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors"
+                  >
+                    View weekly activity &amp; volume
+                  </button>
+                </div>
+              </>
+            )}
+          </main>
+        </div>
+      </div>
     );
   }
 
@@ -67,7 +590,12 @@ export function WorkoutPage() {
           </h1>
           <button
             type="button"
-            onClick={() => navigateTo('activity', { activityTab: 'volume', returnTo: 'workout' })}
+            onClick={() =>
+              navigateTo('activity', {
+                activityTab: 'volume',
+                returnTo: 'workout',
+              })
+            }
             className="inline-flex items-center gap-1 px-3.5 py-1.5 min-h-[36px] rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold"
           >
             <span>Active plan</span>
@@ -79,71 +607,30 @@ export function WorkoutPage() {
         <main className="flex-1 px-5 lg:px-8 pt-1 pb-28 lg:pb-12 flex flex-col gap-4">
           {/* Week Strip */}
           <section
-            aria-label={workoutPlan ? 'Scheduled training week' : 'Unscheduled week'}
+            aria-label="Unscheduled week"
             className="grid grid-cols-7 gap-1 text-center lg:bg-surface lg:px-5 lg:py-3.5 lg:rounded-2xl lg:border lg:border-outline-variant"
           >
-            {days.map((d, idx) => {
-              const planDay = workoutPlan?.days.find((pd) => pd.dayIndex === idx);
-              const isScheduled = planDay && !planDay.isRest;
-              return (
-                <button
-                  key={d.dateISO}
-                  type="button"
-                  onClick={() => {
-                    if (workoutPlan) {
-                      setSelectedAiDayIdx(idx);
-                      setSelectedAiMode('build-day');
-                    } else {
-                      setSelectedAiDayIdx(undefined);
-                      setSelectedAiMode('chat');
-                    }
-                    setWorkoutSubView('ask-ai');
-                  }}
-                  aria-label={`${d.weekdayShort} ${d.dayNum}${isScheduled ? `, ${planDay.focus}` : ''}`}
-                  className="flex flex-col items-center gap-1 py-0.5 group"
-                >
-                  <span className="font-label text-[11px] font-medium leading-[14px] text-on-surface-variant">
-                    {d.weekdayShort}
-                  </span>
-                  <span
-                    className={`w-9 h-9 rounded-full flex items-center justify-center font-mono text-xs font-semibold tabular-nums transition-colors ${
-                      isScheduled
-                        ? 'border border-primary bg-primary text-on-primary'
-                        : 'border border-dashed border-surface-container-highest text-on-surface-variant/60 group-hover:border-outline-variant group-hover:text-on-surface'
-                    }`}
-                  >
-                    {d.dayNum}
-                  </span>
-                </button>
-              );
-            })}
+            {days.map((d) => (
+              <button
+                key={d.dateISO}
+                type="button"
+                onClick={() => {
+                  setSelectedAiDayIdx(undefined);
+                  setSelectedAiMode('chat');
+                  setWorkoutSubView('ask-ai');
+                }}
+                aria-label={`${d.weekdayShort} ${d.dayNum}`}
+                className="flex flex-col items-center gap-1 py-0.5 group"
+              >
+                <span className="font-label text-[11px] font-medium leading-[14px] text-on-surface-variant">
+                  {d.weekdayShort}
+                </span>
+                <span className="w-9 h-9 rounded-full flex items-center justify-center font-mono text-xs font-semibold tabular-nums transition-colors border border-dashed border-surface-container-highest text-on-surface-variant/60 group-hover:border-outline-variant group-hover:text-on-surface">
+                  {d.dayNum}
+                </span>
+              </button>
+            ))}
           </section>
-
-          {/* Saved Plan Quick Entry (shown once user finalizes a plan) */}
-          {workoutPlan && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedAiDayIdx(undefined);
-                setSelectedAiMode('plan-ready');
-                setWorkoutSubView('ask-ai');
-              }}
-              className="rounded-[20px] border border-outline-variant bg-surface px-4 py-3 flex items-center gap-3 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all"
-            >
-              <span className="w-10 h-10 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center shrink-0">
-                <Dumbbell className="w-5 h-5" aria-hidden="true" />
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
-                  My plan · {workoutPlan.split}
-                </p>
-                <p className="font-label text-xs leading-4 text-on-surface-variant truncate">
-                  {workoutPlan.daysPerWeek} days a week · Tap to build or edit days
-                </p>
-              </div>
-              <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
-            </button>
-          )}
 
           {/* Hero Prompt */}
           <section

@@ -6,6 +6,10 @@ import { CalothrixLogo } from './Icons';
 export function BottomNav() {
   const { activePage, workoutSubView, navigateTo, setPlusSheetOpen, setProfileOpen } = useCalothrix();
 
+  if (activePage === 'workout' && workoutSubView === 'active-session') {
+    return null;
+  }
+
   const navItems: Array<{
     id: AppPage;
     label: string;

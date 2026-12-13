@@ -3,6 +3,7 @@ import type {
   ActivityTab,
   AppPage,
   CalothrixGoals,
+  CompletedWorkoutSummary,
   CustomFood,
   DaySummary,
   FavoriteFood,
@@ -57,6 +58,7 @@ interface CalothrixStoreState {
   completedWorkoutDays: number;
   streakDays: number;
   workoutPlan?: WorkoutPlan | null;
+  completedWorkoutsByDate?: Record<string, CompletedWorkoutSummary>;
   userProfile?: UserProfile;
 }
 
@@ -86,7 +88,7 @@ const DEFAULT_USER_PROFILE: UserProfile = {
   units: 'metric',
   energyUnit: 'kcal',
   appearance: 'Light',
-  startOfWeek: 'Monday',
+  startOfWeek: 'Sunday',
   restTimerSound: true,
   autoFillRecentMeals: true,
   shareNutritionWithTrainer: true,
@@ -639,7 +641,7 @@ function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreSta
       workoutBurnKcal: 400,
       weeklyWorkoutDays: 5,
       preferredSplit: 'Push / Pull / Legs',
-      trainingDays: [true, true, false, true, true, true, false],
+      trainingDays: [false, true, true, true, true, true, false],
       weightStartKg: 72.0,
       weightGoalKg: 65.0,
       weightGoalType: 'Lose weight',
@@ -882,7 +884,10 @@ interface CalothrixContextValue {
     setsReps: string;
     minutes: number;
     caloriesBurned: number;
+    dateISO?: string;
+    completedSummary?: CompletedWorkoutSummary;
   }) => void;
+  completedWorkoutsByDate: Record<string, CompletedWorkoutSummary>;
   workoutMinutesByDate: Record<string, number>;
   caloriesBurnedByDate: Record<string, number>;
   workoutMinutesByDay: Record<number, number>;
@@ -891,8 +896,8 @@ interface CalothrixContextValue {
   streakDays: number;
   workoutPlan: WorkoutPlan | null;
   saveWorkoutPlan: (plan: WorkoutPlan, options?: { silent?: boolean }) => void;
-  workoutSubView: 'setup' | 'ask-ai' | 'connect-trainer';
-  setWorkoutSubView: (view: 'setup' | 'ask-ai' | 'connect-trainer') => void;
+  workoutSubView: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session';
+  setWorkoutSubView: (view: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session') => void;
 
   // Global overlays & feedback
   plusSheetOpen: boolean;
@@ -924,7 +929,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [store, setStore] = useState<CalothrixStoreState>(loadStoredState);
   const [activePage, setActivePage] = useState<AppPage>('today');
   const [activityReturnPage, setActivityReturnPage] = useState<AppPage>('workout');
-  const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer'>('setup');
+  const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer' | 'active-session'>('setup');
   const [nutritionTab, setNutritionTab] = useState<NutritionTab>('all');
   const [activityTab, setActivityTab] = useState<ActivityTab>('volume');
   const [todaySlide, setTodaySlide] = useState<number>(0);
@@ -1598,15 +1603,26 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     setsReps: string;
     minutes: number;
     caloriesBurned: number;
+    dateISO?: string;
+    completedSummary?: CompletedWorkoutSummary;
   }) => {
     setStore((prev) => {
-      const targetISO = prev.selectedDateISO ?? todayISO;
+      const targetISO = input.dateISO ?? prev.selectedDateISO ?? todayISO;
       const day = parseISODate(targetISO).getDate();
       const prevMins = prev.workoutMinutesByDate?.[targetISO] ?? prev.workoutMinutesByDay[day] ?? 0;
       const prevCals = prev.caloriesBurnedByDate?.[targetISO] ?? prev.caloriesBurnedByDay[day] ?? 0;
       const wasZero = prevMins === 0;
       return {
         ...prev,
+        completedWorkoutsByDate: input.completedSummary
+          ? {
+              ...(prev.completedWorkoutsByDate ?? {}),
+              [targetISO]: {
+                ...input.completedSummary,
+                dateISO: targetISO,
+              },
+            }
+          : prev.completedWorkoutsByDate,
         workoutMinutesByDate: {
           ...(prev.workoutMinutesByDate ?? {}),
           [targetISO]: prevMins + input.minutes,
@@ -1642,8 +1658,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const saveWorkoutPlan = (plan: WorkoutPlan, options?: { silent?: boolean }) => {
-    // WeeklyWorkoutGoalView uses Mon..Sun [0..6] whereas plan.days uses Sun..Sat [0..6]
-    const trainingDaysMonSun = [1, 2, 3, 4, 5, 6, 0].map((sunIdx) => {
+    // WeeklyWorkoutGoalView and plan.days both use Sun..Sat [0..6]
+    const trainingDaysSunSat = [0, 1, 2, 3, 4, 5, 6].map((sunIdx) => {
       const found = plan.days.find((d) => d.dayIndex === sunIdx);
       return found ? !found.isRest : false;
     });
@@ -1657,7 +1673,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         weeklyWorkoutDays: activeCount,
         workoutMinutes: plan.sessionMinutes,
         preferredSplit: plan.split,
-        trainingDays: trainingDaysMonSun,
+        trainingDays: trainingDaysSunSat,
       },
     }));
     if (!options?.silent) {
@@ -1763,6 +1779,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     addTrackedExercise,
     todayExercises: store.todayExercises,
     logWorkoutSession,
+    completedWorkoutsByDate: store.completedWorkoutsByDate ?? {},
     workoutMinutesByDate,
     caloriesBurnedByDate,
     workoutMinutesByDay,

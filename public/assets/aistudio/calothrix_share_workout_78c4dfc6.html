@@ -1,0 +1,264 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Share Workout</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'secondary': '#2D3038',
+            'surface': '#141619',
+            'surface-elevated': '#1E2025',
+            'on-surface': '#FFFFFF',
+            'on-surface-variant': '#9EA3AE',
+            'outline-variant': '#2D3038',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '28px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .material-symbols-filled { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24; }
+    .checkerboard-dark {
+      background-color: #1E2025;
+      background-image:
+        linear-gradient(45deg, #272A32 25%, transparent 25%),
+        linear-gradient(-45deg, #272A32 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #272A32 75%),
+        linear-gradient(-45deg, transparent 75%, #272A32 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+    .checkerboard-light {
+      background-color: #F6F7F9;
+      background-image:
+        linear-gradient(45deg, #E2E4E9 25%, transparent 25%),
+        linear-gradient(-45deg, #E2E4E9 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #E2E4E9 75%),
+        linear-gradient(-45deg, transparent 75%, #E2E4E9 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+    .solid-charcoal {
+      background-color: #1E2025;
+      background-image: none;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-surface text-on-surface max-w-md mx-auto flex flex-col px-4 pt-6 pb-8" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="flex items-center justify-between">
+      <a href="SessionComplete.html" aria-label="Close share screen" class="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/15 transition-colors duration-150">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </a>
+      <h1 class="font-headline text-[17px] font-bold tracking-tight text-white">Share workout</h1>
+      <span class="w-10" aria-hidden="true"></span>
+    </header>
+
+    <!-- Main Centered Content -->
+    <main class="flex-1 flex flex-col items-center justify-center gap-7 py-6">
+
+      <!-- Sticker Carousel Row (Arrows placed outside the sticker box) -->
+      <div class="w-full flex items-center justify-center gap-2.5">
+        <button id="prev-slide-btn" type="button" aria-label="Previous sticker layout" class="w-9 h-9 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 transition-colors duration-150">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
+        </button>
+
+        <!-- Transparent Sticker Box -->
+        <div id="sticker-box" class="w-full max-w-[274px] aspect-square rounded-lg checkerboard-dark p-5 flex flex-col justify-between text-white select-none transition-colors duration-200">
+          <!-- Slide 1: Calories & Duration -->
+          <div id="slide-0" class="flex-1 flex flex-col justify-between">
+            <p class="font-label text-[11px] font-semibold tracking-wider uppercase opacity-80">PUSH DAY · 14 DEC</p>
+
+            <div class="flex items-center justify-between gap-3 my-auto">
+              <div class="flex flex-col">
+                <span class="material-symbols-outlined material-symbols-filled text-[22px] mb-1.5" aria-hidden="true">local_fire_department</span>
+                <div class="flex items-baseline gap-1">
+                  <span class="font-headline text-[34px] leading-none font-bold tracking-tight tabular-nums">386</span>
+                  <span class="font-body text-[13px] font-semibold opacity-85">kcal</span>
+                </div>
+                <span class="font-label text-[10px] font-semibold tracking-wider uppercase opacity-70 mt-1.5">CALORIES</span>
+              </div>
+
+              <span class="sticker-divider w-px h-12 bg-white/25 shrink-0" aria-hidden="true"></span>
+
+              <div class="flex flex-col">
+                <span class="h-[22px] mb-1.5" aria-hidden="true"></span>
+                <span class="font-headline text-[34px] leading-none font-bold tracking-tight tabular-nums">58:42</span>
+                <span class="font-label text-[10px] font-semibold tracking-wider uppercase opacity-70 mt-1.5">DURATION</span>
+              </div>
+            </div>
+
+            <span class="font-headline text-[13px] font-bold tracking-tight">Calothrix</span>
+          </div>
+
+          <!-- Slide 2: Volume & Sets -->
+          <div id="slide-1" class="hidden flex-1 flex-col justify-between">
+            <p class="font-label text-[11px] font-semibold tracking-wider uppercase opacity-80">PUSH DAY · 14 DEC</p>
+
+            <div class="flex items-center justify-between gap-3 my-auto">
+              <div class="flex flex-col">
+                <div class="flex items-baseline gap-1">
+                  <span class="font-headline text-[32px] leading-none font-bold tracking-tight tabular-nums">9,840</span>
+                  <span class="font-body text-[13px] font-semibold opacity-85">kg</span>
+                </div>
+                <span class="font-label text-[10px] font-semibold tracking-wider uppercase opacity-70 mt-1.5">VOLUME</span>
+              </div>
+
+              <span class="sticker-divider w-px h-12 bg-white/25 shrink-0" aria-hidden="true"></span>
+
+              <div class="flex flex-col">
+                <span class="font-headline text-[32px] leading-none font-bold tracking-tight tabular-nums">21</span>
+                <span class="font-label text-[10px] font-semibold tracking-wider uppercase opacity-70 mt-1.5">TOTAL SETS</span>
+              </div>
+            </div>
+
+            <span class="font-headline text-[13px] font-bold tracking-tight">Calothrix</span>
+          </div>
+
+          <!-- Slide 3: Full Session Badge -->
+          <div id="slide-2" class="hidden flex-1 flex-col justify-between">
+            <p class="font-label text-[11px] font-semibold tracking-wider uppercase opacity-80">WORKOUT COMPLETE</p>
+
+            <div class="flex flex-col gap-3 my-auto">
+              <div>
+                <span class="font-headline text-[36px] leading-none font-bold tracking-tight tabular-nums block">58:42</span>
+                <span class="font-label text-[10px] font-semibold tracking-wider uppercase opacity-70 mt-1 block">TIME · 386 KCAL</span>
+              </div>
+              <p class="font-body text-[12px] opacity-85">7 exercises · 21 sets · 1 PR</p>
+            </div>
+
+            <span class="font-headline text-[13px] font-bold tracking-tight">Calothrix</span>
+          </div>
+        </div>
+
+        <button id="next-slide-btn" type="button" aria-label="Next sticker layout" class="w-9 h-9 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 transition-colors duration-150">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+
+      <!-- Action Buttons + Caption -->
+      <div class="flex flex-col items-center gap-3.5 w-full">
+        <div class="flex items-center justify-center gap-3.5">
+          <!-- Share to Instagram -->
+          <button id="instagram-btn" type="button" aria-label="Share to Instagram Story" class="w-12 h-12 rounded-full border border-white/15 bg-white/5 text-white flex items-center justify-center hover:bg-white/10 transition-colors duration-150">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.5" y="2.5" width="19" height="19" rx="5.5"></rect>
+              <circle cx="12" cy="12" r="4.2"></circle>
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </button>
+
+          <!-- Download PNG -->
+          <button id="download-btn" type="button" aria-label="Download transparent PNG" class="w-12 h-12 rounded-full border border-white/15 bg-white/5 text-white flex items-center justify-center hover:bg-white/10 transition-colors duration-150">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>
+          </button>
+
+          <!-- Copy Sticker -->
+          <button id="copy-btn" type="button" aria-label="Copy sticker" class="w-12 h-12 rounded-full border border-white/15 bg-white/5 text-white flex items-center justify-center hover:bg-white/10 transition-colors duration-150">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">content_copy</span>
+          </button>
+
+          <!-- More Options -->
+          <button id="more-btn" type="button" aria-label="More share options" class="w-12 h-12 rounded-full border border-white/15 bg-white/5 text-white flex items-center justify-center hover:bg-white/10 transition-colors duration-150">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+          </button>
+        </div>
+
+        <p id="status-caption" class="font-body text-[12px] text-white/55 text-center">
+          Saves as a transparent PNG · drop it on any photo
+        </p>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var slides = [
+        document.getElementById('slide-0'),
+        document.getElementById('slide-1'),
+        document.getElementById('slide-2')
+      ];
+      var currentSlide = 0;
+
+      function showSlide(index) {
+        currentSlide = (index + slides.length) % slides.length;
+        slides.forEach(function (el, idx) {
+          if (idx === currentSlide) {
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+          } else {
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+          }
+        });
+      }
+
+      document.getElementById('prev-slide-btn').addEventListener('click', function () {
+        showSlide(currentSlide - 1);
+      });
+      document.getElementById('next-slide-btn').addEventListener('click', function () {
+        showSlide(currentSlide + 1);
+      });
+
+      var caption = document.getElementById('status-caption');
+      var defaultCaption = 'Saves as a transparent PNG · drop it on any photo';
+      var timer = null;
+
+      function flashCaption(text) {
+        caption.textContent = text;
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+          caption.textContent = defaultCaption;
+        }, 1800);
+      }
+
+      document.getElementById('instagram-btn').addEventListener('click', function () {
+        flashCaption('Opening Instagram Stories…');
+      });
+
+      document.getElementById('download-btn').addEventListener('click', function () {
+        flashCaption('Saved transparent PNG to Photos');
+      });
+      document.getElementById('copy-btn').addEventListener('click', function () {
+        flashCaption('Sticker copied — paste onto your story');
+      });
+      document.getElementById('more-btn').addEventListener('click', function () {
+        flashCaption('Opening share sheet…');
+      });
+    })();
+  </script>
+
+</body></html>

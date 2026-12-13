@@ -45,8 +45,15 @@ function AppShell() {
     }
   };
 
+  const isFullScreenSession =
+    activePage === 'workout' && workoutSubView === 'active-session';
+
   return (
-    <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface lg:pl-64">
+    <div
+      className={`min-h-screen bg-surface lg:bg-surface-container-low text-on-surface ${
+        isFullScreenSession ? '' : 'lg:pl-64'
+      }`}
+    >
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={activePage}
@@ -77,7 +84,9 @@ function AppShell() {
               activePage === 'today' || (activePage === 'workout' && workoutSubView === 'setup')
                 ? 'bottom-24'
                 : 'bottom-6'
-            } lg:bottom-8 left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 z-50 rounded-full bg-primary text-on-primary px-4 py-2 font-label text-xs font-semibold shadow-lg whitespace-nowrap pointer-events-none`}
+            } lg:bottom-8 left-1/2 ${
+              isFullScreenSession ? '' : 'lg:left-[calc(50%+8rem)]'
+            } -translate-x-1/2 z-50 rounded-full bg-primary text-on-primary px-4 py-2 font-label text-xs font-semibold shadow-lg whitespace-nowrap pointer-events-none`}
           >
             {toastMessage}
           </motion.div>

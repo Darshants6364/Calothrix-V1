@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, GripVertical, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, GripVertical, Moon, Plus, Trash2 } from 'lucide-react';
 import type { WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
 import {
   SPLIT_PILL_OPTIONS,
+  createExercisesForSplit,
+  getPrimaryMuscleCategory,
   resolveSplitPill,
+  summarizeMuscleGroups,
   type SplitPillOption,
 } from './exerciseCatalog';
 
@@ -13,6 +16,7 @@ interface EditDayViewProps {
   onSelectPlanDay?: (dayIndex: number) => void;
   onBack: () => void;
   onDone: () => void;
+  doneLabel?: string;
   onUpdateDay: (updated: WorkoutPlanDay) => void;
   onAddExercise: () => void;
 }
@@ -37,6 +41,7 @@ export function EditDayView({
   onSelectPlanDay,
   onBack,
   onDone,
+  doneLabel = 'Done',
   onUpdateDay,
   onAddExercise,
 }: EditDayViewProps) {
@@ -50,6 +55,16 @@ export function EditDayView({
     item: WorkoutPlanExercise;
     index: number;
   } | null>(null);
+  const [lastSplitSnapshot, setLastSplitSnapshot] = useState<{
+    focus: string;
+    exercises: WorkoutPlanExercise[];
+  } | null>(null);
+
+  useEffect(() => {
+    setActiveSplit(resolveSplitPill(day.focus));
+    setRevealedDeleteId(null);
+    setEditingSetsId(null);
+  }, [day.dayIndex, day.focus]);
 
   useEffect(() => {
     if (!lastRemoved) return;
@@ -57,12 +72,69 @@ export function EditDayView({
     return () => window.clearTimeout(timer);
   }, [lastRemoved]);
 
+  useEffect(() => {
+    if (!lastSplitSnapshot) return;
+    const timer = window.setTimeout(() => setLastSplitSnapshot(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [lastSplitSnapshot]);
+
   const handleSelectSplit = (pill: SplitPillOption) => {
     setActiveSplit(pill);
+    if (pill === 'Custom') {
+      onUpdateDay({
+        ...day,
+        isRest: false,
+        focus: day.focus || 'Custom',
+      });
+      return;
+    }
+
+    if (day.focus.toLowerCase() !== pill.toLowerCase()) {
+      setLastSplitSnapshot({
+        focus: day.focus,
+        exercises: day.exercises,
+      });
+      setLastRemoved(null);
+      onUpdateDay({
+        ...day,
+        isRest: false,
+        focus: pill,
+        exercises: createExercisesForSplit(pill, String(day.dayIndex)),
+      });
+    } else {
+      onUpdateDay({
+        ...day,
+        isRest: false,
+        focus: pill,
+      });
+    }
+  };
+
+  const handleUndoSplitChange = () => {
+    if (!lastSplitSnapshot) return;
+    setActiveSplit(resolveSplitPill(lastSplitSnapshot.focus));
     onUpdateDay({
       ...day,
-      isRest: false,
-      focus: pill === 'Custom' ? day.focus || 'Custom' : pill,
+      isRest: lastSplitSnapshot.exercises.length === 0 && lastSplitSnapshot.focus === 'Rest',
+      focus: lastSplitSnapshot.focus,
+      exercises: lastSplitSnapshot.exercises,
+    });
+    setLastSplitSnapshot(null);
+  };
+
+  const handleSetRestDay = () => {
+    if (day.isRest && day.exercises.length === 0) return;
+    setLastSplitSnapshot({
+      focus: day.focus,
+      exercises: day.exercises,
+    });
+    setLastRemoved(null);
+    onUpdateDay({
+      ...day,
+      isRest: true,
+      focus: 'Rest',
+      durationMin: 0,
+      exercises: [],
     });
   };
 
@@ -70,6 +142,7 @@ export function EditDayView({
     const idx = day.exercises.findIndex((e) => e.id === exId);
     if (idx === -1) return;
     const removed = day.exercises[idx];
+    setLastSplitSnapshot(null);
     setLastRemoved({ item: removed, index: idx });
     setRevealedDeleteId(null);
     onUpdateDay({
@@ -106,6 +179,9 @@ export function EditDayView({
     setEditingSetsId(null);
   };
 
+  const isRestDay = day.isRest || day.exercises.length === 0;
+  const muscleBreakdown = summarizeMuscleGroups(day.exercises);
+
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col">
       <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col relative">
@@ -119,15 +195,24 @@ export function EditDayView({
           >
             <ChevronLeft className="w-5 h-5" aria-hidden="true" />
           </button>
-          <h1 className="font-headline text-xl leading-[26px] font-semibold text-on-surface flex-1">
-            {day.dayName}
-          </h1>
+          <div className="flex-1 min-w-0">
+            <h1 className="font-headline text-xl leading-[26px] font-semibold text-on-surface truncate">
+              {day.dayName}
+            </h1>
+            <p className="font-label text-xs text-on-surface-variant truncate">
+              {isRestDay
+                ? 'Rest day · Recovery & mobility'
+                : planDays && planDays.length > 0
+                ? `Review plan · ${day.focus} (${day.exercises.length})`
+                : `${day.focus} · ${day.exercises.length} lifts`}
+            </p>
+          </div>
           <button
             type="button"
             onClick={onDone}
             className="h-10 px-5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center justify-center hover:bg-secondary active:scale-95 transition-all shrink-0"
           >
-            Done
+            {doneLabel}
           </button>
         </header>
 
@@ -141,6 +226,7 @@ export function EditDayView({
             >
               {planDays.map((pd) => {
                 const isActive = pd.dayIndex === day.dayIndex;
+                const pdIsRest = pd.isRest || pd.exercises.length === 0;
                 return (
                   <button
                     key={pd.dayIndex}
@@ -157,16 +243,20 @@ export function EditDayView({
                     }`}
                   >
                     <span>
-                      {pd.dayShort} · {pd.focus}
+                      {pd.dayShort} · {pdIsRest ? 'Rest' : pd.focus}
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums ${
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums inline-flex items-center justify-center ${
                         isActive
                           ? 'bg-secondary text-on-primary'
                           : 'bg-surface-container-low text-on-surface-variant'
                       }`}
                     >
-                      {pd.exercises.length}
+                      {pdIsRest ? (
+                        <Moon className="w-3 h-3" aria-hidden="true" />
+                      ) : (
+                        pd.exercises.length
+                      )}
                     </span>
                   </button>
                 );
@@ -174,14 +264,44 @@ export function EditDayView({
             </div>
           )}
 
-          {/* Split Pills */}
+          {/* Dynamic Muscle Breakdown for Current Day */}
+          {!isRestDay && (
+            <section
+              aria-label="Muscle breakdown"
+              className="rounded-2xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 flex flex-col gap-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-label text-xs font-semibold text-on-surface">
+                  {day.dayName} · {day.focus}
+                </span>
+                <span className="font-label text-xs text-on-surface-variant tabular-nums">
+                  {day.exercises.length}{' '}
+                  {day.exercises.length === 1 ? 'exercise' : 'exercises'}
+                </span>
+              </div>
+              {muscleBreakdown.length > 0 && (
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {muscleBreakdown.map((item) => (
+                    <span
+                      key={item.muscle}
+                      className="px-2.5 py-0.5 rounded-full bg-surface border border-outline-variant font-label text-[11px] font-semibold text-on-surface tabular-nums"
+                    >
+                      {item.count} {item.muscle}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Split Focus Pills (dynamically switch day focus & preset lifts, or set Rest day) */}
           <div
             className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5"
             role="group"
             aria-label="Split focus"
           >
             {SPLIT_PILL_OPTIONS.map((pill) => {
-              const active = activeSplit === pill;
+              const active = !isRestDay && activeSplit === pill;
               return (
                 <button
                   key={pill}
@@ -198,28 +318,49 @@ export function EditDayView({
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={handleSetRestDay}
+              aria-pressed={isRestDay}
+              className={`px-3.5 py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                isRestDay
+                  ? 'bg-primary text-on-primary'
+                  : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
+              }`}
+            >
+              <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Rest day</span>
+            </button>
           </div>
 
           {/* Helper Copy */}
           <p className="font-label text-xs text-on-surface-variant font-normal">
-            Tap remove to delete · tap sets badge to edit sets
+            {isRestDay
+              ? 'Tap a split pill above or Add exercise to turn this into a workout day'
+              : 'Tap a split above to swap template · tap sets badge to edit sets'}
           </p>
 
-          {/* Exercise Rows */}
+          {/* Exercise Rows or Rest Day Card */}
           <div className="flex flex-col gap-2">
-            {day.exercises.length === 0 ? (
-              <div className="rounded-[20px] border border-outline-variant bg-surface-container-low p-5 text-center flex flex-col items-center gap-1">
-                <p className="font-title text-[15px] font-semibold text-on-surface">
-                  No exercises added yet
-                </p>
-                <p className="font-body text-xs text-on-surface-variant">
-                  Tap “Add exercise” below to pick from suggested lifts or browse the full catalog.
-                </p>
+            {isRestDay ? (
+              <div className="rounded-[24px] border border-dashed border-outline-variant bg-surface-container-low/70 p-7 text-center flex flex-col items-center gap-3">
+                <span className="w-16 h-16 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface">
+                  <Moon className="w-7 h-7" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="font-headline text-lg font-semibold text-on-surface">
+                    Rest day
+                  </h2>
+                  <p className="font-body text-xs text-on-surface-variant mt-1 max-w-[260px]">
+                    Recovery helps your muscles rebuild stronger. Skip lifting on {day.dayName} or add exercises anytime.
+                  </p>
+                </div>
               </div>
             ) : (
               day.exercises.map((ex) => {
                 const isRevealed = revealedDeleteId === ex.id;
                 const isEditingSets = editingSetsId === ex.id;
+                const primaryMuscle = getPrimaryMuscleCategory(ex.name, ex.muscleGroup);
 
                 if (isRevealed) {
                   return (
@@ -241,7 +382,7 @@ export function EditDayView({
                             {ex.name}
                           </p>
                           <p className="font-label text-xs text-on-surface-variant font-normal truncate">
-                            {ex.muscleGroup}
+                            {primaryMuscle}
                           </p>
                         </div>
                       </button>
@@ -272,7 +413,7 @@ export function EditDayView({
                           {ex.name}
                         </p>
                         <p className="font-label text-xs text-on-surface-variant font-normal truncate">
-                          {ex.muscleGroup}
+                          {primaryMuscle}
                         </p>
                       </div>
                       <button
@@ -362,18 +503,20 @@ export function EditDayView({
         </main>
 
         {/* Undo Snackbar */}
-        {lastRemoved && (
+        {(lastRemoved || lastSplitSnapshot) && (
           <div
             role="status"
             aria-live="polite"
             className="fixed bottom-6 left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 w-[calc(100%-40px)] max-w-[350px] h-12 rounded-full bg-primary text-on-primary px-5 flex items-center justify-between shadow-lg z-30"
           >
             <span className="font-body text-sm truncate pr-3">
-              Removed {lastRemoved.item.name}
+              {lastRemoved
+                ? `Removed ${lastRemoved.item.name}`
+                : `Switched to ${day.focus}`}
             </span>
             <button
               type="button"
-              onClick={handleUndo}
+              onClick={lastRemoved ? handleUndo : handleUndoSplitChange}
               className="font-label text-sm font-semibold text-on-primary underline underline-offset-4 shrink-0"
             >
               Undo

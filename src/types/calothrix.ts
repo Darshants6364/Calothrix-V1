@@ -181,6 +181,25 @@ export interface WorkoutPlanExercise {
   muscleGroup: string;
 }
 
+export interface CompletedMuscleGroupSummary {
+  muscle: string;
+  exerciseNames: string;
+  completedCount: number;
+  totalCount: number;
+}
+
+export interface CompletedWorkoutSummary {
+  dateISO: string;
+  focusHeadline: string;
+  durationMinutes: number;
+  caloriesBurned: number;
+  totalVolumeKg: number;
+  setsCount: number;
+  exercisesCount: number;
+  muscleSummaries: CompletedMuscleGroupSummary[];
+  completedAtISO: string;
+}
+
 export interface WorkoutPlanDay {
   dayIndex: number; // 0 (Sun) - 6 (Sat)
   dayShort: string;
@@ -195,7 +214,12 @@ export interface WorkoutPlan {
   id: string;
   level: 'Beginner' | 'Intermediate' | 'Advanced';
   goal: 'Build muscle' | 'Lose fat' | 'Get stronger' | 'Athletic conditioning';
-  split: 'Push / Pull / Legs' | 'Upper / Lower' | 'Full body' | 'One muscle a day';
+  split:
+    | 'AI Hybrid Split'
+    | 'Push / Pull / Legs'
+    | 'Upper / Lower'
+    | 'Full body'
+    | 'One muscle a day';
   equipment: 'Full gym' | 'Dumbbells only' | 'Bodyweight';
   daysPerWeek: number;
   sessionMinutes: number;
@@ -225,7 +249,12 @@ export interface CalothrixGoals {
   workoutMinutes: number;
   workoutBurnKcal: number;
   weeklyWorkoutDays: number;
-  preferredSplit?: 'Push / Pull / Legs' | 'Upper / Lower' | 'Full body' | 'One muscle a day';
+  preferredSplit?:
+    | 'AI Hybrid Split'
+    | 'Push / Pull / Legs'
+    | 'Upper / Lower'
+    | 'Full body'
+    | 'One muscle a day';
   trainingDays?: boolean[];
   weightStartKg: number;
   weightGoalKg: number;

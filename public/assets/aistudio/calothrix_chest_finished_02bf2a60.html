@@ -1,0 +1,150 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Chest Finished</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'secondary': '#2D3038',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F6F7F9',
+            'surface-container': '#EDEEF2',
+            'surface-container-highest': '#D4D7DF',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline': '#686D78',
+            'outline-variant': '#E2E4E9',
+            'brand-lime': '#C2E846',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '28px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'title-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+            'mono-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+            'mono-lg': ['17px', { lineHeight: '22px', fontWeight: '600' }],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-surface text-on-surface max-w-md mx-auto flex flex-col px-page-margin pt-4 pb-6 gap-3.5" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Session Bar -->
+    <header class="flex items-center justify-between h-10">
+      <a href="SessionHome.html" aria-label="Minimise session" class="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">expand_more</span>
+      </a>
+      <div class="h-10 px-4 rounded-full bg-primary text-on-primary flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-surface" aria-hidden="true"></span>
+        <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums">26:05</span>
+      </div>
+      <a href="SessionComplete.html" class="h-10 px-4 rounded-full border border-outline-variant bg-surface font-label text-label-md text-on-surface flex items-center justify-center hover:bg-surface-container-low">
+        Finish
+      </a>
+    </header>
+
+    <!-- Muscle Progress -->
+    <section class="flex flex-col gap-2">
+      <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant font-normal">Chest complete</span>
+      <div class="flex items-center gap-2">
+        <div class="flex-[3] flex items-center gap-1">
+          <span class="flex-1 h-[5px] rounded-full bg-primary"></span>
+          <span class="flex-1 h-[5px] rounded-full bg-primary"></span>
+          <span class="flex-1 h-[5px] rounded-full bg-primary"></span>
+        </div>
+        <div class="flex-[2] flex items-center gap-1">
+          <span class="flex-1 h-[5px] rounded-full bg-primary"></span>
+          <span class="flex-1 h-[5px] rounded-full bg-outline-variant"></span>
+        </div>
+        <div class="flex-[2] flex items-center gap-1">
+          <span class="flex-1 h-[5px] rounded-full bg-outline-variant"></span>
+          <span class="flex-1 h-[5px] rounded-full bg-outline-variant"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Muscle Done Hero -->
+    <section class="flex flex-col items-center text-center gap-1.5 pt-2">
+      <span class="w-16 h-16 rounded-full bg-primary text-on-primary flex items-center justify-center">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true">check</span>
+      </span>
+      <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface mt-1">Chest done</h1>
+      <p data-design-text-token="body-md" class="font-body text-[13px] text-on-surface-variant">3 exercises · 11 sets · 4,260 kg</p>
+    </section>
+
+    <!-- Completed Exercises Summary -->
+    <section class="rounded-lg border border-outline-variant bg-surface px-3 py-1.5 flex flex-col">
+      <div class="h-12 px-1 flex items-center gap-3">
+        <span class="w-[26px] h-[26px] rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+        </span>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface flex-1">Barbell bench press</span>
+        <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface-variant tabular-nums">4 sets</span>
+      </div>
+      <div class="h-12 px-1 flex items-center gap-3">
+        <span class="w-[26px] h-[26px] rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+        </span>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface flex-1">Incline dumbbell press</span>
+        <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface-variant tabular-nums">4 sets</span>
+      </div>
+      <div class="h-12 px-1 flex items-center gap-3">
+        <span class="w-[26px] h-[26px] rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+        </span>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface flex-1">Cable fly</span>
+        <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface-variant tabular-nums">3 sets</span>
+      </div>
+    </section>
+
+    <!-- Add Another Exercise + Next Muscle -->
+    <div class="mt-auto flex flex-col gap-3 pt-2">
+      <a href="BrowseExercises.html" class="h-[52px] rounded-full border border-surface-container-highest bg-surface text-primary font-label text-label-lg flex items-center justify-center gap-2 hover:bg-surface-container-low">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+        <span>Add another chest exercise</span>
+      </a>
+      <div class="flex flex-col gap-2">
+        <a href="SessionNextMuscle.html" class="h-[52px] rounded-full bg-primary text-on-primary font-title text-title-md font-bold flex items-center justify-center hover:bg-secondary transition-colors duration-150">
+          Next: Shoulders
+        </a>
+        <p data-design-text-token="label-md" class="text-center font-label text-label-md text-on-surface-variant font-normal">2 exercises · Overhead press, Lateral raise</p>
+      </div>
+    </div>
+
+  </div>
+
+</body></html>

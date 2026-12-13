@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Check, ChevronLeft, Plus, Search } from 'lucide-react';
+import { Check, ChevronLeft, Moon, Plus, Search } from 'lucide-react';
 import type { WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
 import {
   SPLIT_PILL_OPTIONS,
   SUGGESTED_EXERCISES_BY_SPLIT,
+  formatMuscleBreakdown,
   resolveSplitPill,
   type SplitPillOption,
 } from './exerciseCatalog';
@@ -39,7 +40,17 @@ export function BuildDayView({
     onUpdateDay({
       ...day,
       isRest: false,
-      focus: split === 'Custom' ? day.focus || 'Custom' : split,
+      focus: split === 'Custom' ? day.focus === 'Rest' ? 'Custom' : day.focus || 'Custom' : split,
+    });
+  };
+
+  const handleSetRestDay = () => {
+    onUpdateDay({
+      ...day,
+      isRest: true,
+      focus: 'Rest',
+      durationMin: 0,
+      exercises: [],
     });
   };
 
@@ -102,6 +113,7 @@ export function BuildDayView({
   };
 
   const addedCount = day.exercises.length;
+  const isRestDay = day.isRest && addedCount === 0;
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col">
@@ -130,7 +142,7 @@ export function BuildDayView({
               aria-label="Split focus"
             >
               {SPLIT_PILL_OPTIONS.map((pill) => {
-                const active = activeSplit === pill;
+                const active = !isRestDay && activeSplit === pill;
                 return (
                   <button
                     key={pill}
@@ -147,7 +159,36 @@ export function BuildDayView({
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={handleSetRestDay}
+                aria-pressed={isRestDay}
+                className={`px-3.5 py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                  isRestDay
+                    ? 'bg-primary text-on-primary'
+                    : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
+                }`}
+              >
+                <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Rest day</span>
+              </button>
             </div>
+
+            {isRestDay && (
+              <div className="rounded-[24px] border border-dashed border-outline-variant bg-surface-container-low/70 p-6 text-center flex flex-col items-center gap-2.5">
+                <span className="w-14 h-14 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface">
+                  <Moon className="w-6 h-6" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="font-headline text-base font-semibold text-on-surface">
+                    Rest day
+                  </h2>
+                  <p className="font-body text-xs text-on-surface-variant mt-1 max-w-[260px]">
+                    {day.dayName} is set for recovery &amp; mobility. Tap any split or add an exercise below if you want to train.
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* Section Header */}
             <div className="flex items-center justify-between gap-2">
@@ -210,19 +251,26 @@ export function BuildDayView({
               className="h-[52px] rounded-full border border-outline-variant bg-surface font-label text-sm font-semibold text-on-surface flex items-center justify-center gap-2 hover:bg-surface-container-low active:scale-[0.98] transition-all"
             >
               <Search className="w-[18px] h-[18px]" aria-hidden="true" />
-              <span>Browse all 200+ exercises</span>
+              <span>Browse all exercises</span>
             </button>
           </div>
 
           {/* Bottom Status + Done */}
           <div className="flex items-center gap-2.5 pt-2">
-            <span className="flex-1 font-label text-xs text-on-surface-variant font-normal tabular-nums">
-              {addedCount} {addedCount === 1 ? 'exercise' : 'exercises'} added
-            </span>
+            <div className="flex-1 min-w-0">
+              <p className="font-label text-xs text-on-surface font-semibold tabular-nums">
+                {addedCount} {addedCount === 1 ? 'exercise' : 'exercises'} added
+              </p>
+              {addedCount > 0 && (
+                <p className="font-label text-[11px] text-on-surface-variant truncate">
+                  {formatMuscleBreakdown(day.exercises)}
+                </p>
+              )}
+            </div>
             <button
               type="button"
               onClick={onDone}
-              className="h-12 px-7 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-95 transition-all"
+              className="h-12 px-7 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-95 transition-all shrink-0"
             >
               Done
             </button>

@@ -106,3 +106,14 @@ input[type="range"].water-slider::-moz-range-thumb {
   mask-image: url('/assets/aistudio/no-fast-food_64f4487b.png');
 }
 
+.checkerboard-dark {
+  background-color: #1E2025;
+  background-image:
+    linear-gradient(45deg, #272A32 25%, transparent 25%),
+    linear-gradient(-45deg, #272A32 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #272A32 75%),
+    linear-gradient(-45deg, transparent 75%, #272A32 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+
