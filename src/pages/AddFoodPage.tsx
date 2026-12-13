@@ -21,6 +21,10 @@ import {
 import { QuickAddView } from '../components/QuickAddView';
 import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
 import {
+  FoodDetailView,
+  type FoodDetailItem,
+} from '../components/food-library/FoodDetailView';
+import {
   CreateMealView,
   type CreateMealDraft,
   createInitialMealDraft,
@@ -46,6 +50,7 @@ interface LibraryFood {
   f: number;
   fibre: number;
   verified: boolean;
+  brand?: string;
 }
 
 const SLOT_OPTIONS: Array<{ slot: MealSlot; label: string }> = [
@@ -258,12 +263,13 @@ export function AddFoodPage() {
     showToast,
   } = useCalothrix();
 
-  const [subView, setSubView] = useState<'add-food' | 'quick-add' | 'create-meal' | 'connect-trainer'>('add-food');
+  const [subView, setSubView] = useState<'add-food' | 'quick-add' | 'create-meal' | 'connect-trainer' | 'food-detail'>('add-food');
+  const [selectedFoodDetail, setSelectedFoodDetail] = useState<FoodDetailItem | null>(null);
   const [mealDraftTarget, setMealDraftTarget] = useState<'create-meal' | null>(null);
   const [createMealDraft, setCreateMealDraft] = useState<CreateMealDraft>(() =>
     createInitialMealDraft(mealModalSlot)
   );
-  const [slot, setSlot] = useState<MealSlot | null>(mealModalSlot);
+  const [slot, setSlot] = useState<MealSlot | null>(mealModalSlot ?? 'breakfast');
   const [mealMenuOpen, setMealMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<FoodLibraryTab>(mealModalTab);
   const [query, setQuery] = useState('');
@@ -287,10 +293,11 @@ export function AddFoodPage() {
   const describeInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setSlot(mealModalSlot);
+    setSlot(mealModalSlot ?? 'breakfast');
     setActiveTab(mealModalTab);
     setDescribeOpen(mealModalMode === 'voice-log' || mealModalMode === 'meal-scan');
     setSubView('add-food');
+    setSelectedFoodDetail(null);
     setMealDraftTarget(null);
     setMealMenuOpen(false);
     setPendingLog(null);
@@ -306,6 +313,9 @@ export function AddFoodPage() {
         } else if (describeOpen) {
           setDescribeOpen(false);
           describeInputRef.current?.blur();
+        } else if (subView === 'food-detail') {
+          setSelectedFoodDetail(null);
+          setSubView('add-food');
         } else if (subView === 'quick-add' || subView === 'connect-trainer') {
           setSubView('add-food');
         } else if (mealDraftTarget) {
@@ -348,7 +358,7 @@ export function AddFoodPage() {
     };
   }, []);
 
-  const activeSlotLabel = slot ? getSlotLabel(slot) : 'Select a meal';
+  const activeSlotLabel = getSlotLabel(slot ?? 'breakfast');
 
   const triggerLoggedFeedback = (feedbackId: string) => {
     setJustLoggedId(feedbackId);
@@ -454,6 +464,7 @@ export function AddFoodPage() {
       f: f.fat,
       fibre: f.fibre,
       verified: true,
+      brand: 'My favorite',
     }));
     const fromMeals: LibraryFood[] = savedMeals.map((m) => ({
       id: `all-sm-${m.id}`,
@@ -465,6 +476,7 @@ export function AddFoodPage() {
       f: m.fat,
       fibre: m.fibre,
       verified: false,
+      brand: 'My meals',
     }));
     const fromTrainer: LibraryFood[] = trainerConnected
       ? trainerRecipes.map((r) => ({
@@ -477,6 +489,7 @@ export function AddFoodPage() {
           f: r.fat,
           fibre: r.fibre,
           verified: true,
+          brand: 'Trainer recipe',
         }))
       : [];
     const baseCandidates = [...fromFavorites, ...fromMeals, ...fromTrainer, ...ALL_RECENT_FOODS];
@@ -501,6 +514,7 @@ export function AddFoodPage() {
       f: c.fat,
       fibre: c.fibre,
       verified: c.verified,
+      brand: c.verified ? 'Verified' : 'Catalog',
     }));
     return [...baseItems, ...fromCatalog];
   }, [favoriteFoods, savedMeals, trainerConnected, trainerRecipes]);
@@ -724,17 +738,23 @@ export function AddFoodPage() {
     );
   };
 
+  const openFoodDetail = (item: FoodDetailItem) => {
+    setSelectedFoodDetail(item);
+    setSubView('food-detail');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
+
   return (
     <div
       className={`min-h-screen flex flex-col text-on-surface ${
-        isLibraryView || subView === 'connect-trainer'
+        isLibraryView || subView === 'connect-trainer' || subView === 'food-detail'
           ? 'bg-surface-page lg:bg-surface-container-low'
           : 'bg-surface lg:bg-surface-container-low'
       }`}
     >
       <div
         className={`min-h-screen lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden ${
-          subView === 'connect-trainer'
+          subView === 'connect-trainer' || subView === 'food-detail'
             ? 'bg-surface-page'
             : subView !== 'add-food' || !isLibraryView
             ? 'bg-surface'
@@ -783,6 +803,74 @@ export function AddFoodPage() {
             onConnect={(code) => {
               connectTrainer(code);
               setSubView('add-food');
+            }}
+          />
+        ) : subView === 'food-detail' && selectedFoodDetail ? (
+          <FoodDetailView
+            food={selectedFoodDetail}
+            initialSlot={slot ?? 'breakfast'}
+            targetMealName={
+              mealDraftTarget === 'create-meal'
+                ? createMealDraft.name || 'New meal'
+                : undefined
+            }
+            onBack={() => {
+              setSelectedFoodDetail(null);
+              setSubView('add-food');
+            }}
+            onLogFoods={(targetSlot, items) => {
+              if (mealDraftTarget === 'create-meal') {
+                const createdItems: MealComponentItem[] = items.map((it, idx) => ({
+                  id: `mci-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+                  name: it.name,
+                  serving: it.serving,
+                  kcal: it.kcal,
+                  protein: it.protein,
+                  carbs: it.carbs,
+                  fat: it.fat,
+                  fibre: it.fibre,
+                }));
+                setCreateMealDraft((prev) => ({
+                  ...prev,
+                  items: [...prev.items, ...createdItems],
+                }));
+                setMealDraftTarget(null);
+                setActiveTab(1);
+                setQuery('');
+                setSelectedFoodDetail(null);
+                setSubView('create-meal');
+                showToast(
+                  items.length > 1
+                    ? `Added ${items.length} foods to meal`
+                    : `Added “${items[0].name}” to meal`
+                );
+                window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                return;
+              }
+
+              setSlot(targetSlot);
+              let totalKcal = 0;
+              items.forEach((it) => {
+                totalKcal += it.kcal;
+                logMeal(
+                  {
+                    slot: targetSlot,
+                    title: getSlotTitle(targetSlot),
+                    itemsSummary: it.name,
+                    kcal: it.kcal,
+                    protein: it.protein,
+                    carbs: it.carbs,
+                    fat: it.fat,
+                    fibre: it.fibre,
+                  },
+                  { silent: true }
+                );
+              });
+              triggerLoggedFeedback(selectedFoodDetail.id);
+              showToast(`Logged ${totalKcal} kcal to ${getSlotLabel(targetSlot)}`);
+              setSelectedFoodDetail(null);
+              setSubView('add-food');
+              window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
             }}
           />
         ) : (
@@ -1223,7 +1311,24 @@ export function AddFoodPage() {
                                   className="rounded-[20px] bg-surface border border-outline-variant p-4 flex flex-col gap-2 transition-all"
                                 >
                                   <div className="flex items-start justify-between gap-2">
-                                    <div className="flex flex-col gap-0.5 min-w-0">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        openFoodDetail({
+                                          id: recipe.id,
+                                          name: recipe.name,
+                                          serving: recipe.serving,
+                                          kcal: recipe.kcal,
+                                          protein: recipe.protein,
+                                          carbs: recipe.carbs,
+                                          fat: recipe.fat,
+                                          fibre: recipe.fibre,
+                                          verified: true,
+                                          brand: 'Trainer recipe',
+                                        })
+                                      }
+                                      className="flex flex-col gap-0.5 min-w-0 flex-1 text-left rounded-xl hover:opacity-80 active:scale-[0.99] transition-all duration-100"
+                                    >
                                       <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wide">
                                         {recipe.tag}
                                       </span>
@@ -1233,7 +1338,7 @@ export function AddFoodPage() {
                                       <p className="font-body text-sm text-on-surface-variant">
                                         {recipe.coachNote}
                                       </p>
-                                    </div>
+                                    </button>
                                     <button
                                       type="button"
                                       onClick={() => handleLogTrainerRecipe(recipe)}
@@ -1304,14 +1409,31 @@ export function AddFoodPage() {
                                   className="rounded-[20px] bg-surface border border-outline-variant px-4 py-3 flex flex-col gap-1.5 transition-all"
                                 >
                                   <div className="flex items-center justify-between gap-2">
-                                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        openFoodDetail({
+                                          id: food.id,
+                                          name: food.name,
+                                          serving: food.serving,
+                                          kcal: food.kcal,
+                                          protein: food.protein,
+                                          carbs: food.carbs,
+                                          fat: food.fat,
+                                          fibre: food.fibre,
+                                          verified: true,
+                                          brand: 'My favorite',
+                                        })
+                                      }
+                                      className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0 flex-1 text-left rounded-xl hover:opacity-80 active:scale-[0.99] transition-all duration-100"
+                                    >
                                       <h2 className="font-title text-[15px] font-semibold text-on-surface">
                                         {food.name}
                                       </h2>
                                       <p className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
                                         {food.serving}
                                       </p>
-                                    </div>
+                                    </button>
 
                                     <div className="flex items-center gap-1 shrink-0">
                                       <button
@@ -1616,7 +1738,24 @@ export function AddFoodPage() {
                           className="rounded-2xl bg-surface px-4 py-3 border border-outline-variant flex flex-col transition-all duration-150"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <div className="flex flex-col min-w-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openFoodDetail({
+                                  id: item.id,
+                                  name: item.name,
+                                  serving: item.serving,
+                                  kcal: item.kcal,
+                                  protein: item.p,
+                                  carbs: item.c,
+                                  fat: item.f,
+                                  fibre: item.fibre,
+                                  verified: item.verified,
+                                  brand: item.brand ?? (item.verified ? 'Verified' : 'Recent'),
+                                })
+                              }
+                              className="flex flex-col min-w-0 flex-1 text-left rounded-xl hover:opacity-80 active:scale-[0.99] transition-all duration-100"
+                            >
                               <div className="flex items-center gap-1.5 min-w-0">
                                 <span className="font-title text-[15px] font-semibold text-on-surface truncate">
                                   {item.name}
@@ -1636,7 +1775,7 @@ export function AddFoodPage() {
                                 </strong>{' '}
                                 kcal · {item.serving}
                               </span>
-                            </div>
+                            </button>
 
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button

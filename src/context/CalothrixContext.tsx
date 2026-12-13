@@ -18,6 +18,7 @@ import type {
   TrackedExercise,
   TrainerProfile,
   TrainerRecipe,
+  UserProfile,
   WaterDay,
   WeightEntry,
   WeightRange,
@@ -54,6 +55,7 @@ interface CalothrixStoreState {
   caloriesBurnedByDay: Record<number, number>;
   completedWorkoutDays: number;
   streakDays: number;
+  userProfile?: UserProfile;
 }
 
 const STORAGE_KEY = 'calothrix_frontend_state_v1';
@@ -65,6 +67,31 @@ const WEEKDAY_SHORT_3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const SAMPLE_WORKOUT_MINS_BY_WEEKDAY = [38, 45, 0, 41, 34, 36, 32];
 const SAMPLE_WORKOUT_BURN_BY_WEEKDAY = [295, 360, 0, 340, 310, 305, 280];
 const SAMPLE_WATER_ML_BY_WEEKDAY = [2100, 2550, 1950, 2600, 2500, 2350, 1800];
+
+const DEFAULT_USER_PROFILE: UserProfile = {
+  name: 'Arjun Mehta',
+  handle: '@arjun.lifts',
+  since: 'Jan 2026',
+  memberSinceFull: 'January 2026',
+  email: 'arjun@calothrix.app',
+  gender: 'Male',
+  dob: '14 Aug 1996',
+  height: '178 cm',
+  activityLevel: 'Active (4–5x / wk)',
+  plan: 'Calothrix Pro',
+  avatarUrl:
+    'https://lh3.googleusercontent.com/aida/ALJJyrDEDTRN9ObfOAZdCBaZep5f7ZUVhnZn-WgvMIoc7J3PbBUWyMlRTRRbjocZQEkjIUISPWSitF5r0zzJHopKH4eBIkpnQl6qG_6ScG016edG41YWyiuvJy27epc8ZSTcw23yA1z_riPj8ZiaD1UD3iJt8UI13L7a-m5Od_ZiUBxB8M8ZAdp8kQ_59oufFq9fQsSElCG7alkqQg-mohYEimIeMpxkB8c1e4brBQzJqibhsdRZIiNpop4',
+  units: 'metric',
+  energyUnit: 'kcal',
+  appearance: 'Light',
+  startOfWeek: 'Monday',
+  restTimerSound: true,
+  autoFillRecentMeals: true,
+  shareNutritionWithTrainer: true,
+  shareWorkoutActivity: true,
+  profileVisibility: 'Private',
+  usageAnalytics: false,
+};
 
 const DEFAULT_TRAINER_PROFILE: TrainerProfile = {
   id: 'trainer-mp',
@@ -604,12 +631,21 @@ function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreSta
       carbs: 220,
       fat: 70,
       fibre: 38,
+      calorieGoalType: 'Fat loss',
+      activityBonus: 'Include workout burn',
       workoutMinutes: 45,
       workoutBurnKcal: 400,
-      weeklyWorkoutDays: 7,
+      weeklyWorkoutDays: 5,
+      preferredSplit: 'Push / Pull / Legs',
+      trainingDays: [true, true, false, true, true, true, false],
       weightStartKg: 72.0,
       weightGoalKg: 65.0,
+      weightGoalType: 'Lose weight',
+      weeklyPace: '0.5 kg / week',
       waterGoalMl: 2500,
+      cupSizeMl: 250,
+      hydrationUnit: 'Milliliters (ml)',
+      workoutDayBoostMl: 500,
     },
     mealsByDate,
     mealsByDay,
@@ -640,6 +676,7 @@ function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreSta
     caloriesBurnedByDay,
     completedWorkoutDays: 6,
     streakDays: 7,
+    userProfile: DEFAULT_USER_PROFILE,
   };
 }
 
@@ -728,6 +765,7 @@ function rollStoreToToday(
     trainerProfile: parsed.trainerProfile ?? seed.trainerProfile,
     trainerRecipes: parsed.trainerRecipes ?? seed.trainerRecipes,
     favoriteFoods: parsed.favoriteFoods ?? seed.favoriteFoods,
+    userProfile: { ...DEFAULT_USER_PROFILE, ...(parsed.userProfile || {}) },
     goals: { ...seed.goals, ...(parsed.goals || {}) },
   };
 }
@@ -865,6 +903,8 @@ interface CalothrixContextValue {
   closeMealLogger: () => void;
   profileOpen: boolean;
   setProfileOpen: (open: boolean) => void;
+  userProfile: UserProfile;
+  updateUserProfile: (patch: Partial<UserProfile>) => void;
   toastMessage: string | null;
   showToast: (msg: string) => void;
   resetDemoData: () => void;
@@ -985,10 +1025,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       setDiaryFocusSlot(options?.diarySlot ?? null);
     }
     if (page === 'add-food') {
-      setMealModalSlot(options?.mealSlot !== undefined ? options.mealSlot : null);
+      setMealModalSlot(options?.mealSlot ?? 'breakfast');
       setMealModalMode('log-food');
       setMealModalTitle('Add food');
-      setMealModalTab(options?.libraryTab ?? 1);
+      setMealModalTab(options?.libraryTab ?? 0);
       setMealReturnPage('today');
     }
     setActivePage(page);
@@ -1331,6 +1371,18 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     showToast('Removed from My foods');
   };
 
+  const userProfile = store.userProfile ?? DEFAULT_USER_PROFILE;
+
+  const updateUserProfile = (patch: Partial<UserProfile>) => {
+    setStore((prev) => ({
+      ...prev,
+      userProfile: {
+        ...(prev.userProfile ?? DEFAULT_USER_PROFILE),
+        ...patch,
+      },
+    }));
+  };
+
   const trainerConnected = store.trainerConnected ?? true;
   const trainerProfile = store.trainerProfile ?? DEFAULT_TRAINER_PROFILE;
   const trainerRecipes = store.trainerRecipes ?? DEFAULT_TRAINER_RECIPES;
@@ -1576,7 +1628,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     tab?: FoodLibraryTab;
   }) => {
     setMealModalTitle(options?.title ?? 'Add food');
-    setMealModalSlot(options?.slot !== undefined ? options.slot : 'breakfast');
+    setMealModalSlot(options?.slot ?? 'breakfast');
     setMealModalMode(options?.mode ?? 'log-food');
     setMealModalTab(options?.tab ?? 0);
     setMealReturnPage(activePage === 'add-food' ? mealReturnPage : activePage);
@@ -1683,6 +1735,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     closeMealLogger,
     profileOpen,
     setProfileOpen,
+    userProfile,
+    updateUserProfile,
     toastMessage,
     showToast,
     resetDemoData,

@@ -1,0 +1,276 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Profile Details</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-lime': '#C2E846',
+            'brand-green': '#15803D',
+            'brand-coral': '#FC7059',
+            'brand-sky': '#54BEF7',
+            'brand-blue': '#007AFF',
+            'water-tint': '#EBF7FD',
+            'surface-page': '#F2F5F8',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'primary-container': '#1E2025',
+            'on-primary-container': '#FFFFFF',
+            'secondary': '#2D3038',
+            'on-secondary': '#FFFFFF',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F6F7F9',
+            'surface-container': '#EDEEF2',
+            'surface-container-high': '#E2E4E9',
+            'surface-container-highest': '#D4D7DF',
+            'surface-bright': '#D4D7DF',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline': '#686D78',
+            'outline-variant': '#E2E4E9',
+            'scrim': '#000000',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '28px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section': '28px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'display': ['"Wix Madefor Display"', 'sans-serif'],
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+            'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '500' }],
+            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'state-change': '100ms',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-page text-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-surface-page text-on-surface max-w-md mx-auto flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-surface-page/95 border-b border-outline-variant px-page-margin pt-gutter-md pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <a href="Profile.html" aria-label="Back to Profile" class="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-state-change shrink-0">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+      </a>
+
+      <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Personal details</h1>
+
+      <button id="toggle-edit-btn" type="button" class="px-gutter-md h-10 rounded-full border border-outline-variant bg-surface font-label text-label-lg text-on-surface active:scale-95 transition-transform duration-state-change shrink-0">Edit</button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-md pb-gutter-lg flex flex-col gap-gutter-md">
+
+      <!-- Avatar Summary -->
+      <section aria-label="Profile photo" class="flex flex-col items-center gap-gutter-sm py-gutter-xs">
+        <div class="relative">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDEDTRN9ObfOAZdCBaZep5f7ZUVhnZn-WgvMIoc7J3PbBUWyMlRTRRbjocZQEkjIUISPWSitF5r0zzJHopKH4eBIkpnQl6qG_6ScG016edG41YWyiuvJy27epc8ZSTcw23yA1z_riPj8ZiaD1UD3iJt8UI13L7a-m5Od_ZiUBxB8M8ZAdp8kQ_59oufFq9fQsSElCG7alkqQg-mohYEimIeMpxkB8c1e4brBQzJqibhsdRZIiNpop4" alt="Arjun Mehta profile photo" class="w-20 h-20 rounded-full object-cover border border-outline-variant">
+          <button id="change-photo-btn" type="button" aria-label="Change profile photo" class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary text-on-primary border-2 border-surface-page flex items-center justify-center active:scale-95 transition-transform" hidden>
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">photo_camera</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col items-center gap-1 text-center">
+          <h2 id="display-name-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Arjun Mehta</h2>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">Calothrix Pro</span>
+          <a href="../weight/WeightTracking.html" class="mt-1 inline-flex items-center px-3.5 py-1.5 rounded-sm bg-surface border border-outline-variant font-title text-title-md text-brand-green tabular-nums hover:bg-surface-container-low transition-colors">-3.5 kg</a>
+        </div>
+      </section>
+
+      <!-- Account Info -->
+      <section aria-label="Account details" class="flex flex-col gap-gutter-xs">
+        <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Account</h3>
+
+        <div class="rounded-lg bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+          <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-md">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-variant shrink-0">Name</span>
+            <span class="detail-value font-title text-title-md text-on-surface text-right truncate" data-field="name">Arjun Mehta</span>
+            <input type="text" value="Arjun Mehta" data-input="name" aria-label="Name" class="detail-input hidden w-44 text-right font-title text-title-md text-on-surface bg-surface-container-low border border-outline-variant rounded-sm px-2 py-1 focus:outline-none focus:border-primary">
+          </div>
+
+          <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-md">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-variant shrink-0">Username</span>
+            <span class="detail-value font-title text-title-md text-on-surface text-right truncate" data-field="username">@arjun.lifts</span>
+            <input type="text" value="@arjun.lifts" data-input="username" aria-label="Username" class="detail-input hidden w-44 text-right font-title text-title-md text-on-surface bg-surface-container-low border border-outline-variant rounded-sm px-2 py-1 focus:outline-none focus:border-primary">
+          </div>
+
+          <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-md">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-variant shrink-0">Email</span>
+            <span class="detail-value font-title text-title-md text-on-surface text-right truncate" data-field="email">arjun@calothrix.app</span>
+            <input type="email" value="arjun@calothrix.app" data-input="email" aria-label="Email" class="detail-input hidden w-48 text-right font-title text-title-md text-on-surface bg-surface-container-low border border-outline-variant rounded-sm px-2 py-1 focus:outline-none focus:border-primary">
+          </div>
+
+          <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-md">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-variant shrink-0">Member since</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface text-right">January 2026</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Body Details -->
+      <section aria-label="Body details" class="flex flex-col gap-gutter-xs">
+        <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Body &amp; profile</h3>
+
+        <div class="rounded-lg bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+          <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-md">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-variant shrink-0">Gender</span>
+            <span class="detail-value font-title text-title-md text-on-surface text-right" data-field="gender">Male</span>
+            <select data-input="gender" aria-label="Gender" class="detail-input hidden font-title text-title-md text-on-surface bg-surface-container-low border border-outline-variant rounded-sm px-2 py-1 focus:outline-none focus:border-primary">
+              <option value="Male" selected>Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-md">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-variant shrink-0">Date of birth</span>
+            <span class="detail-value font-title text-title-md text-on-surface text-right tabular-nums" data-field="dob">14 Aug 1996</span>
+            <input type="text" value="14 Aug 1996" data-input="dob" aria-label="Date of birth" class="detail-input hidden w-36 text-right font-title text-title-md text-on-surface bg-surface-container-low border border-outline-variant rounded-sm px-2 py-1 focus:outline-none focus:border-primary">
+          </div>
+
+          <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-md">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-variant shrink-0">Height</span>
+            <span class="detail-value font-title text-title-md text-on-surface text-right tabular-nums" data-field="height">178 cm</span>
+            <input type="text" value="178 cm" data-input="height" aria-label="Height" class="detail-input hidden w-28 text-right font-title text-title-md text-on-surface bg-surface-container-low border border-outline-variant rounded-sm px-2 py-1 focus:outline-none focus:border-primary">
+          </div>
+
+          <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-md">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-variant shrink-0">Current weight</span>
+            <span class="detail-value font-title text-title-md text-on-surface text-right tabular-nums" data-field="weight">68.5 kg</span>
+            <input type="text" value="68.5 kg" data-input="weight" aria-label="Current weight" class="detail-input hidden w-28 text-right font-title text-title-md text-on-surface bg-surface-container-low border border-outline-variant rounded-sm px-2 py-1 focus:outline-none focus:border-primary">
+          </div>
+
+          <div class="px-gutter-md py-3 flex items-center justify-between gap-gutter-md">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-variant shrink-0">Activity level</span>
+            <span class="detail-value font-title text-title-md text-on-surface text-right" data-field="activity">Active (4–5x / wk)</span>
+            <select data-input="activity" aria-label="Activity level" class="detail-input hidden font-title text-title-md text-on-surface bg-surface-container-low border border-outline-variant rounded-sm px-2 py-1 focus:outline-none focus:border-primary">
+              <option value="Light (1–2x / wk)">Light (1–2x / wk)</option>
+              <option value="Moderate (3x / wk)">Moderate (3x / wk)</option>
+              <option value="Active (4–5x / wk)" selected>Active (4–5x / wk)</option>
+              <option value="Very active (6–7x / wk)">Very active (6–7x / wk)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Toast Feedback -->
+    <div id="toast-banner" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 pointer-events-none" hidden>
+      <div role="status" class="rounded-full bg-primary text-on-primary px-gutter-md py-2.5 shadow-lg">
+        <span id="toast-text" data-design-text-token="label-md" class="font-label text-label-md whitespace-nowrap"></span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var editBtn = document.getElementById('toggle-edit-btn');
+      var changePhotoBtn = document.getElementById('change-photo-btn');
+      var displayNameHeading = document.getElementById('display-name-heading');
+      var values = document.querySelectorAll('.detail-value');
+      var inputs = document.querySelectorAll('.detail-input');
+      var toastBanner = document.getElementById('toast-banner');
+      var toastText = document.getElementById('toast-text');
+      var toastTimer = null;
+      var isEditing = false;
+
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toastBanner.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastBanner.hidden = true;
+        }, 1800);
+      }
+
+      editBtn.addEventListener('click', function () {
+        isEditing = !isEditing;
+        if (isEditing) {
+          editBtn.textContent = 'Save';
+          editBtn.classList.remove('bg-surface', 'text-on-surface', 'border', 'border-outline-variant');
+          editBtn.classList.add('bg-primary', 'text-on-primary');
+          changePhotoBtn.hidden = false;
+          values.forEach(function (v) { v.classList.add('hidden'); });
+          inputs.forEach(function (inp) { inp.classList.remove('hidden'); });
+        } else {
+          editBtn.textContent = 'Edit';
+          editBtn.classList.remove('bg-primary', 'text-on-primary');
+          editBtn.classList.add('bg-surface', 'text-on-surface', 'border', 'border-outline-variant');
+          changePhotoBtn.hidden = true;
+          inputs.forEach(function (inp) {
+            var key = inp.getAttribute('data-input');
+            var valEl = document.querySelector('.detail-value[data-field="' + key + '"]');
+            if (valEl) {
+              valEl.textContent = inp.value;
+            }
+            if (key === 'name' && inp.value.trim()) {
+              displayNameHeading.textContent = inp.value.trim();
+            }
+            inp.classList.add('hidden');
+          });
+          values.forEach(function (v) { v.classList.remove('hidden'); });
+          showToast('Profile details saved');
+        }
+      });
+
+      changePhotoBtn.addEventListener('click', function () {
+        showToast('Photo picker coming soon');
+      });
+    })();
+  </script>
+
+
+</body></html>
