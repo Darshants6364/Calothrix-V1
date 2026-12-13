@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  BookOpen,
   Camera,
   Check,
+  CheckCircle2,
   ChevronDown,
-  Download,
+  Heart,
   Mic,
   Plus,
   PlusCircle,
@@ -14,30 +14,26 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
+  UserMinus,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { QuickAddView } from '../components/QuickAddView';
+import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
 import {
   CreateMealView,
   type CreateMealDraft,
   createInitialMealDraft,
 } from '../components/food-library/CreateMealView';
-import { CreateFoodModal } from '../components/food-library/FoodModals';
-import {
-  CreateRecipeModal,
-  DiscoverRecipesModal,
-  ImportRecipeModal,
-  RecipeDetailModal,
-} from '../components/food-library/RecipeModals';
 import { useCalothrix } from '../context/CalothrixContext';
-import { COMMON_FOODS, type DiscoverRecipe } from '../data/foodCatalog';
+import { COMMON_FOODS } from '../data/foodCatalog';
 import type {
-  CustomFood,
+  FavoriteFood,
   FoodLibraryTab,
   MealComponentItem,
   MealSlot,
   SavedMeal,
-  SavedRecipe,
+  TrainerRecipe,
 } from '../types/calothrix';
 
 interface LibraryFood {
@@ -62,8 +58,8 @@ const SLOT_OPTIONS: Array<{ slot: MealSlot; label: string }> = [
 const LIBRARY_TABS: ReadonlyArray<{ tab: FoodLibraryTab; label: string }> = [
   { tab: 0, label: 'All' },
   { tab: 1, label: 'My meals' },
-  { tab: 2, label: 'My recipes' },
-  { tab: 3, label: 'My foods' },
+  { tab: 2, label: 'Trainer recipes' },
+  { tab: 3, label: 'My favorite' },
 ];
 
 const ALL_RECENT_FOODS: LibraryFood[] = [
@@ -95,20 +91,20 @@ const EMPTY_LIBRARY_STATE: Record<
     body: 'Create and save your favorite meals to log quickly again and again.',
   },
   2: {
-    searchPlaceholder: 'Search my recipes…',
-    sectionTitle: 'Your recipes',
-    imageSrc: '/assets/illustrations/my-recipes-empty.png',
-    imageAlt: 'Homemade recipe pot and wooden spoon illustration',
-    heading: 'Save your own go-to recipes.',
-    body: 'Add your favorite homemade recipes for fast, easy logging every time in Calothrix.',
+    searchPlaceholder: 'Search trainer recipes…',
+    sectionTitle: 'Prepared by your trainer',
+    imageSrc: '/assets/illustrations/connect-trainer.png',
+    imageAlt: 'Connect with your personal trainer illustration',
+    heading: 'Connect with your trainer.',
+    body: 'Link your account with a trainer to see custom recipes, coach notes, and meal plans prepared for you.',
   },
   3: {
-    searchPlaceholder: 'Search my foods…',
-    sectionTitle: 'Your foods',
-    imageSrc: '/assets/illustrations/my-foods-empty.png',
-    imageAlt: 'Fresh pantry foods illustration',
-    heading: 'Add your own custom foods.',
-    body: 'Save homemade meals, local staples, and custom macros for faster logging in Calothrix.',
+    searchPlaceholder: 'Search favorite foods…',
+    sectionTitle: 'Saved favorites',
+    imageSrc: '/assets/illustrations/my-favorite-empty.png',
+    imageAlt: 'No favorite foods saved yet illustration',
+    heading: 'No favorite foods yet.',
+    body: 'Save your go-to meals and everyday staples to favorites for instant, one-tap logging in Calothrix.',
   },
 };
 
@@ -250,16 +246,19 @@ export function AddFoodPage() {
     savedMeals,
     addSavedMeal,
     removeSavedMeal,
-    savedRecipes,
-    addSavedRecipe,
-    removeSavedRecipe,
-    customFoods,
-    addCustomFood,
-    removeCustomFood,
+    trainerConnected,
+    trainerProfile,
+    trainerRecipes,
+    connectTrainer,
+    disconnectTrainer,
+    favoriteFoods,
+    toggleFavoriteFood,
+    removeFavoriteFood,
+    isFoodFavorited,
     showToast,
   } = useCalothrix();
 
-  const [subView, setSubView] = useState<'add-food' | 'quick-add' | 'create-meal'>('add-food');
+  const [subView, setSubView] = useState<'add-food' | 'quick-add' | 'create-meal' | 'connect-trainer'>('add-food');
   const [mealDraftTarget, setMealDraftTarget] = useState<'create-meal' | null>(null);
   const [createMealDraft, setCreateMealDraft] = useState<CreateMealDraft>(() =>
     createInitialMealDraft(mealModalSlot)
@@ -279,13 +278,6 @@ export function AddFoodPage() {
   const [justLoggedId, setJustLoggedId] = useState<string | null>(null);
   const [foodLoggedVisible, setFoodLoggedVisible] = useState(false);
   const [pendingLog, setPendingLog] = useState<PendingLogPayload | null>(null);
-
-  // Action Modals
-  const [createRecipeOpen, setCreateRecipeOpen] = useState(false);
-  const [discoverRecipesOpen, setDiscoverRecipesOpen] = useState(false);
-  const [importRecipeOpen, setImportRecipeOpen] = useState(false);
-  const [activeRecipeDetail, setActiveRecipeDetail] = useState<SavedRecipe | null>(null);
-  const [createFoodOpen, setCreateFoodOpen] = useState(false);
   const [expandedMealId, setExpandedMealId] = useState<string | null>(null);
 
   const logFeedbackTimerRef = useRef<number | null>(null);
@@ -314,7 +306,7 @@ export function AddFoodPage() {
         } else if (describeOpen) {
           setDescribeOpen(false);
           describeInputRef.current?.blur();
-        } else if (subView === 'quick-add') {
+        } else if (subView === 'quick-add' || subView === 'connect-trainer') {
           setSubView('add-food');
         } else if (mealDraftTarget) {
           setSubView(mealDraftTarget);
@@ -402,11 +394,6 @@ export function AddFoodPage() {
     setMealDraftTarget(null);
     setActiveTab(1);
     setQuery('');
-    setDiscoverRecipesOpen(false);
-    setActiveRecipeDetail(null);
-    setCreateFoodOpen(false);
-    setCreateRecipeOpen(false);
-    setImportRecipeOpen(false);
     setSubView(target);
     showToast(`Added “${created.name}” to meal`);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -455,18 +442,18 @@ export function AddFoodPage() {
     commitLogToSlot(resolvedSlot, payload);
   };
 
-  // All Tab merged food items (user custom items + catalog when searching + recent items)
+  // All Tab merged food items (favorites + saved meals + trainer recipes + recent items + catalog)
   const allTabItems = useMemo<LibraryFood[]>(() => {
-    const fromCustomFoods: LibraryFood[] = customFoods.map((f) => ({
-      id: `all-cf-${f.id}`,
-      name: f.brand ? `${f.name} · ${f.brand}` : f.name,
+    const fromFavorites: LibraryFood[] = favoriteFoods.map((f) => ({
+      id: `all-fav-${f.id}`,
+      name: f.name,
       kcal: f.kcal,
       serving: f.serving,
       p: f.protein,
       c: f.carbs,
       f: f.fat,
       fibre: f.fibre,
-      verified: false,
+      verified: true,
     }));
     const fromMeals: LibraryFood[] = savedMeals.map((m) => ({
       id: `all-sm-${m.id}`,
@@ -479,19 +466,29 @@ export function AddFoodPage() {
       fibre: m.fibre,
       verified: false,
     }));
-    const fromRecipes: LibraryFood[] = savedRecipes.map((r) => ({
-      id: `all-sr-${r.id}`,
-      name: r.name,
-      kcal: r.kcalPerServing,
-      serving: '1 serving',
-      p: r.proteinPerServing,
-      c: r.carbsPerServing,
-      f: r.fatPerServing,
-      fibre: r.fibrePerServing,
-      verified: false,
-    }));
-    const baseItems = [...fromCustomFoods, ...fromMeals, ...fromRecipes, ...ALL_RECENT_FOODS];
-    const seenNames = new Set(baseItems.map((b) => b.name.toLowerCase()));
+    const fromTrainer: LibraryFood[] = trainerConnected
+      ? trainerRecipes.map((r) => ({
+          id: `all-tr-${r.id}`,
+          name: r.name,
+          kcal: r.kcal,
+          serving: r.serving,
+          p: r.protein,
+          c: r.carbs,
+          f: r.fat,
+          fibre: r.fibre,
+          verified: true,
+        }))
+      : [];
+    const baseCandidates = [...fromFavorites, ...fromMeals, ...fromTrainer, ...ALL_RECENT_FOODS];
+    const baseItems: LibraryFood[] = [];
+    const seenNames = new Set<string>();
+    for (const item of baseCandidates) {
+      const key = item.name.toLowerCase();
+      if (!seenNames.has(key)) {
+        seenNames.add(key);
+        baseItems.push(item);
+      }
+    }
     const fromCatalog: LibraryFood[] = COMMON_FOODS.filter(
       (c) => !seenNames.has(c.name.toLowerCase())
     ).map((c) => ({
@@ -506,7 +503,7 @@ export function AddFoodPage() {
       verified: c.verified,
     }));
     return [...baseItems, ...fromCatalog];
-  }, [customFoods, savedMeals, savedRecipes]);
+  }, [favoriteFoods, savedMeals, trainerConnected, trainerRecipes]);
 
   const filteredAllItems = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -529,25 +526,26 @@ export function AddFoodPage() {
     );
   }, [savedMeals, query]);
 
-  const filteredSavedRecipes = useMemo(() => {
+  const filteredTrainerRecipes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return savedRecipes;
-    return savedRecipes.filter(
+    if (!q) return trainerRecipes;
+    return trainerRecipes.filter(
       (r) =>
         r.name.toLowerCase().includes(q) ||
-        r.ingredients.some((i) => i.name.toLowerCase().includes(q))
+        r.tag.toLowerCase().includes(q) ||
+        r.coachNote.toLowerCase().includes(q)
     );
-  }, [savedRecipes, query]);
+  }, [trainerRecipes, query]);
 
-  const filteredCustomFoods = useMemo(() => {
+  const filteredFavoriteFoods = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return customFoods;
-    return customFoods.filter(
+    if (!q) return favoriteFoods;
+    return favoriteFoods.filter(
       (f) =>
         f.name.toLowerCase().includes(q) ||
-        (f.brand && f.brand.toLowerCase().includes(q))
+        f.serving.toLowerCase().includes(q)
     );
-  }, [customFoods, query]);
+  }, [favoriteFoods, query]);
 
   const analyzedTotals = useMemo(() => {
     if (!analyzedItems) return null;
@@ -622,69 +620,23 @@ export function AddFoodPage() {
     });
   };
 
-  const handleSaveRecipe = (recipeData: Omit<SavedRecipe, 'id'>, alsoLog?: boolean) => {
-    const created = addSavedRecipe(recipeData);
-    if (alsoLog) {
-      attemptLog({
-        feedbackId: created.id,
-        itemsSummary: created.name,
-        serving: '1 serving',
-        kcal: created.kcalPerServing,
-        protein: created.proteinPerServing,
-        carbs: created.carbsPerServing,
-        fat: created.fatPerServing,
-        fibre: created.fibrePerServing,
-      });
-    }
-  };
-
-  const handleLogDiscoverRecipe = (recipe: DiscoverRecipe) => {
+  const handleLogTrainerRecipe = (recipe: TrainerRecipe) => {
     attemptLog({
       feedbackId: recipe.id,
       itemsSummary: recipe.name,
-      serving: '1 serving',
-      kcal: recipe.kcalPerServing,
-      protein: recipe.proteinPerServing,
-      carbs: recipe.carbsPerServing,
-      fat: recipe.fatPerServing,
-      fibre: recipe.fibrePerServing,
+      serving: recipe.serving,
+      kcal: recipe.kcal,
+      protein: recipe.protein,
+      carbs: recipe.carbs,
+      fat: recipe.fat,
+      fibre: recipe.fibre,
     });
   };
 
-  const handleLogRecipeServings = (recipe: SavedRecipe, multiplier: number) => {
-    const label = multiplier === 1 ? recipe.name : `${recipe.name} (${multiplier}×)`;
-    attemptLog({
-      feedbackId: recipe.id,
-      itemsSummary: label,
-      serving: `${multiplier} ${multiplier === 1 ? 'serving' : 'servings'}`,
-      kcal: Math.round(recipe.kcalPerServing * multiplier),
-      protein: Math.round(recipe.proteinPerServing * multiplier),
-      carbs: Math.round(recipe.carbsPerServing * multiplier),
-      fat: Math.round(recipe.fatPerServing * multiplier),
-      fibre: Math.round(recipe.fibrePerServing * multiplier),
-    });
-  };
-
-  const handleSaveCustomFood = (foodData: Omit<CustomFood, 'id'>, alsoLog?: boolean) => {
-    const created = addCustomFood(foodData);
-    if (alsoLog) {
-      attemptLog({
-        feedbackId: created.id,
-        itemsSummary: created.brand ? `${created.name} (${created.brand})` : created.name,
-        serving: created.serving,
-        kcal: created.kcal,
-        protein: created.protein,
-        carbs: created.carbs,
-        fat: created.fat,
-        fibre: created.fibre,
-      });
-    }
-  };
-
-  const handleLogCustomFood = (food: CustomFood) => {
+  const handleLogFavoriteFood = (food: FavoriteFood) => {
     attemptLog({
       feedbackId: food.id,
-      itemsSummary: food.brand ? `${food.name} (${food.brand})` : food.name,
+      itemsSummary: food.name,
       serving: food.serving,
       kcal: food.kcal,
       protein: food.protein,
@@ -696,11 +648,15 @@ export function AddFoodPage() {
 
   const isLibraryView = activeTab !== 0;
   const activeLibraryMeta = activeTab !== 0 ? EMPTY_LIBRARY_STATE[activeTab] : null;
+  const usesCurvedSheet =
+    activeTab === 1 ||
+    (activeTab === 2 && (!trainerConnected || trainerRecipes.length === 0)) ||
+    (activeTab === 3 && favoriteFoods.length === 0);
 
   const renderUnderlineTabs = () => (
     <nav
       aria-label="Food library tabs"
-      className="-mt-1 flex items-center gap-6 border-b border-outline-variant overflow-x-auto no-scrollbar shrink-0"
+      className="-mt-1 flex items-center gap-4 sm:gap-6 border-b border-outline-variant overflow-x-auto no-scrollbar shrink-0"
     >
       {LIBRARY_TABS.map(({ tab, label }) => {
         const isActive = activeTab === tab;
@@ -771,12 +727,18 @@ export function AddFoodPage() {
   return (
     <div
       className={`min-h-screen flex flex-col text-on-surface ${
-        isLibraryView ? 'bg-surface-page lg:bg-surface-container-low' : 'bg-surface lg:bg-surface-container-low'
+        isLibraryView || subView === 'connect-trainer'
+          ? 'bg-surface-page lg:bg-surface-container-low'
+          : 'bg-surface lg:bg-surface-container-low'
       }`}
     >
       <div
         className={`min-h-screen lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden ${
-          subView !== 'add-food' || !isLibraryView ? 'bg-surface' : 'bg-surface-page'
+          subView === 'connect-trainer'
+            ? 'bg-surface-page'
+            : subView !== 'add-food' || !isLibraryView
+            ? 'bg-surface'
+            : 'bg-surface-page'
         }`}
       >
         {subView === 'quick-add' ? (
@@ -813,6 +775,15 @@ export function AddFoodPage() {
               setSubView('add-food');
             }}
             onSaved={handleSaveCreatedMeal}
+          />
+        ) : subView === 'connect-trainer' ? (
+          <ConnectTrainerView
+            onBack={() => setSubView('add-food')}
+            onSkip={closeMealLogger}
+            onConnect={(code) => {
+              connectTrainer(code);
+              setSubView('add-food');
+            }}
           />
         ) : (
           <>
@@ -945,7 +916,7 @@ export function AddFoodPage() {
                   {/* 4 Underline Tabs */}
                   {renderUnderlineTabs()}
 
-                  {/* Tab-Specific Action Cards */}
+                  {/* Tab 1 only: Meal Action Cards */}
                   {activeTab === 1 && !mealDraftTarget && (
                     <section aria-label="Meal actions" className="grid grid-cols-2 gap-2">
                       <button
@@ -973,432 +944,430 @@ export function AddFoodPage() {
                       </button>
                     </section>
                   )}
-
-                  {activeTab === 2 && (
-                    <section aria-label="Recipe actions" className="grid grid-cols-3 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setCreateRecipeOpen(true)}
-                        className="min-h-[80px] rounded-[20px] bg-surface border border-outline-variant px-2 py-4 flex flex-col items-center justify-center gap-1 hover:bg-surface-container-low active:scale-[0.98] transition-all duration-100"
-                      >
-                        <Plus className="w-5 h-5 text-primary" aria-hidden="true" />
-                        <span className="font-label text-xs font-semibold text-on-surface whitespace-nowrap">
-                          Create recipe
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDiscoverRecipesOpen(true)}
-                        className="min-h-[80px] rounded-[20px] bg-surface border border-outline-variant px-2 py-4 flex flex-col items-center justify-center gap-1 hover:bg-surface-container-low active:scale-[0.98] transition-all duration-100"
-                      >
-                        <BookOpen className="w-5 h-5 text-primary" aria-hidden="true" />
-                        <span className="font-label text-xs font-semibold text-on-surface whitespace-nowrap">
-                          Discover
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setImportRecipeOpen(true)}
-                        className="min-h-[80px] rounded-[20px] bg-surface border border-outline-variant px-2 py-4 flex flex-col items-center justify-center gap-1 hover:bg-surface-container-low active:scale-[0.98] transition-all duration-100"
-                      >
-                        <Download className="w-5 h-5 text-primary" aria-hidden="true" />
-                        <span className="font-label text-xs font-semibold text-on-surface whitespace-nowrap">
-                          Import
-                        </span>
-                      </button>
-                    </section>
-                  )}
-
-                  {activeTab === 3 && (
-                    <section aria-label="Custom food actions" className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setCreateFoodOpen(true)}
-                        className="min-h-[80px] rounded-[20px] bg-surface border border-outline-variant px-4 py-4 flex flex-col items-center justify-center gap-1 hover:bg-surface-container-low active:scale-[0.98] transition-all duration-100"
-                      >
-                        <Plus className="w-5 h-5 text-primary" aria-hidden="true" />
-                        <span className="font-label text-sm font-semibold text-on-surface">
-                          Create a food
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSubView('quick-add')}
-                        className="min-h-[80px] rounded-[20px] bg-surface border border-outline-variant px-4 py-4 flex flex-col items-center justify-center gap-1 hover:bg-surface-container-low active:scale-[0.98] transition-all duration-100"
-                      >
-                        <PlusCircle className="w-5 h-5 text-primary" aria-hidden="true" />
-                        <span className="font-label text-sm font-semibold text-on-surface">
-                          Quick add
-                        </span>
-                      </button>
-                    </section>
-                  )}
                 </div>
 
-                {/* Curved Bottom Sheet */}
-                <main className="flex-1 flex flex-col justify-end pt-1">
-                  <div className="relative flex-1 bg-surface rounded-t-[160px_48px] border-t border-outline-variant px-5 lg:px-8 pt-8 pb-24 flex flex-col">
-                    {/* Tab 1: My Meals Content */}
-                    {activeTab === 1 && (
-                      <>
-                        {savedMeals.length === 0 ? (
-                          <div className="flex-1 flex flex-col items-center justify-start text-center gap-2 pt-2">
-                            <img
-                              src={activeLibraryMeta.imageSrc}
-                              alt={activeLibraryMeta.imageAlt}
-                              className="w-32 h-32 object-contain mix-blend-multiply"
-                            />
-                            <div className="flex flex-col items-center gap-1 max-w-[290px]">
-                              <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
-                                {activeLibraryMeta.heading}
-                              </h1>
-                              <p className="font-body text-sm text-on-surface-variant text-pretty">
-                                {activeLibraryMeta.body}
-                              </p>
+                {usesCurvedSheet ? (
+                  /* Curved Bottom Sheet (My meals, Unconnected trainer, Empty favorites) */
+                  <main className="flex-1 flex flex-col justify-end pt-1">
+                    <div className="relative flex-1 bg-surface rounded-t-[160px_48px] border-t border-outline-variant px-5 lg:px-8 pt-8 pb-24 flex flex-col">
+                      {/* Tab 1: My Meals Content */}
+                      {activeTab === 1 && (
+                        <>
+                          {savedMeals.length === 0 ? (
+                            <div className="flex-1 flex flex-col items-center justify-start text-center gap-2 pt-2">
+                              <img
+                                src={activeLibraryMeta.imageSrc}
+                                alt={activeLibraryMeta.imageAlt}
+                                className="w-32 h-32 object-contain mix-blend-multiply"
+                              />
+                              <div className="flex flex-col items-center gap-1 max-w-[290px]">
+                                <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
+                                  {activeLibraryMeta.heading}
+                                </h1>
+                                <p className="font-body text-sm text-on-surface-variant text-pretty">
+                                  {activeLibraryMeta.body}
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        ) : filteredSavedMeals.length === 0 ? (
-                          <div className="mt-4 rounded-2xl border border-dashed border-surface-container-highest p-6 flex flex-col items-center text-center gap-2">
-                            <span className="font-title text-[15px] font-semibold text-on-surface">
-                              Nothing found for “{query.trim()}”
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setQuery('')}
-                              className="min-h-[40px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
-                            >
-                              Clear search
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex flex-col gap-3 pt-1">
-                            <div className="flex items-center justify-between px-1">
-                              <h2 className="font-headline text-lg font-semibold text-on-surface">
-                                {query.trim() ? 'Results' : activeLibraryMeta.sectionTitle}
-                              </h2>
-                              <span className="font-mono text-xs text-on-surface-variant tabular-nums">
-                                {filteredSavedMeals.length}
+                          ) : filteredSavedMeals.length === 0 ? (
+                            <div className="mt-4 rounded-2xl border border-dashed border-surface-container-highest p-6 flex flex-col items-center text-center gap-2">
+                              <span className="font-title text-[15px] font-semibold text-on-surface">
+                                Nothing found for “{query.trim()}”
                               </span>
+                              <button
+                                type="button"
+                                onClick={() => setQuery('')}
+                                className="min-h-[40px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
+                              >
+                                Clear search
+                              </button>
                             </div>
-                            <div className="flex flex-col gap-2">
-                              {filteredSavedMeals.map((meal) => {
-                                const isJustAdded = justLoggedId === meal.id;
-                                const isExpanded = expandedMealId === meal.id;
-                                const hasItems = (meal.items?.length ?? 0) > 0;
-                                return (
-                                  <article
-                                    key={meal.id}
-                                    className="rounded-2xl bg-surface px-4 py-3 border border-outline-variant flex flex-col transition-all"
-                                  >
-                                    <div className="flex items-center justify-between gap-2">
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          hasItems && setExpandedMealId(isExpanded ? null : meal.id)
-                                        }
-                                        className="flex flex-col min-w-0 text-left flex-1"
-                                      >
-                                        <span className="font-title text-[15px] font-semibold text-on-surface truncate">
-                                          {meal.name}
-                                        </span>
-                                        <span className="font-label text-xs text-on-surface-variant tabular-nums">
-                                          <strong className="font-mono text-xs font-semibold text-on-surface">
-                                            {meal.kcal}
-                                          </strong>{' '}
-                                          kcal · {meal.protein}g P · {meal.carbs}g C · {meal.fat}g F
-                                          {hasItems ? ` · ${meal.items?.length} items` : ''}
-                                        </span>
-                                      </button>
-
-                                      <div className="flex items-center gap-1.5 shrink-0">
+                          ) : (
+                            <div className="flex flex-col gap-3 pt-1">
+                              <div className="flex items-center justify-between px-1">
+                                <h2 className="font-headline text-lg font-semibold text-on-surface">
+                                  {query.trim() ? 'Results' : activeLibraryMeta.sectionTitle}
+                                </h2>
+                                <span className="font-mono text-xs text-on-surface-variant tabular-nums">
+                                  {filteredSavedMeals.length}
+                                </span>
+                              </div>
+                              <div className="flex flex-col gap-2">
+                                {filteredSavedMeals.map((meal) => {
+                                  const isJustAdded = justLoggedId === meal.id;
+                                  const isExpanded = expandedMealId === meal.id;
+                                  const hasItems = (meal.items?.length ?? 0) > 0;
+                                  return (
+                                    <article
+                                      key={meal.id}
+                                      className="rounded-2xl bg-surface px-4 py-3 border border-outline-variant flex flex-col transition-all"
+                                    >
+                                      <div className="flex items-center justify-between gap-2">
                                         <button
                                           type="button"
-                                          onClick={() => removeSavedMeal(meal.id)}
-                                          aria-label={`Remove ${meal.name}`}
-                                          className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral"
+                                          onClick={() =>
+                                            hasItems && setExpandedMealId(isExpanded ? null : meal.id)
+                                          }
+                                          className="flex flex-col min-w-0 text-left flex-1"
                                         >
-                                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                          <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                                            {meal.name}
+                                          </span>
+                                          <span className="font-label text-xs text-on-surface-variant tabular-nums">
+                                            <strong className="font-mono text-xs font-semibold text-on-surface">
+                                              {meal.kcal}
+                                            </strong>{' '}
+                                            kcal · {meal.protein}g P · {meal.carbs}g C · {meal.fat}g F
+                                            {hasItems ? ` · ${meal.items?.length} items` : ''}
+                                          </span>
                                         </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleLogSavedMeal(meal)}
-                                          aria-label={`Log ${meal.name}`}
-                                          className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
-                                            isJustAdded
-                                              ? 'bg-primary text-brand-lime'
-                                              : 'border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
-                                          }`}
-                                        >
-                                          {isJustAdded ? (
-                                            <Check className="w-5 h-5" aria-hidden="true" />
-                                          ) : (
-                                            <Plus className="w-5 h-5" aria-hidden="true" />
-                                          )}
-                                        </button>
-                                      </div>
-                                    </div>
 
-                                    {isExpanded && meal.items && (
-                                      <div className="mt-2.5 pt-2.5 border-t border-outline-variant flex flex-col gap-1">
-                                        {meal.items.map((it) => (
-                                          <div
-                                            key={it.id}
-                                            className="flex items-center justify-between gap-2 text-xs text-on-surface-variant"
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                          <button
+                                            type="button"
+                                            onClick={() => removeSavedMeal(meal.id)}
+                                            aria-label={`Remove ${meal.name}`}
+                                            className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral"
                                           >
-                                            <span className="truncate">
-                                              {it.name} ({it.serving})
-                                            </span>
-                                            <span className="font-mono tabular-nums shrink-0">
-                                              {it.kcal} kcal
-                                            </span>
-                                          </div>
-                                        ))}
+                                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleLogSavedMeal(meal)}
+                                            aria-label={`Log ${meal.name}`}
+                                            className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                                              isJustAdded
+                                                ? 'bg-primary text-brand-lime'
+                                                : 'border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
+                                            }`}
+                                          >
+                                            {isJustAdded ? (
+                                              <Check className="w-5 h-5" aria-hidden="true" />
+                                            ) : (
+                                              <Plus className="w-5 h-5" aria-hidden="true" />
+                                            )}
+                                          </button>
+                                        </div>
                                       </div>
-                                    )}
 
-                                    {isJustAdded &&
-                                      renderHighlightBanner({
-                                        kcal: meal.kcal,
-                                        p: meal.protein,
-                                        c: meal.carbs,
-                                        f: meal.fat,
-                                        fibre: meal.fibre,
-                                      })}
-                                  </article>
-                                );
-                              })}
+                                      {isExpanded && meal.items && (
+                                        <div className="mt-2.5 pt-2.5 border-t border-outline-variant flex flex-col gap-1">
+                                          {meal.items.map((it) => (
+                                            <div
+                                              key={it.id}
+                                              className="flex items-center justify-between gap-2 text-xs text-on-surface-variant"
+                                            >
+                                              <span className="truncate">
+                                                {it.name} ({it.serving})
+                                              </span>
+                                              <span className="font-mono tabular-nums shrink-0">
+                                                {it.kcal} kcal
+                                              </span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      )}
+
+                                      {isJustAdded &&
+                                        renderHighlightBanner({
+                                          kcal: meal.kcal,
+                                          p: meal.protein,
+                                          c: meal.carbs,
+                                          f: meal.fat,
+                                          fibre: meal.fibre,
+                                        })}
+                                    </article>
+                                  );
+                                })}
+                              </div>
                             </div>
-                          </div>
-                        )}
-                      </>
-                    )}
+                          )}
+                        </>
+                      )}
 
-                    {/* Tab 2: My Recipes Content */}
+                      {/* Tab 2: Unconnected Trainer / Empty Trainer Recipes State */}
+                      {activeTab === 2 && (
+                        <div className="flex-1 flex flex-col items-center justify-start text-center gap-2.5 pt-2">
+                          {!trainerConnected ? (
+                            <>
+                              <img
+                                src="/assets/illustrations/connect-trainer.png"
+                                alt="Connect with your personal trainer illustration"
+                                className="w-40 h-40 object-contain mix-blend-multiply"
+                              />
+                              <div className="flex flex-col items-center gap-1 max-w-[300px]">
+                                <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
+                                  Connect with your trainer.
+                                </h1>
+                                <p className="font-body text-sm text-on-surface-variant text-pretty">
+                                  Link your account with a trainer to see custom recipes, coach notes, and meal plans prepared for you.
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setSubView('connect-trainer')}
+                                className="mt-2 h-11 px-6 rounded-full bg-primary text-on-primary font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-95 transition-all duration-100"
+                              >
+                                <UserPlus className="w-4 h-4" aria-hidden="true" />
+                                <span>Connect with trainer</span>
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <img
+                                src="/assets/illustrations/trainer-recipes-empty.png"
+                                alt="No trainer recipes available yet"
+                                className="w-40 h-40 object-contain mix-blend-multiply"
+                              />
+                              <div className="flex flex-col items-center gap-1 max-w-[300px]">
+                                <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
+                                  No trainer recipes yet.
+                                </h1>
+                                <p className="font-body text-sm text-on-surface-variant text-pretty">
+                                  Your trainer hasn’t prepared recipes for your plan yet.
+                                </p>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Tab 3: Empty Favorite Foods State */}
+                      {activeTab === 3 && (
+                        <div className="flex-1 flex flex-col items-center justify-start text-center gap-4 pt-4">
+                          <img
+                            src={activeLibraryMeta.imageSrc}
+                            alt={activeLibraryMeta.imageAlt}
+                            className="w-40 h-40 object-contain mix-blend-multiply"
+                          />
+                          <div className="flex flex-col items-center gap-1 max-w-[290px]">
+                            <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
+                              {activeLibraryMeta.heading}
+                            </h1>
+                            <p className="font-body text-sm text-on-surface-variant text-pretty">
+                              {activeLibraryMeta.body}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </main>
+                ) : (
+                  /* Direct Surface-Page Layout (Connected Trainer Recipes & Populated My Favorite) */
+                  <main className="flex-1 px-5 lg:px-8 pt-1 pb-24 flex flex-col gap-4">
+                    {/* Tab 2: Connected Trainer Recipes */}
                     {activeTab === 2 && (
                       <>
-                        {savedRecipes.length === 0 ? (
-                          <div className="flex-1 flex flex-col items-center justify-start text-center gap-2 pt-2">
-                            <img
-                              src={activeLibraryMeta.imageSrc}
-                              alt={activeLibraryMeta.imageAlt}
-                              className="w-32 h-32 object-contain mix-blend-multiply"
-                            />
-                            <div className="flex flex-col items-center gap-1 max-w-[290px]">
-                              <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
-                                {activeLibraryMeta.heading}
-                              </h1>
-                              <p className="font-body text-sm text-on-surface-variant text-pretty">
-                                {activeLibraryMeta.body}
-                              </p>
+                        {/* Coach Attribution Card */}
+                        <section
+                          aria-label="Connected trainer"
+                          className="rounded-[20px] bg-surface border border-outline-variant p-4 flex items-center justify-between gap-2"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                              <span className="font-label text-xs font-semibold">
+                                {trainerProfile.initials}
+                              </span>
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                                {trainerProfile.name}
+                              </span>
+                              <span className="font-body text-sm text-on-surface-variant truncate">
+                                {trainerProfile.program} · {trainerRecipes.length}{' '}
+                                {trainerRecipes.length === 1 ? 'recipe' : 'recipes'} prepared
+                              </span>
                             </div>
                           </div>
-                        ) : filteredSavedRecipes.length === 0 ? (
-                          <div className="mt-4 rounded-2xl border border-dashed border-surface-container-highest p-6 flex flex-col items-center text-center gap-2">
-                            <span className="font-title text-[15px] font-semibold text-on-surface">
-                              Nothing found for “{query.trim()}”
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-brand-green shrink-0">
+                              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Synced</span>
                             </span>
                             <button
                               type="button"
-                              onClick={() => setQuery('')}
-                              className="min-h-[40px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
+                              onClick={disconnectTrainer}
+                              aria-label="Disconnect trainer"
+                              title="Disconnect trainer"
+                              className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface-container-low active:scale-95 transition-colors"
                             >
-                              Clear search
+                              <UserMinus className="w-4 h-4" aria-hidden="true" />
                             </button>
                           </div>
+                        </section>
+
+                        {/* Section Header */}
+                        <div className="flex items-baseline justify-between gap-2">
+                          <h1 className="font-title text-[15px] font-semibold text-on-surface">
+                            {query.trim() ? 'Results' : activeLibraryMeta.sectionTitle}
+                          </h1>
+                          <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                            {filteredTrainerRecipes.length}{' '}
+                            {filteredTrainerRecipes.length === 1 ? 'meal' : 'meals'}
+                          </span>
+                        </div>
+
+                        {/* Trainer Meals List */}
+                        {filteredTrainerRecipes.length === 0 ? (
+                          <p className="font-body text-sm text-on-surface-variant text-center py-6">
+                            No matching trainer recipes found.
+                          </p>
                         ) : (
-                          <div className="flex flex-col gap-3 pt-1">
-                            <div className="flex items-center justify-between px-1">
-                              <h2 className="font-headline text-lg font-semibold text-on-surface">
-                                {query.trim() ? 'Results' : activeLibraryMeta.sectionTitle}
-                              </h2>
-                              <span className="font-mono text-xs text-on-surface-variant tabular-nums">
-                                {filteredSavedRecipes.length}
-                              </span>
-                            </div>
-                            <div className="flex flex-col gap-2">
-                              {filteredSavedRecipes.map((recipe) => {
-                                const isJustAdded = justLoggedId === recipe.id;
-                                return (
-                                  <article
-                                    key={recipe.id}
-                                    className="rounded-2xl bg-surface px-4 py-3 border border-outline-variant flex flex-col transition-all"
-                                  >
-                                    <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-col gap-2">
+                            {filteredTrainerRecipes.map((recipe) => {
+                              const isJustAdded = justLoggedId === recipe.id;
+                              return (
+                                <article
+                                  key={recipe.id}
+                                  className="rounded-[20px] bg-surface border border-outline-variant p-4 flex flex-col gap-2 transition-all"
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="flex flex-col gap-0.5 min-w-0">
+                                      <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wide">
+                                        {recipe.tag}
+                                      </span>
+                                      <h2 className="font-title text-[15px] font-semibold text-on-surface">
+                                        {recipe.name}
+                                      </h2>
+                                      <p className="font-body text-sm text-on-surface-variant">
+                                        {recipe.coachNote}
+                                      </p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleLogTrainerRecipe(recipe)}
+                                      aria-label={`Log ${recipe.name}`}
+                                      className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                                        isJustAdded
+                                          ? 'bg-primary text-brand-lime'
+                                          : 'bg-surface-container-low text-on-surface hover:bg-primary hover:text-on-primary'
+                                      }`}
+                                    >
+                                      {isJustAdded ? (
+                                        <Check className="w-4 h-4" aria-hidden="true" />
+                                      ) : (
+                                        <Plus className="w-4 h-4" aria-hidden="true" />
+                                      )}
+                                    </button>
+                                  </div>
+
+                                  <div className="pt-1.5 border-t border-outline-variant flex items-center justify-between gap-2">
+                                    <span className="font-mono text-sm font-semibold text-on-surface tabular-nums">
+                                      {recipe.kcal} kcal
+                                    </span>
+                                    <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
+                                      {recipe.protein}g P · {recipe.carbs}g C · {recipe.fat}g F
+                                    </span>
+                                  </div>
+
+                                  {isJustAdded &&
+                                    renderHighlightBanner({
+                                      kcal: recipe.kcal,
+                                      p: recipe.protein,
+                                      c: recipe.carbs,
+                                      f: recipe.fat,
+                                      fibre: recipe.fibre,
+                                    })}
+                                </article>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    {/* Tab 3: Populated Favorite Foods */}
+                    {activeTab === 3 && (
+                      <div className="flex flex-col gap-2">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <h1 className="font-title text-[15px] font-semibold text-on-surface">
+                            {query.trim() ? 'Results' : activeLibraryMeta.sectionTitle}
+                          </h1>
+                          <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                            {filteredFavoriteFoods.length}{' '}
+                            {filteredFavoriteFoods.length === 1 ? 'food' : 'foods'}
+                          </span>
+                        </div>
+
+                        {filteredFavoriteFoods.length === 0 ? (
+                          <p className="font-body text-sm text-on-surface-variant text-center py-6">
+                            No matching favorite foods found.
+                          </p>
+                        ) : (
+                          <div className="flex flex-col gap-2">
+                            {filteredFavoriteFoods.map((food) => {
+                              const isJustAdded = justLoggedId === food.id;
+                              return (
+                                <article
+                                  key={food.id}
+                                  className="rounded-[20px] bg-surface border border-outline-variant px-4 py-3 flex flex-col gap-1.5 transition-all"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+                                      <h2 className="font-title text-[15px] font-semibold text-on-surface">
+                                        {food.name}
+                                      </h2>
+                                      <p className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                                        {food.serving}
+                                      </p>
+                                    </div>
+
+                                    <div className="flex items-center gap-1 shrink-0">
                                       <button
                                         type="button"
-                                        onClick={() => setActiveRecipeDetail(recipe)}
-                                        className="flex flex-col min-w-0 text-left flex-1"
+                                        onClick={() => removeFavoriteFood(food.id)}
+                                        aria-label={`Remove ${food.name} from favorites`}
+                                        title="Remove from favorites"
+                                        className="w-8 h-8 rounded-full flex items-center justify-center text-brand-coral hover:bg-surface-container-low active:scale-95 transition-colors"
                                       >
-                                        <span className="font-title text-[15px] font-semibold text-on-surface truncate">
-                                          {recipe.name}
-                                        </span>
-                                        <span className="font-label text-xs text-on-surface-variant tabular-nums">
-                                          <strong className="font-mono text-xs font-semibold text-on-surface">
-                                            {recipe.kcalPerServing}
-                                          </strong>{' '}
-                                          kcal / serving · {recipe.proteinPerServing}g P ·{' '}
-                                          {recipe.servings}{' '}
-                                          {recipe.servings === 1 ? 'serving' : 'servings'}
-                                          {recipe.prepMinutes ? ` · ${recipe.prepMinutes} min` : ''}
-                                        </span>
+                                        <Heart className="w-4 h-4 fill-current" aria-hidden="true" />
                                       </button>
-
-                                      <div className="flex items-center gap-1.5 shrink-0">
-                                        <button
-                                          type="button"
-                                          onClick={() => removeSavedRecipe(recipe.id)}
-                                          aria-label={`Remove ${recipe.name}`}
-                                          className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral"
-                                        >
-                                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleLogRecipeServings(recipe, 1)}
-                                          aria-label={`Log 1 serving of ${recipe.name}`}
-                                          className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
-                                            isJustAdded
-                                              ? 'bg-primary text-brand-lime'
-                                              : 'border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
-                                          }`}
-                                        >
-                                          {isJustAdded ? (
-                                            <Check className="w-5 h-5" aria-hidden="true" />
-                                          ) : (
-                                            <Plus className="w-5 h-5" aria-hidden="true" />
-                                          )}
-                                        </button>
-                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleLogFavoriteFood(food)}
+                                        aria-label={`Log ${food.name}`}
+                                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                                          isJustAdded
+                                            ? 'bg-primary text-brand-lime'
+                                            : 'bg-surface-container-low text-on-surface hover:bg-primary hover:text-on-primary'
+                                        }`}
+                                      >
+                                        {isJustAdded ? (
+                                          <Check className="w-4 h-4" aria-hidden="true" />
+                                        ) : (
+                                          <Plus className="w-4 h-4" aria-hidden="true" />
+                                        )}
+                                      </button>
                                     </div>
+                                  </div>
 
-                                    {isJustAdded &&
-                                      renderHighlightBanner({
-                                        kcal: recipe.kcalPerServing,
-                                        p: recipe.proteinPerServing,
-                                        c: recipe.carbsPerServing,
-                                        f: recipe.fatPerServing,
-                                        fibre: recipe.fibrePerServing,
-                                      })}
-                                  </article>
-                                );
-                              })}
-                            </div>
+                                  <div className="pt-1.5 border-t border-outline-variant flex items-center justify-between gap-2">
+                                    <span className="font-mono text-sm font-semibold text-on-surface tabular-nums">
+                                      {food.kcal} kcal
+                                    </span>
+                                    <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
+                                      {food.protein}g P · {food.carbs}g C · {food.fat}g F
+                                    </span>
+                                  </div>
+
+                                  {isJustAdded &&
+                                    renderHighlightBanner({
+                                      kcal: food.kcal,
+                                      p: food.protein,
+                                      c: food.carbs,
+                                      f: food.fat,
+                                      fibre: food.fibre,
+                                    })}
+                                </article>
+                              );
+                            })}
                           </div>
                         )}
-                      </>
+                      </div>
                     )}
-
-                    {/* Tab 3: My Foods Content */}
-                    {activeTab === 3 && (
-                      <>
-                        {customFoods.length === 0 ? (
-                          <div className="flex-1 flex flex-col items-center justify-start text-center gap-2 pt-2">
-                            <img
-                              src={activeLibraryMeta.imageSrc}
-                              alt={activeLibraryMeta.imageAlt}
-                              className="w-32 h-32 object-contain mix-blend-multiply"
-                            />
-                            <div className="flex flex-col items-center gap-1 max-w-[290px]">
-                              <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
-                                {activeLibraryMeta.heading}
-                              </h1>
-                              <p className="font-body text-sm text-on-surface-variant text-pretty">
-                                {activeLibraryMeta.body}
-                              </p>
-                            </div>
-                          </div>
-                        ) : filteredCustomFoods.length === 0 ? (
-                          <div className="mt-4 rounded-2xl border border-dashed border-surface-container-highest p-6 flex flex-col items-center text-center gap-2">
-                            <span className="font-title text-[15px] font-semibold text-on-surface">
-                              Nothing found for “{query.trim()}”
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setQuery('')}
-                              className="min-h-[40px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
-                            >
-                              Clear search
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex flex-col gap-3 pt-1">
-                            <div className="flex items-center justify-between px-1">
-                              <h2 className="font-headline text-lg font-semibold text-on-surface">
-                                {query.trim() ? 'Results' : activeLibraryMeta.sectionTitle}
-                              </h2>
-                              <span className="font-mono text-xs text-on-surface-variant tabular-nums">
-                                {filteredCustomFoods.length}
-                              </span>
-                            </div>
-                            <div className="flex flex-col gap-2">
-                              {filteredCustomFoods.map((food) => {
-                                const isJustAdded = justLoggedId === food.id;
-                                return (
-                                  <article
-                                    key={food.id}
-                                    className="rounded-2xl bg-surface px-4 py-3 border border-outline-variant flex flex-col transition-all"
-                                  >
-                                    <div className="flex items-center justify-between gap-2">
-                                      <div className="flex flex-col min-w-0">
-                                        <span className="font-title text-[15px] font-semibold text-on-surface truncate">
-                                          {food.name}
-                                          {food.brand ? ` · ${food.brand}` : ''}
-                                        </span>
-                                        <span className="font-label text-xs text-on-surface-variant tabular-nums">
-                                          <strong className="font-mono text-xs font-semibold text-on-surface">
-                                            {food.kcal}
-                                          </strong>{' '}
-                                          kcal · {food.serving} · {food.protein}g P · {food.carbs}g C ·{' '}
-                                          {food.fat}g F
-                                        </span>
-                                      </div>
-
-                                      <div className="flex items-center gap-1.5 shrink-0">
-                                        <button
-                                          type="button"
-                                          onClick={() => removeCustomFood(food.id)}
-                                          aria-label={`Remove ${food.name}`}
-                                          className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral"
-                                        >
-                                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleLogCustomFood(food)}
-                                          aria-label={`Log ${food.name}`}
-                                          className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
-                                            isJustAdded
-                                              ? 'bg-primary text-brand-lime'
-                                              : 'border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
-                                          }`}
-                                        >
-                                          {isJustAdded ? (
-                                            <Check className="w-5 h-5" aria-hidden="true" />
-                                          ) : (
-                                            <Plus className="w-5 h-5" aria-hidden="true" />
-                                          )}
-                                        </button>
-                                      </div>
-                                    </div>
-
-                                    {isJustAdded &&
-                                      renderHighlightBanner({
-                                        kcal: food.kcal,
-                                        p: food.protein,
-                                        c: food.carbs,
-                                        f: food.fat,
-                                        fibre: food.fibre,
-                                      })}
-                                  </article>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </main>
+                  </main>
+                )}
               </>
             ) : (
               /* Tab 0: All Foods & Quick Capture View */
@@ -1640,6 +1609,7 @@ export function AddFoodPage() {
                   <section aria-label="Foods" className="flex flex-col gap-2">
                     {filteredAllItems.map((item) => {
                       const isJustAdded = justLoggedId === item.id;
+                      const isFav = isFoodFavorited(item.name);
                       return (
                         <article
                           key={item.id}
@@ -1668,33 +1638,65 @@ export function AddFoodPage() {
                               </span>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() =>
-                                attemptLog({
-                                  feedbackId: item.id,
-                                  itemsSummary: item.name,
-                                  serving: item.serving,
-                                  kcal: item.kcal,
-                                  protein: item.p,
-                                  carbs: item.c,
-                                  fat: item.f,
-                                  fibre: item.fibre,
-                                })
-                              }
-                              aria-label={`Log ${item.name}`}
-                              className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
-                                isJustAdded
-                                  ? 'bg-primary text-brand-lime'
-                                  : 'border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
-                              }`}
-                            >
-                              {isJustAdded ? (
-                                <Check className="w-5 h-5" aria-hidden="true" />
-                              ) : (
-                                <Plus className="w-5 h-5" aria-hidden="true" />
-                              )}
-                            </button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  toggleFavoriteFood({
+                                    name: item.name,
+                                    serving: item.serving,
+                                    kcal: item.kcal,
+                                    protein: item.p,
+                                    carbs: item.c,
+                                    fat: item.f,
+                                    fibre: item.fibre,
+                                  })
+                                }
+                                aria-label={
+                                  isFav
+                                    ? `Remove ${item.name} from favorites`
+                                    : `Save ${item.name} to favorites`
+                                }
+                                aria-pressed={isFav}
+                                className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors duration-100 active:scale-95 ${
+                                  isFav
+                                    ? 'text-brand-coral hover:bg-surface-container-low'
+                                    : 'text-on-surface-variant hover:text-brand-coral hover:bg-surface-container-low'
+                                }`}
+                              >
+                                <Heart
+                                  className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  attemptLog({
+                                    feedbackId: item.id,
+                                    itemsSummary: item.name,
+                                    serving: item.serving,
+                                    kcal: item.kcal,
+                                    protein: item.p,
+                                    carbs: item.c,
+                                    fat: item.f,
+                                    fibre: item.fibre,
+                                  })
+                                }
+                                aria-label={`Log ${item.name}`}
+                                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                                  isJustAdded
+                                    ? 'bg-primary text-brand-lime'
+                                    : 'border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
+                                }`}
+                              >
+                                {isJustAdded ? (
+                                  <Check className="w-5 h-5" aria-hidden="true" />
+                                ) : (
+                                  <Plus className="w-5 h-5" aria-hidden="true" />
+                                )}
+                              </button>
+                            </div>
                           </div>
 
                           {isJustAdded &&
@@ -1781,42 +1783,6 @@ export function AddFoodPage() {
           </div>
         </div>
       )}
-
-      {/* Action Modals */}
-      <CreateRecipeModal
-        open={createRecipeOpen}
-        customFoods={customFoods}
-        onClose={() => setCreateRecipeOpen(false)}
-        onSaveRecipe={handleSaveRecipe}
-      />
-
-      <DiscoverRecipesModal
-        open={discoverRecipesOpen}
-        savedRecipeNames={savedRecipes.map((r) => r.name)}
-        onClose={() => setDiscoverRecipesOpen(false)}
-        onSaveRecipe={(recipe) => addSavedRecipe(recipe)}
-        onLogRecipe={handleLogDiscoverRecipe}
-      />
-
-      <ImportRecipeModal
-        open={importRecipeOpen}
-        onClose={() => setImportRecipeOpen(false)}
-        onSaveRecipe={handleSaveRecipe}
-      />
-
-      <RecipeDetailModal
-        recipe={activeRecipeDetail}
-        targetSlotLabel={slot ? activeSlotLabel : null}
-        onClose={() => setActiveRecipeDetail(null)}
-        onLogServings={handleLogRecipeServings}
-        onDelete={removeSavedRecipe}
-      />
-
-      <CreateFoodModal
-        open={createFoodOpen}
-        onClose={() => setCreateFoodOpen(false)}
-        onSaveFood={handleSaveCustomFood}
-      />
     </div>
   );
 }
