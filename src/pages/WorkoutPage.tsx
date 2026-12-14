@@ -6,6 +6,7 @@ import {
   Moon,
   Pencil,
   Play,
+  Share,
   SlidersHorizontal,
   Sparkles,
   UserPlus,
@@ -13,6 +14,7 @@ import {
 import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
 import { ActiveSessionView } from '../components/workout/ActiveSessionView';
 import { AskAIWorkoutView } from '../components/workout/AskAIWorkoutView';
+import { ShareWorkoutModal } from '../components/workout/ShareWorkoutModal';
 import {
   groupExercisesByMuscle,
   parseSetsCount,
@@ -49,6 +51,13 @@ function formatFocusHeadline(focus: string): string {
   return `${trimmed} day`;
 }
 
+function formatDurationMMSS(totalSeconds: number): string {
+  const safe = Math.max(0, Math.round(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
 export function WorkoutPage() {
   const {
     days,
@@ -81,6 +90,7 @@ export function WorkoutPage() {
     | 'browse-exercises'
     | undefined
   >(undefined);
+  const [shareCompletedOpen, setShareCompletedOpen] = useState(false);
 
   const selectedDaySummary =
     days[selectedWeekdayIdx] ?? days[todayDate.getDay()] ?? days[0];
@@ -399,6 +409,16 @@ export function WorkoutPage() {
                       </div>
                     ))}
                   </div>
+
+                  {/* Share Workout Action */}
+                  <button
+                    type="button"
+                    onClick={() => setShareCompletedOpen(true)}
+                    className="mt-0.5 h-11 w-full rounded-full bg-primary text-on-primary font-title text-sm font-bold flex items-center justify-center gap-2 hover:bg-secondary active:scale-[0.98] transition-all"
+                  >
+                    <Share className="w-4 h-4" aria-hidden="true" />
+                    <span>Share workout</span>
+                  </button>
                 </section>
 
                 {/* Up Next Section */}
@@ -576,6 +596,23 @@ export function WorkoutPage() {
             )}
           </main>
         </div>
+
+        {shareCompletedOpen && completedRecord && (
+          <ShareWorkoutModal
+            focusHeadline={completedRecord.focusHeadline}
+            dateLabel={`${selectedPlanDay.dayName}, ${selDateObj.getDate()} ${MONTHS_SHORT[selDateObj.getMonth()]}`}
+            shortDateUpper={`${selDateObj.getDate()} ${MONTHS_SHORT[selDateObj.getMonth()].toUpperCase()}`}
+            caloriesBurned={completedRecord.caloriesBurned}
+            durationDisplay={formatDurationMMSS(
+              completedRecord.durationSeconds ??
+                completedRecord.durationMinutes * 60
+            )}
+            totalVolumeKg={completedRecord.totalVolumeKg}
+            exercisesCount={completedRecord.exercisesCount}
+            setsCount={completedRecord.setsCount}
+            onClose={() => setShareCompletedOpen(false)}
+          />
+        )}
       </div>
     );
   }

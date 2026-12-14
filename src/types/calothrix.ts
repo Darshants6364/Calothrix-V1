@@ -192,6 +192,7 @@ export interface CompletedWorkoutSummary {
   dateISO: string;
   focusHeadline: string;
   durationMinutes: number;
+  durationSeconds?: number;
   caloriesBurned: number;
   totalVolumeKg: number;
   setsCount: number;
