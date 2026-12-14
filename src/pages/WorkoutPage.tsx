@@ -601,7 +601,6 @@ export function WorkoutPage() {
           <ShareWorkoutModal
             focusHeadline={completedRecord.focusHeadline}
             dateLabel={`${selectedPlanDay.dayName}, ${selDateObj.getDate()} ${MONTHS_SHORT[selDateObj.getMonth()]}`}
-            shortDateUpper={`${selDateObj.getDate()} ${MONTHS_SHORT[selDateObj.getMonth()].toUpperCase()}`}
             caloriesBurned={completedRecord.caloriesBurned}
             durationDisplay={formatDurationMMSS(
               completedRecord.durationSeconds ??

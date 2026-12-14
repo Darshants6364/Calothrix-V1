@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import type {
   ActivityTab,
   AppPage,
+  BodyMeasurement,
   CalothrixGoals,
   CompletedWorkoutSummary,
   CustomFood,
@@ -11,6 +12,7 @@ import type {
   MealEntry,
   MealSlot,
   NutritionTab,
+  ProgressTab,
   QuickActionMode,
   SavedMeal,
   SavedRecipe,
@@ -49,6 +51,7 @@ interface CalothrixStoreState {
   favoriteFoods?: FavoriteFood[];
   waterDays: WaterDay[];
   weightEntries: WeightEntry[];
+  measurements?: BodyMeasurement[];
   trackedExercises: TrackedExercise[];
   todayExercises: WorkoutExerciseLog[];
   workoutMinutesByDate?: Record<string, number>;
@@ -61,6 +64,13 @@ interface CalothrixStoreState {
   completedWorkoutsByDate?: Record<string, CompletedWorkoutSummary>;
   userProfile?: UserProfile;
 }
+
+const DEFAULT_MEASUREMENTS: BodyMeasurement[] = [
+  { id: 'm-waist', label: 'Waist', value: 86.0, unit: 'cm', delta: -2.5 },
+  { id: 'm-chest', label: 'Chest', value: 98.5, unit: 'cm', delta: 1.0 },
+  { id: 'm-arms', label: 'Arms', value: 33.0, unit: 'cm', delta: 0.5 },
+  { id: 'm-bodyfat', label: 'Body fat', value: 19.2, unit: '%', delta: -1.4 },
+];
 
 const STORAGE_KEY = 'calothrix_frontend_state_v1';
 
@@ -662,6 +672,7 @@ function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreSta
     favoriteFoods: DEFAULT_FAVORITE_FOODS,
     waterDays,
     weightEntries: buildSeedWeightEntries(today),
+    measurements: DEFAULT_MEASUREMENTS,
     trackedExercises: [
       { id: 'ex-1', name: 'Barbell bench press', bestText: 'Best: 82.5 kg × 8 reps · +2.5 kg', rmText: '104 kg 1RM', isTopPr: true },
       { id: 'ex-2', name: 'Barbell back squat', bestText: 'Best: 110 kg × 6 reps · +5 kg', rmText: '128 kg 1RM' },
@@ -789,6 +800,7 @@ function loadStoredState(): CalothrixStoreState {
 interface NavigationOptions {
   nutritionTab?: NutritionTab;
   activityTab?: ActivityTab;
+  progressTab?: ProgressTab;
   todaySlide?: number;
   diarySlot?: MealSlot;
   libraryTab?: FoodLibraryTab;
@@ -799,7 +811,10 @@ interface NavigationOptions {
 interface CalothrixContextValue {
   activePage: AppPage;
   activityReturnPage: AppPage;
+  logWeightReturnPage: AppPage;
   navigateTo: (page: AppPage, options?: NavigationOptions) => void;
+  progressTab: ProgressTab;
+  setProgressTab: (tab: ProgressTab) => void;
   nutritionTab: NutritionTab;
   setNutritionTab: (tab: NutritionTab) => void;
   activityTab: ActivityTab;
@@ -868,11 +883,14 @@ interface CalothrixContextValue {
   addWater: (ml: number, dayNum?: number) => void;
   undoWater: (dayNum?: number) => void;
 
-  // Weight
+  // Weight & Measurements
   weightEntries: WeightEntry[];
   latestWeight: number;
-  addWeightEntry: (weight: number, dateISO: string) => void;
+  addWeightEntry: (weight: number, dateISO: string, photoDataUrl?: string) => void;
   toggleWeightPhoto: (id: string) => void;
+  attachWeightPhoto: (id: string, photoDataUrl: string) => void;
+  measurements: BodyMeasurement[];
+  updateMeasurement: (id: string, value: number) => void;
 
   // Activity
   trackedExercises: TrackedExercise[];
@@ -929,7 +947,9 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [store, setStore] = useState<CalothrixStoreState>(loadStoredState);
   const [activePage, setActivePage] = useState<AppPage>('today');
   const [activityReturnPage, setActivityReturnPage] = useState<AppPage>('workout');
+  const [logWeightReturnPage, setLogWeightReturnPage] = useState<AppPage>('progress');
   const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer' | 'active-session'>('setup');
+  const [progressTab, setProgressTab] = useState<ProgressTab>('overview');
   const [nutritionTab, setNutritionTab] = useState<NutritionTab>('all');
   const [activityTab, setActivityTab] = useState<ActivityTab>('volume');
   const [todaySlide, setTodaySlide] = useState<number>(0);
@@ -1035,6 +1055,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const navigateTo = (page: AppPage, options?: NavigationOptions) => {
     if (options?.nutritionTab) setNutritionTab(options.nutritionTab);
     if (options?.activityTab) setActivityTab(options.activityTab);
+    if (options?.progressTab) setProgressTab(options.progressTab);
     if (typeof options?.todaySlide === 'number') setTodaySlide(options.todaySlide);
     if (page === 'diary') {
       setDiaryFocusSlot(options?.diarySlot ?? null);
@@ -1052,8 +1073,15 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     if (page === 'activity') {
       if (options?.returnTo) {
         setActivityReturnPage(options.returnTo);
-      } else if (activePage === 'workout' || activePage === 'today') {
+      } else if (activePage === 'workout' || activePage === 'today' || activePage === 'progress') {
         setActivityReturnPage(activePage);
+      }
+    }
+    if (page === 'log-weight') {
+      if (options?.returnTo) {
+        setLogWeightReturnPage(options.returnTo);
+      } else if (activePage !== 'log-weight') {
+        setLogWeightReturnPage(activePage);
       }
     }
     setActivePage(page);
@@ -1547,7 +1575,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     return sorted[0]?.weight ?? 68.5;
   }, [store.weightEntries]);
 
-  const addWeightEntry = (weight: number, dateISO: string) => {
+  const addWeightEntry = (weight: number, dateISO: string, photoDataUrl?: string) => {
     const dObj = new Date(`${dateISO}T12:00:00`);
     const dateLabel = dObj.toLocaleDateString('en-GB', {
       weekday: 'long',
@@ -1562,7 +1590,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       dateLabel,
       shortDate,
       weight,
-      hasPhoto: false,
+      hasPhoto: Boolean(photoDataUrl),
+      photoDataUrl,
     };
     setStore((prev) => ({
       ...prev,
@@ -1579,6 +1608,34 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       ),
     }));
     showToast('Progress photo updated');
+  };
+
+  const attachWeightPhoto = (id: string, photoDataUrl: string) => {
+    setStore((prev) => ({
+      ...prev,
+      weightEntries: prev.weightEntries.map((item) =>
+        item.id === id ? { ...item, hasPhoto: true, photoDataUrl } : item
+      ),
+    }));
+    showToast('Check-in photo saved');
+  };
+
+  const measurements = store.measurements ?? DEFAULT_MEASUREMENTS;
+
+  const updateMeasurement = (id: string, value: number) => {
+    setStore((prev) => ({
+      ...prev,
+      measurements: (prev.measurements ?? DEFAULT_MEASUREMENTS).map((m) =>
+        m.id === id
+          ? {
+              ...m,
+              delta: Number((m.delta + (value - m.value)).toFixed(1)),
+              value: Number(value.toFixed(1)),
+            }
+          : m
+      ),
+    }));
+    showToast('Measurement updated');
   };
 
   const addTrackedExercise = (name: string, bestText: string, rmText = 'Tracked') => {
@@ -1714,7 +1771,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const value: CalothrixContextValue = {
     activePage,
     activityReturnPage,
+    logWeightReturnPage,
     navigateTo,
+    progressTab,
+    setProgressTab,
     nutritionTab,
     setNutritionTab,
     activityTab,
@@ -1775,6 +1835,9 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     latestWeight,
     addWeightEntry,
     toggleWeightPhoto,
+    attachWeightPhoto,
+    measurements,
+    updateMeasurement,
     trackedExercises: store.trackedExercises,
     addTrackedExercise,
     todayExercises: store.todayExercises,

@@ -5,10 +5,13 @@ export type AppPage =
   | 'diary'
   | 'workout'
   | 'activity'
+  | 'progress'
+  | 'log-weight'
   | 'weight'
   | 'water'
   | 'profile';
 
+export type ProgressTab = 'overview' | 'calories' | 'macros' | 'workouts' | 'weight' | 'photos';
 export type NutritionTab = 'all' | 'protein' | 'carbs' | 'fat' | 'fibre';
 export type ActivityTab = 'volume' | 'time' | 'calories' | 'exercises';
 export type TimeframeRange = 'day' | 'week' | 'month';
@@ -155,6 +158,15 @@ export interface WeightEntry {
   shortDate: string;
   weight: number;
   hasPhoto: boolean;
+  photoDataUrl?: string;
+}
+
+export interface BodyMeasurement {
+  id: string;
+  label: string;
+  value: number;
+  unit: string;
+  delta: number;
 }
 
 export interface TrackedExercise {

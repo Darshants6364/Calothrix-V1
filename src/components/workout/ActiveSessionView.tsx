@@ -652,7 +652,6 @@ export function ActiveSessionView({
         <ShareWorkoutModal
           focusHeadline={focusHeadline}
           dateLabel={dateLabel}
-          shortDateUpper={shortDateUpper}
           caloriesBurned={sessionStats.caloriesBurned}
           durationDisplay={durationDisplay}
           totalVolumeKg={sessionStats.totalVolumeKg}
@@ -669,8 +668,8 @@ export function ActiveSessionView({
 
     return (
       <div className="min-h-screen bg-surface text-on-surface flex flex-col">
-        <div className="min-h-screen w-full max-w-md lg:max-w-lg mx-auto flex flex-col justify-between px-5 pt-10 pb-8 gap-6">
-          <div className="flex flex-col gap-4">
+        <div className="w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-5 pt-8 pb-6 gap-4">
+          <div className="flex flex-col gap-3.5">
             {/* Checkmark & Title */}
             <section className="flex flex-col items-center text-center gap-1.5">
               <span className="w-16 h-16 rounded-full bg-primary text-on-primary flex items-center justify-center">

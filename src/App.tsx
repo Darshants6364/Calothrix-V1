@@ -11,8 +11,10 @@ import { CalothrixProvider, useCalothrix } from './context/CalothrixContext';
 import { ActivityPage } from './pages/ActivityPage';
 import { AddFoodPage } from './pages/AddFoodPage';
 import { DailyDiaryPage } from './pages/DailyDiaryPage';
+import { LogWeightPage } from './pages/LogWeightPage';
 import { NutritionPage } from './pages/NutritionPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { ProgressPage } from './pages/ProgressPage';
 import { TodayPage } from './pages/TodayPage';
 import { WaterPage } from './pages/WaterPage';
 import { WeightPage } from './pages/WeightPage';
@@ -33,6 +35,10 @@ function AppShell() {
         return <WorkoutPage />;
       case 'activity':
         return <ActivityPage />;
+      case 'progress':
+        return <ProgressPage />;
+      case 'log-weight':
+        return <LogWeightPage />;
       case 'weight':
         return <WeightPage />;
       case 'water':
@@ -46,7 +52,8 @@ function AppShell() {
   };
 
   const isFullScreenSession =
-    activePage === 'workout' && workoutSubView === 'active-session';
+    (activePage === 'workout' && workoutSubView === 'active-session') ||
+    activePage === 'log-weight';
 
   return (
     <div
@@ -81,7 +88,9 @@ function AppShell() {
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.15 }}
             className={`fixed ${
-              activePage === 'today' || (activePage === 'workout' && workoutSubView === 'setup')
+              activePage === 'today' ||
+              activePage === 'progress' ||
+              (activePage === 'workout' && workoutSubView === 'setup')
                 ? 'bottom-24'
                 : 'bottom-6'
             } lg:bottom-8 left-1/2 ${

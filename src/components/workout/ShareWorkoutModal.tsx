@@ -12,7 +12,6 @@ import {
 interface ShareWorkoutModalProps {
   focusHeadline: string;
   dateLabel: string;
-  shortDateUpper: string;
   caloriesBurned: number;
   durationDisplay: string;
   totalVolumeKg: number;
@@ -26,7 +25,6 @@ const SHARE_SLIDE_COUNT = 4;
 export function ShareWorkoutModal({
   focusHeadline,
   dateLabel,
-  shortDateUpper,
   caloriesBurned,
   durationDisplay,
   totalVolumeKg,
@@ -74,143 +72,122 @@ export function ShareWorkoutModal({
 
     const pad = 96;
     const center = size / 2;
-    const headerText = `${focusHeadline.toUpperCase()} · ${shortDateUpper}`;
 
     if (slideIdx === 0) {
-      // Slide 0: Side-by-side Calories & Duration with clean vertical divider
-      ctx.textAlign = 'center';
-      ctx.globalAlpha = 0.8;
-      ctx.font = '600 40px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText(headerText, center, pad);
-
+      // Slide 0: Side-by-side Calories & Duration with Calothrix tightly below
       // Left: Calories
       ctx.textAlign = 'center';
       ctx.globalAlpha = 1;
       ctx.font = '700 124px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(`${caloriesBurned}`, 285, 420);
+      ctx.fillText(`${caloriesBurned}`, 285, 385);
       ctx.globalAlpha = 0.78;
       ctx.font = '600 36px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText('KCAL · CALORIES', 285, 566);
+      ctx.fillText('KCAL · CALORIES', 285, 530);
 
       // Center vertical hairline
       ctx.globalAlpha = 0.25;
-      ctx.fillRect(center - 1.5, 415, 3, 195);
+      ctx.fillRect(center - 1.5, 380, 3, 195);
 
       // Right: Duration
       ctx.globalAlpha = 1;
       ctx.font = '700 124px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(durationDisplay, 795, 420);
+      ctx.fillText(durationDisplay, 795, 385);
       ctx.globalAlpha = 0.78;
       ctx.font = '600 36px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText('DURATION', 795, 566);
+      ctx.fillText('DURATION', 795, 530);
 
-      // Bottom brand wordmark
+      // Brand wordmark tightly below stats
       ctx.globalAlpha = 1;
-      ctx.font = '700 48px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText('Calothrix', center, size - pad - 48);
+      ctx.font = '700 54px "Wix Madefor Display", system-ui, sans-serif';
+      ctx.fillText('Calothrix', center, 655);
     } else if (slideIdx === 1) {
-      // Slide 1: Strava Vertical Stack with centered Calothrix wordmark in the middle
+      // Slide 1: Strava Vertical Stack — Calories & Duration with Calothrix tightly below
       ctx.textAlign = 'center';
-      ctx.globalAlpha = 0.8;
-      ctx.font = '600 38px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText(headerText, center, pad);
 
-      // Top stat: Calories
+      // Calories
       ctx.globalAlpha = 1;
       ctx.font = '700 128px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(`${caloriesBurned} kcal`, center, 235);
+      ctx.fillText(`${caloriesBurned} kcal`, center, 200);
       ctx.globalAlpha = 0.72;
       ctx.font = '600 34px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText('CALORIES', center, 375);
+      ctx.fillText('CALORIES', center, 340);
 
-      // Middle divider with Calothrix wordmark
+      // Subtle divider
       ctx.globalAlpha = 0.25;
-      ctx.fillRect(pad, 495, 270, 3);
-      ctx.fillRect(size - pad - 270, 495, 270, 3);
-      ctx.globalAlpha = 1;
-      ctx.textAlign = 'center';
-      ctx.font = '700 48px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText('Calothrix', center, 470);
+      ctx.fillRect(pad + 140, 435, size - (pad + 140) * 2, 3);
 
-      // Bottom stat: Duration
-      ctx.textAlign = 'center';
+      // Duration
       ctx.globalAlpha = 1;
       ctx.font = '700 128px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(durationDisplay, center, 600);
+      ctx.fillText(durationDisplay, center, 490);
       ctx.globalAlpha = 0.72;
       ctx.font = '600 34px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText('DURATION', center, 740);
+      ctx.fillText('DURATION', center, 630);
 
-      ctx.globalAlpha = 0.85;
-      ctx.font = '500 38px "Instrument Sans", system-ui, sans-serif';
+      // Calothrix + summary tightly below
+      ctx.globalAlpha = 1;
+      ctx.font = '700 52px "Wix Madefor Display", system-ui, sans-serif';
+      ctx.fillText('Calothrix', center, 735);
+
+      ctx.globalAlpha = 0.78;
+      ctx.font = '500 36px "Instrument Sans", system-ui, sans-serif';
       ctx.fillText(
         `${exercisesCount} ${exercisesCount === 1 ? 'exercise' : 'exercises'} · ${setsCount} sets`,
         center,
-        size - pad - 44
+        808
       );
     } else if (slideIdx === 2) {
-      // Slide 2: Strava Left-Aligned Bold Stat Ticker
+      // Slide 2: Strava Left-Aligned Bold Stat Ticker — Calothrix tightly below
       ctx.textAlign = 'left';
-      ctx.globalAlpha = 0.8;
-      ctx.font = '600 38px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText(headerText, pad, pad);
 
       ctx.globalAlpha = 0.7;
       ctx.font = '600 32px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText('CALORIES', pad, 250);
+      ctx.fillText('CALORIES', pad, 175);
       ctx.globalAlpha = 1;
       ctx.font = '700 112px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(`${caloriesBurned} kcal`, pad, 294);
+      ctx.fillText(`${caloriesBurned} kcal`, pad, 219);
 
       ctx.globalAlpha = 0.7;
       ctx.font = '600 32px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText('DURATION', pad, 460);
+      ctx.fillText('DURATION', pad, 375);
       ctx.globalAlpha = 1;
       ctx.font = '700 112px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(durationDisplay, pad, 504);
+      ctx.fillText(durationDisplay, pad, 419);
 
       ctx.globalAlpha = 0.7;
       ctx.font = '600 32px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText('VOLUME', pad, 670);
+      ctx.fillText('VOLUME', pad, 575);
       ctx.globalAlpha = 1;
       ctx.font = '700 88px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(`${totalVolumeKg.toLocaleString()} kg`, pad, 714);
+      ctx.fillText(`${totalVolumeKg.toLocaleString()} kg`, pad, 619);
 
       ctx.globalAlpha = 1;
-      ctx.font = '700 48px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText('Calothrix', pad, size - pad - 48);
+      ctx.font = '700 54px "Wix Madefor Display", system-ui, sans-serif';
+      ctx.fillText('Calothrix', pad, 775);
     } else {
-      // Slide 3: Strava Centered Title + Horizontal Stat Strip
+      // Slide 3: Strava Horizontal Stat Strip + Calothrix tightly below
       ctx.textAlign = 'center';
 
-      ctx.globalAlpha = 1;
-      ctx.font = '700 68px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(focusHeadline, center, 215);
-
-      ctx.globalAlpha = 0.75;
-      ctx.font = '600 38px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText(shortDateUpper, center, 305);
-
       ctx.globalAlpha = 0.25;
-      ctx.fillRect(pad, 445, size - pad * 2, 3);
-      ctx.fillRect(pad, 695, size - pad * 2, 3);
+      ctx.fillRect(pad, 350, size - pad * 2, 3);
+      ctx.fillRect(pad, 610, size - pad * 2, 3);
 
       ctx.globalAlpha = 1;
       ctx.font = '700 100px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(`${caloriesBurned} kcal`, 310, 495);
-      ctx.fillText(durationDisplay, 770, 495);
+      ctx.fillText(`${caloriesBurned} kcal`, 310, 405);
+      ctx.fillText(durationDisplay, 770, 405);
 
       ctx.globalAlpha = 0.72;
       ctx.font = '600 32px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText('CALORIES', 310, 618);
-      ctx.fillText('DURATION', 770, 618);
+      ctx.fillText('CALORIES', 310, 528);
+      ctx.fillText('DURATION', 770, 528);
 
       ctx.globalAlpha = 0.25;
-      ctx.fillRect(center - 1.5, 495, 3, 155);
+      ctx.fillRect(center - 1.5, 405, 3, 155);
 
       ctx.globalAlpha = 1;
-      ctx.font = '700 48px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText('Calothrix', center, size - pad - 48);
+      ctx.font = '700 62px "Wix Madefor Display", system-ui, sans-serif';
+      ctx.fillText('Calothrix', center, 675);
     }
 
     return new Promise((resolve) => {
@@ -322,14 +299,10 @@ export function ShareWorkoutModal({
 
               {/* Transparent Sticker Box */}
               <div className="w-full max-w-[274px] aspect-square rounded-[20px] checkerboard-dark p-5 flex flex-col justify-between text-white select-none">
-                {/* Format 1: Side-by-side Calories & Duration */}
+                {/* Format 1: Side-by-side Calories & Duration with Calothrix tightly below */}
                 {shareSlideIdx === 0 && (
-                  <div className="flex-1 flex flex-col justify-between">
-                    <p className="font-label text-[11px] font-semibold tracking-wider uppercase opacity-80 text-center">
-                      {focusHeadline.toUpperCase()} · {shortDateUpper}
-                    </p>
-
-                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 my-auto">
+                  <div className="flex-1 flex flex-col justify-center gap-4">
+                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                       <div className="flex flex-col items-center text-center">
                         <Flame
                           className="w-5 h-5 fill-current mb-1"
@@ -364,74 +337,60 @@ export function ShareWorkoutModal({
                       </div>
                     </div>
 
-                    <span className="font-headline text-[13px] font-bold tracking-tight text-center">
+                    <span className="font-headline text-[15px] font-bold tracking-tight text-center">
                       Calothrix
                     </span>
                   </div>
                 )}
 
-                {/* Format 2: Strava Vertical Stack — Calories above, Calothrix in middle, Duration below */}
+                {/* Format 2: Strava Vertical Stack — Calories & Duration with Calothrix tightly below */}
                 {shareSlideIdx === 1 && (
-                  <div className="flex-1 flex flex-col justify-between text-center">
-                    <p className="font-label text-[10px] font-semibold tracking-wider uppercase opacity-80">
-                      {focusHeadline.toUpperCase()} · {shortDateUpper}
-                    </p>
-
-                    <div className="flex flex-col items-center my-auto gap-3">
-                      <div className="flex flex-col items-center">
-                        <div className="flex items-baseline gap-1">
-                          <span className="font-headline text-[34px] leading-none font-bold tracking-tight tabular-nums">
-                            {caloriesBurned}
-                          </span>
-                          <span className="font-body text-[13px] font-semibold opacity-85">
-                            kcal
-                          </span>
-                        </div>
-                        <span className="font-label text-[9px] font-semibold tracking-wider uppercase opacity-70 mt-1">
-                          CALORIES
-                        </span>
-                      </div>
-
-                      <div className="w-full flex items-center gap-2.5">
-                        <span
-                          className="flex-1 h-px bg-white/25"
-                          aria-hidden="true"
-                        />
-                        <span className="font-headline text-[13px] font-bold tracking-tight">
-                          Calothrix
-                        </span>
-                        <span
-                          className="flex-1 h-px bg-white/25"
-                          aria-hidden="true"
-                        />
-                      </div>
-
-                      <div className="flex flex-col items-center">
+                  <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center">
+                    <div className="flex flex-col items-center">
+                      <div className="flex items-baseline gap-1">
                         <span className="font-headline text-[34px] leading-none font-bold tracking-tight tabular-nums">
-                          {durationDisplay}
+                          {caloriesBurned}
                         </span>
-                        <span className="font-label text-[9px] font-semibold tracking-wider uppercase opacity-70 mt-1">
-                          DURATION
+                        <span className="font-body text-[13px] font-semibold opacity-85">
+                          kcal
                         </span>
                       </div>
+                      <span className="font-label text-[9px] font-semibold tracking-wider uppercase opacity-70 mt-1">
+                        CALORIES
+                      </span>
                     </div>
 
-                    <p className="font-body text-[11px] opacity-75">
-                      {exercisesCount}{' '}
-                      {exercisesCount === 1 ? 'exercise' : 'exercises'} ·{' '}
-                      {setsCount} sets
-                    </p>
+                    <span
+                      className="w-20 h-px bg-white/25"
+                      aria-hidden="true"
+                    />
+
+                    <div className="flex flex-col items-center">
+                      <span className="font-headline text-[34px] leading-none font-bold tracking-tight tabular-nums">
+                        {durationDisplay}
+                      </span>
+                      <span className="font-label text-[9px] font-semibold tracking-wider uppercase opacity-70 mt-1">
+                        DURATION
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col items-center gap-0.5 pt-1">
+                      <span className="font-headline text-[14px] font-bold tracking-tight">
+                        Calothrix
+                      </span>
+                      <p className="font-body text-[11px] opacity-75">
+                        {exercisesCount}{' '}
+                        {exercisesCount === 1 ? 'exercise' : 'exercises'} ·{' '}
+                        {setsCount} sets
+                      </p>
+                    </div>
                   </div>
                 )}
 
-                {/* Format 3: Strava Left-Aligned Bold Ticker */}
+                {/* Format 3: Strava Left-Aligned Bold Ticker — Calothrix tightly below */}
                 {shareSlideIdx === 2 && (
-                  <div className="flex-1 flex flex-col justify-between">
-                    <p className="font-label text-[10px] font-semibold tracking-wider uppercase opacity-80">
-                      {focusHeadline.toUpperCase()} · {shortDateUpper}
-                    </p>
-
-                    <div className="flex flex-col gap-2.5 my-auto">
+                  <div className="flex-1 flex flex-col justify-center gap-4">
+                    <div className="flex flex-col gap-2.5">
                       <div className="flex flex-col">
                         <span className="font-label text-[9px] font-semibold tracking-wider uppercase opacity-65">
                           CALORIES
@@ -458,25 +417,16 @@ export function ShareWorkoutModal({
                       </div>
                     </div>
 
-                    <span className="font-headline text-[13px] font-bold tracking-tight">
+                    <span className="font-headline text-[15px] font-bold tracking-tight">
                       Calothrix
                     </span>
                   </div>
                 )}
 
-                {/* Format 4: Strava Centered Title + Horizontal Stat Strip */}
+                {/* Format 4: Strava Horizontal Stat Strip + Calothrix tightly below */}
                 {shareSlideIdx === 3 && (
-                  <div className="flex-1 flex flex-col justify-between text-center">
-                    <div className="flex flex-col items-center gap-1 pt-2">
-                      <p className="font-headline text-[18px] leading-tight font-bold">
-                        {focusHeadline}
-                      </p>
-                      <span className="font-label text-[10px] font-semibold tracking-wider uppercase opacity-70">
-                        {shortDateUpper}
-                      </span>
-                    </div>
-
-                    <div className="border-y border-white/25 py-3 flex items-center justify-between gap-2 my-auto">
+                  <div className="flex-1 flex flex-col justify-center gap-4 text-center">
+                    <div className="border-y border-white/25 py-3.5 flex items-center justify-between gap-2">
                       <div className="flex-1 flex flex-col items-center">
                         <span className="font-headline text-[24px] leading-none font-bold tracking-tight tabular-nums">
                           {caloriesBurned}
@@ -504,7 +454,7 @@ export function ShareWorkoutModal({
                       </div>
                     </div>
 
-                    <span className="font-headline text-[13px] font-bold tracking-tight">
+                    <span className="font-headline text-[17px] leading-tight font-bold tracking-tight">
                       Calothrix
                     </span>
                   </div>

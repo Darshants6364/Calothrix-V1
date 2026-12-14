@@ -6,7 +6,7 @@ import { CalothrixLogo } from './Icons';
 export function BottomNav() {
   const { activePage, workoutSubView, navigateTo, setPlusSheetOpen, setProfileOpen } = useCalothrix();
 
-  if (activePage === 'workout' && workoutSubView === 'active-session') {
+  if ((activePage === 'workout' && workoutSubView === 'active-session') || activePage === 'log-weight') {
     return null;
   }
 
@@ -35,10 +35,10 @@ export function BottomNav() {
       onClick: () => navigateTo('workout'),
     },
     {
-      id: 'weight',
+      id: 'progress',
       label: 'Progress',
       icon: BarChart3,
-      onClick: () => navigateTo('weight'),
+      onClick: () => navigateTo('progress'),
     },
   ];
 
@@ -71,6 +71,8 @@ export function BottomNav() {
                   ? activePage === 'today' || activePage === 'diary'
                   : item.id === 'workout'
                   ? activePage === 'workout' || activePage === 'activity'
+                  : item.id === 'progress'
+                  ? activePage === 'progress' || activePage === 'weight'
                   : activePage === item.id;
               return (
                 <button
@@ -128,8 +130,10 @@ export function BottomNav() {
         </div>
       </aside>
 
-      {/* Mobile Floating 5-Slot Bottom Navigation (< lg) — Today & Workout setup */}
-      {(activePage === 'today' || (activePage === 'workout' && workoutSubView === 'setup')) && (
+      {/* Mobile Floating 5-Slot Bottom Navigation (< lg) — Today, Workout setup & Progress */}
+      {(activePage === 'today' ||
+        activePage === 'progress' ||
+        (activePage === 'workout' && workoutSubView === 'setup')) && (
         <nav
           aria-label="Primary navigation"
           className="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md z-20 px-5 pointer-events-none"
@@ -191,8 +195,13 @@ export function BottomNav() {
 
           <button
             type="button"
-            onClick={() => navigateTo('weight')}
-            className="flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] text-on-surface-variant hover:text-on-surface"
+            onClick={() => navigateTo('progress')}
+            aria-current={activePage === 'progress' ? 'page' : undefined}
+            className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
+              activePage === 'progress'
+                ? 'bg-surface-container text-on-surface'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
           >
             <BarChart3 className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
             <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
