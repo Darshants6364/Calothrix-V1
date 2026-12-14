@@ -7,6 +7,7 @@ import {
   Dumbbell,
   Flag,
   Flame,
+  Gem,
   History,
   Plus,
   Scale,
@@ -45,6 +46,7 @@ export function TodayPage() {
     todaySlide,
     setTodaySlide,
     workoutPlan,
+    setProModalOpen,
   } = useCalothrix();
 
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -592,14 +594,26 @@ export function TodayPage() {
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigateTo('profile')}
-          aria-label="Open profile"
-          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          <User className="w-5 h-5" aria-hidden="true" />
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setProModalOpen(true)}
+            aria-label="Calothrix Pro subscription"
+            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-surface text-primary border border-outline-variant hover:bg-surface-container-low active:scale-95 transition-all duration-100 font-label text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <Gem className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+            <span>Pro</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateTo('profile')}
+            aria-label="Open profile"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <User className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
       </header>
 
       {/* Main Content */}

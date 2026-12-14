@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronRight, Pencil } from 'lucide-react';
+import { CalothrixLogo } from '../components/Icons';
 import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
 import { CalorieMacroTargetsView } from '../components/profile/CalorieMacroTargetsView';
 import { DailyHydrationView } from '../components/profile/DailyHydrationView';
@@ -24,7 +25,8 @@ type ProfileSubView =
   | 'help';
 
 export function ProfilePage() {
-  const { navigateTo, userProfile, connectTrainer, showToast } = useCalothrix();
+  const { navigateTo, userProfile, connectTrainer, setProModalOpen, showToast, signOut } =
+    useCalothrix();
 
   const [activeSubView, setActiveSubView] = useState<ProfileSubView>(null);
   const [openDetailsInEditMode, setOpenDetailsInEditMode] = useState(false);
@@ -176,6 +178,31 @@ export function ProfilePage() {
             <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
           </button>
 
+          {/* Calothrix Pro Subscription Card */}
+          <button
+            type="button"
+            onClick={() => setProModalOpen(true)}
+            aria-label="Manage Calothrix Pro subscription"
+            className="w-full rounded-[20px] bg-[#16171B] text-white border border-[#2C3038] p-4 flex items-center justify-between gap-3 text-left hover:bg-[#1E2025] active:scale-[0.99] transition-all duration-100"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-xl bg-[#202328] border border-[#2C3038] flex items-center justify-center shrink-0 p-1">
+                <CalothrixLogo className="w-full h-full rounded-lg" />
+              </span>
+              <div className="flex flex-col min-w-0">
+                <span className="font-title text-[15px] font-semibold text-white truncate">
+                  {userProfile.plan || 'Calothrix Pro'}
+                </span>
+                <span className="font-body text-xs text-[#A1A6B0] truncate">
+                  7-day free trial · View Annual &amp; Monthly plans
+                </span>
+              </div>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-brand-lime text-[#121316] font-label text-xs font-semibold shrink-0">
+              Plans
+            </span>
+          </button>
+
           {/* Personal Goals Section */}
           <section aria-label="Personal goals" className="flex flex-col gap-1.5">
             <h3 className="font-title text-lg font-semibold text-on-surface">Personal goals</h3>
@@ -313,7 +340,7 @@ export function ProfilePage() {
           <footer className="pt-1 pb-2 flex flex-col items-center gap-1">
             <button
               type="button"
-              onClick={() => showToast('Signed out of Calothrix')}
+              onClick={signOut}
               className="px-6 py-1.5 rounded-full font-label text-sm font-semibold text-brand-coral hover:bg-surface active:scale-95 transition-all"
             >
               Log out

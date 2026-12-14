@@ -3,6 +3,7 @@ import {
   Bookmark,
   MoreHorizontal,
   RotateCcw,
+  Share,
   Trash2,
 } from 'lucide-react';
 import {
@@ -11,6 +12,7 @@ import {
   LunchIcon,
   SnacksIcon,
 } from './Icons';
+import { ShareFoodModal, type ShareFoodPayload } from './ShareFoodModal';
 import { addDays, parseISODate, toISODate, useCalothrix } from '../context/CalothrixContext';
 import type { MealEntry, MealSlot } from '../types/calothrix';
 
@@ -45,6 +47,7 @@ interface MealSlotCardProps {
   onRepeatYesterday: () => void;
   onClearSlot: () => void;
   onSaveMeal: () => void;
+  onShareMeal: () => void;
 }
 
 function MealSlotCard({
@@ -59,6 +62,7 @@ function MealSlotCard({
   onRepeatYesterday,
   onClearSlot,
   onSaveMeal,
+  onShareMeal,
 }: MealSlotCardProps) {
   const Icon = slotDef.icon;
   const isLogged = slotMeals.length > 0;
@@ -211,6 +215,23 @@ function MealSlotCard({
                   <Bookmark className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
                   <span>Save meal</span>
                 </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onCloseMenu();
+                    onShareMeal();
+                  }}
+                  disabled={!isLogged}
+                  className={`w-full rounded-xl px-3 py-2 text-left flex items-center gap-2 text-xs font-label font-semibold transition-colors ${
+                    isLogged
+                      ? 'text-on-surface hover:bg-surface-container-low'
+                      : 'text-on-surface-variant/45 cursor-not-allowed'
+                  }`}
+                >
+                  <Share className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                  <span>Share {slotDef.label.toLowerCase()}</span>
+                </button>
               </div>
             )}
           </div>
@@ -287,6 +308,7 @@ export function MealsSection() {
   } = useCalothrix();
 
   const [openMenuSlot, setOpenMenuSlot] = useState<MealSlot | null>(null);
+  const [shareMeal, setShareMeal] = useState<ShareFoodPayload | null>(null);
 
   const prevDayMeals = useMemo(() => {
     const prevISO = toISODate(addDays(parseISODate(selectedDateISO), -1));
@@ -336,10 +358,32 @@ export function MealsSection() {
               onRepeatYesterday={() => repeatPreviousDaySlot(slotDef.slot)}
               onClearSlot={() => clearMealSlot(slotDef.slot)}
               onSaveMeal={() => saveMealSlot(slotDef.slot)}
+              onShareMeal={() => {
+                if (slotMeals.length === 0) return;
+                const totals = slotMeals.reduce(
+                  (acc, m) => ({
+                    kcal: acc.kcal + m.kcal,
+                    protein: acc.protein + m.protein,
+                    carbs: acc.carbs + m.carbs,
+                    fat: acc.fat + m.fat,
+                  }),
+                  { kcal: 0, protein: 0, carbs: 0, fat: 0 }
+                );
+                const displayName =
+                  slotMeals.length === 1
+                    ? slotMeals[0].itemsSummary
+                    : `${slotDef.label} (${slotMeals.length} items)`;
+                setShareMeal({
+                  name: displayName,
+                  ...totals,
+                });
+              }}
             />
           );
         })}
       </div>
+
+      {shareMeal && <ShareFoodModal food={shareMeal} onClose={() => setShareMeal(null)} />}
     </section>
   );
 }

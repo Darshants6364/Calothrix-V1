@@ -9,8 +9,10 @@ import {
   GripHorizontal,
   Pencil,
   PlusCircle,
+  Share,
   Trash2,
 } from 'lucide-react';
+import { ShareFoodModal, type ShareFoodPayload } from '../components/ShareFoodModal';
 import {
   addDays,
   formatRelativeDateLabel,
@@ -126,6 +128,7 @@ export function DailyDiaryPage() {
   const [calYear, setCalYear] = useState(() => todayDate.getFullYear());
   const [calMonth, setCalMonth] = useState(() => todayDate.getMonth());
   const [isMouseDragging, setIsMouseDragging] = useState(false);
+  const [shareFood, setShareFood] = useState<ShareFoodPayload | null>(null);
 
   const copyRef = useRef<HTMLDivElement>(null);
   const calRef = useRef<HTMLDivElement>(null);
@@ -1022,9 +1025,27 @@ export function DailyDiaryPage() {
                                   </span>
                                 </div>
 
-                                <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums shrink-0">
-                                  {item.kcal}
-                                </span>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
+                                    {item.kcal}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setShareFood({
+                                        name: item.itemsSummary,
+                                        kcal: item.kcal,
+                                        protein: item.protein,
+                                        carbs: item.carbs,
+                                        fat: item.fat,
+                                      })
+                                    }
+                                    aria-label={`Share ${item.itemsSummary}`}
+                                    className="w-8 h-8 rounded-full hover:bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-all duration-100"
+                                  >
+                                    <Share className="w-4 h-4" aria-hidden="true" />
+                                  </button>
+                                </div>
                               </div>
                             ))}
                           </div>
@@ -1082,6 +1103,8 @@ export function DailyDiaryPage() {
           </div>
         )}
       </div>
+
+      {shareFood && <ShareFoodModal food={shareFood} onClose={() => setShareFood(null)} />}
     </div>
   );
 }

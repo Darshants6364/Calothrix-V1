@@ -1,0 +1,220 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Height &amp; Weight</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-lime': '#C2E846',
+            'brand-green': '#15803D',
+            'brand-coral': '#FC7059',
+            'brand-sky': '#54BEF7',
+            'surface-page': '#F2F5F8',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'secondary': '#2D3038',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F6F7F9',
+            'surface-container': '#EDEEF2',
+            'surface-container-high': '#E2E4E9',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline-variant': '#E2E4E9',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '24px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+            'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-page-margin py-6" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header & 7-Segment Progress -->
+    <div class="flex flex-col gap-5">
+      <header class="grid grid-cols-3 items-center pt-1">
+        <div aria-hidden="true"></div>
+        <h1 data-design-text-token="title-lg" class="justify-self-center font-title text-title-lg text-on-surface">You</h1>
+        <div aria-hidden="true"></div>
+      </header>
+
+      <!-- 7-Segment Progress Bar (4/7) -->
+      <div class="grid grid-cols-7 gap-1.5" role="progressbar" aria-valuenow="4" aria-valuemin="1" aria-valuemax="7" aria-label="Onboarding step 4 of 7">
+        <div class="h-1.5 rounded-full bg-brand-green"></div>
+        <div class="h-1.5 rounded-full bg-brand-green"></div>
+        <div class="h-1.5 rounded-full bg-brand-green"></div>
+        <div class="h-1.5 rounded-full bg-brand-green"></div>
+        <div class="h-1.5 rounded-full bg-surface-container"></div>
+        <div class="h-1.5 rounded-full bg-surface-container"></div>
+        <div class="h-1.5 rounded-full bg-surface-container"></div>
+      </div>
+
+      <!-- Prompt & Metric/Imperial Inputs -->
+      <main class="flex flex-col gap-6 pt-2">
+        <div class="flex items-center justify-between gap-3">
+          <h2 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface text-balance">
+            Just a few more questions
+          </h2>
+          <div class="inline-flex rounded-full bg-surface-container p-1 shrink-0" role="group" aria-label="Measurement system">
+            <button id="unit-metric-btn" type="button" aria-pressed="true" class="min-h-8 px-3 rounded-full bg-surface text-on-surface font-label text-label-md shadow-sm transition-colors">Metric</button>
+            <button id="unit-imperial-btn" type="button" aria-pressed="false" class="min-h-8 px-3 rounded-full text-on-surface-variant font-label text-label-md transition-colors">Imperial</button>
+          </div>
+        </div>
+
+        <!-- Height Section -->
+        <section class="flex flex-col gap-2.5">
+          <label for="height-cm" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+            How tall are you?
+          </label>
+
+          <!-- Metric Height -->
+          <div id="height-metric-row" class="flex items-center gap-2.5">
+            <input id="height-cm" type="number" inputmode="decimal" value="175" placeholder="175" class="flex-1 min-h-12 px-4 rounded bg-surface border border-outline-variant text-on-surface font-mono text-body-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors">
+            <button type="button" class="toggle-unit-btn min-h-12 min-w-20 px-4 rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container transition-colors">
+              cm
+            </button>
+          </div>
+
+          <!-- Imperial Height -->
+          <div id="height-imperial-row" class="hidden flex items-center gap-2.5">
+            <input id="height-ft" type="number" inputmode="numeric" value="5" placeholder="5" aria-label="Height feet" class="flex-1 min-h-12 px-4 rounded bg-surface border border-outline-variant text-on-surface font-mono text-body-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors">
+            <span class="font-label text-label-lg text-on-surface-variant">ft</span>
+            <input id="height-in" type="number" inputmode="numeric" value="9" placeholder="9" aria-label="Height inches" class="flex-1 min-h-12 px-4 rounded bg-surface border border-outline-variant text-on-surface font-mono text-body-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors">
+            <button type="button" class="toggle-unit-btn min-h-12 min-w-20 px-4 rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container transition-colors">
+              ft / in
+            </button>
+          </div>
+        </section>
+
+        <!-- Weight Section -->
+        <section class="flex flex-col gap-2.5">
+          <label for="weight-kg" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+            How much do you weigh?
+          </label>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+            It&#39;s OK to estimate, you can update this later.
+          </p>
+
+          <!-- Metric Weight -->
+          <div id="weight-metric-row" class="flex items-center gap-2.5">
+            <input id="weight-kg" type="number" inputmode="decimal" value="72" placeholder="72" class="flex-1 min-h-12 px-4 rounded bg-surface border border-outline-variant text-on-surface font-mono text-body-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors">
+            <button type="button" class="toggle-unit-btn min-h-12 min-w-20 px-4 rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container transition-colors">
+              kg
+            </button>
+          </div>
+
+          <!-- Imperial Weight -->
+          <div id="weight-imperial-row" class="hidden flex items-center gap-2.5">
+            <input id="weight-st" type="number" inputmode="numeric" value="11" placeholder="11" aria-label="Weight stone" class="flex-1 min-h-12 px-4 rounded bg-surface border border-outline-variant text-on-surface font-mono text-body-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors">
+            <span class="font-label text-label-lg text-on-surface-variant">st</span>
+            <input id="weight-lb" type="number" inputmode="numeric" value="5" placeholder="5" aria-label="Weight pounds" class="flex-1 min-h-12 px-4 rounded bg-surface border border-outline-variant text-on-surface font-mono text-body-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors">
+            <button type="button" class="toggle-unit-btn min-h-12 min-w-20 px-4 rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container transition-colors">
+              st / lb
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <footer class="flex items-center gap-3 pt-6 pb-2">
+      <a href="OnboardingAbout.html" aria-label="Back to about you" class="inline-flex items-center justify-center w-12 h-12 shrink-0 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <a href="OnboardingMaven.html" class="flex-1 min-h-12 rounded-full bg-primary text-on-primary font-label text-label-lg flex items-center justify-center hover:bg-secondary transition-colors">
+        <span data-design-text-token="label-lg">Next</span>
+      </a>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const metricBtn = document.getElementById('unit-metric-btn');
+      const imperialBtn = document.getElementById('unit-imperial-btn');
+      const hMetric = document.getElementById('height-metric-row');
+      const hImperial = document.getElementById('height-imperial-row');
+      const wMetric = document.getElementById('weight-metric-row');
+      const wImperial = document.getElementById('weight-imperial-row');
+      let isMetric = true;
+
+      function setMode(metric) {
+        isMetric = metric;
+        metricBtn.setAttribute('aria-pressed', String(metric));
+        imperialBtn.setAttribute('aria-pressed', String(!metric));
+        if (metric) {
+          metricBtn.className = 'min-h-8 px-3 rounded-full bg-surface text-on-surface font-label text-label-md shadow-sm transition-colors';
+          imperialBtn.className = 'min-h-8 px-3 rounded-full text-on-surface-variant font-label text-label-md transition-colors';
+          hMetric.classList.remove('hidden');
+          wMetric.classList.remove('hidden');
+          hImperial.classList.add('hidden');
+          wImperial.classList.add('hidden');
+        } else {
+          imperialBtn.className = 'min-h-8 px-3 rounded-full bg-surface text-on-surface font-label text-label-md shadow-sm transition-colors';
+          metricBtn.className = 'min-h-8 px-3 rounded-full text-on-surface-variant font-label text-label-md transition-colors';
+          hMetric.classList.add('hidden');
+          wMetric.classList.add('hidden');
+          hImperial.classList.remove('hidden');
+          wImperial.classList.remove('hidden');
+        }
+      }
+
+      metricBtn.addEventListener('click', () => setMode(true));
+      imperialBtn.addEventListener('click', () => setMode(false));
+      document.querySelectorAll('.toggle-unit-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setMode(!isMetric));
+      });
+    })();
+  </script>
+
+</body></html>

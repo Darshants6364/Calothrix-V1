@@ -1,0 +1,209 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Training</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-lime': '#C2E846',
+            'brand-green': '#15803D',
+            'brand-coral': '#FC7059',
+            'brand-sky': '#54BEF7',
+            'surface-page': '#F2F5F8',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'secondary': '#2D3038',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F6F7F9',
+            'surface-container': '#EDEEF2',
+            'surface-container-high': '#E2E4E9',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline-variant': '#E2E4E9',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '24px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+            'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-page-margin py-6" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header & 7-Segment Progress -->
+    <div class="flex flex-col gap-5">
+      <header class="grid grid-cols-3 items-center pt-1">
+        <div aria-hidden="true"></div>
+        <h1 data-design-text-token="title-lg" class="justify-self-center font-title text-title-lg text-on-surface">Goals</h1>
+        <div aria-hidden="true"></div>
+      </header>
+
+      <!-- 7-Segment Progress Bar (2/7) -->
+      <div class="grid grid-cols-7 gap-1.5" role="progressbar" aria-valuenow="2" aria-valuemin="1" aria-valuemax="7" aria-label="Onboarding step 2 of 7">
+        <div class="h-1.5 rounded-full bg-brand-green"></div>
+        <div class="h-1.5 rounded-full bg-brand-green"></div>
+        <div class="h-1.5 rounded-full bg-surface-container"></div>
+        <div class="h-1.5 rounded-full bg-surface-container"></div>
+        <div class="h-1.5 rounded-full bg-surface-container"></div>
+        <div class="h-1.5 rounded-full bg-surface-container"></div>
+        <div class="h-1.5 rounded-full bg-surface-container"></div>
+      </div>
+
+      <!-- Prompt & Training Inputs -->
+      <main class="flex flex-col gap-6 pt-2">
+        <div class="flex flex-col gap-1.5">
+          <h2 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface text-balance">
+            Tell us about your training
+          </h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+            We&#39;ll use this to fine-tune your daily calorie and protein targets.
+          </p>
+        </div>
+
+        <!-- Workouts per week -->
+        <section class="flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Workouts per week</h3>
+            <span id="days-badge" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-brand-green tabular-nums">4 days / week</span>
+          </div>
+          <div id="days-grid" class="grid grid-cols-7 gap-2" role="radiogroup" aria-label="Workouts per week">
+            <button type="button" role="radio" aria-checked="false" data-days="1" class="day-pill min-h-12 rounded bg-surface border border-outline-variant text-on-surface font-mono text-label-lg tabular-nums hover:bg-surface-container-low transition-colors">1</button>
+            <button type="button" role="radio" aria-checked="false" data-days="2" class="day-pill min-h-12 rounded bg-surface border border-outline-variant text-on-surface font-mono text-label-lg tabular-nums hover:bg-surface-container-low transition-colors">2</button>
+            <button type="button" role="radio" aria-checked="false" data-days="3" class="day-pill min-h-12 rounded bg-surface border border-outline-variant text-on-surface font-mono text-label-lg tabular-nums hover:bg-surface-container-low transition-colors">3</button>
+            <button type="button" role="radio" aria-checked="true" data-days="4" class="day-pill min-h-12 rounded bg-primary border border-primary text-on-primary font-mono text-label-lg tabular-nums transition-colors">4</button>
+            <button type="button" role="radio" aria-checked="false" data-days="5" class="day-pill min-h-12 rounded bg-surface border border-outline-variant text-on-surface font-mono text-label-lg tabular-nums hover:bg-surface-container-low transition-colors">5</button>
+            <button type="button" role="radio" aria-checked="false" data-days="6" class="day-pill min-h-12 rounded bg-surface border border-outline-variant text-on-surface font-mono text-label-lg tabular-nums hover:bg-surface-container-low transition-colors">6</button>
+            <button type="button" role="radio" aria-checked="false" data-days="7" class="day-pill min-h-12 rounded bg-surface border border-outline-variant text-on-surface font-mono text-label-lg tabular-nums hover:bg-surface-container-low transition-colors">7</button>
+          </div>
+        </section>
+
+        <!-- Primary Training Style -->
+        <section class="flex flex-col gap-3">
+          <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">How do you usually train?</h3>
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Training styles">
+            <button type="button" aria-pressed="true" class="style-chip min-h-11 px-4 py-2 rounded-full border border-primary bg-primary text-on-primary font-label text-label-lg transition-colors">Strength &amp; Lifting</button>
+            <button type="button" aria-pressed="false" class="style-chip min-h-11 px-4 py-2 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-lg hover:bg-surface-container-low transition-colors">Running &amp; Cardio</button>
+            <button type="button" aria-pressed="false" class="style-chip min-h-11 px-4 py-2 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-lg hover:bg-surface-container-low transition-colors">HIIT &amp; Circuit</button>
+            <button type="button" aria-pressed="false" class="style-chip min-h-11 px-4 py-2 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-lg hover:bg-surface-container-low transition-colors">Sports &amp; Mobility</button>
+            <button type="button" aria-pressed="false" class="style-chip min-h-11 px-4 py-2 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-lg hover:bg-surface-container-low transition-colors">Home Workouts</button>
+          </div>
+        </section>
+
+        <!-- Typical Session Duration -->
+        <section class="flex flex-col gap-3">
+          <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Average session length</h3>
+          <div class="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Average session length">
+            <button type="button" role="radio" aria-checked="false" class="dur-pill min-h-11 px-2 rounded bg-surface border border-outline-variant text-on-surface font-label text-label-md tabular-nums hover:bg-surface-container-low transition-colors">30 min</button>
+            <button type="button" role="radio" aria-checked="true" class="dur-pill min-h-11 px-2 rounded bg-surface-container-low border-2 border-primary text-on-surface font-label text-label-md tabular-nums transition-colors">45 min</button>
+            <button type="button" role="radio" aria-checked="false" class="dur-pill min-h-11 px-2 rounded bg-surface border border-outline-variant text-on-surface font-label text-label-md tabular-nums hover:bg-surface-container-low transition-colors">60 min</button>
+            <button type="button" role="radio" aria-checked="false" class="dur-pill min-h-11 px-2 rounded bg-surface border border-outline-variant text-on-surface font-label text-label-md tabular-nums hover:bg-surface-container-low transition-colors">75+ min</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <footer class="flex items-center gap-3 pt-6 pb-2">
+      <a href="OnboardingActivity.html" aria-label="Back to activity level" class="inline-flex items-center justify-center w-12 h-12 shrink-0 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <a href="OnboardingTrainerCode.html" class="flex-1 min-h-12 rounded-full bg-primary text-on-primary font-label text-label-lg flex items-center justify-center hover:bg-secondary transition-colors">
+        <span data-design-text-token="label-lg">Next</span>
+      </a>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const daysBadge = document.getElementById('days-badge');
+      const dayPills = document.querySelectorAll('.day-pill');
+      dayPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          dayPills.forEach((p) => {
+            p.setAttribute('aria-checked', 'false');
+            p.className = 'day-pill min-h-12 rounded bg-surface border border-outline-variant text-on-surface font-mono text-label-lg tabular-nums hover:bg-surface-container-low transition-colors';
+          });
+          pill.setAttribute('aria-checked', 'true');
+          pill.className = 'day-pill min-h-12 rounded bg-primary border border-primary text-on-primary font-mono text-label-lg tabular-nums transition-colors';
+          const count = pill.getAttribute('data-days');
+          daysBadge.textContent = count === '1' ? '1 day / week' : `${count} days / week`;
+        });
+      });
+
+      const styleChips = document.querySelectorAll('.style-chip');
+      styleChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const next = chip.getAttribute('aria-pressed') !== 'true';
+          chip.setAttribute('aria-pressed', String(next));
+          chip.className = next
+            ? 'style-chip min-h-11 px-4 py-2 rounded-full border border-primary bg-primary text-on-primary font-label text-label-lg transition-colors'
+            : 'style-chip min-h-11 px-4 py-2 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-lg hover:bg-surface-container-low transition-colors';
+        });
+      });
+
+      const durPills = document.querySelectorAll('.dur-pill');
+      durPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          durPills.forEach((p) => {
+            p.setAttribute('aria-checked', 'false');
+            p.className = 'dur-pill min-h-11 px-2 rounded bg-surface border border-outline-variant text-on-surface font-label text-label-md tabular-nums hover:bg-surface-container-low transition-colors';
+          });
+          pill.setAttribute('aria-checked', 'true');
+          pill.className = 'dur-pill min-h-11 px-2 rounded bg-surface-container-low border-2 border-primary text-on-surface font-label text-label-md tabular-nums transition-colors';
+        });
+      });
+    })();
+  </script>
+
+</body></html>

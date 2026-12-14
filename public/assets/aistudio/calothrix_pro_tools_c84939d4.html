@@ -1,0 +1,183 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Pro Tools</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-obsidian': '#0E1116',
+        'brand-lime': '#C2E846',
+        'brand-coral': '#FC7059',
+        'brand-sky': '#54BEF7',
+        'primary': '#FFFFFF',
+        'on-primary': '#121316',
+        'primary-container': '#FFFFFF',
+        'on-primary-container': '#121316',
+        'secondary': '#E4E6EB',
+        'on-secondary': '#121316',
+        'secondary-container': '#2A2D34',
+        'on-secondary-container': '#FFFFFF',
+        'tertiary': '#B8BDC7',
+        'on-tertiary': '#121316',
+        'tertiary-container': '#24272E',
+        'on-tertiary-container': '#FFFFFF',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#121316',
+        'on-background': '#FFFFFF',
+        'surface': '#121316',
+        'surface-dim': '#121316',
+        'surface-bright': '#343841',
+        'surface-container-lowest': '#0C0D10',
+        'surface-container-low': '#191B1F',
+        'surface-container': '#202328',
+        'surface-container-high': '#2A2D34',
+        'surface-container-highest': '#343841',
+        'on-surface': '#FFFFFF',
+        'surface-variant': '#2A2D34',
+        'on-surface-variant': '#A1A6B0',
+        'outline': '#737882',
+        'outline-variant': '#2C3038',
+        'inverse-surface': '#FFFFFF',
+        'inverse-on-surface': '#121316',
+        'inverse-primary': '#121316',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '28px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-page-margin py-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Headline -->
+    <header class="pt-gutter-md flex flex-col items-center text-center">
+      <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface text-balance max-w-[300px]">
+        Stay on it with tools that turn <span class="text-brand-coral">habits into results</span>
+      </h1>
+    </header>
+
+    <!-- Hero Illustration & Feature List -->
+    <main class="flex flex-col items-center gap-gutter-lg my-auto py-gutter-md">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrBJozzF_gdihTCJNFocAhWJOwEYzLuj0omgM4AGP1e5I1eYxWkuw87Oo8wtAjGp2eOwo44T5hGqeGoasI9kUwtC90ELT9PwYxhY24onrdgyv3dN6vnBbbMdZ8P7kdjR_-iyA7sDzH4p0-FSotlInLp_wVgIoUuCmkobDAVKt_57gJe0hFEwC89MLz2J0yp_m-G7hO-a7Nhz0RStZw9OEoOQUkGWvUGRsB_MKjTN0IFIU6SD8YwakRiyIwtrIQ" alt="Calothrix nutrition rocket illustration" class="w-full max-w-[260px] aspect-[4/3] object-cover rounded-lg">
+
+      <ul class="w-full max-w-[290px] flex flex-col gap-gutter-md" aria-label="Pro tracking tools">
+        <li class="flex items-center gap-gutter-md">
+          <div class="w-11 h-11 rounded-full bg-surface-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg text-brand-coral" aria-hidden="true">qr_code_scanner</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Scan a barcode</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">to log lightning fast</span>
+          </div>
+        </li>
+
+        <li class="flex items-center gap-gutter-md">
+          <div class="w-11 h-11 rounded-full bg-surface-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg text-brand-coral" aria-hidden="true">mic</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Use your voice</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">to log just by saying it</span>
+          </div>
+        </li>
+
+        <li class="flex items-center gap-gutter-md">
+          <div class="w-11 h-11 rounded-full bg-surface-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg text-brand-coral" aria-hidden="true">photo_camera</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Take a photo</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">to log your entire meal</span>
+          </div>
+        </li>
+      </ul>
+    </main>
+
+    <!-- Bottom Actions -->
+    <footer class="flex flex-col items-center gap-gutter-md pb-gutter-sm">
+      <a data-component-id="button-primary" data-component-type="button" data-component-variant="primary" href="PaywallPlans.html" class="w-full min-h-12 px-gutter-lg py-gutter-sm rounded-full bg-brand-coral text-on-primary flex items-center justify-center active:scale-95 transition-transform duration-state-change ease-state-change">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Try them for free</span>
+      </a>
+
+      <a href="../homepage/Homepage.html" class="py-gutter-xs font-label text-label-lg text-on-surface hover:text-on-surface-variant transition-colors duration-state-change">
+        <span data-design-text-token="label-lg">No thanks</span>
+      </a>
+    </footer>
+
+  </div>
+
+
+</body></html>

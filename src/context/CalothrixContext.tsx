@@ -63,7 +63,23 @@ interface CalothrixStoreState {
   workoutPlan?: WorkoutPlan | null;
   completedWorkoutsByDate?: Record<string, CompletedWorkoutSummary>;
   userProfile?: UserProfile;
+  authCompleted?: boolean;
 }
+
+export type AuthFlowStep =
+  | 'welcome'
+  | 'signup'
+  | 'login'
+  | 'trainer-login'
+  | 'onboarding-name'
+  | 'onboarding-goals'
+  | 'onboarding-activity'
+  | 'onboarding-training'
+  | 'onboarding-trainer'
+  | 'onboarding-about'
+  | 'onboarding-metrics'
+  | 'onboarding-plan'
+  | 'onboarding-account';
 
 const DEFAULT_MEASUREMENTS: BodyMeasurement[] = [
   { id: 'm-waist', label: 'Waist', value: 86.0, unit: 'cm', delta: -2.5 },
@@ -692,6 +708,7 @@ function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreSta
     completedWorkoutDays: 6,
     streakDays: 7,
     userProfile: DEFAULT_USER_PROFILE,
+    authCompleted: false,
   };
 }
 
@@ -782,6 +799,7 @@ function rollStoreToToday(
     favoriteFoods: parsed.favoriteFoods ?? seed.favoriteFoods,
     userProfile: { ...DEFAULT_USER_PROFILE, ...(parsed.userProfile || {}) },
     goals: { ...seed.goals, ...(parsed.goals || {}) },
+    authCompleted: parsed.authCompleted ?? false,
   };
 }
 
@@ -937,11 +955,31 @@ interface CalothrixContextValue {
   closeMealLogger: () => void;
   profileOpen: boolean;
   setProfileOpen: (open: boolean) => void;
+  proModalOpen: boolean;
+  setProModalOpen: (open: boolean) => void;
   userProfile: UserProfile;
   updateUserProfile: (patch: Partial<UserProfile>) => void;
   toastMessage: string | null;
   showToast: (msg: string) => void;
   resetDemoData: () => void;
+
+  // Onboarding & Auth gate
+  isAuthenticated: boolean;
+  authStep: AuthFlowStep;
+  setAuthStep: (step: AuthFlowStep) => void;
+  completeAuth: (options?: {
+    name?: string;
+    email?: string;
+    gender?: UserProfile['gender'];
+    height?: string;
+    units?: UserProfile['units'];
+    activityLevel?: string;
+    weightKg?: number;
+    trainerCode?: string;
+    goalsPatch?: Partial<CalothrixGoals>;
+    toast?: string;
+  }) => void;
+  signOut: () => void;
 }
 
 const CalothrixContext = createContext<CalothrixContextValue | null>(null);
@@ -969,7 +1007,9 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [mealModalTab, setMealModalTab] = useState<FoodLibraryTab>(0);
   const [mealReturnPage, setMealReturnPage] = useState<AppPage>('nutrition');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [proModalOpen, setProModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [authStep, setAuthStep] = useState<AuthFlowStep>('welcome');
 
   const todayDate = useMemo(() => {
     const iso = store.lastTodayISO;
@@ -1783,13 +1823,114 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resetDemoData = () => {
-    setStore(buildInitialState(getLocalTodayDate()));
+    setStore({ ...buildInitialState(getLocalTodayDate()), authCompleted: true });
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
       // Ignore
     }
     showToast('Reset to sample day');
+  };
+
+  const isAuthenticated = Boolean(store.authCompleted);
+
+  const completeAuth = (options?: {
+    name?: string;
+    email?: string;
+    gender?: UserProfile['gender'];
+    height?: string;
+    units?: UserProfile['units'];
+    activityLevel?: string;
+    weightKg?: number;
+    trainerCode?: string;
+    goalsPatch?: Partial<CalothrixGoals>;
+    toast?: string;
+  }) => {
+    setStore((prev) => {
+      const baseProfile = prev.userProfile ?? DEFAULT_USER_PROFILE;
+      const trimmedName = options?.name?.trim();
+      const trimmedEmail = options?.email?.trim();
+      const trimmedTrainer = options?.trainerCode?.trim().toUpperCase();
+      const handleSlug = trimmedName
+        ? `@${trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || 'member'}`
+        : baseProfile.handle;
+
+      let nextWeightEntries = prev.weightEntries;
+      if (typeof options?.weightKg === 'number' && options.weightKg > 20) {
+        const rounded = Number(options.weightKg.toFixed(1));
+        const dObj = getLocalTodayDate();
+        const iso = toISODate(dObj);
+        const existingToday = prev.weightEntries.find((w) => w.dateISO === iso);
+        if (existingToday) {
+          nextWeightEntries = prev.weightEntries.map((w) =>
+            w.dateISO === iso ? { ...w, weight: rounded } : w
+          );
+        } else {
+          nextWeightEntries = [
+            {
+              id: `w-${Date.now()}`,
+              dateISO: iso,
+              dateLabel: dObj.toLocaleDateString('en-GB', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              }),
+              shortDate: `${dObj.getDate()}/${dObj.getMonth() + 1}`,
+              weight: rounded,
+              hasPhoto: false,
+            },
+            ...prev.weightEntries,
+          ];
+        }
+      }
+
+      return {
+        ...prev,
+        authCompleted: true,
+        ...(trimmedTrainer
+          ? {
+              trainerConnected: true,
+              trainerProfile: prev.trainerProfile ?? DEFAULT_TRAINER_PROFILE,
+              trainerRecipes:
+                prev.trainerRecipes && prev.trainerRecipes.length > 0
+                  ? prev.trainerRecipes
+                  : DEFAULT_TRAINER_RECIPES,
+            }
+          : {}),
+        weightEntries: nextWeightEntries,
+        goals: {
+          ...prev.goals,
+          ...(options?.goalsPatch ?? {}),
+        },
+        userProfile: {
+          ...baseProfile,
+          ...(trimmedName ? { name: trimmedName, handle: handleSlug } : {}),
+          ...(trimmedEmail ? { email: trimmedEmail } : {}),
+          ...(options?.gender ? { gender: options.gender } : {}),
+          ...(options?.height ? { height: options.height } : {}),
+          ...(options?.units ? { units: options.units } : {}),
+          ...(options?.activityLevel ? { activityLevel: options.activityLevel } : {}),
+        },
+      };
+    });
+    setActivePage('today');
+    setAuthStep('welcome');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    if (options?.toast) {
+      showToast(options.toast);
+    }
+  };
+
+  const signOut = () => {
+    setStore((prev) => ({
+      ...prev,
+      authCompleted: false,
+    }));
+    setAuthStep('welcome');
+    setActivePage('today');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    showToast('Signed out of Calothrix');
   };
 
   const value: CalothrixContextValue = {
@@ -1890,11 +2031,18 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     closeMealLogger,
     profileOpen,
     setProfileOpen,
+    proModalOpen,
+    setProModalOpen,
     userProfile,
     updateUserProfile,
     toastMessage,
     showToast,
     resetDemoData,
+    isAuthenticated,
+    authStep,
+    setAuthStep,
+    completeAuth,
+    signOut,
   };
 
   return <CalothrixContext.Provider value={value}>{children}</CalothrixContext.Provider>;

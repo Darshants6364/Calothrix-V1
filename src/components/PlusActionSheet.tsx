@@ -38,19 +38,6 @@ export function PlusActionSheet() {
     openMealLogger({ title, mode, slot: 'dinner' });
   };
 
-  const handleGoToTracker = (page: 'water' | 'weight' | 'activity', slideIdx: number) => {
-    setPlusSheetOpen(false);
-    if (activePage === 'today') {
-      navigateTo('today', { todaySlide: slideIdx });
-      return;
-    }
-    if (page === 'activity') {
-      navigateTo('activity', { activityTab: 'exercises' });
-    } else {
-      navigateTo(page);
-    }
-  };
-
   return (
     <div
       role="dialog"
@@ -168,16 +155,17 @@ export function PlusActionSheet() {
 
           <button
             type="button"
-            onClick={() => handleGoToTracker('activity', 1)}
+            onClick={() => {
+              setPlusSheetOpen(false);
+              navigateTo('workout');
+            }}
             className="w-full flex items-center justify-between py-3.5 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
           >
             <span className="flex items-center gap-3">
               <Flame className="w-5 h-5 text-brand-coral fill-brand-coral/30" aria-hidden="true" />
               <span className="font-title text-[15px] font-semibold text-on-surface">Exercise</span>
             </span>
-            <span className="font-label text-xs text-on-surface-variant">
-              {activePage === 'today' ? 'View workout' : 'Open tracker'}
-            </span>
+            <span className="font-label text-xs text-on-surface-variant">Open workout</span>
           </button>
         </div>
       </div>

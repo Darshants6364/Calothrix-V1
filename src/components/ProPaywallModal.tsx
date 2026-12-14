@@ -1,0 +1,298 @@
+import { useEffect, useState } from 'react';
+import { Camera, Check, Mic, QrCode, X } from 'lucide-react';
+import { useCalothrix } from '../context/CalothrixContext';
+import { CalothrixLogo } from './Icons';
+
+export function ProPaywallModal() {
+  const { proModalOpen, setProModalOpen, updateUserProfile, showToast } = useCalothrix();
+
+  const [step, setStep] = useState<'intro' | 'plans'>('intro');
+  const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly'>('annual');
+  const [learnMoreOpen, setLearnMoreOpen] = useState(false);
+
+  useEffect(() => {
+    if (!proModalOpen) return;
+    setStep('intro');
+    setSelectedPlan('annual');
+    setLearnMoreOpen(false);
+  }, [proModalOpen]);
+
+  useEffect(() => {
+    if (!proModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setProModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [proModalOpen, setProModalOpen]);
+
+  if (!proModalOpen) return null;
+
+  const handleStartTrial = () => {
+    updateUserProfile({
+      plan: selectedPlan === 'annual' ? 'Calothrix Pro · Annual' : 'Calothrix Pro · Monthly',
+    });
+    setProModalOpen(false);
+    showToast(
+      selectedPlan === 'annual'
+        ? '7-day Pro trial started (Annual ₹999/yr)'
+        : '7-day Pro trial started (Monthly ₹99/mo)'
+    );
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={step === 'intro' ? 'Calothrix Pro Tools' : 'Choose Pro Plan'}
+      className="fixed inset-0 z-50 bg-[#16171B] text-white overflow-y-auto"
+    >
+      {step === 'intro' ? (
+        <div className="min-h-[100dvh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col px-5 pt-4 pb-6">
+          {/* Top Headline */}
+          <header className="pt-1 flex flex-col items-center text-center gap-2">
+            <div className="inline-flex items-center gap-2">
+              <CalothrixLogo className="w-7 h-7 rounded-lg" />
+              <span className="font-headline text-sm font-bold tracking-tight text-white">
+                Calothrix <span className="text-brand-lime">Pro</span>
+              </span>
+            </div>
+            <h1 className="font-headline text-[22px] font-bold leading-[28px] tracking-[-0.25px] text-white text-balance max-w-[300px]">
+              Stay on it with tools that turn{' '}
+              <span className="text-brand-lime">habits into results</span>
+            </h1>
+          </header>
+
+          {/* Hero Illustration & Feature List */}
+          <main className="flex flex-col items-center gap-4 mt-3 mb-5">
+            <img
+              src="/assets/aistudio/paywall_rocket_illustration_9815d356.jpeg"
+              alt="Calothrix nutrition rocket illustration"
+              className="w-full max-w-[195px] aspect-[4/3] object-contain"
+            />
+
+            <ul className="w-full max-w-[290px] flex flex-col gap-3" aria-label="Pro tracking tools">
+              <li className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
+                  <QrCode className="w-[17px] h-[17px] text-brand-lime" aria-hidden="true" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-title text-[15px] font-semibold leading-5 text-white">
+                    Scan a barcode
+                  </span>
+                  <span className="font-body text-sm leading-5 text-[#A1A6B0]">
+                    to log lightning fast
+                  </span>
+                </div>
+              </li>
+
+              <li className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
+                  <Mic className="w-[17px] h-[17px] text-brand-lime" aria-hidden="true" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-title text-[15px] font-semibold leading-5 text-white">
+                    Use your voice
+                  </span>
+                  <span className="font-body text-sm leading-5 text-[#A1A6B0]">
+                    to log just by saying it
+                  </span>
+                </div>
+              </li>
+
+              <li className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
+                  <Camera className="w-[17px] h-[17px] text-brand-lime" aria-hidden="true" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-title text-[15px] font-semibold leading-5 text-white">
+                    Take a photo
+                  </span>
+                  <span className="font-body text-sm leading-5 text-[#A1A6B0]">
+                    to log your entire meal
+                  </span>
+                </div>
+              </li>
+            </ul>
+          </main>
+
+          {/* Bottom Actions */}
+          <footer className="flex flex-col items-center gap-3 pt-1 pb-2">
+            <button
+              type="button"
+              onClick={() => setStep('plans')}
+              className="w-full min-h-12 px-6 py-2 rounded-full bg-brand-lime text-[#16171B] font-label text-sm font-semibold flex items-center justify-center hover:brightness-95 active:scale-95 transition-all duration-100"
+            >
+              Try them for free
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setProModalOpen(false)}
+              className="py-1 font-label text-sm font-semibold text-white hover:text-[#A1A6B0] transition-colors duration-100"
+            >
+              No thanks
+            </button>
+          </footer>
+        </div>
+      ) : (
+        <div className="min-h-[100dvh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col px-5 pt-4 pb-6">
+          {/* Top Close & Headline */}
+          <div className="flex flex-col gap-4">
+            <header className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setProModalOpen(false)}
+                aria-label="Close plans"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#2A2D34] text-white hover:bg-[#343841] active:scale-95 transition-all duration-100"
+              >
+                <X className="w-[18px] h-[18px]" aria-hidden="true" />
+              </button>
+              <div className="inline-flex items-center gap-2">
+                <CalothrixLogo className="w-7 h-7 rounded-lg" />
+                <span className="font-headline text-sm font-bold text-white">
+                  Calothrix <span className="text-brand-lime">Pro</span>
+                </span>
+              </div>
+              <span className="w-10" aria-hidden="true" />
+            </header>
+
+            <div className="flex flex-col items-center text-center gap-1.5">
+              <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-white text-balance max-w-[240px]">
+                Your first <span className="text-brand-lime">week</span> is free
+              </h1>
+              <p className="font-title text-[15px] font-semibold text-[#A1A6B0]">
+                Choose your plan
+              </p>
+            </div>
+
+            {/* Plan Radio Cards */}
+            <main className="flex flex-col gap-3" role="radiogroup" aria-label="Subscription plans">
+              {/* Annual Plan (₹999 / year) */}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={selectedPlan === 'annual'}
+                onClick={() => setSelectedPlan('annual')}
+                className={`w-full rounded-[20px] bg-[#1E2025] p-4 flex items-center justify-between gap-2 text-left transition-colors duration-100 ${
+                  selectedPlan === 'annual'
+                    ? 'border-2 border-brand-lime'
+                    : 'border border-[#2C3038] hover:bg-[#24272E]'
+                }`}
+              >
+                <div className="flex flex-col items-start gap-1">
+                  <span className="px-2.5 py-0.5 rounded-full bg-brand-lime text-[#16171B] font-label text-[11px] font-semibold leading-[14px] tracking-[0.25px]">
+                    Save 16%
+                  </span>
+                  <span className="font-title text-lg font-semibold leading-6 text-white mt-0.5">
+                    Annual Plan
+                  </span>
+                  <span className="font-body text-sm leading-5 text-[#A1A6B0] tabular-nums">
+                    ₹999 billed annually
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="font-title text-[15px] font-semibold text-white tabular-nums">
+                    ₹83.25 / month
+                  </span>
+                  <span
+                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
+                      selectedPlan === 'annual'
+                        ? 'bg-brand-lime text-[#16171B]'
+                        : 'border-2 border-[#737882]'
+                    }`}
+                  >
+                    {selectedPlan === 'annual' && (
+                      <Check className="w-3.5 h-3.5 stroke-[2.75]" aria-hidden="true" />
+                    )}
+                  </span>
+                </div>
+              </button>
+
+              {/* Monthly Plan (₹99 / month) */}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={selectedPlan === 'monthly'}
+                onClick={() => setSelectedPlan('monthly')}
+                className={`w-full rounded-[20px] bg-[#1E2025] p-4 flex items-center justify-between gap-2 text-left transition-colors duration-100 ${
+                  selectedPlan === 'monthly'
+                    ? 'border-2 border-brand-lime'
+                    : 'border border-[#2C3038] hover:bg-[#24272E]'
+                }`}
+              >
+                <div className="flex flex-col items-start gap-1">
+                  <span className="font-title text-lg font-semibold leading-6 text-white">
+                    Monthly Plan
+                  </span>
+                  <span className="font-body text-sm leading-5 text-[#A1A6B0]">
+                    Billed monthly
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="font-title text-[15px] font-semibold text-white tabular-nums">
+                    ₹99 / month
+                  </span>
+                  <span
+                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
+                      selectedPlan === 'monthly'
+                        ? 'bg-brand-lime text-[#16171B]'
+                        : 'border-2 border-[#737882]'
+                    }`}
+                  >
+                    {selectedPlan === 'monthly' && (
+                      <Check className="w-3.5 h-3.5 stroke-[2.75]" aria-hidden="true" />
+                    )}
+                  </span>
+                </div>
+              </button>
+
+              {learnMoreOpen && (
+                <div className="rounded-[20px] bg-[#1E2025] border border-[#2C3038] p-4 flex flex-col gap-1.5 text-left">
+                  <p className="font-title text-sm font-semibold text-white">
+                    What&apos;s included in Calothrix Pro
+                  </p>
+                  <p className="font-body text-xs leading-5 text-[#A1A6B0]">
+                    Unlimited barcode scanning, voice food logging, AI meal photo capture, and advanced macro &amp; workout insights. Cancel anytime before day 7 with zero charge.
+                  </p>
+                </div>
+              )}
+            </main>
+          </div>
+
+          {/* Trial Copy & CTA positioned comfortably above bottom edge */}
+          <footer className="flex flex-col items-center gap-3 pt-5 pb-2">
+            <p className="font-body text-sm leading-5 text-[#A1A6B0] text-center text-pretty max-w-[290px]">
+              Try it free for 7 days. Trust the process. See the results for yourself.
+            </p>
+
+            <button
+              type="button"
+              onClick={handleStartTrial}
+              className="w-full min-h-12 px-6 py-2 rounded-full bg-brand-lime text-[#16171B] font-label text-sm font-semibold flex items-center justify-center hover:brightness-95 active:scale-95 transition-all duration-100"
+            >
+              Try it free
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLearnMoreOpen((prev) => !prev)}
+              className="py-1 font-label text-sm font-semibold text-white hover:text-[#A1A6B0] transition-colors duration-100"
+            >
+              {learnMoreOpen ? 'Hide details' : 'Learn more'}
+            </button>
+
+            <p className="font-label text-[11px] font-medium leading-[14px] tracking-[0.25px] text-[#A1A6B0] text-center text-pretty max-w-[320px]">
+              Billing starts at the end of your 7-day free trial unless you cancel. Plans renew automatically. Cancel anytime.
+            </p>
+          </footer>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { BottomNav } from './components/BottomNav';
 import { PlusActionSheet } from './components/PlusActionSheet';
 import { ProfileGoalsModal } from './components/ProfileGoalsModal';
+import { ProPaywallModal } from './components/ProPaywallModal';
 import { CalothrixProvider, useCalothrix } from './context/CalothrixContext';
 import { ActivityPage } from './pages/ActivityPage';
 import { AddFoodPage } from './pages/AddFoodPage';
@@ -18,10 +19,53 @@ import { ProgressPage } from './pages/ProgressPage';
 import { TodayPage } from './pages/TodayPage';
 import { WaterPage } from './pages/WaterPage';
 import { WeightPage } from './pages/WeightPage';
+import { WelcomeAuthFlow } from './pages/WelcomeAuthFlow';
 import { WorkoutPage } from './pages/WorkoutPage';
 
 function AppShell() {
-  const { activePage, workoutSubView, toastMessage } = useCalothrix();
+  const { activePage, workoutSubView, toastMessage, isAuthenticated } = useCalothrix();
+
+  const toastOverlay = (
+    <AnimatePresence>
+      {toastMessage && (
+        <motion.div
+          key={toastMessage}
+          role="status"
+          aria-live="polite"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 8 }}
+          transition={{ duration: 0.15 }}
+          className={`fixed ${
+            !isAuthenticated
+              ? 'bottom-6'
+              : activePage === 'today' ||
+                activePage === 'progress' ||
+                (activePage === 'workout' && workoutSubView === 'setup')
+              ? 'bottom-24'
+              : 'bottom-6'
+          } lg:bottom-8 left-1/2 ${
+            !isAuthenticated ||
+            (activePage === 'workout' && workoutSubView === 'active-session') ||
+            activePage === 'log-weight'
+              ? ''
+              : 'lg:left-[calc(50%+8rem)]'
+          } -translate-x-1/2 z-50 rounded-full bg-primary text-on-primary px-4 py-2 font-label text-xs font-semibold shadow-lg whitespace-nowrap pointer-events-none`}
+        >
+          {toastMessage}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-[100dvh] bg-surface text-on-surface">
+        <WelcomeAuthFlow />
+        {toastOverlay}
+      </div>
+    );
+  }
 
   const renderPage = () => {
     switch (activePage) {
@@ -76,31 +120,9 @@ function AppShell() {
       <BottomNav />
       <PlusActionSheet />
       <ProfileGoalsModal />
+      <ProPaywallModal />
 
-      <AnimatePresence>
-        {toastMessage && (
-          <motion.div
-            key={toastMessage}
-            role="status"
-            aria-live="polite"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.15 }}
-            className={`fixed ${
-              activePage === 'today' ||
-              activePage === 'progress' ||
-              (activePage === 'workout' && workoutSubView === 'setup')
-                ? 'bottom-24'
-                : 'bottom-6'
-            } lg:bottom-8 left-1/2 ${
-              isFullScreenSession ? '' : 'lg:left-[calc(50%+8rem)]'
-            } -translate-x-1/2 z-50 rounded-full bg-primary text-on-primary px-4 py-2 font-label text-xs font-semibold shadow-lg whitespace-nowrap pointer-events-none`}
-          >
-            {toastMessage}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {toastOverlay}
     </div>
   );
 }
