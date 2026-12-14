@@ -150,7 +150,12 @@ export function PlusActionSheet() {
             type="button"
             onClick={() => {
               setPlusSheetOpen(false);
-              navigateTo('log-weight', { returnTo: activePage });
+              navigateTo(
+                'weight',
+                activePage !== 'weight' && activePage !== 'log-weight'
+                  ? { returnTo: activePage }
+                  : undefined
+              );
             }}
             className="w-full flex items-center justify-between py-3.5 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
           >
@@ -158,7 +163,7 @@ export function PlusActionSheet() {
               <Scale className="w-5 h-5 text-brand-green" aria-hidden="true" />
               <span className="font-title text-[15px] font-semibold text-on-surface">Weight</span>
             </span>
-            <span className="font-label text-xs text-on-surface-variant">Log weight</span>
+            <span className="font-label text-xs text-on-surface-variant">Open tracker</span>
           </button>
 
           <button

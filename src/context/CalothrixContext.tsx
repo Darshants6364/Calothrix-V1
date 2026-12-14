@@ -1093,11 +1093,11 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       }
     }
     if (page === 'weight') {
-      if (options?.returnTo) {
+      if (options?.returnTo && options.returnTo !== 'weight' && options.returnTo !== 'log-weight') {
         setWeightReturnPage(options.returnTo);
       } else if (activePage === 'progress' || activePage === 'today') {
         setWeightReturnPage(activePage);
-      } else if (activePage !== 'weight') {
+      } else if (activePage !== 'weight' && activePage !== 'log-weight') {
         setWeightReturnPage('today');
       }
     }

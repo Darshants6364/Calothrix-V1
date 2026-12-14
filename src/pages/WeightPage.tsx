@@ -20,11 +20,9 @@ const RANGE_OPTIONS: WeightRange[] = ['1 Week', '1 Month', '3 Months', '1 Year',
 
 export function WeightPage() {
   const {
-    todayISO,
     goals,
     weightEntries,
     latestWeight,
-    addWeightEntry,
     toggleWeightPhoto,
     weightRange,
     setWeightRange,
@@ -34,11 +32,7 @@ export function WeightPage() {
   } = useCalothrix();
 
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
-  const [logModalOpen, setLogModalOpen] = useState(false);
   const [rangePickerOpen, setRangePickerOpen] = useState(false);
-
-  const [inputWeight, setInputWeight] = useState(() => (latestWeight - 0.3).toFixed(1));
-  const [inputDate, setInputDate] = useState(todayISO);
 
   const sortedNewest = useMemo(
     () => [...weightEntries].sort((a, b) => (a.dateISO < b.dateISO ? 1 : -1)),
@@ -119,18 +113,8 @@ export function WeightPage() {
     return chartData.pts.find((p) => p.entry.id === selectedPointId)?.entry ?? null;
   }, [chartData.pts, selectedPointId]);
 
-  const handleOpenLogModal = () => {
-    setInputWeight((latestWeight - 0.2).toFixed(1));
-    setLogModalOpen(true);
-  };
-
-  const handleLogSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const val = parseFloat(inputWeight);
-    if (Number.isNaN(val) || !inputDate) return;
-    addWeightEntry(val, inputDate);
-    setSelectedPointId(null);
-    setLogModalOpen(false);
+  const handleOpenAddWeight = () => {
+    navigateTo('log-weight', { returnTo: 'weight' });
   };
 
   const handleShare = () => {
@@ -141,13 +125,20 @@ export function WeightPage() {
     showToast('Weight summary ready to share');
   };
 
+  const backLabel =
+    weightReturnPage === 'progress'
+      ? 'Back to Progress'
+      : weightReturnPage === 'today'
+      ? 'Back to Today'
+      : 'Go back';
+
   return (
     <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
       <TrackerHeader
         title="Weight"
         currentPage="weight"
         onBack={() => navigateTo(weightReturnPage)}
-        backLabel={weightReturnPage === 'progress' ? 'Back to Progress' : 'Back to Today'}
+        backLabel={backLabel}
         rightSlot={
           <div className="flex items-center rounded-full border border-outline-variant bg-surface p-1 gap-1 shrink-0">
             <button
@@ -160,8 +151,8 @@ export function WeightPage() {
             </button>
             <button
               type="button"
-              onClick={handleOpenLogModal}
-              aria-label="Log weight"
+              onClick={handleOpenAddWeight}
+              aria-label="Add weight"
               className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
@@ -440,70 +431,6 @@ export function WeightPage() {
           </section>
         </div>
       </main>
-
-      {/* Log Weight Modal */}
-      {logModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="log-weight-modal-title"
-          className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setLogModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 flex flex-col gap-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="log-weight-modal-title" className="font-headline text-xl font-bold text-on-surface">
-                Log weight
-              </h2>
-              <button
-                type="button"
-                onClick={() => setLogModalOpen(false)}
-                aria-label="Close"
-                className="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <form onSubmit={handleLogSubmit} className="flex flex-col gap-4">
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-xs font-semibold text-on-surface-variant">Weight (kg)</span>
-                <input
-                  type="number"
-                  step="0.1"
-                  min={25}
-                  max={300}
-                  value={inputWeight}
-                  onChange={(e) => setInputWeight(e.target.value)}
-                  required
-                  className="w-full rounded-xl border border-outline-variant bg-surface-container-low px-4 py-2.5 font-mono text-lg font-semibold text-on-surface tabular-nums focus:outline-none focus:border-primary"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-xs font-semibold text-on-surface-variant">Date</span>
-                <input
-                  type="date"
-                  value={inputDate}
-                  onChange={(e) => setInputDate(e.target.value)}
-                  required
-                  className="w-full rounded-xl border border-outline-variant bg-surface-container-low px-4 py-2.5 font-body text-sm text-on-surface focus:outline-none focus:border-primary"
-                />
-              </label>
-
-              <button
-                type="submit"
-                className="w-full rounded-full bg-primary text-on-primary py-3 font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all duration-100"
-              >
-                Save entry
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Timeframe Picker Sheet */}
       {rangePickerOpen && (
