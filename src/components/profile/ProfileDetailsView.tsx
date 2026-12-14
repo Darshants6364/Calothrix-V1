@@ -212,7 +212,7 @@ export function ProfileDetailsView({
               </span>
               <button
                 type="button"
-                onClick={() => navigateTo('progress', { progressTab: 'weight' })}
+                onClick={() => navigateTo('weight', { returnTo: 'today' })}
                 className={`mt-1 inline-flex items-center px-3.5 py-1.5 rounded-lg bg-surface border border-outline-variant font-title text-[15px] font-semibold tabular-nums hover:bg-surface-container-low transition-colors ${
                   weightDelta <= 0 ? 'text-brand-green' : 'text-brand-coral'
                 }`}

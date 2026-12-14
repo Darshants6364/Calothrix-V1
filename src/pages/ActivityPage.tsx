@@ -202,7 +202,13 @@ export function ActivityPage() {
         title="Activity"
         currentPage="activity"
         onBack={() => navigateTo(activityReturnPage)}
-        backLabel={activityReturnPage === 'workout' ? 'Back to Workout' : 'Back to Today'}
+        backLabel={
+          activityReturnPage === 'workout'
+            ? 'Back to Workout'
+            : activityReturnPage === 'progress'
+            ? 'Back to Progress'
+            : 'Back to Today'
+        }
         rightSlot={
           <div className="flex items-center gap-1.5">
             <button

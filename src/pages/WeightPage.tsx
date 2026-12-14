@@ -28,6 +28,8 @@ export function WeightPage() {
     toggleWeightPhoto,
     weightRange,
     setWeightRange,
+    weightReturnPage,
+    navigateTo,
     showToast,
   } = useCalothrix();
 
@@ -144,6 +146,8 @@ export function WeightPage() {
       <TrackerHeader
         title="Weight"
         currentPage="weight"
+        onBack={() => navigateTo(weightReturnPage)}
+        backLabel={weightReturnPage === 'progress' ? 'Back to Progress' : 'Back to Today'}
         rightSlot={
           <div className="flex items-center rounded-full border border-outline-variant bg-surface p-1 gap-1 shrink-0">
             <button

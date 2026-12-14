@@ -801,6 +801,7 @@ interface NavigationOptions {
   nutritionTab?: NutritionTab;
   activityTab?: ActivityTab;
   progressTab?: ProgressTab;
+  timeframe?: TimeframeRange;
   todaySlide?: number;
   diarySlot?: MealSlot;
   libraryTab?: FoodLibraryTab;
@@ -811,6 +812,8 @@ interface NavigationOptions {
 interface CalothrixContextValue {
   activePage: AppPage;
   activityReturnPage: AppPage;
+  nutritionReturnPage: AppPage;
+  weightReturnPage: AppPage;
   logWeightReturnPage: AppPage;
   navigateTo: (page: AppPage, options?: NavigationOptions) => void;
   progressTab: ProgressTab;
@@ -947,6 +950,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [store, setStore] = useState<CalothrixStoreState>(loadStoredState);
   const [activePage, setActivePage] = useState<AppPage>('today');
   const [activityReturnPage, setActivityReturnPage] = useState<AppPage>('workout');
+  const [nutritionReturnPage, setNutritionReturnPage] = useState<AppPage>('today');
+  const [weightReturnPage, setWeightReturnPage] = useState<AppPage>('today');
   const [logWeightReturnPage, setLogWeightReturnPage] = useState<AppPage>('progress');
   const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer' | 'active-session'>('setup');
   const [progressTab, setProgressTab] = useState<ProgressTab>('overview');
@@ -1056,9 +1061,19 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     if (options?.nutritionTab) setNutritionTab(options.nutritionTab);
     if (options?.activityTab) setActivityTab(options.activityTab);
     if (options?.progressTab) setProgressTab(options.progressTab);
+    if (options?.timeframe) setTimeframe(options.timeframe);
     if (typeof options?.todaySlide === 'number') setTodaySlide(options.todaySlide);
     if (page === 'diary') {
       setDiaryFocusSlot(options?.diarySlot ?? null);
+    }
+    if (page === 'nutrition') {
+      if (options?.returnTo) {
+        setNutritionReturnPage(options.returnTo);
+      } else if (activePage === 'progress' || activePage === 'today' || activePage === 'diary') {
+        setNutritionReturnPage(activePage);
+      } else if (activePage !== 'nutrition') {
+        setNutritionReturnPage('today');
+      }
     }
     if (page === 'add-food') {
       setMealModalSlot(options?.mealSlot ?? 'breakfast');
@@ -1075,6 +1090,15 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         setActivityReturnPage(options.returnTo);
       } else if (activePage === 'workout' || activePage === 'today' || activePage === 'progress') {
         setActivityReturnPage(activePage);
+      }
+    }
+    if (page === 'weight') {
+      if (options?.returnTo) {
+        setWeightReturnPage(options.returnTo);
+      } else if (activePage === 'progress' || activePage === 'today') {
+        setWeightReturnPage(activePage);
+      } else if (activePage !== 'weight') {
+        setWeightReturnPage('today');
       }
     }
     if (page === 'log-weight') {
@@ -1771,6 +1795,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const value: CalothrixContextValue = {
     activePage,
     activityReturnPage,
+    nutritionReturnPage,
+    weightReturnPage,
     logWeightReturnPage,
     navigateTo,
     progressTab,

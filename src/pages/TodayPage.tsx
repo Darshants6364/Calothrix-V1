@@ -443,7 +443,7 @@ export function TodayPage() {
     <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col justify-between gap-4 h-full">
       <button
         type="button"
-        onClick={() => navigateTo('progress', { progressTab: 'weight', todaySlide: 2 })}
+        onClick={() => navigateTo('weight', { todaySlide: 2, returnTo: 'today' })}
         aria-label="View weight tracking"
         className="flex items-center justify-between gap-4 my-auto text-left active:scale-[0.98] transition-transform duration-100"
       >

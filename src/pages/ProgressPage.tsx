@@ -1,23 +1,15 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown,
   ArrowDownRight,
-  ArrowUp,
   ArrowUpRight,
   Camera,
   ChevronRight,
-  Dumbbell,
-  Percent,
-  Ruler,
   Share,
-  Trophy,
   User,
   X,
 } from 'lucide-react';
 import { addDays, toISODate, useCalothrix } from '../context/CalothrixContext';
-import type { BodyMeasurement, ProgressTab } from '../types/calothrix';
-
-type ProgressWeightRange = '1W' | '1M' | '3M' | '1Y';
+import type { ProgressTab } from '../types/calothrix';
 
 const TABS: Array<{ id: ProgressTab; label: string }> = [
   { id: 'overview', label: 'Overview' },
@@ -28,7 +20,6 @@ const TABS: Array<{ id: ProgressTab; label: string }> = [
   { id: 'photos', label: 'Photos' },
 ];
 
-const WEIGHT_RANGES: ProgressWeightRange[] = ['1W', '1M', '3M', '1Y'];
 const WEEKDAY_INITIAL = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -235,13 +226,8 @@ export function ProgressPage() {
     goals,
     mealsByDate,
     workoutMinutesByDate,
-    caloriesBurnedByDate,
-    completedWorkoutsByDate,
-    trackedExercises,
     weightEntries,
     latestWeight,
-    measurements,
-    updateMeasurement,
     attachWeightPhoto,
     addWeightEntry,
     progressTab,
@@ -251,17 +237,33 @@ export function ProgressPage() {
     showToast,
   } = useCalothrix();
 
-  const [weightRangeChip, setWeightRangeChip] = useState<ProgressWeightRange>('3M');
   const [comparePos, setComparePos] = useState<number>(50);
-  const [editingMeasurement, setEditingMeasurement] = useState<BodyMeasurement | null>(null);
-  const [measurementDraft, setMeasurementDraft] = useState<string>('');
   const [selectedCheckInId, setSelectedCheckInId] = useState<string | null>(null);
 
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const targetEntryIdForPhotoRef = useRef<string | null>(null);
 
+  const activeSection: 'overview' | 'photos' =
+    progressTab === 'photos' ? 'photos' : 'overview';
+
   const selectTab = (tab: ProgressTab) => {
+    if (tab === 'calories') {
+      navigateTo('nutrition', { nutritionTab: 'all', timeframe: 'day', returnTo: 'progress' });
+      return;
+    }
+    if (tab === 'macros') {
+      navigateTo('nutrition', { nutritionTab: 'protein', timeframe: 'day', returnTo: 'progress' });
+      return;
+    }
+    if (tab === 'workouts') {
+      navigateTo('activity', { activityTab: 'time', returnTo: 'progress' });
+      return;
+    }
+    if (tab === 'weight') {
+      navigateTo('weight', { returnTo: 'progress' });
+      return;
+    }
     setProgressTab(tab);
     tabRefs.current[tab]?.scrollIntoView({
       inline: 'center',
@@ -280,7 +282,6 @@ export function ProgressPage() {
     const fat: number[] = [];
     const protein: number[] = [];
     const workoutMinutes: number[] = [];
-    const workoutCalories: number[] = [];
 
     for (const d of dates) {
       const iso = toISODate(d);
@@ -299,54 +300,25 @@ export function ProgressPage() {
       fat.push(totals.fat);
       protein.push(totals.protein);
       workoutMinutes.push(workoutMinutesByDate[iso] ?? 0);
-      workoutCalories.push(caloriesBurnedByDate[iso] ?? 0);
     }
 
     const avg = (arr: number[]) =>
       arr.length > 0 ? arr.reduce((sum, x) => sum + x, 0) / arr.length : 0;
 
-    const onTarget = (arr: number[], goal: number) =>
-      arr.filter((x) => x > 0 && x >= goal * 0.85 && x <= goal * 1.15).length;
-
-    const activeWorkoutsCount = dates.filter((d) => {
-      const iso = toISODate(d);
-      return (workoutMinutesByDate[iso] ?? 0) > 0 || Boolean(completedWorkoutsByDate[iso]);
-    }).length;
-
-    const completedSessions = Object.values(completedWorkoutsByDate);
-    const totalVolumeKg = completedSessions.reduce((sum, s) => sum + s.totalVolumeKg, 0);
-
     return {
-      dates,
       dayLabels,
       calories,
       carbs,
       fat,
       protein,
       workoutMinutes,
-      workoutCalories,
       avgCal: avg(calories),
       avgCarbs: avg(carbs),
       avgFat: avg(fat),
       avgProtein: avg(protein),
       avgWorkMin: avg(workoutMinutes),
-      totalWorkKcal: workoutCalories.reduce((sum, x) => sum + x, 0),
-      totalWorkMin: workoutMinutes.reduce((sum, x) => sum + x, 0),
-      activeWorkoutsCount,
-      totalVolumeKg,
-      calOnTarget: onTarget(calories, goals.kcal),
-      carbsOnTarget: onTarget(carbs, goals.carbs),
-      fatOnTarget: onTarget(fat, goals.fat),
-      proteinOnTarget: onTarget(protein, goals.protein),
     };
-  }, [
-    todayDate,
-    mealsByDate,
-    workoutMinutesByDate,
-    caloriesBurnedByDate,
-    completedWorkoutsByDate,
-    goals,
-  ]);
+  }, [todayDate, mealsByDate, workoutMinutesByDate]);
 
   const sortedWeightsAsc = useMemo(
     () => [...weightEntries].sort((a, b) => (a.dateISO > b.dateISO ? 1 : -1)),
@@ -357,22 +329,6 @@ export function ProgressPage() {
     () => [...weightEntries].sort((a, b) => (a.dateISO < b.dateISO ? 1 : -1)),
     [weightEntries]
   );
-
-  const filteredWeightSeries = useMemo(() => {
-    const daysByRange: Record<ProgressWeightRange, number> = {
-      '1W': 7,
-      '1M': 30,
-      '3M': 90,
-      '1Y': 365,
-    };
-    const cutoffISO = toISODate(addDays(todayDate, -daysByRange[weightRangeChip]));
-    const inRange = sortedWeightsAsc.filter((w) => w.dateISO >= cutoffISO);
-    const list =
-      inRange.length >= 2
-        ? inRange
-        : sortedWeightsAsc.slice(-Math.min(2, sortedWeightsAsc.length));
-    return list;
-  }, [sortedWeightsAsc, todayDate, weightRangeChip]);
 
   const overviewWeightSeries = useMemo(() => {
     const cutoffISO = toISODate(addDays(todayDate, -90));
@@ -386,12 +342,6 @@ export function ProgressPage() {
     : 'Today';
   const startWeightKg = goals.weightStartKg;
   const overviewDelta = latestWeight - startWeightKg;
-
-  const weightTabStart = filteredWeightSeries[0]?.weight ?? startWeightKg;
-  const weightTabEnd =
-    filteredWeightSeries[filteredWeightSeries.length - 1]?.weight ?? latestWeight;
-  const weightTabDelta = weightTabEnd - weightTabStart;
-  const toGoKg = Math.max(0, latestWeight - goals.weightGoalKg);
 
   const checkInEntries = useMemo(() => {
     const withPhotos = sortedWeightsDesc.filter((w) => w.hasPhoto || w.photoDataUrl);
@@ -448,15 +398,6 @@ export function ProgressPage() {
     }
   };
 
-  const handleSaveMeasurement = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingMeasurement) return;
-    const parsed = parseFloat(measurementDraft);
-    if (Number.isNaN(parsed) || parsed <= 0) return;
-    updateMeasurement(editingMeasurement.id, parsed);
-    setEditingMeasurement(null);
-  };
-
   const LogWeightStrip = (
     <button
       type="button"
@@ -470,13 +411,6 @@ export function ProgressPage() {
 
   const selectedCheckIn =
     selectedCheckInId ? checkInEntries.find((c) => c.id === selectedCheckInId) ?? null : null;
-
-  const measurementIcon = (id: string) => {
-    if (id === 'm-waist') return Ruler;
-    if (id === 'm-chest') return User;
-    if (id === 'm-arms') return Dumbbell;
-    return Percent;
-  };
 
   return (
     <div className="min-h-screen bg-surface-page text-on-surface flex flex-col">
@@ -503,7 +437,7 @@ export function ProgressPage() {
             className="flex gap-6 overflow-x-auto no-scrollbar px-5 lg:px-8"
           >
             {TABS.map((tab) => {
-              const selected = progressTab === tab.id;
+              const selected = activeSection === tab.id;
               return (
                 <button
                   key={tab.id}
@@ -531,7 +465,7 @@ export function ProgressPage() {
       {/* Main Content */}
       <main className="flex-1 w-full max-w-md lg:max-w-5xl mx-auto px-5 lg:px-8 pt-4 pb-32 lg:pb-12">
         {/* OVERVIEW TAB */}
-        {progressTab === 'overview' && (
+        {activeSection === 'overview' && (
           <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4 items-start">
             {/* Calories Summary Card */}
             <article className="w-full rounded-[20px] bg-surface border border-outline-variant p-4 overflow-hidden">
@@ -679,38 +613,48 @@ export function ProgressPage() {
                   />
                 </button>
               </div>
-              {[
-                {
-                  key: 'carbs',
-                  name: 'Carbs',
-                  dotClass: 'bg-brand-sky',
-                  color: '#54BEF7',
-                  values: sevenDaySeries.carbs,
-                  avg: sevenDaySeries.avgCarbs,
-                  goal: goals.carbs,
-                },
-                {
-                  key: 'fat',
-                  name: 'Fat',
-                  dotClass: 'bg-brand-coral',
-                  color: '#FC7059',
-                  values: sevenDaySeries.fat,
-                  avg: sevenDaySeries.avgFat,
-                  goal: goals.fat,
-                },
-                {
-                  key: 'protein',
-                  name: 'Protein',
-                  dotClass: 'bg-brand-lime',
-                  color: '#C2E846',
-                  values: sevenDaySeries.protein,
-                  avg: sevenDaySeries.avgProtein,
-                  goal: goals.protein,
-                },
-              ].map((m, idx) => (
-                <div
+              {(
+                [
+                  {
+                    key: 'carbs' as const,
+                    name: 'Carbs',
+                    dotClass: 'bg-brand-sky',
+                    color: '#54BEF7',
+                    values: sevenDaySeries.carbs,
+                    avg: sevenDaySeries.avgCarbs,
+                    goal: goals.carbs,
+                  },
+                  {
+                    key: 'fat' as const,
+                    name: 'Fat',
+                    dotClass: 'bg-brand-coral',
+                    color: '#FC7059',
+                    values: sevenDaySeries.fat,
+                    avg: sevenDaySeries.avgFat,
+                    goal: goals.fat,
+                  },
+                  {
+                    key: 'protein' as const,
+                    name: 'Protein',
+                    dotClass: 'bg-brand-lime',
+                    color: '#C2E846',
+                    values: sevenDaySeries.protein,
+                    avg: sevenDaySeries.avgProtein,
+                    goal: goals.protein,
+                  },
+                ] as const
+              ).map((m, idx) => (
+                <button
                   key={m.key}
-                  className={`px-4 py-4 flex items-center gap-4 ${
+                  type="button"
+                  onClick={() =>
+                    navigateTo('nutrition', {
+                      nutritionTab: m.key,
+                      timeframe: 'day',
+                      returnTo: 'progress',
+                    })
+                  }
+                  className={`w-full px-4 py-4 flex items-center gap-4 text-left hover:bg-surface-container-low/60 transition-colors ${
                     idx > 0 ? 'border-t border-outline-variant' : ''
                   }`}
                 >
@@ -738,7 +682,7 @@ export function ProgressPage() {
                     color={m.color}
                     barHeight={72}
                   />
-                </div>
+                </button>
               ))}
             </article>
 
@@ -756,7 +700,13 @@ export function ProgressPage() {
                 <h2 className="font-title text-lg font-semibold text-on-surface mb-2">Reports</h2>
                 <button
                   type="button"
-                  onClick={() => selectTab('calories')}
+                  onClick={() =>
+                    navigateTo('nutrition', {
+                      nutritionTab: 'all',
+                      timeframe: 'week',
+                      returnTo: 'progress',
+                    })
+                  }
                   className="w-full flex items-center justify-between py-1.5 text-left hover:opacity-80 transition-opacity"
                 >
                   <span className="font-title text-[15px] font-semibold text-on-surface">
@@ -769,366 +719,8 @@ export function ProgressPage() {
           </div>
         )}
 
-        {/* CALORIES TAB */}
-        {progressTab === 'calories' && (
-          <div className="flex flex-col gap-3 max-w-md lg:max-w-2xl mx-auto">
-            <article className="rounded-[20px] bg-surface border border-outline-variant p-4 overflow-hidden">
-              <h2 className="font-title text-lg font-semibold text-on-surface mb-4">Calories</h2>
-              <div className="flex items-center gap-4">
-                <div className="w-24 shrink-0">
-                  <div className="font-label text-[11px] font-medium text-on-surface-variant">
-                    7-day avg
-                  </div>
-                  <div className="font-headline text-xl font-semibold tabular-nums leading-tight text-on-surface">
-                    {Math.round(sevenDaySeries.avgCal).toLocaleString()}{' '}
-                    <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                      cal
-                    </span>
-                  </div>
-                </div>
-                <CapsuleBarChart
-                  values={sevenDaySeries.calories}
-                  goal={goals.kcal}
-                  dayLabels={sevenDaySeries.dayLabels}
-                  color="#C2E846"
-                  barHeight={150}
-                  showValues
-                />
-              </div>
-
-              <div className="grid grid-cols-3 border-t border-outline-variant pt-4 mt-4 text-center">
-                <div>
-                  <div className="font-mono text-sm font-semibold tabular-nums text-on-surface">
-                    {goals.kcal.toLocaleString()}
-                  </div>
-                  <div className="font-label text-[11px] text-on-surface-variant">Daily goal</div>
-                </div>
-                <div className="border-x border-outline-variant">
-                  <div className="font-mono text-sm font-semibold tabular-nums text-on-surface">
-                    {sevenDaySeries.calOnTarget} of 7
-                  </div>
-                  <div className="font-label text-[11px] text-on-surface-variant">Days on target</div>
-                </div>
-                <div>
-                  <div className="font-mono text-sm font-semibold tabular-nums text-on-surface">
-                    {Math.round(goals.kcal - sevenDaySeries.avgCal).toLocaleString()}
-                  </div>
-                  <div className="font-label text-[11px] text-on-surface-variant">Avg left / day</div>
-                </div>
-              </div>
-            </article>
-
-            <button
-              type="button"
-              onClick={() => navigateTo('add-food')}
-              className="w-full min-h-[44px] rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all"
-            >
-              Log a meal
-            </button>
-          </div>
-        )}
-
-        {/* MACROS TAB */}
-        {progressTab === 'macros' && (
-          <div className="max-w-md lg:max-w-2xl mx-auto">
-            <article className="rounded-[20px] bg-surface border border-outline-variant overflow-hidden">
-              {[
-                {
-                  key: 'carbs',
-                  name: 'Carbs',
-                  dotClass: 'bg-brand-sky',
-                  color: '#54BEF7',
-                  values: sevenDaySeries.carbs,
-                  avg: sevenDaySeries.avgCarbs,
-                  goal: goals.carbs,
-                  onTargetCount: sevenDaySeries.carbsOnTarget,
-                },
-                {
-                  key: 'fat',
-                  name: 'Fat',
-                  dotClass: 'bg-brand-coral',
-                  color: '#FC7059',
-                  values: sevenDaySeries.fat,
-                  avg: sevenDaySeries.avgFat,
-                  goal: goals.fat,
-                  onTargetCount: sevenDaySeries.fatOnTarget,
-                },
-                {
-                  key: 'protein',
-                  name: 'Protein',
-                  dotClass: 'bg-brand-lime',
-                  color: '#C2E846',
-                  values: sevenDaySeries.protein,
-                  avg: sevenDaySeries.avgProtein,
-                  goal: goals.protein,
-                  onTargetCount: sevenDaySeries.proteinOnTarget,
-                },
-              ].map((m, idx) => (
-                <div
-                  key={m.key}
-                  className={`p-4 ${idx > 0 ? 'border-t border-outline-variant' : ''}`}
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="w-24 shrink-0">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span className={`w-2.5 h-2.5 rounded-full ${m.dotClass}`} />
-                        <span className="font-title text-[15px] font-semibold text-on-surface">
-                          {m.name}
-                        </span>
-                      </div>
-                      <div className="font-label text-[11px] font-medium text-on-surface-variant">
-                        7-day avg
-                      </div>
-                      <div className="font-headline text-xl font-semibold tabular-nums leading-tight text-on-surface">
-                        {Math.round(m.avg)}{' '}
-                        <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                          g
-                        </span>
-                      </div>
-                    </div>
-                    <CapsuleBarChart
-                      values={m.values}
-                      goal={m.goal}
-                      dayLabels={sevenDaySeries.dayLabels}
-                      color={m.color}
-                      barHeight={110}
-                      showValues
-                    />
-                  </div>
-                  <div className="font-label text-[11px] font-medium text-on-surface-variant mt-2">
-                    Goal {m.goal} g · {m.onTargetCount} of 7 days on target
-                  </div>
-                </div>
-              ))}
-            </article>
-          </div>
-        )}
-
-        {/* WORKOUTS TAB */}
-        {progressTab === 'workouts' && (
-          <div className="flex flex-col gap-3 max-w-md lg:max-w-2xl mx-auto">
-            <article className="rounded-[20px] bg-surface border border-outline-variant p-4 overflow-hidden">
-              <h2 className="font-title text-lg font-semibold text-on-surface mb-4">
-                Active minutes
-              </h2>
-              <div className="flex items-center gap-4">
-                <div className="w-24 shrink-0">
-                  <div className="font-label text-[11px] font-medium text-on-surface-variant">
-                    7-day avg
-                  </div>
-                  <div className="font-headline text-xl font-semibold tabular-nums leading-tight text-on-surface">
-                    {Math.round(sevenDaySeries.avgWorkMin)}{' '}
-                    <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                      min
-                    </span>
-                  </div>
-                </div>
-                <CapsuleBarChart
-                  values={sevenDaySeries.workoutMinutes}
-                  goal={Math.max(45, goals.workoutMinutes)}
-                  dayLabels={sevenDaySeries.dayLabels}
-                  color="#C2E846"
-                  barHeight={150}
-                  showValues
-                />
-              </div>
-
-              <div className="grid grid-cols-3 border-t border-outline-variant pt-4 mt-4 text-center">
-                <div>
-                  <div className="font-mono text-sm font-semibold tabular-nums text-on-surface">
-                    {sevenDaySeries.activeWorkoutsCount}
-                  </div>
-                  <div className="font-label text-[11px] text-on-surface-variant">Workouts</div>
-                </div>
-                <div className="border-x border-outline-variant">
-                  <div className="font-mono text-sm font-semibold tabular-nums text-on-surface">
-                    {sevenDaySeries.totalVolumeKg > 0
-                      ? `${sevenDaySeries.totalVolumeKg.toLocaleString()} kg`
-                      : `${sevenDaySeries.totalWorkMin} min`}
-                  </div>
-                  <div className="font-label text-[11px] text-on-surface-variant">
-                    {sevenDaySeries.totalVolumeKg > 0 ? 'Volume' : 'Active time'}
-                  </div>
-                </div>
-                <div>
-                  <div className="font-mono text-sm font-semibold tabular-nums text-on-surface">
-                    {sevenDaySeries.totalWorkKcal.toLocaleString()}
-                  </div>
-                  <div className="font-label text-[11px] text-on-surface-variant">kcal burned</div>
-                </div>
-              </div>
-            </article>
-
-            <div className="flex items-center justify-between pt-2">
-              <h2 className="font-title text-lg font-semibold text-on-surface">Personal records</h2>
-              <button
-                type="button"
-                onClick={() =>
-                  navigateTo('activity', { activityTab: 'exercises', returnTo: 'progress' })
-                }
-                className="font-label text-xs font-semibold text-[#0062CC] hover:underline"
-              >
-                All lifts
-              </button>
-            </div>
-
-            {trackedExercises.map((pr) => (
-              <button
-                key={pr.id}
-                type="button"
-                onClick={() =>
-                  navigateTo('activity', { activityTab: 'exercises', returnTo: 'progress' })
-                }
-                className="w-full rounded-[20px] bg-surface border border-outline-variant px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-9 h-9 rounded-lg bg-surface-container-low border border-outline-variant flex items-center justify-center shrink-0">
-                    <Trophy className="w-[18px] h-[18px] text-on-surface" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="font-title text-[15px] font-semibold text-on-surface truncate">
-                      {pr.name}
-                    </div>
-                    <div className="font-label text-[11px] text-on-surface-variant truncate">
-                      {pr.bestText}
-                    </div>
-                  </div>
-                </div>
-                <span className="font-mono text-sm font-semibold tabular-nums text-on-surface shrink-0">
-                  {pr.rmText}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* WEIGHT TAB */}
-        {progressTab === 'weight' && (
-          <div className="flex flex-col gap-3 max-w-md lg:max-w-2xl mx-auto">
-            <div className="flex gap-2" role="group" aria-label="Time range">
-              {WEIGHT_RANGES.map((r) => {
-                const pressed = r === weightRangeChip;
-                return (
-                  <button
-                    key={r}
-                    type="button"
-                    aria-pressed={pressed}
-                    onClick={() => setWeightRangeChip(r)}
-                    className={`px-3.5 py-1.5 rounded-full border font-label text-xs font-semibold transition-colors ${
-                      pressed
-                        ? 'bg-brand-lime border-outline-variant text-on-surface'
-                        : 'bg-surface-container-low border-outline-variant text-on-surface-variant hover:text-on-surface'
-                    }`}
-                  >
-                    {r}
-                  </button>
-                );
-              })}
-            </div>
-
-            <article className="rounded-[20px] bg-surface border border-outline-variant p-4 overflow-hidden">
-              <div className="font-label text-[11px] font-medium text-on-surface-variant">
-                Weight
-              </div>
-              <div className="flex items-baseline justify-between mb-4">
-                <div className="flex items-baseline gap-1">
-                  <span className="font-headline text-[32px] leading-[36px] tracking-[-0.5px] font-bold tabular-nums text-on-surface">
-                    {latestWeight.toFixed(1)}
-                  </span>
-                  <span className="font-label text-xs font-semibold text-on-surface-variant">
-                    kg
-                  </span>
-                </div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-lime/25 border border-brand-lime/60 text-brand-green font-mono text-xs font-semibold tabular-nums">
-                  {weightTabDelta <= 0 ? (
-                    <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
-                  ) : (
-                    <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
-                  )}
-                  <span>{Math.abs(weightTabDelta).toFixed(1)} kg</span>
-                </span>
-              </div>
-
-              <WeightSparkline
-                values={filteredWeightSeries.map((w) => w.weight)}
-                goalKg={goals.weightGoalKg}
-                width={300}
-                height={120}
-              />
-
-              <div className="flex justify-between font-label text-[11px] font-medium text-on-surface-variant mt-1">
-                {filteredWeightSeries.map((entry) => (
-                  <span key={entry.id}>{entry.shortDate}</span>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-3 border-t border-outline-variant pt-4 mt-4 text-center">
-                <div>
-                  <div className="font-mono text-sm font-semibold tabular-nums text-on-surface">
-                    {weightTabStart.toFixed(1)}
-                  </div>
-                  <div className="font-label text-[11px] text-on-surface-variant">Start</div>
-                </div>
-                <div className="border-x border-outline-variant">
-                  <div className="font-mono text-sm font-semibold tabular-nums text-on-surface">
-                    {goals.weightGoalKg.toFixed(1)}
-                  </div>
-                  <div className="font-label text-[11px] text-on-surface-variant">Goal</div>
-                </div>
-                <div>
-                  <div className="font-mono text-sm font-semibold tabular-nums text-on-surface">
-                    {toGoKg.toFixed(1)}
-                  </div>
-                  <div className="font-label text-[11px] text-on-surface-variant">To go</div>
-                </div>
-              </div>
-
-              {LogWeightStrip}
-            </article>
-
-            <h2 className="font-title text-lg font-semibold text-on-surface pt-2">Measurements</h2>
-            {measurements.map((m) => {
-              const Icon = measurementIcon(m.id);
-              const deltaSign = m.delta > 0 ? '+' : '';
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => {
-                    setEditingMeasurement(m);
-                    setMeasurementDraft(m.value.toFixed(1));
-                  }}
-                  className="w-full rounded-[20px] bg-surface border border-outline-variant px-4 py-3 flex items-center justify-between hover:bg-surface-container-low transition-colors text-left"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="w-9 h-9 rounded-lg bg-surface-container-low border border-outline-variant flex items-center justify-center">
-                      <Icon className="w-[18px] h-[18px] text-on-surface" aria-hidden="true" />
-                    </span>
-                    <span className="font-title text-[15px] font-semibold text-on-surface">
-                      {m.label}
-                    </span>
-                  </div>
-                  <div className="flex items-baseline gap-2.5">
-                    <span
-                      className={`font-label text-xs font-semibold tabular-nums ${
-                        m.delta <= 0 ? 'text-brand-green' : 'text-on-surface-variant'
-                      }`}
-                    >
-                      {deltaSign}
-                      {m.delta.toFixed(1)}
-                    </span>
-                    <span className="font-mono text-sm font-semibold tabular-nums text-on-surface">
-                      {m.value.toFixed(1)} {m.unit}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
         {/* PHOTOS TAB */}
-        {progressTab === 'photos' && (
+        {activeSection === 'photos' && (
           <div className="flex flex-col gap-3 max-w-md lg:max-w-2xl mx-auto">
             <article className="rounded-[20px] bg-surface border border-outline-variant p-4 overflow-hidden">
               <div className="flex items-baseline justify-between mb-4">
@@ -1308,62 +900,6 @@ export function ProgressPage() {
         className="hidden"
         aria-label="Upload check-in photo"
       />
-
-      {/* Measurement Quick Edit Modal */}
-      {editingMeasurement && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="edit-measurement-title"
-          className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setEditingMeasurement(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 flex flex-col gap-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2
-                id="edit-measurement-title"
-                className="font-headline text-xl font-bold text-on-surface"
-              >
-                Update {editingMeasurement.label}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setEditingMeasurement(null)}
-                aria-label="Close"
-                className="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveMeasurement} className="flex flex-col gap-4">
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-xs font-semibold text-on-surface-variant">
-                  Value ({editingMeasurement.unit})
-                </span>
-                <input
-                  type="number"
-                  step="0.1"
-                  min={1}
-                  max={300}
-                  value={measurementDraft}
-                  onChange={(e) => setMeasurementDraft(e.target.value)}
-                  required
-                  className="w-full rounded-xl border border-outline-variant bg-surface-container-low px-4 py-2.5 font-mono text-lg font-semibold text-on-surface tabular-nums focus:outline-none focus:border-primary"
-                />
-              </label>
-              <button
-                type="submit"
-                className="w-full rounded-full bg-primary text-on-primary py-3 font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all"
-              >
-                Save {editingMeasurement.label.toLowerCase()}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Check-in Inspection Modal */}
       {selectedCheckIn && (

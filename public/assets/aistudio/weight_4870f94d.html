@@ -1,0 +1,673 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Weight</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-lime': '#C2E846',
+            'brand-green': '#15803D',
+            'brand-coral': '#FC7059',
+            'brand-sky': '#54BEF7',
+            'brand-blue': '#007AFF',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'secondary': '#2D3038',
+            'on-secondary': '#FFFFFF',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F6F7F9',
+            'surface-container': '#EDEEF2',
+            'surface-container-high': '#E2E4E9',
+            'surface-container-highest': '#D4D7DF',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline': '#686D78',
+            'outline-variant': '#E2E4E9',
+            'scrim': '#000000',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '28px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'display': ['"Wix Madefor Display"', 'sans-serif'],
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+            'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '500' }],
+            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'state-change': '100ms',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-surface text-on-surface max-w-md mx-auto flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-surface px-page-margin pt-gutter-md pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <a href="../homepage-editorial/HomepageEditorial-copy-ca5393.html" aria-label="Back to Today" class="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-state-change shrink-0">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chevron_left</span>
+      </a>
+
+      <div class="relative flex items-center justify-center">
+        <button id="nav-switcher-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-switcher-menu" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full hover:bg-surface-container-low active:scale-95 transition-all duration-state-change">
+          <span data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface">Weight</span>
+          <span id="nav-switcher-chevron" class="material-symbols-outlined text-title-lg text-on-surface-variant transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+        </button>
+
+        <nav id="nav-switcher-menu" role="menu" aria-label="Switch tracker" class="absolute top-full left-1/2 -translate-x-1/2 mt-gutter-xs w-52 rounded-xl bg-surface border border-outline-variant p-gutter-xs shadow-lg hidden flex-col gap-0.5 z-30">
+          <a href="../nutrition/Nutrition.html" role="menuitem" class="rounded-lg px-gutter-sm py-gutter-sm hover:bg-surface-container-low flex items-center justify-between text-on-surface transition-colors">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">restaurant</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Nutrition</span>
+            </span>
+            <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+          <a href="../workout/WorkoutActivity.html" role="menuitem" class="rounded-lg px-gutter-sm py-gutter-sm hover:bg-surface-container-low flex items-center justify-between text-on-surface transition-colors">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">bolt</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Activity</span>
+            </span>
+            <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+          <a href="WeightTracking.html" role="menuitem" aria-current="page" class="rounded-lg px-gutter-sm py-gutter-sm bg-surface-container-low flex items-center justify-between text-on-surface">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-on-surface" aria-hidden="true">monitor_weight</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Weight</span>
+            </span>
+            <span class="material-symbols-outlined text-title-sm text-on-surface" aria-hidden="true">check</span>
+          </a>
+          <a href="../water/WaterLog.html" role="menuitem" class="rounded-lg px-gutter-sm py-gutter-sm hover:bg-surface-container-low flex items-center justify-between text-on-surface transition-colors">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-brand-blue" aria-hidden="true">water_drop</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Water</span>
+            </span>
+            <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="flex items-center rounded-full border border-outline-variant bg-surface p-gutter-xs gap-gutter-xs shrink-0">
+        <button id="header-share-btn" type="button" aria-label="Share weight progress" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">ios_share</span>
+        </button>
+        <button id="open-log-btn" type="button" aria-haspopup="dialog" aria-controls="log-weight-modal" aria-label="Log weight" class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center active:scale-95 transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pb-gutter-xl flex flex-col gap-gutter-md">
+
+      <!-- Weight & Timeframe Strip -->
+      <section aria-label="Weight timeframe" class="grid grid-cols-2 rounded-lg border border-outline-variant bg-surface-container-low overflow-hidden">
+        <div class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm border-r border-outline-variant">
+          <span class="material-symbols-outlined text-title-lg text-on-surface-variant shrink-0" aria-hidden="true">monitoring</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface truncate">Weight</span>
+        </div>
+
+        <button id="range-selector-btn" type="button" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm text-left active:bg-surface-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg text-on-surface-variant shrink-0" aria-hidden="true">calendar_today</span>
+          <span id="range-label" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface truncate">1 Month</span>
+          <span class="material-symbols-outlined text-title-md text-on-surface-variant shrink-0" aria-hidden="true">expand_more</span>
+        </button>
+      </section>
+
+      <!-- Summary KPI Strip (Start / Current / Change) -->
+      <section aria-label="Weight summary" class="grid grid-cols-3 rounded-lg border border-outline-variant bg-surface py-gutter-md px-gutter-sm">
+        <div class="flex flex-col items-start px-gutter-sm border-r border-outline-variant">
+          <span id="kpi-start" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">72.0 kg</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider mt-gutter-xs">Start</span>
+        </div>
+
+        <div class="flex flex-col items-start px-gutter-sm border-r border-outline-variant">
+          <span id="kpi-current" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">68.5 kg</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider mt-gutter-xs">Current</span>
+        </div>
+
+        <div class="flex flex-col items-start px-gutter-sm min-w-0">
+          <span id="kpi-change" data-design-text-token="title-lg" class="font-title text-title-lg text-brand-green tabular-nums">-3.5 kg</span>
+          <span id="kpi-change-pct" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider mt-gutter-xs truncate max-w-full">Change (-4.9%)</span>
+        </div>
+      </section>
+
+      <!-- Weight Trend Chart Card -->
+      <section aria-label="Weight trend chart" class="rounded-lg border border-outline-variant bg-surface p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Progress trend</span>
+            <span id="chart-subtitle" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Nov 14 – Dec 11 · Goal 65.0 kg</span>
+          </div>
+          <span id="selected-point-pill" data-design-text-token="mono-sm" class="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface tabular-nums">68.5 kg</span>
+        </div>
+
+        <div class="w-full">
+          <svg id="weight-chart-svg" viewBox="0 0 320 176" class="w-full h-44 overflow-visible" role="img" aria-label="Weight progress line chart">
+            <!-- Horizontal grid lines -->
+            <line x1="34" y1="18" x2="312" y2="18" stroke="#E2E4E9" stroke-width="1"></line>
+            <line x1="34" y1="54" x2="312" y2="54" stroke="#E2E4E9" stroke-width="1"></line>
+            <line x1="34" y1="90" x2="312" y2="90" stroke="#E2E4E9" stroke-width="1"></line>
+            <line x1="34" y1="126" x2="312" y2="126" stroke="#E2E4E9" stroke-width="1"></line>
+
+            <!-- Goal dashed line (65 kg) -->
+            <line id="goal-line" x1="34" y1="118" x2="312" y2="118" stroke="#15803D" stroke-width="1.25" stroke-dasharray="4 4" opacity="0.65"></line>
+
+            <!-- Y-axis labels -->
+            <text id="y-tick-3" x="26" y="22" text-anchor="end" fill="#525660" font-size="11" font-family="Source Code Pro, monospace">74</text>
+            <text id="y-tick-2" x="26" y="58" text-anchor="end" fill="#525660" font-size="11" font-family="Source Code Pro, monospace">71</text>
+            <text id="y-tick-1" x="26" y="94" text-anchor="end" fill="#525660" font-size="11" font-family="Source Code Pro, monospace">68</text>
+            <text id="y-tick-0" x="26" y="130" text-anchor="end" fill="#525660" font-size="11" font-family="Source Code Pro, monospace">65</text>
+
+            <!-- Area gradient -->
+            <defs>
+              <linearGradient id="weightAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1E2025" stop-opacity="0.12"></stop>
+                <stop offset="100%" stop-color="#1E2025" stop-opacity="0.01"></stop>
+              </linearGradient>
+            </defs>
+
+            <path id="chart-area-path" d fill="url(#weightAreaGrad)"></path>
+            <path id="chart-line-path" d fill="none" stroke="#1E2025" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+
+            <!-- Data points group -->
+            <g id="chart-points-group"></g>
+
+            <!-- X-axis date labels -->
+            <g id="chart-x-labels"></g>
+          </svg>
+        </div>
+
+        <!-- Goal Progress Bar -->
+        <div class="pt-gutter-sm border-t border-outline-variant flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-label-lg text-brand-green" aria-hidden="true">flag</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Goal: 65.0 kg</span>
+            </div>
+            <span id="goal-remaining-label" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums">3.5 kg to go · 50%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
+            <div id="goal-progress-bar" class="h-full rounded-full bg-primary w-1/2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Entries List -->
+      <section aria-label="Weight entries" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+          <div class="flex items-baseline gap-gutter-sm">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Entries</h2>
+            <span id="entries-count" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums">6 logs</span>
+          </div>
+          <button id="entries-export-btn" type="button" aria-label="Export entries" class="w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload</span>
+          </button>
+        </div>
+
+        <div id="entries-list" class="flex flex-col gap-gutter-sm">
+          <!-- Populated by script -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Log Weight Modal -->
+    <div id="log-weight-modal" class="fixed inset-0 z-50 bg-scrim/50 hidden items-end justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="log-modal-title">
+      <div class="w-full max-w-md rounded-xl bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 id="log-modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Log weight</h2>
+          <button id="close-log-btn" type="button" aria-label="Close" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <form id="log-weight-form" class="flex flex-col gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Weight (kg)</span>
+            <input id="input-weight-val" type="number" step="0.1" min="25" max="300" value="68.2" required class="w-full rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-mono text-title-lg text-on-surface tabular-nums focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Date</span>
+            <input id="input-weight-date" type="date" value="2026-12-12" required class="w-full rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+          </label>
+
+          <button type="submit" class="w-full rounded-full bg-primary text-on-primary py-gutter-sm font-label text-label-lg active:scale-[0.98] transition-transform duration-state-change">
+            Save entry
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Metric / Timeframe Picker Sheet -->
+    <div id="picker-modal" class="fixed inset-0 z-50 bg-scrim/50 hidden items-end justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="picker-modal-title">
+      <div class="w-full max-w-md rounded-xl bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 id="picker-modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Select option</h2>
+          <button id="close-picker-btn" type="button" aria-label="Close" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+        <div id="picker-options" class="flex flex-col gap-gutter-xs"></div>
+      </div>
+    </div>
+
+    <!-- Toast Feedback -->
+    <div id="toast-banner" class="fixed bottom-gutter-lg left-1/2 -translate-x-1/2 z-50 rounded-full bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-md hidden" role="status" aria-live="polite">
+      Saved
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var GOAL_KG = 65.0;
+      var START_KG = 72.0;
+
+      var state = {
+        metric: 'Weight',
+        range: '1 Month',
+        entries: [
+          { id: 1, dateISO: '2026-12-11', dateLabel: 'Friday, 11 December 2026', shortDate: '11/12', weight: 68.5, hasPhoto: true },
+          { id: 2, dateISO: '2026-12-05', dateLabel: 'Saturday, 5 December 2026', shortDate: '5/12', weight: 68.8, hasPhoto: false },
+          { id: 3, dateISO: '2026-11-28', dateLabel: 'Saturday, 28 November 2026', shortDate: '28/11', weight: 69.4, hasPhoto: true },
+          { id: 4, dateISO: '2026-11-21', dateLabel: 'Saturday, 21 November 2026', shortDate: '21/11', weight: 70.1, hasPhoto: false },
+          { id: 5, dateISO: '2026-11-14', dateLabel: 'Saturday, 14 November 2026', shortDate: '14/11', weight: 70.9, hasPhoto: true },
+          { id: 6, dateISO: '2026-11-07', dateLabel: 'Saturday, 7 November 2026', shortDate: '7/11', weight: 72.0, hasPhoto: false }
+        ]
+      };
+
+      var metricOptions = ['Weight', 'Body fat %', 'Waist (cm)'];
+      var rangeOptions = ['1 Week', '1 Month', '3 Months', '1 Year', 'All'];
+
+      var kpiStart = document.getElementById('kpi-start');
+      var kpiCurrent = document.getElementById('kpi-current');
+      var kpiChange = document.getElementById('kpi-change');
+      var kpiChangePct = document.getElementById('kpi-change-pct');
+      var selectedPointPill = document.getElementById('selected-point-pill');
+      var goalRemainingLabel = document.getElementById('goal-remaining-label');
+      var goalProgressBar = document.getElementById('goal-progress-bar');
+      var entriesCount = document.getElementById('entries-count');
+      var entriesList = document.getElementById('entries-list');
+      var metricLabel = document.getElementById('metric-label');
+      var rangeLabel = document.getElementById('range-label');
+      var chartSubtitle = document.getElementById('chart-subtitle');
+
+      function showToast(msg) {
+        var toast = document.getElementById('toast-banner');
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        setTimeout(function () {
+          toast.classList.add('hidden');
+        }, 1800);
+      }
+
+      function renderSummary() {
+        var sorted = state.entries.slice().sort(function (a, b) {
+          return a.dateISO < b.dateISO ? 1 : -1;
+        });
+        var current = sorted[0].weight;
+        var start = START_KG;
+        var diff = current - start;
+        var pct = ((diff / start) * 100).toFixed(1);
+        var sign = diff > 0 ? '+' : '';
+
+        kpiStart.textContent = start.toFixed(1) + ' kg';
+        kpiCurrent.textContent = current.toFixed(1) + ' kg';
+        kpiChange.textContent = sign + diff.toFixed(1) + ' kg';
+        kpiChange.className = diff <= 0
+          ? 'font-title text-title-lg text-brand-green tabular-nums'
+          : 'font-title text-title-lg text-brand-coral tabular-nums';
+        kpiChangePct.textContent = 'Change (' + sign + pct + '%)';
+        selectedPointPill.textContent = current.toFixed(1) + ' kg';
+
+        var totalToLose = start - GOAL_KG;
+        var lost = start - current;
+        var progressPct = Math.max(0, Math.min(100, Math.round((lost / totalToLose) * 100)));
+        var remaining = Math.max(0, current - GOAL_KG);
+        goalRemainingLabel.textContent = remaining.toFixed(1) + ' kg to go · ' + progressPct + '%';
+        goalProgressBar.style.width = progressPct + '%';
+      }
+
+      function renderChart() {
+        var ordered = state.entries.slice().sort(function (a, b) {
+          return a.dateISO > b.dateISO ? 1 : -1;
+        });
+        if (state.range === '1 Week') {
+          ordered = ordered.slice(-2);
+        } else if (state.range === '1 Month') {
+          ordered = ordered.slice(-6);
+        }
+
+        var minVal = 65;
+        var maxVal = 74;
+        var leftX = 42;
+        var rightX = 304;
+        var topY = 18;
+        var bottomY = 126;
+
+        function mapY(val) {
+          var clamped = Math.max(minVal, Math.min(maxVal, val));
+          return bottomY - ((clamped - minVal) / (maxVal - minVal)) * (bottomY - topY);
+        }
+
+        var goalLine = document.getElementById('goal-line');
+        var gy = mapY(GOAL_KG);
+        goalLine.setAttribute('y1', gy.toFixed(1));
+        goalLine.setAttribute('y2', gy.toFixed(1));
+
+        var pts = ordered.map(function (entry, idx) {
+          var x = ordered.length === 1
+            ? (leftX + rightX) / 2
+            : leftX + (idx / (ordered.length - 1)) * (rightX - leftX);
+          var y = mapY(entry.weight);
+          return { x: x, y: y, entry: entry };
+        });
+
+        var lineD = pts.map(function (p, i) {
+          return (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1);
+        }).join(' ');
+
+        var areaD = lineD + ' L' + pts[pts.length - 1].x.toFixed(1) + ',' + bottomY + ' L' + pts[0].x.toFixed(1) + ',' + bottomY + ' Z';
+
+        document.getElementById('chart-line-path').setAttribute('d', lineD);
+        document.getElementById('chart-area-path').setAttribute('d', areaD);
+
+        var pointsGroup = document.getElementById('chart-points-group');
+        var xLabelsGroup = document.getElementById('chart-x-labels');
+        pointsGroup.innerHTML = '';
+        xLabelsGroup.innerHTML = '';
+
+        pts.forEach(function (p, i) {
+          var isLatest = i === pts.length - 1;
+          var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circle.setAttribute('cx', p.x.toFixed(1));
+          circle.setAttribute('cy', p.y.toFixed(1));
+          circle.setAttribute('r', isLatest ? '5' : '4');
+          circle.setAttribute('fill', '#FFFFFF');
+          circle.setAttribute('stroke', '#1E2025');
+          circle.setAttribute('stroke-width', '2');
+          circle.style.cursor = 'pointer';
+          circle.addEventListener('click', function () {
+            selectedPointPill.textContent = p.entry.weight.toFixed(1) + ' kg · ' + p.entry.shortDate;
+          });
+          pointsGroup.appendChild(circle);
+
+          var txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          txt.setAttribute('x', p.x.toFixed(1));
+          txt.setAttribute('y', '152');
+          txt.setAttribute('text-anchor', 'middle');
+          txt.setAttribute('fill', '#525660');
+          txt.setAttribute('font-size', '11');
+          txt.setAttribute('font-family', 'Source Code Pro, monospace');
+          txt.textContent = p.entry.shortDate;
+          xLabelsGroup.appendChild(txt);
+        });
+
+        chartSubtitle.textContent = ordered[0].shortDate + ' – ' + ordered[ordered.length - 1].shortDate + ' · Goal 65.0 kg';
+      }
+
+      function renderEntries() {
+        var sorted = state.entries.slice().sort(function (a, b) {
+          return a.dateISO < b.dateISO ? 1 : -1;
+        });
+        entriesCount.textContent = sorted.length + (sorted.length === 1 ? ' log' : ' logs');
+        entriesList.innerHTML = '';
+
+        sorted.forEach(function (entry, idx) {
+          var prev = sorted[idx + 1];
+          var deltaText = '';
+          if (prev) {
+            var d = entry.weight - prev.weight;
+            var sign = d > 0 ? '+' : '';
+            deltaText = sign + d.toFixed(1) + ' kg';
+          }
+
+          var card = document.createElement('article');
+          card.className = 'rounded-lg border border-outline-variant bg-surface px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md';
+
+          var left = document.createElement('div');
+          left.className = 'flex flex-col gap-gutter-xs min-w-0';
+
+          var topRow = document.createElement('div');
+          topRow.className = 'flex items-center gap-gutter-sm';
+
+          var weightSpan = document.createElement('span');
+          weightSpan.setAttribute('data-design-text-token', 'title-md');
+          weightSpan.className = 'font-title text-title-md text-on-surface tabular-nums';
+          weightSpan.textContent = entry.weight.toFixed(1) + ' kg';
+          topRow.appendChild(weightSpan);
+
+          if (deltaText) {
+            var badge = document.createElement('span');
+            badge.setAttribute('data-design-text-token', 'label-sm');
+            var isLoss = (entry.weight - prev.weight) <= 0;
+            badge.className = isLoss
+              ? 'font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-brand-lime/25 text-brand-green tabular-nums'
+              : 'font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-surface-container text-on-surface-variant tabular-nums';
+            badge.textContent = deltaText;
+            topRow.appendChild(badge);
+          }
+
+          var dateSpan = document.createElement('span');
+          dateSpan.setAttribute('data-design-text-token', 'body-md');
+          dateSpan.className = 'font-body text-body-md text-on-surface-variant truncate';
+          dateSpan.textContent = entry.dateLabel;
+
+          left.appendChild(topRow);
+          left.appendChild(dateSpan);
+
+          var photoBtn = document.createElement('button');
+          photoBtn.type = 'button';
+          photoBtn.setAttribute('aria-label', entry.hasPhoto ? 'View progress photo' : 'Add progress photo');
+          photoBtn.className = entry.hasPhoto
+            ? 'w-10 h-10 rounded-md bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change'
+            : 'w-10 h-10 rounded-md border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant shrink-0 active:scale-95 transition-transform duration-state-change';
+          photoBtn.innerHTML = '<span class="material-symbols-outlined text-title-lg" aria-hidden="true">' + (entry.hasPhoto ? 'image' : 'add_photo_alternate') + '</span>';
+          photoBtn.addEventListener('click', function () {
+            showToast(entry.hasPhoto ? 'Progress photo attached' : 'Progress photo added');
+          });
+
+          card.appendChild(left);
+          card.appendChild(photoBtn);
+          entriesList.appendChild(card);
+        });
+      }
+
+      // Log Weight Modal
+      var logModal = document.getElementById('log-weight-modal');
+      var openLogBtn = document.getElementById('open-log-btn');
+      var closeLogBtn = document.getElementById('close-log-btn');
+      var logForm = document.getElementById('log-weight-form');
+
+      openLogBtn.addEventListener('click', function () {
+        logModal.classList.remove('hidden');
+        logModal.classList.add('flex');
+      });
+
+      closeLogBtn.addEventListener('click', function () {
+        logModal.classList.add('hidden');
+        logModal.classList.remove('flex');
+      });
+
+      logModal.addEventListener('click', function (e) {
+        if (e.target === logModal) {
+          logModal.classList.add('hidden');
+          logModal.classList.remove('flex');
+        }
+      });
+
+      logForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var val = parseFloat(document.getElementById('input-weight-val').value);
+        var dateISO = document.getElementById('input-weight-date').value;
+        if (isNaN(val) || !dateISO) return;
+
+        var dObj = new Date(dateISO + 'T12:00:00');
+        var formatted = dObj.toLocaleDateString('en-GB', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        });
+        var shortDate = dObj.getDate() + '/' + (dObj.getMonth() + 1);
+
+        state.entries.unshift({
+          id: Date.now(),
+          dateISO: dateISO,
+          dateLabel: formatted,
+          shortDate: shortDate,
+          weight: val,
+          hasPhoto: false
+        });
+
+        logModal.classList.add('hidden');
+        logModal.classList.remove('flex');
+        renderSummary();
+        renderChart();
+        renderEntries();
+        showToast('Logged ' + val.toFixed(1) + ' kg');
+      });
+
+      // Metric & Range Picker Sheet
+      var pickerModal = document.getElementById('picker-modal');
+      var pickerTitle = document.getElementById('picker-modal-title');
+      var pickerOptions = document.getElementById('picker-options');
+      var closePickerBtn = document.getElementById('close-picker-btn');
+
+      function openPicker(title, options, currentVal, onSelect) {
+        pickerTitle.textContent = title;
+        pickerOptions.innerHTML = '';
+        options.forEach(function (opt) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          var active = opt === currentVal;
+          btn.className = active
+            ? 'w-full rounded-md bg-primary text-on-primary px-gutter-md py-gutter-sm flex items-center justify-between font-label text-label-lg'
+            : 'w-full rounded-md border border-outline-variant bg-surface-container-low text-on-surface px-gutter-md py-gutter-sm flex items-center justify-between font-label text-label-lg';
+          btn.innerHTML = '<span>' + opt + '</span>' + (active ? '<span class="material-symbols-outlined text-title-md" aria-hidden="true">check</span>' : '');
+          btn.addEventListener('click', function () {
+            onSelect(opt);
+            pickerModal.classList.add('hidden');
+            pickerModal.classList.remove('flex');
+          });
+          pickerOptions.appendChild(btn);
+        });
+        pickerModal.classList.remove('hidden');
+        pickerModal.classList.add('flex');
+      }
+
+      document.getElementById('range-selector-btn').addEventListener('click', function () {
+        openPicker('Timeframe', rangeOptions, state.range, function (opt) {
+          state.range = opt;
+          rangeLabel.textContent = opt;
+          renderChart();
+        });
+      });
+
+      closePickerBtn.addEventListener('click', function () {
+        pickerModal.classList.add('hidden');
+        pickerModal.classList.remove('flex');
+      });
+
+      pickerModal.addEventListener('click', function (e) {
+        if (e.target === pickerModal) {
+          pickerModal.classList.add('hidden');
+          pickerModal.classList.remove('flex');
+        }
+      });
+
+      document.getElementById('header-share-btn').addEventListener('click', function () {
+        showToast('Weight summary ready to share');
+      });
+      document.getElementById('entries-export-btn').addEventListener('click', function () {
+        showToast('Entries exported');
+      });
+
+      var navSwitcherBtn = document.getElementById('nav-switcher-btn');
+      var navSwitcherMenu = document.getElementById('nav-switcher-menu');
+      var navSwitcherChevron = document.getElementById('nav-switcher-chevron');
+      function closeNavSwitcher() {
+        if (navSwitcherMenu) {
+          navSwitcherMenu.classList.add('hidden');
+          navSwitcherMenu.classList.remove('flex');
+        }
+        if (navSwitcherBtn) navSwitcherBtn.setAttribute('aria-expanded', 'false');
+        if (navSwitcherChevron) navSwitcherChevron.classList.remove('rotate-180');
+      }
+      if (navSwitcherBtn && navSwitcherMenu) {
+        navSwitcherBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var isOpen = !navSwitcherMenu.classList.contains('hidden');
+          navSwitcherMenu.classList.toggle('hidden', isOpen);
+          navSwitcherMenu.classList.toggle('flex', !isOpen);
+          navSwitcherBtn.setAttribute('aria-expanded', String(!isOpen));
+          if (navSwitcherChevron) navSwitcherChevron.classList.toggle('rotate-180', !isOpen);
+        });
+        document.addEventListener('click', function (e) {
+          if (!navSwitcherMenu.classList.contains('hidden') && !navSwitcherMenu.contains(e.target) && !navSwitcherBtn.contains(e.target)) {
+            closeNavSwitcher();
+          }
+        });
+      }
+
+      renderSummary();
+      renderChart();
+      renderEntries();
+    })();
+  </script>
+
+
+</body></html>

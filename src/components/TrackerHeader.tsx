@@ -116,11 +116,7 @@ export function TrackerHeader({
                   aria-current={isCurrent ? 'page' : undefined}
                   onClick={() => {
                     setMenuOpen(false);
-                    if (item.page === 'weight') {
-                      navigateTo('progress', { progressTab: 'weight' });
-                    } else {
-                      navigateTo(item.page);
-                    }
+                    navigateTo(item.page);
                   }}
                   className={`w-full rounded-xl px-3 py-2.5 flex items-center justify-between transition-colors text-left ${
                     isCurrent

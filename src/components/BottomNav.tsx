@@ -72,7 +72,7 @@ export function BottomNav() {
                   : item.id === 'workout'
                   ? activePage === 'workout' || activePage === 'activity'
                   : item.id === 'progress'
-                  ? activePage === 'progress' || activePage === 'weight'
+                  ? activePage === 'progress'
                   : activePage === item.id;
               return (
                 <button

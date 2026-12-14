@@ -1,28 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Check, Delete, X } from 'lucide-react';
+import { Camera, Check, X } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-const KEYPAD_KEYS: Array<{
-  key: string;
-  label?: string;
-  sub?: string;
-  type: 'digit' | 'decimal' | 'back';
-}> = [
-  { key: '1', label: '1', type: 'digit' },
-  { key: '2', label: '2', sub: 'ABC', type: 'digit' },
-  { key: '3', label: '3', sub: 'DEF', type: 'digit' },
-  { key: '4', label: '4', sub: 'GHI', type: 'digit' },
-  { key: '5', label: '5', sub: 'JKL', type: 'digit' },
-  { key: '6', label: '6', sub: 'MNO', type: 'digit' },
-  { key: '7', label: '7', sub: 'PQRS', type: 'digit' },
-  { key: '8', label: '8', sub: 'TUV', type: 'digit' },
-  { key: '9', label: '9', sub: 'WXYZ', type: 'digit' },
-  { key: '.', label: '.', type: 'decimal' },
-  { key: '0', label: '0', type: 'digit' },
-  { key: 'back', type: 'back' },
-];
 
 async function compressWeightPhoto(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -85,11 +65,11 @@ export function LogWeightPage() {
       ? (latestWeight * 2.20462).toFixed(1)
       : latestWeight.toFixed(1)
   );
-  const [isInitial, setIsInitial] = useState(true);
   const [dateInput, setDateInput] = useState<string>(todayISO);
   const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(undefined);
   const [photoName, setPhotoName] = useState<string>('');
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const weightInputRef = useRef<HTMLInputElement | null>(null);
 
   const formattedDate = useMemo(() => formatDisplayDate(dateInput), [dateInput]);
 
@@ -110,11 +90,7 @@ export function LogWeightPage() {
     }
     addWeightEntry(Number(kgValue.toFixed(1)), dateInput || todayISO, photoDataUrl);
     const targetPage = logWeightReturnPage === 'log-weight' ? 'progress' : logWeightReturnPage;
-    if (targetPage === 'progress') {
-      navigateTo('progress', { progressTab: 'weight' });
-    } else {
-      navigateTo(targetPage);
-    }
+    navigateTo(targetPage);
   }, [
     addWeightEntry,
     dateInput,
@@ -127,68 +103,28 @@ export function LogWeightPage() {
     weightStr,
   ]);
 
-  const handleKeyPress = useCallback(
-    (key: string) => {
-      if (key === 'back') {
-        if (isInitial) {
-          setWeightStr('');
-          setIsInitial(false);
-        } else {
-          setWeightStr((prev) => prev.slice(0, -1));
-        }
-        return;
-      }
+  const handleWeightChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const cleaned = e.target.value.replace(/[^0-9.]/g, '');
+    const firstDot = cleaned.indexOf('.');
+    const normalized =
+      firstDot === -1
+        ? cleaned
+        : `${cleaned.slice(0, firstDot + 1)}${cleaned.slice(firstDot + 1).replace(/\./g, '')}`;
+    if (normalized.length <= 6) {
+      setWeightStr(normalized);
+    }
+  };
 
-      if (isInitial) {
-        setWeightStr(key === '.' ? '0.' : key);
-        setIsInitial(false);
-        return;
-      }
-
-      if (key === '.') {
-        setWeightStr((prev) => {
-          if (prev.includes('.')) return prev;
-          return `${prev || '0'}.`;
-        });
-        return;
-      }
-
-      setWeightStr((prev) => {
-        if (prev === '0') return key;
-        if (prev.length >= 6) return prev;
-        return `${prev}${key}`;
-      });
-    },
-    [isInitial]
-  );
-
-  // Physical keyboard support for desktop entry
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && target.tagName === 'INPUT' && (target as HTMLInputElement).type === 'date') {
-        return;
-      }
-      if (/^[0-9]$/.test(e.key)) {
-        e.preventDefault();
-        handleKeyPress(e.key);
-      } else if (e.key === '.') {
-        e.preventDefault();
-        handleKeyPress('.');
-      } else if (e.key === 'Backspace') {
-        e.preventDefault();
-        handleKeyPress('back');
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        handleSave();
-      } else if (e.key === 'Escape') {
+      if (e.key === 'Escape') {
         e.preventDefault();
         handleCancel();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleCancel, handleKeyPress, handleSave]);
+  }, [handleCancel]);
 
   const handleToggleUnit = () => {
     const val = parseFloat(weightStr || '0');
@@ -222,7 +158,7 @@ export function LogWeightPage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col justify-between max-w-md mx-auto lg:my-6 lg:min-h-[820px] lg:rounded-3xl lg:border lg:border-outline-variant lg:overflow-hidden lg:shadow-sm">
+    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col max-w-md mx-auto lg:my-6 lg:min-h-[680px] lg:rounded-3xl lg:border lg:border-outline-variant lg:overflow-hidden lg:shadow-sm">
       {/* Top Header + Form */}
       <div>
         <header className="bg-surface px-5 py-3.5 flex items-center justify-between border-b border-outline-variant">
@@ -251,25 +187,37 @@ export function LogWeightPage() {
           className="bg-surface divide-y divide-outline-variant border-b border-outline-variant"
         >
           {/* Weight Row */}
-          <div className="px-5 py-4 flex items-center justify-between gap-4">
-            <span className="font-title text-[15px] font-medium text-on-surface">Weight</span>
+          <div
+            onClick={() => weightInputRef.current?.focus()}
+            className="px-5 py-4 flex items-center justify-between gap-4 cursor-text"
+          >
+            <label htmlFor="log-weight-input" className="font-title text-[15px] font-medium text-on-surface cursor-text">
+              Weight
+            </label>
             <div className="flex items-center gap-1.5">
-              <div className="flex items-center">
-                <span
-                  className={`font-body text-[17px] leading-none tabular-nums ${
-                    isInitial ? 'text-on-surface-variant' : 'text-on-surface font-medium'
-                  }`}
-                >
-                  {weightStr || '0'}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="animate-pulse inline-block w-0.5 h-5 bg-brand-blue ml-0.5 rounded-full"
-                />
-              </div>
+              <input
+                ref={weightInputRef}
+                id="log-weight-input"
+                type="text"
+                inputMode="decimal"
+                value={weightStr}
+                onChange={handleWeightChange}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSave();
+                  }
+                }}
+                placeholder="0.0"
+                aria-label="Weight value"
+                className="w-20 text-right bg-transparent border-0 p-0 font-body text-[17px] leading-none font-medium text-on-surface tabular-nums focus:outline-none focus:ring-0"
+              />
               <button
                 type="button"
-                onClick={handleToggleUnit}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleToggleUnit();
+                }}
                 aria-label="Toggle weight unit"
                 className="font-body text-[17px] leading-none font-medium text-brand-blue hover:underline"
               >
@@ -358,58 +306,6 @@ export function LogWeightPage() {
           </div>
         )}
       </div>
-
-      {/* Bottom Numeric Keypad */}
-      <section
-        aria-label="Numeric keypad"
-        className="bg-surface-container rounded-t-[28px] border-t border-outline-variant px-2 pt-2.5 pb-6"
-      >
-        <div className="grid grid-cols-3 gap-1.5">
-          {KEYPAD_KEYS.map((item) => {
-            if (item.type === 'decimal') {
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => handleKeyPress('.')}
-                  aria-label="Decimal point"
-                  className="h-[52px] rounded-lg text-on-surface flex items-center justify-center active:bg-surface-container-high transition-colors"
-                >
-                  <span className="font-body text-[24px] leading-none font-semibold">.</span>
-                </button>
-              );
-            }
-            if (item.type === 'back') {
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => handleKeyPress('back')}
-                  aria-label="Backspace"
-                  className="h-[52px] rounded-lg text-on-surface flex items-center justify-center active:bg-surface-container-high transition-colors"
-                >
-                  <Delete className="w-[22px] h-[22px]" aria-hidden="true" />
-                </button>
-              );
-            }
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => handleKeyPress(item.key)}
-                className="h-[52px] rounded-lg bg-surface text-on-surface shadow-[0_1px_0_rgba(20,22,25,0.14)] flex flex-col items-center justify-center active:bg-surface-container-low transition-colors"
-              >
-                <span className="font-body text-[22px] leading-tight font-normal">{item.label}</span>
-                {item.sub && (
-                  <span className="font-label text-[10px] leading-[12px] tracking-[0.8px] font-semibold text-on-surface">
-                    {item.sub}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </section>
     </div>
   );
 }

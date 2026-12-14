@@ -72,6 +72,8 @@ export function NutritionPage() {
     setNutritionTab,
     timeframe,
     setTimeframe,
+    nutritionReturnPage,
+    navigateTo,
     openMealLogger,
     showToast,
   } = useCalothrix();
@@ -347,6 +349,8 @@ export function NutritionPage() {
       <TrackerHeader
         title="Nutrition"
         currentPage="nutrition"
+        onBack={() => navigateTo(nutritionReturnPage)}
+        backLabel={nutritionReturnPage === 'progress' ? 'Back to Progress' : 'Back to Today'}
         rightSlot={
           <div className="flex items-center gap-1.5">
             <button
