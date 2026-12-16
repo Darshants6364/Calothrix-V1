@@ -633,7 +633,7 @@ export function TodayPage() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-5 lg:px-8 pt-1 pb-28 lg:pb-10 flex flex-col gap-5 max-w-5xl w-full mx-auto">
+      <main className="flex-1 px-5 lg:px-8 pt-1 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-5 max-w-5xl w-full mx-auto">
         {/* Scrollable Sunday-to-Saturday Streak Strip */}
         <section
           aria-label="Weekly progress strip"
