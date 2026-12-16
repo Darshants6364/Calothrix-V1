@@ -299,6 +299,7 @@ export function AddFoodPage() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const describeBoxRef = useRef<HTMLElement>(null);
   const describeInputRef = useRef<HTMLInputElement>(null);
+  const voiceLogBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setSlot(mealModalSlot ?? 'breakfast');
@@ -357,7 +358,11 @@ export function AddFoodPage() {
   useEffect(() => {
     if (!describeOpen) return;
     const handleOutside = (e: PointerEvent) => {
-      if (describeBoxRef.current && !describeBoxRef.current.contains(e.target as Node)) {
+      if (
+        describeBoxRef.current &&
+        !describeBoxRef.current.contains(e.target as Node) &&
+        !voiceLogBtnRef.current?.contains(e.target as Node)
+      ) {
         setDescribeOpen(false);
         describeInputRef.current?.blur();
       }
@@ -1551,6 +1556,7 @@ export function AddFoodPage() {
                     </span>
                   </button>
                   <button
+                    ref={voiceLogBtnRef}
                     type="button"
                     onClick={() => {
                       setDescribeOpen((prev) => !prev);

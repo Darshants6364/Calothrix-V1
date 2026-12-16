@@ -23,7 +23,13 @@ import { WelcomeAuthFlow } from './pages/WelcomeAuthFlow';
 import { WorkoutPage } from './pages/WorkoutPage';
 
 function AppShell() {
-  const { activePage, workoutSubView, toastMessage, isAuthenticated } = useCalothrix();
+  const { activePage, workoutSubView, progressTab, toastMessage, isAuthenticated } = useCalothrix();
+
+  const mobileNavVisible =
+    isAuthenticated &&
+    (activePage === 'today' ||
+      (activePage === 'progress' && progressTab !== 'photos') ||
+      (activePage === 'workout' && workoutSubView === 'setup'));
 
   const toastOverlay = (
     <AnimatePresence>
@@ -37,13 +43,9 @@ function AppShell() {
           exit={{ opacity: 0, y: 8 }}
           transition={{ duration: 0.15 }}
           className={`fixed ${
-            !isAuthenticated
-              ? 'bottom-6'
-              : activePage === 'today' ||
-                activePage === 'progress' ||
-                (activePage === 'workout' && workoutSubView === 'setup')
-              ? 'bottom-24'
-              : 'bottom-6'
+            mobileNavVisible
+              ? 'bottom-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))]'
+              : 'bottom-[max(1.5rem,env(safe-area-inset-bottom))]'
           } lg:bottom-8 left-1/2 ${
             !isAuthenticated ||
             (activePage === 'workout' && workoutSubView === 'active-session') ||
@@ -101,7 +103,7 @@ function AppShell() {
 
   return (
     <div
-      className={`min-h-screen bg-surface lg:bg-surface-container-low text-on-surface ${
+      className={`min-h-[100svh] bg-surface lg:bg-surface-container-low text-on-surface ${
         isFullScreenSession ? '' : 'lg:pl-64'
       }`}
     >
