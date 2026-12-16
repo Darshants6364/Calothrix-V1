@@ -94,8 +94,8 @@ export function WelcomeAuthFlow() {
 
   if (authStep === 'trainer-login') {
     return (
-      <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low flex flex-col text-on-surface">
-        <div className="min-h-[100dvh] lg:min-h-[calc(100vh-3rem)] w-full max-w-md mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
+      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low flex flex-col text-on-surface">
+        <div className="min-h-[100svh] lg:min-h-[calc(100vh-3rem)] w-full max-w-md mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
           <ConnectTrainerView
             onBack={() => setAuthStep('welcome')}
             onSkip={() => {
@@ -113,8 +113,8 @@ export function WelcomeAuthFlow() {
 
   if (authStep === 'signup') {
     return (
-      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
+      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
+        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
           {/* Top Header */}
           <header className="grid grid-cols-3 items-center pt-2">
             <div className="justify-self-start">
@@ -258,8 +258,8 @@ export function WelcomeAuthFlow() {
 
   if (authStep === 'login') {
     return (
-      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
+      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
+        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
           <header className="grid grid-cols-3 items-center pt-2">
             <div className="justify-self-start">
               <button
@@ -402,8 +402,8 @@ export function WelcomeAuthFlow() {
 
   // Default Starting View: Welcome (Calothrix — Welcome)
   return (
-    <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col">
-      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between py-8 sm:py-10">
+    <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
+      <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between py-8 sm:py-10">
         {/* Top Brand Header */}
         <header className="flex flex-col items-center gap-1 px-5 pt-2">
           <span className="font-label text-sm font-semibold text-on-surface-variant">

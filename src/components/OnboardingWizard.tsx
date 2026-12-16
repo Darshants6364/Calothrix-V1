@@ -318,8 +318,8 @@ export function OnboardingWizard() {
   // Step 0: Name entry (after Sign Up -> Continue)
   if (authStep === 'onboarding-name') {
     return (
-      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
+      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
+        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div className="justify-self-start">
@@ -410,8 +410,8 @@ export function OnboardingWizard() {
   if (authStep === 'onboarding-goals') {
     const displayName = name.trim() || 'Darshan';
     return (
-      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
+      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
+        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -492,8 +492,8 @@ export function OnboardingWizard() {
   // Step 2/7: Activity Level
   if (authStep === 'onboarding-activity') {
     return (
-      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
+      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
+        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -578,8 +578,8 @@ export function OnboardingWizard() {
   // Training setup (Step 2/7)
   if (authStep === 'onboarding-training') {
     return (
-      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
+      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
+        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -717,8 +717,8 @@ export function OnboardingWizard() {
   if (authStep === 'onboarding-trainer') {
     const hasCode = trainerCode.trim().length > 0;
     return (
-      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
+      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
+        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -808,8 +808,8 @@ export function OnboardingWizard() {
   // Step 3/7: About You
   if (authStep === 'onboarding-about') {
     return (
-      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
+      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
+        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -948,8 +948,8 @@ export function OnboardingWizard() {
   // Step 4/7: Height & Weight
   if (authStep === 'onboarding-metrics') {
     return (
-      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
+      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
+        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -1155,8 +1155,8 @@ export function OnboardingWizard() {
   if (authStep === 'onboarding-plan') {
     const trimmedName = name.trim();
     return (
-      <div className="min-h-[100dvh] bg-[#0E1116] text-on-primary flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-[#0E1116] text-on-primary flex flex-col justify-between px-5 py-6">
+      <div className="min-h-[100svh] bg-[#0E1116] text-on-primary flex flex-col">
+        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-[#0E1116] text-on-primary flex flex-col justify-between px-5 py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -1305,8 +1305,8 @@ export function OnboardingWizard() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col">
-      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
+    <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
+      <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
         <div className="flex flex-col gap-5">
           <header className="grid grid-cols-3 items-center pt-1">
             <div className="justify-self-start">

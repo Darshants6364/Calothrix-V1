@@ -117,3 +117,19 @@ input[type="range"].water-slider::-moz-range-thumb {
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
 }
 
+@media (hover: none) and (pointer: coarse), (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
+  }
+}
+

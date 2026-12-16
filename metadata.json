@@ -1,6 +1,6 @@
 {
   "name": "Calothrix",
   "description": "Calothrix daily nutrition, workout activity, weight, and hydration tracker.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

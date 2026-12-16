@@ -9,7 +9,6 @@ import {
   Flame,
   Gem,
   History,
-  Plus,
   Scale,
   Timer,
   User,
@@ -36,7 +35,6 @@ export function TodayPage() {
     goals,
     nutritionTotals,
     activeWaterDay,
-    addWater,
     latestWeight,
     workoutMinutesByDate,
     caloriesBurnedByDate,
@@ -508,14 +506,14 @@ export function TodayPage() {
   );
 
   const WaterCard = (
-    <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col justify-between gap-4 h-full">
-      <button
-        type="button"
-        onClick={() => navigateTo('water', { todaySlide: 3 })}
-        aria-label="View water log"
-        className="flex items-center gap-4 my-auto text-left active:scale-[0.98] transition-transform duration-100"
-      >
-        <div className="relative w-32 h-32 rounded-full bg-water-tint overflow-hidden flex items-center justify-center shrink-0">
+    <button
+      type="button"
+      onClick={() => navigateTo('water', { todaySlide: 3 })}
+      aria-label="Open water tracker"
+      className="w-full h-full rounded-3xl bg-surface p-5 border border-outline-variant flex items-center justify-center text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
+    >
+      <div className="flex items-center justify-center gap-5 sm:gap-7 max-w-full">
+        <div className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-water-tint overflow-hidden flex items-center justify-center shrink-0">
           <svg
             viewBox="0 0 120 120"
             preserveAspectRatio="none"
@@ -533,41 +531,32 @@ export function TodayPage() {
               fill="url(#waterWaveGrad)"
             />
           </svg>
-          <span className="relative z-10 font-headline text-xl font-bold text-on-surface tabular-nums">
+          <span className="relative z-10 font-headline text-2xl font-bold text-on-surface tabular-nums">
             {waterPct}%
           </span>
         </div>
 
-        <div className="flex flex-col min-w-0">
+        <div className="flex flex-col items-start min-w-0">
           <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
             Water Intake
           </span>
-          <div className="flex items-baseline gap-1 mt-1">
-            <span className="font-display text-[32px] font-bold text-on-surface tabular-nums leading-none">
+          <div className="flex items-baseline gap-1.5 mt-1.5 whitespace-nowrap">
+            <span className="font-display text-4xl font-bold text-on-surface tabular-nums leading-none">
               {waterLiters}
             </span>
             <span className="font-title text-lg font-semibold text-on-surface-variant">L</span>
           </div>
-          <span className="font-body text-sm text-on-surface-variant tabular-nums mt-1">
+          <span className="font-body text-sm text-on-surface-variant tabular-nums mt-2 whitespace-nowrap">
             of {waterGoalLiters} L daily goal
           </span>
-          <span className="font-body text-sm text-on-surface-variant tabular-nums mt-0.5">
+          <span className="font-body text-sm text-on-surface-variant tabular-nums mt-0.5 whitespace-nowrap">
             {activeWaterDay.ml < goals.waterGoalMl
               ? `${waterLeftLiters} L to go`
               : 'Daily goal reached'}
           </span>
         </div>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => addWater(250)}
-        className="w-full py-2.5 px-4 min-h-[44px] rounded-2xl bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all duration-100 flex items-center justify-center gap-1.5"
-      >
-        <Plus className="w-4 h-4" aria-hidden="true" />
-        <span>Add water (+250 ml)</span>
-      </button>
-    </article>
+      </div>
+    </button>
   );
 
   return (

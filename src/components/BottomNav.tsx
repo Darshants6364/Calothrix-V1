@@ -1,10 +1,42 @@
+import { useEffect, useState } from 'react';
 import { BarChart3, Droplets, Dumbbell, Home, Plus, Utensils } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
 import type { AppPage } from '../types/calothrix';
 import { CalothrixLogo } from './Icons';
 
+function isEditableElement(el: EventTarget | null): boolean {
+  if (!(el instanceof HTMLElement)) return false;
+  const tag = el.tagName;
+  if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (tag === 'INPUT') {
+    const type = (el as HTMLInputElement).type;
+    return !['checkbox', 'radio', 'range', 'button', 'submit', 'reset'].includes(type);
+  }
+  return el.isContentEditable;
+}
+
 export function BottomNav() {
   const { activePage, workoutSubView, navigateTo, setPlusSheetOpen, setProfileOpen } = useCalothrix();
+  const [keyboardInputFocused, setKeyboardInputFocused] = useState(false);
+
+  useEffect(() => {
+    const handleFocusIn = (e: FocusEvent) => {
+      if (isEditableElement(e.target)) {
+        setKeyboardInputFocused(true);
+      }
+    };
+    const handleFocusOut = () => {
+      window.setTimeout(() => {
+        setKeyboardInputFocused(isEditableElement(document.activeElement));
+      }, 40);
+    };
+    document.addEventListener('focusin', handleFocusIn);
+    document.addEventListener('focusout', handleFocusOut);
+    return () => {
+      document.removeEventListener('focusin', handleFocusIn);
+      document.removeEventListener('focusout', handleFocusOut);
+    };
+  }, []);
 
   if ((activePage === 'workout' && workoutSubView === 'active-session') || activePage === 'log-weight') {
     return null;
@@ -131,9 +163,10 @@ export function BottomNav() {
       </aside>
 
       {/* Mobile Floating 5-Slot Bottom Navigation (< lg) — Today, Workout setup & Progress */}
-      {(activePage === 'today' ||
-        activePage === 'progress' ||
-        (activePage === 'workout' && workoutSubView === 'setup')) && (
+      {!keyboardInputFocused &&
+        (activePage === 'today' ||
+          activePage === 'progress' ||
+          (activePage === 'workout' && workoutSubView === 'setup')) && (
         <nav
           aria-label="Primary navigation"
           className="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md z-20 px-5 pointer-events-none"

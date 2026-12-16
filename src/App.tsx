@@ -60,7 +60,7 @@ function AppShell() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-[100dvh] bg-surface text-on-surface">
+      <div className="min-h-[100svh] bg-surface text-on-surface">
         <WelcomeAuthFlow />
         {toastOverlay}
       </div>

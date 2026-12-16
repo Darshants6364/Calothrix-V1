@@ -29,6 +29,10 @@ import {
   type CreateMealDraft,
   createInitialMealDraft,
 } from '../components/food-library/CreateMealView';
+import {
+  MealScannerModal,
+  type ScannerMode,
+} from '../components/food-library/MealScannerModal';
 import { useCalothrix } from '../context/CalothrixContext';
 import { COMMON_FOODS } from '../data/foodCatalog';
 import type {
@@ -275,8 +279,12 @@ export function AddFoodPage() {
   const [query, setQuery] = useState('');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
 
-  const [describeOpen, setDescribeOpen] = useState(
-    mealModalMode === 'voice-log' || mealModalMode === 'meal-scan'
+  const [describeOpen, setDescribeOpen] = useState(mealModalMode === 'voice-log');
+  const [scannerOpen, setScannerOpen] = useState(
+    mealModalMode === 'meal-scan' || mealModalMode === 'barcode-scan'
+  );
+  const [scannerInitialMode, setScannerInitialMode] = useState<ScannerMode>(
+    mealModalMode === 'barcode-scan' ? 'barcode' : 'food'
   );
   const [describeText, setDescribeText] = useState('');
   const [analyzedItems, setAnalyzedItems] = useState<AnalyzedItem[] | null>(null);
@@ -295,7 +303,13 @@ export function AddFoodPage() {
   useEffect(() => {
     setSlot(mealModalSlot ?? 'breakfast');
     setActiveTab(mealModalTab);
-    setDescribeOpen(mealModalMode === 'voice-log' || mealModalMode === 'meal-scan');
+    setDescribeOpen(mealModalMode === 'voice-log');
+    if (mealModalMode === 'meal-scan' || mealModalMode === 'barcode-scan') {
+      setScannerInitialMode(mealModalMode === 'barcode-scan' ? 'barcode' : 'food');
+      setScannerOpen(true);
+    } else {
+      setScannerOpen(false);
+    }
     setSubView('add-food');
     setSelectedFoodDetail(null);
     setMealDraftTarget(null);
@@ -1526,13 +1540,15 @@ export function AddFoodPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      showToast('Point your camera at a barcode');
-                      searchInputRef.current?.focus();
+                      setScannerInitialMode('barcode');
+                      setScannerOpen(true);
                     }}
-                    className="h-20 rounded-2xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1.5 px-1 hover:bg-surface-container active:scale-95 transition-all duration-100"
+                    className="h-[54px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1 px-1.5 hover:bg-surface-container active:scale-95 transition-all duration-100"
                   >
-                    <QrCode className="w-5 h-5" aria-hidden="true" />
-                    <span className="font-label text-xs font-semibold">Barcode</span>
+                    <QrCode className="w-[18px] h-[18px]" aria-hidden="true" />
+                    <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+                      Barcode
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -1541,30 +1557,35 @@ export function AddFoodPage() {
                       showToast('Listening… describe what you ate');
                       window.setTimeout(() => describeInputRef.current?.focus(), 40);
                     }}
-                    className="h-20 rounded-2xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1.5 px-1 hover:bg-surface-container active:scale-95 transition-all duration-100"
+                    className="h-[54px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1 px-1.5 hover:bg-surface-container active:scale-95 transition-all duration-100"
                   >
-                    <Mic className="w-5 h-5" aria-hidden="true" />
-                    <span className="font-label text-xs font-semibold">Voice log</span>
+                    <Mic className="w-[18px] h-[18px]" aria-hidden="true" />
+                    <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+                      Voice log
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      setDescribeOpen(true);
-                      showToast('Describe your plate to estimate macros');
-                      window.setTimeout(() => describeInputRef.current?.focus(), 40);
+                      setScannerInitialMode('food');
+                      setScannerOpen(true);
                     }}
-                    className="h-20 rounded-2xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1.5 px-1 hover:bg-surface-container active:scale-95 transition-all duration-100"
+                    className="h-[54px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1 px-1.5 hover:bg-surface-container active:scale-95 transition-all duration-100"
                   >
-                    <Camera className="w-5 h-5" aria-hidden="true" />
-                    <span className="font-label text-xs font-semibold">Meal scan</span>
+                    <Camera className="w-[18px] h-[18px]" aria-hidden="true" />
+                    <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+                      Meal scan
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setSubView('quick-add')}
-                    className="h-20 rounded-2xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1.5 px-1 hover:bg-surface-container active:scale-95 transition-all duration-100"
+                    className="h-[54px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1 px-1.5 hover:bg-surface-container active:scale-95 transition-all duration-100"
                   >
-                    <PlusCircle className="w-5 h-5" aria-hidden="true" />
-                    <span className="font-label text-xs font-semibold">Quick add</span>
+                    <PlusCircle className="w-[18px] h-[18px]" aria-hidden="true" />
+                    <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+                      Quick add
+                    </span>
                   </button>
                 </section>
 
@@ -1922,6 +1943,58 @@ export function AddFoodPage() {
           </div>
         </div>
       )}
+      <MealScannerModal
+        open={scannerOpen}
+        initialMode={scannerInitialMode}
+        slot={slot ?? 'lunch'}
+        onSlotChange={(nextSlot) => setSlot(nextSlot)}
+        onClose={() => setScannerOpen(false)}
+        onLogResult={(targetSlot, items) => {
+          setScannerOpen(false);
+          if (mealDraftTarget === 'create-meal') {
+            const added: MealComponentItem[] = items.map((it, idx) => ({
+              id: `scan-${Date.now()}-${idx}`,
+              name: it.name,
+              serving: it.serving,
+              kcal: it.kcal,
+              protein: it.protein,
+              carbs: it.carbs,
+              fat: it.fat,
+              fibre: it.fibre,
+            }));
+            setCreateMealDraft((prev) => ({
+              ...prev,
+              items: [...prev.items, ...added],
+            }));
+            setMealDraftTarget(null);
+            setActiveTab(1);
+            setSubView('create-meal');
+            showToast(`Added ${items[0]?.name ?? 'scanned item'} to meal`);
+            return;
+          }
+
+          setSlot(targetSlot);
+          let totalKcal = 0;
+          items.forEach((it) => {
+            totalKcal += it.kcal;
+            logMeal(
+              {
+                slot: targetSlot,
+                title: getSlotTitle(targetSlot),
+                itemsSummary: it.name,
+                kcal: it.kcal,
+                protein: it.protein,
+                carbs: it.carbs,
+                fat: it.fat,
+                fibre: it.fibre,
+              },
+              { silent: true }
+            );
+          });
+          triggerLoggedFeedback(`scan-${Date.now()}`);
+          showToast(`Logged ${totalKcal} kcal to ${getSlotLabel(targetSlot)}`);
+        }}
+      />
     </div>
   );
 }
