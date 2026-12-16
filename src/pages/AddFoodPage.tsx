@@ -1543,24 +1543,26 @@ export function AddFoodPage() {
                       setScannerInitialMode('barcode');
                       setScannerOpen(true);
                     }}
-                    className="h-[44px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-0.5 px-1 hover:bg-surface-container active:scale-95 transition-all duration-100"
+                    className="h-[52px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1 px-1.5 hover:bg-surface-container active:scale-95 transition-all duration-100"
                   >
-                    <QrCode className="w-4 h-4" aria-hidden="true" />
-                    <span className="font-label text-[10.5px] min-[380px]:text-[11px] font-semibold leading-tight whitespace-nowrap">
+                    <QrCode className="w-[18px] h-[18px]" aria-hidden="true" />
+                    <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
                       Barcode
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      setDescribeOpen(true);
-                      showToast('Listening… describe what you ate');
-                      window.setTimeout(() => describeInputRef.current?.focus(), 40);
+                      setDescribeOpen((prev) => !prev);
+                      if (!describeOpen) {
+                        showToast('Listening… speak or type your meal');
+                        window.setTimeout(() => describeInputRef.current?.focus(), 40);
+                      }
                     }}
-                    className="h-[44px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-0.5 px-1 hover:bg-surface-container active:scale-95 transition-all duration-100"
+                    className="h-[52px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1 px-1.5 hover:bg-surface-container active:scale-95 transition-all duration-100"
                   >
-                    <Mic className="w-4 h-4" aria-hidden="true" />
-                    <span className="font-label text-[10.5px] min-[380px]:text-[11px] font-semibold leading-tight whitespace-nowrap">
+                    <Mic className="w-[18px] h-[18px]" aria-hidden="true" />
+                    <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
                       Voice log
                     </span>
                   </button>
@@ -1570,150 +1572,123 @@ export function AddFoodPage() {
                       setScannerInitialMode('food');
                       setScannerOpen(true);
                     }}
-                    className="h-[44px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-0.5 px-1 hover:bg-surface-container active:scale-95 transition-all duration-100"
+                    className="h-[52px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1 px-1.5 hover:bg-surface-container active:scale-95 transition-all duration-100"
                   >
-                    <Camera className="w-4 h-4" aria-hidden="true" />
-                    <span className="font-label text-[10.5px] min-[380px]:text-[11px] font-semibold leading-tight whitespace-nowrap">
+                    <Camera className="w-[18px] h-[18px]" aria-hidden="true" />
+                    <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
                       Meal scan
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setSubView('quick-add')}
-                    className="h-[44px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-0.5 px-1 hover:bg-surface-container active:scale-95 transition-all duration-100"
+                    className="h-[52px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1 px-1.5 hover:bg-surface-container active:scale-95 transition-all duration-100"
                   >
-                    <PlusCircle className="w-4 h-4" aria-hidden="true" />
-                    <span className="font-label text-[10.5px] min-[380px]:text-[11px] font-semibold leading-tight whitespace-nowrap">
+                    <PlusCircle className="w-[18px] h-[18px]" aria-hidden="true" />
+                    <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
                       Quick add
                     </span>
                   </button>
                 </section>
 
-                {/* Describe Meal */}
-                <section
-                  ref={describeBoxRef}
-                  aria-label="Describe meal"
-                  className="rounded-2xl bg-surface border border-outline-variant overflow-hidden shrink-0"
-                >
-                  <div className="h-12 px-4 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <Sparkles className="w-[18px] h-[18px] text-on-surface shrink-0" aria-hidden="true" />
+                {/* Voice Log Panel (only when triggered via Voice log) */}
+                {describeOpen && (
+                  <section
+                    ref={describeBoxRef}
+                    aria-label="Voice meal log"
+                    className="rounded-2xl bg-surface border border-outline-variant overflow-hidden shrink-0 p-3.5 flex flex-col gap-2.5"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Mic className="w-[18px] h-[18px] text-primary shrink-0" aria-hidden="true" />
                       <input
                         ref={describeInputRef}
                         type="text"
                         value={describeText}
-                        onFocus={() => setDescribeOpen(true)}
-                        onClick={() => setDescribeOpen(true)}
-                        onChange={(e) => {
-                          setDescribeText(e.target.value);
-                          if (!describeOpen) setDescribeOpen(true);
-                        }}
+                        onChange={(e) => setDescribeText(e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
                             handleAnalyzeMeal();
                           }
                         }}
-                        aria-label="Describe what you ate"
-                        placeholder="Describe what you ate…"
+                        aria-label="Speak or type your meal"
+                        placeholder="Speak or type your meal…"
                         className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
                       />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDescribeOpen((prev) => {
-                          const next = !prev;
-                          if (next) {
-                            window.setTimeout(() => describeInputRef.current?.focus(), 20);
-                          }
-                          return next;
-                        });
-                      }}
-                      aria-expanded={describeOpen}
-                      aria-label={describeOpen ? 'Hide analyze meal' : 'Show analyze meal'}
-                      className="flex items-center gap-1.5 shrink-0 py-1 pl-1 rounded-full hover:opacity-80 active:scale-95 transition-all duration-100"
-                    >
-                      <span className="font-label text-[11px] font-medium bg-primary text-on-primary px-2 py-0.5 rounded-full">
-                        AI
-                      </span>
-                      <ChevronDown
-                        className={`w-4 h-4 text-on-surface-variant transition-transform duration-100 ${
-                          describeOpen ? 'rotate-180' : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </div>
-
-                  {describeOpen && (
-                    <div className="px-4 pb-3.5 pt-2.5 flex flex-col gap-2.5 border-t border-outline-variant">
                       <button
                         type="button"
-                        onClick={handleAnalyzeMeal}
-                        className="w-full h-10 rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-[0.98] transition-all duration-100"
+                        onClick={() => setDescribeOpen(false)}
+                        aria-label="Close voice log"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                       >
-                        <Sparkles className="w-4 h-4" aria-hidden="true" />
-                        <span>Analyze meal</span>
+                        <X className="w-4 h-4" aria-hidden="true" />
                       </button>
+                    </div>
 
-                      {analyzedItems && analyzedTotals && (
-                        <div className="pt-2 border-t border-outline-variant flex flex-col gap-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-label text-xs font-semibold text-on-surface-variant">
-                              Estimated nutrition
-                            </span>
-                            <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
-                              {analyzedTotals.kcal} kcal
-                            </span>
-                          </div>
-                          <div className="flex flex-col divide-y divide-outline-variant">
-                            {analyzedItems.map((it, i) => (
-                              <div
-                                key={`${it.name}-${i}`}
-                                className="py-2 flex items-center justify-between gap-2"
-                              >
-                                <span className="font-body text-sm text-on-surface truncate">
-                                  {it.name}
-                                </span>
-                                <span className="font-mono text-xs text-on-surface-variant tabular-nums shrink-0">
-                                  {it.kcal} kcal
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                          <div className="flex items-center justify-between gap-2 pt-1">
-                            <div className="flex items-center gap-2 font-label text-[11px] font-medium text-on-surface-variant tabular-nums">
-                              <span className="inline-flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-full bg-brand-lime" />
-                                {analyzedTotals.p}g P
+                    <button
+                      type="button"
+                      onClick={handleAnalyzeMeal}
+                      className="w-full h-10 rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-[0.98] transition-all duration-100"
+                    >
+                      <span>Log spoken meal</span>
+                    </button>
+
+                    {analyzedItems && analyzedTotals && (
+                      <div className="pt-2 border-t border-outline-variant flex flex-col gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-label text-xs font-semibold text-on-surface-variant">
+                            Estimated nutrition
+                          </span>
+                          <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+                            {analyzedTotals.kcal} kcal
+                          </span>
+                        </div>
+                        <div className="flex flex-col divide-y divide-outline-variant">
+                          {analyzedItems.map((it, i) => (
+                            <div
+                              key={`${it.name}-${i}`}
+                              className="py-2 flex items-center justify-between gap-2"
+                            >
+                              <span className="font-body text-sm text-on-surface truncate">
+                                {it.name}
                               </span>
-                              <span className="inline-flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-full bg-brand-coral" />
-                                {analyzedTotals.c}g C
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-full bg-brand-sky" />
-                                {analyzedTotals.f}g F
+                              <span className="font-mono text-xs text-on-surface-variant tabular-nums shrink-0">
+                                {it.kcal} kcal
                               </span>
                             </div>
-                            <button
-                              type="button"
-                              onClick={handleLogAnalyzed}
-                              className="h-9 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 hover:bg-secondary active:scale-95 transition-all duration-100"
-                            >
-                              {slot ? `Log to ${activeSlotLabel}` : 'Log meal'}
-                            </button>
-                          </div>
+                          ))}
                         </div>
-                      )}
-                    </div>
-                  )}
-                </section>
+                        <div className="flex items-center justify-between gap-2 pt-1">
+                          <div className="flex items-center gap-2 font-label text-[11px] font-medium text-on-surface-variant tabular-nums">
+                            <span className="inline-flex items-center gap-1">
+                              <span className="w-2 h-2 rounded-full bg-brand-lime" />
+                              {analyzedTotals.p}g P
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <span className="w-2 h-2 rounded-full bg-brand-coral" />
+                              {analyzedTotals.c}g C
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <span className="w-2 h-2 rounded-full bg-brand-sky" />
+                              {analyzedTotals.f}g F
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleLogAnalyzed}
+                            className="h-9 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 hover:bg-secondary active:scale-95 transition-all duration-100"
+                          >
+                            {slot ? `Log to ${activeSlotLabel}` : 'Log meal'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                )}
 
                 {/* Section Heading + Filter Button */}
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <h2 className="font-headline text-xl font-semibold text-on-surface">
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <h2 className="font-title text-[15px] font-semibold text-on-surface">
                     {query.trim() ? 'Results' : 'Recently logged'}
                   </h2>
                   <button
@@ -1721,13 +1696,13 @@ export function AddFoodPage() {
                     onClick={() => setVerifiedOnly((prev) => !prev)}
                     aria-label="Filter verified foods"
                     aria-pressed={verifiedOnly}
-                    className={`w-10 h-10 rounded-full border flex items-center justify-center active:scale-95 transition-colors duration-100 shrink-0 ${
+                    className={`w-8 h-8 rounded-full border flex items-center justify-center active:scale-95 transition-colors duration-100 shrink-0 ${
                       verifiedOnly
                         ? 'bg-primary text-on-primary border-primary'
                         : 'bg-surface text-on-surface border-outline-variant hover:bg-surface-container-low'
                     }`}
                   >
-                    <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+                    <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </div>
 
