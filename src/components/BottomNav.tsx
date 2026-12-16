@@ -169,7 +169,7 @@ export function BottomNav() {
           (activePage === 'workout' && workoutSubView === 'setup')) && (
         <nav
           aria-label="Primary navigation"
-          className="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md z-20 px-5 pointer-events-none"
+          className="lg:hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-full max-w-md z-20 px-5 pointer-events-none"
         >
         <div className="pointer-events-auto relative grid grid-cols-5 items-center p-1.5 rounded-full bg-surface/95 backdrop-blur-md border border-outline-variant shadow-[0_8px_24px_rgba(17,24,39,0.08)]">
           <button

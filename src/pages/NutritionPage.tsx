@@ -510,9 +510,9 @@ export function NutritionPage() {
           <section className="flex flex-col gap-4">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Concentric Macro Rings Card */}
-              <article className="rounded-3xl bg-surface p-4 border border-outline-variant grid grid-cols-[auto_1fr] items-center gap-4">
-                <div className="relative w-36 h-36 flex items-center justify-center shrink-0">
-                  <svg viewBox="0 0 120 120" className="w-36 h-36" style={{ transform: 'rotate(38deg)' }} aria-hidden="true">
+              <article className="rounded-3xl bg-surface p-4 border border-outline-variant grid grid-cols-[auto_1fr] items-center gap-3 min-[380px]:gap-4">
+                <div className="relative w-32 h-32 min-[380px]:w-36 min-[380px]:h-36 flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 120 120" className="w-32 h-32 min-[380px]:w-36 min-[380px]:h-36" style={{ transform: 'rotate(38deg)' }} aria-hidden="true">
                     {/* Outer C-Ring: Protein */}
                     <circle
                       cx="60"
@@ -689,7 +689,7 @@ export function NutritionPage() {
 
             {/* Total / Goal / Left Breakdown Table */}
             <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col gap-2">
-              <div className="grid grid-cols-[1fr_64px_64px_64px] items-center gap-2 pb-1">
+              <div className="grid grid-cols-[1fr_48px_48px_48px] sm:grid-cols-[1fr_64px_64px_64px] items-center gap-2 pb-1">
                 <span />
                 <span className="font-label text-[11px] font-medium text-on-surface-variant text-right">
                   {timeframe === 'day' ? 'Total' : 'Avg'}
@@ -707,7 +707,7 @@ export function NutritionPage() {
                   key={row.key}
                   type="button"
                   onClick={() => setNutritionTab(row.key)}
-                  className="grid grid-cols-[1fr_64px_64px_64px] items-center gap-2 py-1.5 rounded-xl hover:bg-surface-container-low px-1 transition-colors text-left"
+                  className="grid grid-cols-[1fr_48px_48px_48px] sm:grid-cols-[1fr_64px_64px_64px] items-center gap-2 py-1.5 rounded-xl hover:bg-surface-container-low px-1 transition-colors text-left"
                 >
                   <div className="flex items-center gap-2">
                     <span className={`w-2.5 h-2.5 rounded-full ${row.dot} shrink-0`} />
@@ -722,7 +722,7 @@ export function NutritionPage() {
               <button
                 type="button"
                 onClick={() => setNutritionTab('fibre')}
-                className="border-t border-dashed border-outline-variant pt-2.5 mt-1 grid grid-cols-[1fr_64px_64px_64px] items-center gap-2 rounded-xl hover:bg-surface-container-low px-1 py-1 transition-colors text-left"
+                className="border-t border-dashed border-outline-variant pt-2.5 mt-1 grid grid-cols-[1fr_48px_48px_48px] sm:grid-cols-[1fr_64px_64px_64px] items-center gap-2 rounded-xl hover:bg-surface-container-low px-1 py-1 transition-colors text-left"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-brand-green shrink-0" />
@@ -967,7 +967,7 @@ export function NutritionPage() {
           onClick={() => setCalendarOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface p-6 flex flex-col gap-4 border border-outline-variant shadow-2xl"
+            className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 border border-outline-variant shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">

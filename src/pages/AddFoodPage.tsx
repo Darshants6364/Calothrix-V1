@@ -1536,17 +1536,17 @@ export function AddFoodPage() {
                 {renderUnderlineTabs()}
 
                 {/* 4 Quick-Log Action Tiles */}
-                <section aria-label="Quick capture options" className="grid grid-cols-4 gap-2 shrink-0">
+                <section aria-label="Quick capture options" className="grid grid-cols-4 gap-1.5 min-[380px]:gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => {
                       setScannerInitialMode('barcode');
                       setScannerOpen(true);
                     }}
-                    className="h-[54px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1 px-1.5 hover:bg-surface-container active:scale-95 transition-all duration-100"
+                    className="h-[44px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-0.5 px-1 hover:bg-surface-container active:scale-95 transition-all duration-100"
                   >
-                    <QrCode className="w-[18px] h-[18px]" aria-hidden="true" />
-                    <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+                    <QrCode className="w-4 h-4" aria-hidden="true" />
+                    <span className="font-label text-[10.5px] min-[380px]:text-[11px] font-semibold leading-tight whitespace-nowrap">
                       Barcode
                     </span>
                   </button>
@@ -1557,10 +1557,10 @@ export function AddFoodPage() {
                       showToast('Listening… describe what you ate');
                       window.setTimeout(() => describeInputRef.current?.focus(), 40);
                     }}
-                    className="h-[54px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1 px-1.5 hover:bg-surface-container active:scale-95 transition-all duration-100"
+                    className="h-[44px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-0.5 px-1 hover:bg-surface-container active:scale-95 transition-all duration-100"
                   >
-                    <Mic className="w-[18px] h-[18px]" aria-hidden="true" />
-                    <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+                    <Mic className="w-4 h-4" aria-hidden="true" />
+                    <span className="font-label text-[10.5px] min-[380px]:text-[11px] font-semibold leading-tight whitespace-nowrap">
                       Voice log
                     </span>
                   </button>
@@ -1570,20 +1570,20 @@ export function AddFoodPage() {
                       setScannerInitialMode('food');
                       setScannerOpen(true);
                     }}
-                    className="h-[54px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1 px-1.5 hover:bg-surface-container active:scale-95 transition-all duration-100"
+                    className="h-[44px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-0.5 px-1 hover:bg-surface-container active:scale-95 transition-all duration-100"
                   >
-                    <Camera className="w-[18px] h-[18px]" aria-hidden="true" />
-                    <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+                    <Camera className="w-4 h-4" aria-hidden="true" />
+                    <span className="font-label text-[10.5px] min-[380px]:text-[11px] font-semibold leading-tight whitespace-nowrap">
                       Meal scan
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setSubView('quick-add')}
-                    className="h-[54px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1 px-1.5 hover:bg-surface-container active:scale-95 transition-all duration-100"
+                    className="h-[44px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-0.5 px-1 hover:bg-surface-container active:scale-95 transition-all duration-100"
                   >
-                    <PlusCircle className="w-[18px] h-[18px]" aria-hidden="true" />
-                    <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+                    <PlusCircle className="w-4 h-4" aria-hidden="true" />
+                    <span className="font-label text-[10.5px] min-[380px]:text-[11px] font-semibold leading-tight whitespace-nowrap">
                       Quick add
                     </span>
                   </button>
@@ -1877,7 +1877,7 @@ export function AddFoodPage() {
 
             {/* Food Logged Banner */}
             {foodLoggedVisible && (
-              <div className="fixed bottom-10 left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 z-30">
+              <div className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 z-30">
                 <button
                   type="button"
                   onClick={() => setFoodLoggedVisible(false)}
@@ -1903,7 +1903,7 @@ export function AddFoodPage() {
             if (e.target === e.currentTarget) setPendingLog(null);
           }}
         >
-          <div className="w-full max-w-sm bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl p-5 flex flex-col gap-4">
+          <div className="w-full max-w-sm max-h-[90svh] overflow-y-auto bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h2 id="choose-meal-slot-title" className="font-headline text-lg font-bold text-on-surface">

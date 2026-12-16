@@ -40,6 +40,8 @@
     font-family: var(--font-body);
     color: var(--color-on-surface);
     -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+    overscroll-behavior-y: none;
   }
 }
 

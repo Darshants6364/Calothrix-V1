@@ -51,7 +51,7 @@ export function ProPaywallModal() {
       className="fixed inset-0 z-50 bg-[#16171B] text-white overflow-y-auto"
     >
       {step === 'intro' ? (
-        <div className="min-h-[100dvh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between px-5 py-6">
+        <div className="min-h-[100svh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between px-5 py-6">
           {/* Top Headline */}
           <header className="pt-3 flex flex-col items-center text-center gap-2.5">
             <div className="inline-flex items-center gap-2">
@@ -67,19 +67,19 @@ export function ProPaywallModal() {
           </header>
 
           {/* Hero Illustration & Feature List */}
-          <main className="flex flex-col items-center gap-5 my-auto py-3">
+          <main className="flex flex-col items-center justify-center gap-5 my-auto py-3 w-full">
             <img
-              src="/assets/aistudio/paywall_rocket_illustration_9815d356.jpeg"
+              src="/assets/aistudio/paywall_rocket_illustration-Photoroom_31805624.png"
               alt="Calothrix nutrition rocket illustration"
-              className="w-full max-w-[236px] aspect-[4/3] object-contain"
+              className="w-full max-w-[250px] aspect-[4/3] object-contain mx-auto"
             />
 
-            <ul className="w-full max-w-[295px] flex flex-col gap-4" aria-label="Pro tracking tools">
-              <li className="flex items-center gap-4">
+            <ul className="w-fit max-w-full mx-auto flex flex-col gap-4" aria-label="Pro tracking tools">
+              <li className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
                   <QrCode className="w-[18px] h-[18px] text-brand-lime" aria-hidden="true" />
                 </div>
-                <div className="flex flex-col">
+                <div className="flex flex-col text-left">
                   <span className="font-title text-[15px] font-semibold leading-5 text-white">
                     Scan a barcode
                   </span>
@@ -89,11 +89,11 @@ export function ProPaywallModal() {
                 </div>
               </li>
 
-              <li className="flex items-center gap-4">
+              <li className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
                   <Mic className="w-[18px] h-[18px] text-brand-lime" aria-hidden="true" />
                 </div>
-                <div className="flex flex-col">
+                <div className="flex flex-col text-left">
                   <span className="font-title text-[15px] font-semibold leading-5 text-white">
                     Use your voice
                   </span>
@@ -103,11 +103,11 @@ export function ProPaywallModal() {
                 </div>
               </li>
 
-              <li className="flex items-center gap-4">
+              <li className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
                   <Camera className="w-[18px] h-[18px] text-brand-lime" aria-hidden="true" />
                 </div>
-                <div className="flex flex-col">
+                <div className="flex flex-col text-left">
                   <span className="font-title text-[15px] font-semibold leading-5 text-white">
                     Take a photo
                   </span>
@@ -120,7 +120,7 @@ export function ProPaywallModal() {
           </main>
 
           {/* Bottom Actions */}
-          <footer className="flex flex-col items-center gap-3.5 pb-2">
+          <footer className="flex flex-col items-center gap-3.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setStep('plans')}

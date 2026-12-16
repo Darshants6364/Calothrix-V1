@@ -85,12 +85,12 @@ export function WaterPage() {
             aria-label="Daily hydration progress"
             className="flex flex-col gap-4 lg:bg-surface lg:p-6 lg:rounded-3xl lg:border lg:border-outline-variant"
           >
-            <div className="grid grid-cols-[auto_1fr] items-center gap-6 py-2">
+            <div className="grid grid-cols-[auto_1fr] items-center gap-4 min-[380px]:gap-6 py-2">
               {/* Left: Calothrix Bottle Graphic */}
               <div className="flex items-center justify-center pl-1">
                 <svg
                   viewBox="0 0 156 300"
-                  className="w-40 h-72"
+                  className="w-32 h-60 min-[380px]:w-40 min-[380px]:h-72"
                   role="img"
                   aria-label="Calothrix water bottle level"
                 >
@@ -357,7 +357,7 @@ export function WaterPage() {
           onClick={() => setGoalModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 flex flex-col gap-4 shadow-2xl"
+            className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
@@ -411,7 +411,7 @@ export function WaterPage() {
           onClick={() => setHistoryOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 pb-8 flex flex-col gap-4 shadow-2xl"
+            className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-10 h-1 rounded-full bg-outline-variant mx-auto -mt-1 sm:hidden" aria-hidden="true" />

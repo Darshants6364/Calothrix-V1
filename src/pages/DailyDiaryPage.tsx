@@ -1078,7 +1078,7 @@ export function DailyDiaryPage() {
 
         {/* Edit Mode Bottom Action Bar */}
         {isEditMode && selectedCount > 0 && (
-          <div className="fixed bottom-10 left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 z-30">
+          <div className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 z-30">
             <div className="rounded-2xl bg-surface border border-outline-variant p-1.5 shadow-[0_8px_28px_rgba(20,22,25,0.12)] flex items-center gap-1">
               <button
                 type="button"

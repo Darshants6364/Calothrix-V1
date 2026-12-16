@@ -53,7 +53,7 @@ export function ProfileGoalsModal() {
       onClick={() => setProfileOpen(false)}
     >
       <div
-        className="w-full max-w-md rounded-t-3xl lg:rounded-3xl bg-surface p-6 flex flex-col gap-5 border border-outline-variant"
+        className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-5 border border-outline-variant"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2">

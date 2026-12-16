@@ -426,7 +426,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 1: Lifestyle Photo + Protein 7-Day Overlay */}
             <article
               data-slide="0"
-              className="snap-center shrink-0 w-[306px] h-[396px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(306px,78vw)] h-[min(396px,46svh)] min-h-[290px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_1_jogging_duo_9165c58d.jpeg"
@@ -473,7 +473,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 2: Actual Home Screen Preview */}
             <article
               data-slide="1"
-              className="snap-center shrink-0 w-[306px] h-[396px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)] flex items-end justify-center pt-5 px-6"
+              className="snap-center shrink-0 w-[min(306px,78vw)] h-[min(396px,46svh)] min-h-[290px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)] flex items-end justify-center pt-5 px-6"
             >
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
@@ -495,7 +495,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 3: AI Photo Food Scanning */}
             <article
               data-slide="2"
-              className="snap-center shrink-0 w-[306px] h-[396px] rounded-3xl overflow-hidden relative bg-primary border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(306px,78vw)] h-[min(396px,46svh)] min-h-[290px] rounded-3xl overflow-hidden relative bg-primary border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
@@ -531,7 +531,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 4: Trainer Connect Feature Photo */}
             <article
               data-slide="3"
-              className="snap-center shrink-0 w-[306px] h-[396px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(306px,78vw)] h-[min(396px,46svh)] min-h-[290px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_4_coach_connected_523f7016.jpeg"
@@ -582,7 +582,7 @@ export function WelcomeAuthFlow() {
         </div>
 
         {/* Bottom Auth Actions */}
-        <footer className="px-5 flex flex-col items-center gap-3.5 pb-2">
+        <footer className="px-5 flex flex-col items-center gap-3.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={() => setAuthStep('signup')}

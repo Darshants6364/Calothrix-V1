@@ -507,7 +507,7 @@ export function EditDayView({
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-6 left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 w-[calc(100%-40px)] max-w-[350px] h-12 rounded-full bg-primary text-on-primary px-5 flex items-center justify-between shadow-lg z-30"
+            className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 w-[calc(100%-40px)] max-w-[350px] h-12 rounded-full bg-primary text-on-primary px-5 flex items-center justify-between shadow-lg z-30"
           >
             <span className="font-body text-sm truncate pr-3">
               {lastRemoved

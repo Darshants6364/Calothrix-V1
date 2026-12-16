@@ -704,7 +704,7 @@ export function FoodDetailView({
             if (e.target === e.currentTarget) setReportOpen(false);
           }}
         >
-          <div className="w-full max-w-md h-full sm:h-auto sm:max-h-[85vh] bg-surface sm:rounded-3xl sm:border sm:border-outline-variant sm:shadow-xl flex flex-col overflow-hidden">
+          <div className="w-full max-w-md h-full sm:h-auto sm:max-h-[85svh] pb-[env(safe-area-inset-bottom)] bg-surface sm:rounded-3xl sm:border sm:border-outline-variant sm:shadow-xl flex flex-col overflow-hidden">
             {/* Header */}
             <header className="bg-surface border-b border-outline-variant px-5 pt-4 pb-2.5 flex items-center justify-between gap-2 shrink-0">
               <button

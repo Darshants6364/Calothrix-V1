@@ -191,17 +191,17 @@ export function TodayPage() {
       <button
         type="button"
         onClick={() => navigateTo('nutrition', { nutritionTab: 'all', todaySlide: 0 })}
-        className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col justify-between gap-2 h-full text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
+        className="rounded-3xl bg-surface p-3 min-[380px]:p-4 border border-outline-variant flex flex-col justify-between gap-2 h-full text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
       >
         <div className="flex items-center justify-between gap-1 w-full">
           <span className="font-title text-[15px] font-semibold text-on-surface">Calories</span>
-          <Flame className="w-4 h-4 text-primary fill-primary" aria-hidden="true" />
+          <Flame className="w-4 h-4 text-primary fill-primary shrink-0" aria-hidden="true" />
         </div>
 
-        <div className="relative w-32 h-32 mx-auto my-auto flex items-center justify-center">
+        <div className="relative w-28 h-28 min-[380px]:w-32 min-[380px]:h-32 mx-auto my-auto flex items-center justify-center">
           <svg
             viewBox="0 0 120 120"
-            className="w-32 h-32"
+            className="w-28 h-28 min-[380px]:w-32 min-[380px]:h-32"
             style={{ transform: 'rotate(38deg)' }}
             aria-hidden="true"
           >
@@ -344,14 +344,14 @@ export function TodayPage() {
         </button>
       </div>
 
-      <div className="grid grid-cols-[auto_1fr] items-center gap-4 my-auto">
+      <div className="grid grid-cols-[auto_1fr] items-center gap-3 min-[380px]:gap-4 my-auto">
         <button
           type="button"
           onClick={() => navigateTo('activity', { activityTab: 'time', todaySlide: 1 })}
           aria-label="View workout activity"
-          className="relative w-32 h-32 mx-auto flex items-center justify-center shrink-0 active:scale-[0.98] transition-transform duration-100"
+          className="relative w-28 h-28 min-[380px]:w-32 min-[380px]:h-32 mx-auto flex items-center justify-center shrink-0 active:scale-[0.98] transition-transform duration-100"
         >
-          <svg viewBox="0 0 120 120" className="w-32 h-32 -rotate-90" aria-hidden="true">
+          <svg viewBox="0 0 120 120" className="w-28 h-28 min-[380px]:w-32 min-[380px]:h-32 -rotate-90" aria-hidden="true">
             <circle cx="60" cy="60" r="50" fill="none" stroke="#E2E4E9" strokeWidth="10" />
             <circle
               cx="60"
@@ -510,10 +510,10 @@ export function TodayPage() {
       type="button"
       onClick={() => navigateTo('water', { todaySlide: 3 })}
       aria-label="Open water tracker"
-      className="w-full h-full rounded-3xl bg-surface p-5 border border-outline-variant flex items-center justify-center text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
+      className="w-full h-full rounded-3xl bg-surface p-4 min-[380px]:p-5 border border-outline-variant flex items-center justify-center text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
     >
-      <div className="flex items-center justify-center gap-5 sm:gap-7 max-w-full">
-        <div className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-water-tint overflow-hidden flex items-center justify-center shrink-0">
+      <div className="flex items-center justify-center gap-4 min-[380px]:gap-5 sm:gap-7 max-w-full">
+        <div className="relative w-28 h-28 min-[380px]:w-36 min-[380px]:h-36 sm:w-40 sm:h-40 rounded-full bg-water-tint overflow-hidden flex items-center justify-center shrink-0">
           <svg
             viewBox="0 0 120 120"
             preserveAspectRatio="none"
@@ -531,7 +531,7 @@ export function TodayPage() {
               fill="url(#waterWaveGrad)"
             />
           </svg>
-          <span className="relative z-10 font-headline text-2xl font-bold text-on-surface tabular-nums">
+          <span className="relative z-10 font-headline text-xl min-[380px]:text-2xl font-bold text-on-surface tabular-nums">
             {waterPct}%
           </span>
         </div>
@@ -541,15 +541,15 @@ export function TodayPage() {
             Water Intake
           </span>
           <div className="flex items-baseline gap-1.5 mt-1.5 whitespace-nowrap">
-            <span className="font-display text-4xl font-bold text-on-surface tabular-nums leading-none">
+            <span className="font-display text-3xl min-[380px]:text-4xl font-bold text-on-surface tabular-nums leading-none">
               {waterLiters}
             </span>
             <span className="font-title text-lg font-semibold text-on-surface-variant">L</span>
           </div>
-          <span className="font-body text-sm text-on-surface-variant tabular-nums mt-2 whitespace-nowrap">
+          <span className="font-body text-sm text-on-surface-variant tabular-nums mt-2">
             of {waterGoalLiters} L daily goal
           </span>
-          <span className="font-body text-sm text-on-surface-variant tabular-nums mt-0.5 whitespace-nowrap">
+          <span className="font-body text-sm text-on-surface-variant tabular-nums mt-0.5">
             {activeWaterDay.ml < goals.waterGoalMl
               ? `${waterLeftLiters} L to go`
               : 'Daily goal reached'}

@@ -191,7 +191,7 @@ export function CreateRecipeModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg max-h-[90vh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-lg max-h-[90svh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
         <header className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
           <h2 id="create-recipe-title" className="font-headline text-lg font-bold text-on-surface">
             Create recipe
@@ -535,7 +535,7 @@ export function DiscoverRecipesModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg max-h-[88vh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-lg max-h-[88svh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
         <header className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
           <div>
             <h2 id="discover-recipes-title" className="font-headline text-lg font-bold text-on-surface">
@@ -810,7 +810,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg max-h-[90vh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-lg max-h-[90svh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
         <header className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
           <div>
             <h2 id="import-recipe-title" className="font-headline text-lg font-bold text-on-surface">
@@ -1065,7 +1065,7 @@ export function RecipeDetailModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg max-h-[88vh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-lg max-h-[88svh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
         <header className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <h2 id="recipe-detail-title" className="font-headline text-lg font-bold text-on-surface truncate">

@@ -94,7 +94,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg max-h-[90vh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-lg max-h-[90svh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
         <header className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
           <div>
             <h2 id="create-food-title" className="font-headline text-lg font-bold text-on-surface">

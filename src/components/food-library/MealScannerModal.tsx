@@ -412,7 +412,7 @@ export function MealScannerModal({
       </div>
 
       {/* Top Overlay Header */}
-      <header className="relative z-20 px-5 pt-4 sm:pt-5 flex items-start justify-between gap-3">
+      <header className="relative z-20 px-5 pt-[max(1rem,env(safe-area-inset-top))] flex items-start justify-between gap-3">
         <button
           type="button"
           onClick={onClose}
@@ -520,9 +520,9 @@ export function MealScannerModal({
       </div>
 
       {/* Detected Result Sheet OR Bottom Controls */}
-      <div className="relative z-20 px-4 pb-6 sm:pb-8 flex flex-col gap-5 max-w-md w-full mx-auto">
+      <div className="relative z-20 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-8 flex flex-col gap-5 max-w-md w-full mx-auto">
         {detectedItems ? (
-          <div className="rounded-3xl bg-[#1B1D22]/95 backdrop-blur-md border border-white/15 p-4 flex flex-col gap-3.5 shadow-2xl">
+          <div className="max-h-[55svh] overflow-y-auto rounded-3xl bg-[#1B1D22]/95 backdrop-blur-md border border-white/15 p-4 flex flex-col gap-3.5 shadow-2xl">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-full bg-brand-lime text-[#16171B] flex items-center justify-center shrink-0">
@@ -595,7 +595,7 @@ export function MealScannerModal({
                 }`}
               >
                 <Scan className="w-6 h-6" aria-hidden="true" />
-                <span className="font-label text-xs font-semibold whitespace-nowrap">
+                <span className="font-label text-[11px] min-[380px]:text-xs font-semibold whitespace-nowrap">
                   Food Scan
                 </span>
               </button>
@@ -612,7 +612,7 @@ export function MealScannerModal({
                 }`}
               >
                 <AlignJustify className="w-6 h-6" aria-hidden="true" />
-                <span className="font-label text-xs font-semibold whitespace-nowrap">
+                <span className="font-label text-[11px] min-[380px]:text-xs font-semibold whitespace-nowrap">
                   Label
                 </span>
               </button>
@@ -629,7 +629,7 @@ export function MealScannerModal({
                 }`}
               >
                 <BarcodeBarsIcon className="w-6 h-6" />
-                <span className="font-label text-xs font-semibold whitespace-nowrap">
+                <span className="font-label text-[11px] min-[380px]:text-xs font-semibold whitespace-nowrap">
                   Barcode
                 </span>
               </button>
@@ -640,7 +640,7 @@ export function MealScannerModal({
                 className="rounded-2xl py-3 px-1.5 flex flex-col items-center justify-center gap-1.5 bg-black/45 border border-white/15 text-white/85 backdrop-blur-md hover:bg-black/60 transition-all active:scale-95"
               >
                 <Images className="w-6 h-6" aria-hidden="true" />
-                <span className="font-label text-xs font-semibold whitespace-nowrap">
+                <span className="font-label text-[11px] min-[380px]:text-xs font-semibold whitespace-nowrap">
                   Photos
                 </span>
               </button>

@@ -378,7 +378,7 @@ export function OnboardingWizard() {
             </main>
           </div>
 
-          <footer className="flex items-center gap-3 pt-6 pb-2">
+          <footer className="flex items-center gap-3 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('signup')}
@@ -467,7 +467,7 @@ export function OnboardingWizard() {
             </main>
           </div>
 
-          <footer className="flex items-center gap-3 pt-6 pb-2">
+          <footer className="flex items-center gap-3 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('onboarding-name')}
@@ -553,7 +553,7 @@ export function OnboardingWizard() {
             </main>
           </div>
 
-          <footer className="flex items-center gap-3 pt-6 pb-2">
+          <footer className="flex items-center gap-3 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('onboarding-goals')}
@@ -611,7 +611,7 @@ export function OnboardingWizard() {
                     {workoutsPerWeek === 1 ? '1 day / week' : `${workoutsPerWeek} days / week`}
                   </span>
                 </div>
-                <div className="grid grid-cols-7 gap-2" role="radiogroup" aria-label="Workouts per week">
+                <div className="grid grid-cols-7 gap-1.5 min-[380px]:gap-2" role="radiogroup" aria-label="Workouts per week">
                   {[1, 2, 3, 4, 5, 6, 7].map((dayCount) => {
                     const isSelected = workoutsPerWeek === dayCount;
                     return (
@@ -666,7 +666,7 @@ export function OnboardingWizard() {
                 <h3 className="font-title text-[15px] font-semibold text-on-surface">
                   Average session length
                 </h3>
-                <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Average session length">
+                <div className="grid grid-cols-4 gap-1.5 min-[380px]:gap-2" role="radiogroup" aria-label="Average session length">
                   {SESSION_DURATIONS.map(({ label }) => {
                     const isSelected = sessionDuration === label;
                     return (
@@ -676,7 +676,7 @@ export function OnboardingWizard() {
                         role="radio"
                         aria-checked={isSelected}
                         onClick={() => setSessionDuration(label)}
-                        className={`min-h-11 px-2 rounded-xl font-label text-xs font-semibold tabular-nums transition-colors ${
+                        className={`min-h-11 px-1 min-[380px]:px-2 rounded-xl font-label text-[11px] min-[380px]:text-xs font-semibold tabular-nums whitespace-nowrap transition-colors ${
                           isSelected
                             ? 'bg-surface-container-low border-2 border-primary text-on-surface'
                             : 'bg-surface border border-outline-variant text-on-surface hover:bg-surface-container-low'
@@ -691,7 +691,7 @@ export function OnboardingWizard() {
             </main>
           </div>
 
-          <footer className="flex items-center gap-3 pt-6 pb-2">
+          <footer className="flex items-center gap-3 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('onboarding-metrics')}
@@ -783,7 +783,7 @@ export function OnboardingWizard() {
             </main>
           </div>
 
-          <footer className="flex items-center gap-3 pt-6 pb-2">
+          <footer className="flex items-center gap-3 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('onboarding-activity')}
@@ -923,7 +923,7 @@ export function OnboardingWizard() {
             </main>
           </div>
 
-          <footer className="flex items-center gap-3 pt-6 pb-2">
+          <footer className="flex items-center gap-3 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('onboarding-trainer')}
@@ -1129,7 +1129,7 @@ export function OnboardingWizard() {
             </main>
           </div>
 
-          <footer className="flex items-center gap-3 pt-6 pb-2">
+          <footer className="flex items-center gap-3 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('onboarding-about')}
@@ -1203,15 +1203,15 @@ export function OnboardingWizard() {
                 </div>
 
                 {/* 3-Column Macro Split */}
-                <div className="grid grid-cols-3 gap-2.5 pt-3 border-t border-on-primary/10">
-                  <div className="rounded-xl bg-[#0E1116]/80 border border-on-primary/10 px-3 py-2.5 flex flex-col gap-1">
+                <div className="grid grid-cols-3 gap-2 min-[380px]:gap-2.5 pt-3 border-t border-on-primary/10">
+                  <div className="rounded-xl bg-[#0E1116]/80 border border-on-primary/10 px-2.5 min-[380px]:px-3 py-2.5 flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#34D399]" />
-                      <span className="font-label text-[11px] font-medium text-on-primary/75">
+                      <span className="w-2 h-2 rounded-full bg-[#34D399] shrink-0" />
+                      <span className="font-label text-[11px] font-medium text-on-primary/75 truncate">
                         Protein
                       </span>
                     </div>
-                    <span className="font-mono text-[15px] font-semibold text-on-primary tabular-nums">
+                    <span className="font-mono text-sm min-[380px]:text-[15px] font-semibold text-on-primary tabular-nums">
                       {computedPlan.protein} g
                     </span>
                     <span className="font-mono text-[11px] font-medium text-[#34D399] tabular-nums">
@@ -1219,14 +1219,14 @@ export function OnboardingWizard() {
                     </span>
                   </div>
 
-                  <div className="rounded-xl bg-[#0E1116]/80 border border-on-primary/10 px-3 py-2.5 flex flex-col gap-1">
+                  <div className="rounded-xl bg-[#0E1116]/80 border border-on-primary/10 px-2.5 min-[380px]:px-3 py-2.5 flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-brand-coral" />
-                      <span className="font-label text-[11px] font-medium text-on-primary/75">
+                      <span className="w-2 h-2 rounded-full bg-brand-coral shrink-0" />
+                      <span className="font-label text-[11px] font-medium text-on-primary/75 truncate">
                         Carbs
                       </span>
                     </div>
-                    <span className="font-mono text-[15px] font-semibold text-on-primary tabular-nums">
+                    <span className="font-mono text-sm min-[380px]:text-[15px] font-semibold text-on-primary tabular-nums">
                       {computedPlan.carbs} g
                     </span>
                     <span className="font-mono text-[11px] font-medium text-brand-coral tabular-nums">
@@ -1234,14 +1234,14 @@ export function OnboardingWizard() {
                     </span>
                   </div>
 
-                  <div className="rounded-xl bg-[#0E1116]/80 border border-on-primary/10 px-3 py-2.5 flex flex-col gap-1">
+                  <div className="rounded-xl bg-[#0E1116]/80 border border-on-primary/10 px-2.5 min-[380px]:px-3 py-2.5 flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-brand-sky" />
-                      <span className="font-label text-[11px] font-medium text-on-primary/75">
+                      <span className="w-2 h-2 rounded-full bg-brand-sky shrink-0" />
+                      <span className="font-label text-[11px] font-medium text-on-primary/75 truncate">
                         Fat
                       </span>
                     </div>
-                    <span className="font-mono text-[15px] font-semibold text-on-primary tabular-nums">
+                    <span className="font-mono text-sm min-[380px]:text-[15px] font-semibold text-on-primary tabular-nums">
                       {computedPlan.fat} g
                     </span>
                     <span className="font-mono text-[11px] font-medium text-brand-sky tabular-nums">
@@ -1253,7 +1253,7 @@ export function OnboardingWizard() {
             </main>
           </div>
 
-          <footer className="flex items-center gap-3 pt-6 pb-2">
+          <footer className="flex items-center gap-3 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('onboarding-training')}
@@ -1487,7 +1487,7 @@ export function OnboardingWizard() {
           onClick={() => setLegalDialog(null)}
         >
           <div
-            className="w-full max-w-md rounded-3xl bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-3"
+            className="w-full max-w-md max-h-[85svh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
