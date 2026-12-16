@@ -170,7 +170,6 @@ export function MealScannerModal({
   const [mode, setMode] = useState<ScannerMode>(initialMode);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [flashOn, setFlashOn] = useState(false);
-  const [multiGuideOn, setMultiGuideOn] = useState(false);
   const [slotMenuOpen, setSlotMenuOpen] = useState(false);
 
   const [cameraActive, setCameraActive] = useState(false);
@@ -184,6 +183,8 @@ export function MealScannerModal({
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const slotMenuContainerRef = useRef<HTMLDivElement>(null);
+  const centerSlotButtonRef = useRef<HTMLButtonElement>(null);
   const analyzeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -201,12 +202,31 @@ export function MealScannerModal({
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        if (slotMenuOpen) {
+          setSlotMenuOpen(false);
+        } else {
+          onClose();
+        }
       }
     };
     document.addEventListener('keydown', onEsc, true);
     return () => document.removeEventListener('keydown', onEsc, true);
-  }, [open, onClose]);
+  }, [open, slotMenuOpen, onClose]);
+
+  useEffect(() => {
+    if (!slotMenuOpen) return;
+    const handleOutside = (e: PointerEvent) => {
+      if (
+        slotMenuContainerRef.current &&
+        !slotMenuContainerRef.current.contains(e.target as Node) &&
+        !centerSlotButtonRef.current?.contains(e.target as Node)
+      ) {
+        setSlotMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    return () => document.removeEventListener('pointerdown', handleOutside);
+  }, [slotMenuOpen]);
 
   useEffect(() => {
     if (!open) {
@@ -350,9 +370,7 @@ export function MealScannerModal({
 
   const modeHint =
     mode === 'food'
-      ? multiGuideOn
-        ? 'Multi-item mode: keep all foods inside the frame'
-        : 'Center your meal inside the frame'
+      ? 'Center your meal inside the frame'
       : mode === 'label'
       ? 'Align the nutrition facts panel inside the frame'
       : 'Align the product barcode inside the frame';
@@ -422,24 +440,39 @@ export function MealScannerModal({
           <X className="w-5 h-5" aria-hidden="true" />
         </button>
 
-        {/* Brand Title + Meal Slot Selector */}
-        <div className="relative flex flex-col items-center text-center">
+        {/* Brand Title + Active Meal Slot */}
+        <div className="flex flex-col items-center text-center">
           <span className="font-headline text-xl font-bold tracking-tight text-white drop-shadow-sm">
             Calothrix
           </span>
           <button
+            ref={centerSlotButtonRef}
             type="button"
             onClick={() => setSlotMenuOpen((prev) => !prev)}
             className="mt-0.5 px-2.5 py-0.5 rounded-full font-label text-xs font-medium text-white/90 hover:bg-white/15 transition-colors"
           >
             {activeSlotLabel}
           </button>
+        </div>
+
+        {/* Top-Right Meal Picker Button */}
+        <div ref={slotMenuContainerRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setSlotMenuOpen((prev) => !prev)}
+            aria-expanded={slotMenuOpen}
+            aria-haspopup="listbox"
+            aria-label="Select meal slot"
+            className="w-11 h-11 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white flex items-center justify-center hover:bg-black/65 active:scale-95 transition-all"
+          >
+            <Layers className="w-5 h-5" aria-hidden="true" />
+          </button>
 
           {slotMenuOpen && (
             <div
               role="listbox"
-              aria-label="Choose meal slot"
-              className="absolute top-full mt-2 w-40 rounded-2xl bg-[#1C1E24]/95 backdrop-blur-md border border-white/15 p-1 shadow-2xl flex flex-col gap-0.5 z-30"
+              aria-label="Select meal"
+              className="absolute right-0 top-full mt-2 w-44 rounded-2xl bg-white border border-black/10 p-1.5 shadow-2xl flex flex-col gap-0.5 z-30"
             >
               {SLOT_OPTIONS.map((opt) => {
                 const isSelected = opt.slot === slot;
@@ -453,34 +486,20 @@ export function MealScannerModal({
                       onSlotChange(opt.slot);
                       setSlotMenuOpen(false);
                     }}
-                    className={`rounded-xl px-3 py-2 flex items-center justify-between text-left text-xs font-semibold transition-colors ${
+                    className={`rounded-xl px-3 py-2.5 flex items-center justify-between text-left font-label text-sm transition-colors ${
                       isSelected
-                        ? 'bg-brand-lime text-[#16171B]'
-                        : 'text-white hover:bg-white/10'
+                        ? 'bg-[#F3F4F6] text-[#141619] font-semibold'
+                        : 'bg-white text-[#141619] font-medium hover:bg-[#F3F4F6]'
                     }`}
                   >
                     <span>{opt.label}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                    {isSelected && <Check className="w-4 h-4 text-[#141619]" aria-hidden="true" />}
                   </button>
                 );
               })}
             </div>
           )}
         </div>
-
-        <button
-          type="button"
-          onClick={() => setMultiGuideOn((prev) => !prev)}
-          aria-pressed={multiGuideOn}
-          aria-label="Toggle multi-item scan guide"
-          className={`w-11 h-11 rounded-full backdrop-blur-md border flex items-center justify-center active:scale-95 transition-all ${
-            multiGuideOn
-              ? 'bg-brand-lime text-[#16171B] border-brand-lime'
-              : 'bg-black/45 text-white border-white/15 hover:bg-black/65'
-          }`}
-        >
-          <Layers className="w-5 h-5" aria-hidden="true" />
-        </button>
       </header>
 
       {/* Center Viewfinder Frame */}
