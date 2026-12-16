@@ -16,7 +16,7 @@ function isEditableElement(el: EventTarget | null): boolean {
 }
 
 export function BottomNav() {
-  const { activePage, workoutSubView, navigateTo, setPlusSheetOpen, setProfileOpen } = useCalothrix();
+  const { activePage, workoutSubView, progressTab, navigateTo, setPlusSheetOpen, setProfileOpen } = useCalothrix();
   const [keyboardInputFocused, setKeyboardInputFocused] = useState(false);
 
   useEffect(() => {
@@ -162,10 +162,10 @@ export function BottomNav() {
         </div>
       </aside>
 
-      {/* Mobile Floating 5-Slot Bottom Navigation (< lg) — Today, Workout setup & Progress */}
+      {/* Mobile Floating 5-Slot Bottom Navigation (< lg) — Today, Workout setup & Progress (Overview) */}
       {!keyboardInputFocused &&
         (activePage === 'today' ||
-          activePage === 'progress' ||
+          (activePage === 'progress' && progressTab !== 'photos') ||
           (activePage === 'workout' && workoutSubView === 'setup')) && (
         <nav
           aria-label="Primary navigation"

@@ -213,8 +213,8 @@ export function ActivityPage() {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setLogModalOpen(true)}
-              aria-label="Log workout session"
+              onClick={() => navigateTo('workout')}
+              aria-label="Go to workout"
               className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100"
             >
               <Plus className="w-5 h-5" aria-hidden="true" />

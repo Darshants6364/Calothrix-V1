@@ -463,7 +463,13 @@ export function ProgressPage() {
       </div>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-md lg:max-w-5xl mx-auto px-5 lg:px-8 pt-4 pb-32 lg:pb-12">
+      <main
+        className={`flex-1 w-full max-w-md lg:max-w-5xl mx-auto px-5 lg:px-8 pt-4 lg:pb-12 ${
+          activeSection === 'photos'
+            ? 'pb-[max(2rem,env(safe-area-inset-bottom))]'
+            : 'pb-32'
+        }`}
+      >
         {/* OVERVIEW TAB */}
         {activeSection === 'overview' && (
           <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4 items-start">
