@@ -36,9 +36,9 @@ export function ConnectTrainerView({
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-surface-page text-on-surface">
+    <div className="flex-1 min-h-0 flex flex-col bg-surface-page text-on-surface overflow-hidden">
       {/* Top Onboarding Bar */}
-      <header className="px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2 bg-surface-page lg:rounded-t-3xl">
+      <header className="shrink-0 px-5 lg:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2 bg-surface-page lg:rounded-t-3xl">
         <button
           type="button"
           onClick={onBack}
@@ -65,10 +65,10 @@ export function ConnectTrainerView({
       </header>
 
       {/* Main Onboarding Surface */}
-      <main className="flex-1 flex flex-col justify-start bg-surface rounded-t-[28px] border-t border-outline-variant px-5 lg:px-8 pt-4 pb-8 gap-3.5">
+      <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-between bg-surface rounded-t-[28px] border-t border-outline-variant px-5 lg:px-8 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] lg:pb-6 gap-2.5">
         {/* Hero Illustration + Headline */}
-        <section className="flex flex-col items-center text-center gap-2">
-          <div className="w-full max-w-[172px] flex items-center justify-center">
+        <section className="flex flex-col items-center text-center gap-1.5">
+          <div className="w-full max-w-[116px] sm:max-w-[140px] flex items-center justify-center">
             <img
               src="/assets/illustrations/link-trainer.png"
               alt="Link with your personal trainer illustration"
@@ -76,11 +76,11 @@ export function ConnectTrainerView({
             />
           </div>
 
-          <div className="flex flex-col items-center gap-1 max-w-[320px]">
-            <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
+          <div className="flex flex-col items-center gap-0.5 max-w-[320px]">
+            <h1 className="font-headline text-xl sm:text-2xl font-bold leading-tight tracking-[-0.25px] text-on-surface text-balance">
               Link with your trainer.
             </h1>
-            <p className="font-body text-sm leading-5 text-on-surface-variant text-pretty">
+            <p className="font-body text-[13px] sm:text-sm leading-4 sm:leading-5 text-on-surface-variant text-pretty">
               Enter the unique invite code from your personal trainer to unlock personalized coaching.
             </p>
           </div>
@@ -89,7 +89,7 @@ export function ConnectTrainerView({
         {/* Featured Benefit Card */}
         <section
           aria-label="What you unlock by connecting"
-          className="rounded-[20px] bg-surface-container-low border border-outline-variant p-3.5 flex flex-col gap-2.5"
+          className="rounded-[20px] bg-surface-container-low border border-outline-variant p-3 flex flex-col gap-2"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-label text-xs font-semibold tracking-[0.2px] text-on-surface">
@@ -101,29 +101,29 @@ export function ConnectTrainerView({
           </div>
 
           <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-2xl bg-surface border border-outline-variant p-2.5 flex flex-col items-center text-center gap-1.5">
-              <div className="w-8 h-8 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface">
-                <Utensils className="w-4 h-4" aria-hidden="true" />
+            <div className="rounded-2xl bg-surface border border-outline-variant p-2 flex flex-col items-center text-center gap-1">
+              <div className="w-7 h-7 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface">
+                <Utensils className="w-3.5 h-3.5" aria-hidden="true" />
               </div>
-              <span className="font-label text-[11px] font-medium leading-[14px] tracking-[0.25px] text-on-surface">
+              <span className="font-label text-[11px] font-medium leading-[13px] tracking-[0.25px] text-on-surface">
                 Custom recipes
               </span>
             </div>
 
-            <div className="rounded-2xl bg-surface border border-outline-variant p-2.5 flex flex-col items-center text-center gap-1.5">
-              <div className="w-8 h-8 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface">
-                <Dumbbell className="w-4 h-4" aria-hidden="true" />
+            <div className="rounded-2xl bg-surface border border-outline-variant p-2 flex flex-col items-center text-center gap-1">
+              <div className="w-7 h-7 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface">
+                <Dumbbell className="w-3.5 h-3.5" aria-hidden="true" />
               </div>
-              <span className="font-label text-[11px] font-medium leading-[14px] tracking-[0.25px] text-on-surface">
+              <span className="font-label text-[11px] font-medium leading-[13px] tracking-[0.25px] text-on-surface">
                 Workout plans
               </span>
             </div>
 
-            <div className="rounded-2xl bg-surface border border-outline-variant p-2.5 flex flex-col items-center text-center gap-1.5">
-              <div className="w-8 h-8 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface">
-                <MessageSquare className="w-4 h-4" aria-hidden="true" />
+            <div className="rounded-2xl bg-surface border border-outline-variant p-2 flex flex-col items-center text-center gap-1">
+              <div className="w-7 h-7 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface">
+                <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
               </div>
-              <span className="font-label text-[11px] font-medium leading-[14px] tracking-[0.25px] text-on-surface">
+              <span className="font-label text-[11px] font-medium leading-[13px] tracking-[0.25px] text-on-surface">
                 Weekly assistance
               </span>
             </div>
@@ -132,14 +132,14 @@ export function ConnectTrainerView({
 
         {/* Prominent Trainer Code Input */}
         <section aria-label="Trainer code entry" className="flex flex-col gap-2">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             <label
               htmlFor="trainer-code-input"
               className="font-label text-xs font-semibold tracking-[0.2px] text-on-surface"
             >
               Trainer invite code
             </label>
-            <div className="flex items-center gap-2 h-14 px-4 rounded-[20px] bg-surface-container-low border border-outline-variant focus-within:border-primary focus-within:bg-surface transition-colors duration-100">
+            <div className="flex items-center gap-2 h-12 px-4 rounded-[18px] bg-surface-container-low border border-outline-variant focus-within:border-primary focus-within:bg-surface transition-colors duration-100">
               <KeyRound className="w-[18px] h-[18px] text-on-surface-variant shrink-0" aria-hidden="true" />
               <input
                 ref={inputRef}
@@ -165,7 +165,7 @@ export function ConnectTrainerView({
                 aria-invalid={showError || undefined}
                 aria-describedby={showError ? 'trainer-code-error' : undefined}
                 placeholder="e.g. CAL-4829"
-                className="flex-1 min-w-0 bg-transparent border-0 p-0 font-mono text-xl font-semibold leading-[26px] tracking-wider uppercase text-on-surface placeholder:text-outline placeholder:normal-case placeholder:tracking-normal placeholder:font-body placeholder:text-sm placeholder:font-normal focus:outline-none focus:ring-0"
+                className="flex-1 min-w-0 bg-transparent border-0 p-0 font-mono text-lg font-semibold leading-[24px] tracking-wider uppercase text-on-surface placeholder:text-outline placeholder:normal-case placeholder:tracking-normal placeholder:font-body placeholder:text-sm placeholder:font-normal focus:outline-none focus:ring-0"
               />
             </div>
             {showError && (
@@ -180,19 +180,19 @@ export function ConnectTrainerView({
           </div>
 
           {/* Clear Instructions */}
-          <div className="rounded-[20px] bg-surface-container-low p-3.5 flex flex-col gap-2">
+          <div className="rounded-[18px] bg-surface-container-low p-3 flex flex-col gap-1.5">
             <div className="flex items-center gap-1.5">
               <Info className="w-4 h-4 text-on-surface shrink-0" aria-hidden="true" />
-              <h2 className="font-label text-sm font-semibold tracking-[0.1px] text-on-surface">
+              <h2 className="font-label text-xs sm:text-sm font-semibold tracking-[0.1px] text-on-surface">
                 How to get your code
               </h2>
             </div>
-            <ul className="flex flex-col gap-1.5 text-left">
+            <ul className="flex flex-col gap-1 text-left">
               <li className="flex items-start gap-2">
                 <span className="font-mono text-xs font-medium text-on-surface-variant shrink-0 tabular-nums">
                   1.
                 </span>
-                <span className="font-body text-sm leading-5 text-on-surface-variant">
+                <span className="font-body text-xs sm:text-sm leading-4 sm:leading-5 text-on-surface-variant">
                   Ask your personal trainer to open{' '}
                   <strong className="font-semibold text-on-surface">Invite Client</strong> in their
                   Calothrix Coach dashboard.
@@ -202,7 +202,7 @@ export function ConnectTrainerView({
                 <span className="font-mono text-xs font-medium text-on-surface-variant shrink-0 tabular-nums">
                   2.
                 </span>
-                <span className="font-body text-sm leading-5 text-on-surface-variant">
+                <span className="font-body text-xs sm:text-sm leading-4 sm:leading-5 text-on-surface-variant">
                   Have them share their unique 8-character code and enter it above.
                 </span>
               </li>
@@ -211,7 +211,7 @@ export function ConnectTrainerView({
         </section>
 
         {/* Bottom CTA */}
-        <section className="pt-1 flex flex-col items-center gap-2">
+        <section className="pt-0.5 flex flex-col items-center gap-1.5">
           <button
             id="connect-code-btn"
             type="button"

@@ -97,8 +97,8 @@ export function ProfilePage() {
 
   if (activeSubView === 'trainer-connect') {
     return (
-      <div className="min-h-screen bg-surface-page lg:bg-surface-container-low flex flex-col text-on-surface">
-        <div className="min-h-screen lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
+      <div className="fixed inset-0 z-30 h-[100dvh] overflow-hidden bg-surface-page flex flex-col text-on-surface lg:static lg:inset-auto lg:z-auto lg:h-auto lg:min-h-screen lg:bg-surface-container-low">
+        <div className="h-full lg:h-auto lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
           <ConnectTrainerView
             onBack={() => setActiveSubView(null)}
             onSkip={() => setActiveSubView(null)}

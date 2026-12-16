@@ -53,9 +53,10 @@ export function TodayPage() {
     trainerRecipes,
     connectTrainer,
     openMealLogger,
+    todayTrainerOpen,
+    setTodayTrainerOpen,
   } = useCalothrix();
 
-  const [trainerConnectOpen, setTrainerConnectOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calMonthDate, setCalMonthDate] = useState(
     () => new Date(todayDate.getFullYear(), todayDate.getMonth(), 1)
@@ -568,16 +569,16 @@ export function TodayPage() {
     </button>
   );
 
-  if (trainerConnectOpen) {
+  if (todayTrainerOpen) {
     return (
-      <div className="min-h-screen bg-surface-page lg:bg-surface-container-low flex flex-col text-on-surface">
-        <div className="min-h-screen lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
+      <div className="fixed inset-0 z-30 h-[100dvh] overflow-hidden bg-surface-page flex flex-col text-on-surface lg:static lg:inset-auto lg:z-auto lg:h-auto lg:min-h-screen lg:bg-surface-container-low">
+        <div className="h-full lg:h-auto lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
           <ConnectTrainerView
-            onBack={() => setTrainerConnectOpen(false)}
-            onSkip={() => setTrainerConnectOpen(false)}
+            onBack={() => setTodayTrainerOpen(false)}
+            onSkip={() => setTodayTrainerOpen(false)}
             onConnect={(code) => {
               connectTrainer(code);
-              setTrainerConnectOpen(false);
+              setTodayTrainerOpen(false);
             }}
           />
         </div>
@@ -825,7 +826,8 @@ export function TodayPage() {
                   tab: 2,
                 });
               } else {
-                setTrainerConnectOpen(true);
+                setTodayTrainerOpen(true);
+                window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
               }
             }}
             className="w-full rounded-2xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 active:scale-[0.99] transition-all duration-100"

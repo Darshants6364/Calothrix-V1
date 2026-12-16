@@ -937,6 +937,8 @@ interface CalothrixContextValue {
   saveWorkoutPlan: (plan: WorkoutPlan, options?: { silent?: boolean }) => void;
   workoutSubView: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session';
   setWorkoutSubView: (view: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session') => void;
+  todayTrainerOpen: boolean;
+  setTodayTrainerOpen: (open: boolean) => void;
 
   // Global overlays & feedback
   plusSheetOpen: boolean;
@@ -992,6 +994,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [weightReturnPage, setWeightReturnPage] = useState<AppPage>('today');
   const [logWeightReturnPage, setLogWeightReturnPage] = useState<AppPage>('progress');
   const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer' | 'active-session'>('setup');
+  const [todayTrainerOpen, setTodayTrainerOpen] = useState(false);
   const [progressTab, setProgressTab] = useState<ProgressTab>('overview');
   const [nutritionTab, setNutritionTab] = useState<NutritionTab>('all');
   const [activityTab, setActivityTab] = useState<ActivityTab>('volume');
@@ -1098,6 +1101,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const showToast = (msg: string) => setToastMessage(msg);
 
   const navigateTo = (page: AppPage, options?: NavigationOptions) => {
+    setTodayTrainerOpen(false);
     if (options?.nutritionTab) setNutritionTab(options.nutritionTab);
     if (options?.activityTab) setActivityTab(options.activityTab);
     if (options?.progressTab) setProgressTab(options.progressTab);
@@ -2020,6 +2024,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     saveWorkoutPlan,
     workoutSubView,
     setWorkoutSubView,
+    todayTrainerOpen,
+    setTodayTrainerOpen,
     plusSheetOpen,
     setPlusSheetOpen,
     mealModalTitle,

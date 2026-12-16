@@ -23,11 +23,11 @@ import { WelcomeAuthFlow } from './pages/WelcomeAuthFlow';
 import { WorkoutPage } from './pages/WorkoutPage';
 
 function AppShell() {
-  const { activePage, workoutSubView, progressTab, toastMessage, isAuthenticated } = useCalothrix();
+  const { activePage, workoutSubView, todayTrainerOpen, progressTab, toastMessage, isAuthenticated } = useCalothrix();
 
   const mobileNavVisible =
     isAuthenticated &&
-    (activePage === 'today' ||
+    ((activePage === 'today' && !todayTrainerOpen) ||
       (activePage === 'progress' && progressTab !== 'photos') ||
       (activePage === 'workout' && workoutSubView === 'setup'));
 
