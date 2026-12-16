@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Droplets,
   Dumbbell,
   Flag,
   Flame,
@@ -12,7 +13,9 @@ import {
   Scale,
   Timer,
   User,
+  UserPlus,
 } from 'lucide-react';
+import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
 import { CarbsIcon, FatIcon, ProteinIcon } from '../components/Icons';
 import { MealsSection } from '../components/MealsSection';
 import { WeekStreakStrip } from '../components/WeekStreakStrip';
@@ -45,8 +48,14 @@ export function TodayPage() {
     setTodaySlide,
     workoutPlan,
     setProModalOpen,
+    trainerConnected,
+    trainerProfile,
+    trainerRecipes,
+    connectTrainer,
+    openMealLogger,
   } = useCalothrix();
 
+  const [trainerConnectOpen, setTrainerConnectOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calMonthDate, setCalMonthDate] = useState(
     () => new Date(todayDate.getFullYear(), todayDate.getMonth(), 1)
@@ -559,6 +568,23 @@ export function TodayPage() {
     </button>
   );
 
+  if (trainerConnectOpen) {
+    return (
+      <div className="min-h-screen bg-surface-page lg:bg-surface-container-low flex flex-col text-on-surface">
+        <div className="min-h-screen lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
+          <ConnectTrainerView
+            onBack={() => setTrainerConnectOpen(false)}
+            onSkip={() => setTrainerConnectOpen(false)}
+            onConnect={(code) => {
+              connectTrainer(code);
+              setTrainerConnectOpen(false);
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-surface-page text-on-surface flex flex-col">
       {/* Top Header */}
@@ -713,6 +739,123 @@ export function TodayPage() {
 
         {/* Today's Meals */}
         <MealsSection />
+
+        {/* Healthy Habits */}
+        <section aria-label="Healthy habits" className="flex flex-col gap-2.5">
+          <h2 className="font-title text-lg font-semibold text-on-surface">Healthy Habits</h2>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigateTo('water', { todaySlide: 3 })}
+              className="w-full rounded-2xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 active:scale-[0.99] transition-all duration-100"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-xl bg-water-tint border border-brand-sky/40 flex items-center justify-center shrink-0">
+                  <Droplets className="w-5 h-5 text-brand-blue" aria-hidden="true" />
+                </span>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-[16px] font-semibold text-on-surface leading-tight">
+                    Water
+                  </span>
+                  <span className="font-body text-xs text-on-surface-variant truncate mt-0.5 tabular-nums">
+                    {waterLiters} / {waterGoalLiters} L · {waterPct}% of goal
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateTo('workout')}
+              className="w-full rounded-2xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 active:scale-[0.99] transition-all duration-100"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-xl bg-[#F0F1F4] border border-outline-variant/80 flex items-center justify-center shrink-0">
+                  <Dumbbell className="w-5 h-5 text-primary" aria-hidden="true" />
+                </span>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-[16px] font-semibold text-on-surface leading-tight">
+                    Exercise
+                  </span>
+                  <span className="font-body text-xs text-on-surface-variant truncate mt-0.5 tabular-nums">
+                    {todayMins} / {goals.workoutMinutes} min · {todayBurn} kcal burned
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateTo('weight', { returnTo: 'today' })}
+              className="w-full rounded-2xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 active:scale-[0.99] transition-all duration-100"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-xl bg-brand-lime/20 border border-brand-lime/50 flex items-center justify-center shrink-0">
+                  <Scale className="w-5 h-5 text-brand-green" aria-hidden="true" />
+                </span>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-[16px] font-semibold text-on-surface leading-tight">
+                    Weight
+                  </span>
+                  <span className="font-body text-xs text-on-surface-variant truncate mt-0.5 tabular-nums">
+                    {latestWeight.toFixed(1)} kg · Target {goals.weightGoalKg.toFixed(1)} kg
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+
+        {/* Trainer */}
+        <section aria-label="Trainer" className="flex flex-col gap-2.5">
+          <h2 className="font-title text-lg font-semibold text-on-surface">Trainer</h2>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (trainerConnected) {
+                openMealLogger({
+                  title: 'Trainer recipes',
+                  slot: 'breakfast',
+                  mode: 'log-food',
+                  tab: 2,
+                });
+              } else {
+                setTrainerConnectOpen(true);
+              }
+            }}
+            className="w-full rounded-2xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 active:scale-[0.99] transition-all duration-100"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              {trainerConnected ? (
+                <span className="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center shrink-0 font-label text-xs font-semibold">
+                  {trainerProfile.initials}
+                </span>
+              ) : (
+                <span className="w-10 h-10 rounded-xl bg-surface-container-low border border-outline-variant/80 flex items-center justify-center shrink-0">
+                  <UserPlus className="w-5 h-5 text-on-surface" aria-hidden="true" />
+                </span>
+              )}
+
+              <div className="flex flex-col min-w-0">
+                <span className="font-title text-[16px] font-semibold text-on-surface leading-tight truncate">
+                  {trainerConnected ? trainerProfile.name : 'Connect with trainer'}
+                </span>
+                <span className="font-body text-xs text-on-surface-variant truncate mt-0.5">
+                  {trainerConnected
+                    ? `${trainerProfile.program} · ${trainerRecipes.length} ${trainerRecipes.length === 1 ? 'recipe' : 'recipes'}`
+                    : 'Enter your coach code for custom meals & plans'}
+                </span>
+              </div>
+            </div>
+
+            <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+          </button>
+        </section>
       </main>
 
       {/* Frosted Glass Monthly Calendar Popover */}
