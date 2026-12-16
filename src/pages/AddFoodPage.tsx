@@ -900,10 +900,10 @@ export function AddFoodPage() {
                 <button
                   type="button"
                   onClick={closeMealLogger}
-                  aria-label="Close"
+                  aria-label="Back"
                   className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
                 >
-                  <X className="w-5 h-5" aria-hidden="true" />
+                  <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                 </button>
               )}
 
