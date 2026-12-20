@@ -107,8 +107,8 @@ export function CoachShareProgressModal({
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(36, 36, canvas.width - 72, canvas.height - 72);
 
-        // Calothrix 3-color logo accent bar (lime / coral / sky)
-        ctx.fillStyle = '#C2E846';
+        // Calothrix 3-color logo accent bar (green / coral / sky)
+        ctx.fillStyle = '#15803D';
         ctx.fillRect(36, 36, 216, 10);
         ctx.fillStyle = '#FC7059';
         ctx.fillRect(252, 36, 216, 10);
@@ -215,7 +215,7 @@ export function CoachShareProgressModal({
             <div className="w-full max-w-[292px] rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col justify-between text-on-surface select-none shadow-[0_8px_24px_rgba(20,22,25,0.08)]">
               {/* Calothrix 3-ring accent bar */}
               <div className="grid grid-cols-3 gap-1 mb-3" aria-hidden="true">
-                <span className="h-1 rounded-full bg-brand-lime" />
+                <span className="h-1 rounded-full bg-brand-green" />
                 <span className="h-1 rounded-full bg-brand-coral" />
                 <span className="h-1 rounded-full bg-brand-sky" />
               </div>

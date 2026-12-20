@@ -303,6 +303,130 @@ async function startServer() {
     }
   });
 
+  app.post('/api/coach/workout-ai', async (req, res) => {
+    const ai = getGeminiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error: 'GEMINI_API_KEY is not configured in server secrets. Add it in Settings > Secrets to use AI Workout Copilot.',
+      });
+    }
+
+    try {
+      const {
+        mode = 'generate',
+        prompt,
+        goal,
+        equipment,
+        daysPerWeek,
+        sessionMinutes,
+        splitStyle,
+        currentSchedule,
+        targetDayIndex,
+        clientSummary,
+      } = req.body ?? {};
+
+      if (!prompt && mode === 'modify') {
+        return res.status(400).json({ error: 'Please describe what you want AI to change.' });
+      }
+
+      const systemInstruction = [
+        'You are an NSCA-certified strength & conditioning coach inside Calothrix Coach Portal.',
+        'Always return a complete 7-day weeklySchedule covering dayIndex 0 (Sunday) through 6 (Saturday) with zero missing dayIndex values.',
+        'Format setsReps concisely like "4 × 8", "3 × 10", or "3 × 45s" using the " × " character.',
+        'Use clean muscleGroup labels like Chest, Upper chest, Back, Lats, Mid back, Shoulders, Side delts, Rear delts, Biceps, Triceps, Quads · Glutes, Hamstrings, Calves, Glutes, Core, Abs.',
+        'For rest days set isRest: true, focus: "Rest", durationMin: 0, exercises: [].',
+        'For training days set isRest: false, realistic durationMin (e.g. 30-75), and 4-6 balanced exercises matching the requested equipment.',
+        'In changedDayIndices, list the exact dayIndex integers (0-6) that were newly created or modified.',
+        mode === 'modify'
+          ? 'Preserve all unmodified days from currentSchedule unless the coach asks to rebuild the entire week.'
+          : mode === 'suggest-day'
+          ? `Focus specifically on upgrading or building dayIndex ${Number(targetDayIndex ?? 1)} while preserving all other days from currentSchedule.`
+          : 'Design a safe, progressive weekly split aligned with the coach prompt, goal, equipment, and daysPerWeek.',
+      ].join(' ');
+
+      const inputParts = [
+        `Mode: ${mode}`,
+        prompt ? `Coach prompt: ${String(prompt)}` : '',
+        goal ? `Training goal: ${String(goal)}` : '',
+        equipment ? `Available equipment: ${String(equipment)}` : '',
+        daysPerWeek ? `Target training days per week: ${Number(daysPerWeek)}` : '',
+        sessionMinutes ? `Target session duration: ${Number(sessionMinutes)} min` : '',
+        splitStyle ? `Preferred split style: ${String(splitStyle)}` : '',
+        typeof targetDayIndex === 'number' ? `Target dayIndex: ${targetDayIndex}` : '',
+        clientSummary ? `Target client context:\n${JSON.stringify(clientSummary)}` : '',
+        Array.isArray(currentSchedule)
+          ? `Current 7-day schedule:\n${JSON.stringify(currentSchedule)}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        system_instruction: systemInstruction,
+        input: inputParts,
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              planName: {
+                type: 'string',
+                description: 'Concise workout plan title, e.g. "4-Day Knee-Friendly Hypertrophy"',
+              },
+              splitLabel: {
+                type: 'string',
+                description: 'Short split summary, e.g. "Upper / Lower · 4d"',
+              },
+              summary: {
+                type: 'string',
+                description: '1-2 concise coaching sentences explaining the split or changes made.',
+              },
+              changedDayIndices: {
+                type: 'array',
+                items: { type: 'integer' },
+              },
+              weeklySchedule: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    dayIndex: { type: 'integer' },
+                    isRest: { type: 'boolean' },
+                    focus: { type: 'string' },
+                    durationMin: { type: 'integer' },
+                    exercises: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        properties: {
+                          name: { type: 'string' },
+                          muscleGroup: { type: 'string' },
+                          setsReps: { type: 'string' },
+                        },
+                        required: ['name', 'muscleGroup', 'setsReps'],
+                      },
+                    },
+                  },
+                  required: ['dayIndex', 'isRest', 'focus', 'durationMin', 'exercises'],
+                },
+              },
+            },
+            required: ['planName', 'splitLabel', 'summary', 'changedDayIndices', 'weeklySchedule'],
+          },
+        },
+      });
+
+      const raw = interaction.output_text?.trim() || '{}';
+      const parsed = JSON.parse(raw);
+      return res.json(parsed);
+    } catch (err) {
+      return handleGeminiError(res, err);
+    }
+  });
+
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

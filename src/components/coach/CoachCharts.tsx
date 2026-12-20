@@ -181,7 +181,7 @@ export function MacroConcentricRings({
           cy="60"
           r="54"
           fill="none"
-          stroke="#C2E846"
+          stroke="#15803D"
           strokeWidth="6.5"
           strokeLinecap="round"
           strokeDasharray={`${proteinArc} ${outerCirc}`}

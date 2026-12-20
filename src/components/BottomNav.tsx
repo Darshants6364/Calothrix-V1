@@ -1,42 +1,10 @@
-import { useEffect, useState } from 'react';
 import { BarChart3, Droplets, Dumbbell, Home, Plus, Utensils } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
 import type { AppPage } from '../types/calothrix';
 import { CalothrixLogo } from './Icons';
 
-function isEditableElement(el: EventTarget | null): boolean {
-  if (!(el instanceof HTMLElement)) return false;
-  const tag = el.tagName;
-  if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  if (tag === 'INPUT') {
-    const type = (el as HTMLInputElement).type;
-    return !['checkbox', 'radio', 'range', 'button', 'submit', 'reset'].includes(type);
-  }
-  return el.isContentEditable;
-}
-
 export function BottomNav() {
   const { activePage, workoutSubView, todayTrainerOpen, progressTab, navigateTo, setPlusSheetOpen, setProfileOpen } = useCalothrix();
-  const [keyboardInputFocused, setKeyboardInputFocused] = useState(false);
-
-  useEffect(() => {
-    const handleFocusIn = (e: FocusEvent) => {
-      if (isEditableElement(e.target)) {
-        setKeyboardInputFocused(true);
-      }
-    };
-    const handleFocusOut = () => {
-      window.setTimeout(() => {
-        setKeyboardInputFocused(isEditableElement(document.activeElement));
-      }, 40);
-    };
-    document.addEventListener('focusin', handleFocusIn);
-    document.addEventListener('focusout', handleFocusOut);
-    return () => {
-      document.removeEventListener('focusin', handleFocusIn);
-      document.removeEventListener('focusout', handleFocusOut);
-    };
-  }, []);
 
   if ((activePage === 'workout' && workoutSubView === 'active-session') || activePage === 'log-weight') {
     return null;
@@ -163,86 +131,85 @@ export function BottomNav() {
       </aside>
 
       {/* Mobile Floating 5-Slot Bottom Navigation (< lg) — Today, Workout setup & Progress (Overview) */}
-      {!keyboardInputFocused &&
-        ((activePage === 'today' && !todayTrainerOpen) ||
-          (activePage === 'progress' && progressTab !== 'photos') ||
-          (activePage === 'workout' && workoutSubView === 'setup')) && (
+      {((activePage === 'today' && !todayTrainerOpen) ||
+        (activePage === 'progress' && progressTab !== 'photos') ||
+        (activePage === 'workout' && workoutSubView === 'setup')) && (
         <nav
           aria-label="Primary navigation"
-          className="lg:hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-full max-w-md z-20 px-5 pointer-events-none"
+          className="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md z-20 px-5 pointer-events-none"
         >
-        <div className="pointer-events-auto relative grid grid-cols-5 items-center p-1.5 rounded-full bg-surface/95 backdrop-blur-md border border-outline-variant shadow-[0_8px_24px_rgba(17,24,39,0.08)]">
-          <button
-            type="button"
-            onClick={() => navigateTo('today')}
-            aria-current={activePage === 'today' ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
-              activePage === 'today'
-                ? 'bg-surface-container text-on-surface'
-                : 'text-on-surface-variant hover:text-on-surface'
-            }`}
-          >
-            <Home className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
-            <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
-              Today
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigateTo('add-food')}
-            className="flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] text-on-surface-variant hover:text-on-surface"
-          >
-            <Utensils className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
-            <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
-              Nutrition
-            </span>
-          </button>
-
-          <div className="relative flex items-center justify-center h-full">
+          <div className="pointer-events-auto relative grid grid-cols-5 items-center p-1.5 rounded-full bg-surface/95 backdrop-blur-md border border-outline-variant shadow-[0_8px_24px_rgba(17,24,39,0.08)]">
             <button
               type="button"
-              onClick={() => setPlusSheetOpen(true)}
-              aria-label="Quick log"
-              className="absolute -top-7 inline-flex items-center justify-center w-14 h-14 rounded-full bg-on-surface text-surface ring-4 ring-surface shadow-[0_8px_18px_rgba(17,24,39,0.18)] hover:bg-primary hover:text-on-primary active:scale-95 transition-all duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              onClick={() => navigateTo('today')}
+              aria-current={activePage === 'today' ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
+                activePage === 'today'
+                  ? 'bg-surface-container text-on-surface'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
             >
-              <Plus className="w-7 h-7" aria-hidden="true" />
+              <Home className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
+              <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+                Today
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateTo('add-food')}
+              className="flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] text-on-surface-variant hover:text-on-surface"
+            >
+              <Utensils className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
+              <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+                Nutrition
+              </span>
+            </button>
+
+            <div className="relative flex items-center justify-center h-full">
+              <button
+                type="button"
+                onClick={() => setPlusSheetOpen(true)}
+                aria-label="Quick log"
+                className="absolute -top-7 inline-flex items-center justify-center w-14 h-14 rounded-full bg-on-surface text-surface ring-4 ring-surface shadow-[0_8px_18px_rgba(17,24,39,0.18)] hover:bg-primary hover:text-on-primary active:scale-95 transition-all duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <Plus className="w-6 h-6" aria-hidden="true" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigateTo('workout')}
+              aria-current={activePage === 'workout' ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
+                activePage === 'workout'
+                  ? 'bg-surface-container text-on-surface'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              <Dumbbell className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
+              <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+                Workout
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateTo('progress')}
+              aria-current={activePage === 'progress' ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
+                activePage === 'progress'
+                  ? 'bg-surface-container text-on-surface'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              <BarChart3 className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
+              <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+                Progress
+              </span>
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => navigateTo('workout')}
-            aria-current={activePage === 'workout' ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
-              activePage === 'workout'
-                ? 'bg-surface-container text-on-surface'
-                : 'text-on-surface-variant hover:text-on-surface'
-            }`}
-          >
-            <Dumbbell className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
-            <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
-              Workout
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigateTo('progress')}
-            aria-current={activePage === 'progress' ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
-              activePage === 'progress'
-                ? 'bg-surface-container text-on-surface'
-                : 'text-on-surface-variant hover:text-on-surface'
-            }`}
-          >
-            <BarChart3 className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
-            <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
-              Progress
-            </span>
-          </button>
-        </div>
-      </nav>
+        </nav>
       )}
     </>
   );

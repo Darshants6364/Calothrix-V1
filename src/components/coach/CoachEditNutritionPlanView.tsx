@@ -522,7 +522,7 @@ export function CoachEditNutritionPlanView({
             <div className="flex flex-col gap-1.5">
               <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden flex">
                 <div
-                  className="h-full bg-brand-lime transition-all duration-200"
+                  className="h-full bg-brand-green transition-all duration-200"
                   style={{ width: `${macroCalc.pPct}%` }}
                 />
                 <div
@@ -547,7 +547,7 @@ export function CoachEditNutritionPlanView({
                 {
                   key: 'protein',
                   label: 'Protein',
-                  dotClass: 'bg-brand-lime',
+                  dotClass: 'bg-brand-green',
                   value: protein,
                   min: 40,
                   max: 400,

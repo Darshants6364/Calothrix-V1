@@ -6,13 +6,16 @@ import {
   Droplets,
   Dumbbell,
   Edit3,
+  Loader2,
   MessageSquare,
   Plus,
   RefreshCw,
+  Search,
   Send,
   Sparkles,
   Trash2,
   Trophy,
+  X,
 } from 'lucide-react';
 import type { MealSlot, WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
 import type {
@@ -66,6 +69,7 @@ const AVATAR_TONE_CLASSES: Record<CoachClient['avatarTone'], string> = {
 interface CoachClientDetailViewProps {
   client: CoachClient;
   coachName: string;
+  initialScreen?: ClientPageScreen;
   onBack: () => void;
   onMarkReviewed: (clientId: string) => void;
   onRequestPhoto: (clientId: string) => void;
@@ -101,6 +105,7 @@ interface CoachClientDetailViewProps {
 export function CoachClientDetailView({
   client,
   coachName,
+  initialScreen = 'overview',
   onBack,
   onMarkReviewed,
   onRequestPhoto,
@@ -111,7 +116,7 @@ export function CoachClientDetailView({
   onSendMessage,
   onShowToast,
 }: CoachClientDetailViewProps) {
-  const [screen, setScreen] = useState<ClientPageScreen>('overview');
+  const [screen, setScreen] = useState<ClientPageScreen>(initialScreen);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [selectedDayIdx, setSelectedDayIdx] = useState<number>(
     Math.max(0, client.days7.length - 1)
@@ -126,6 +131,8 @@ export function CoachClientDetailView({
 
   // Workout exercise picker & inline edit state
   const [pickerMuscle, setPickerMuscle] = useState<'All' | MuscleCategory>('All');
+  const [pickerSearch, setPickerSearch] = useState('');
+  const [customExName, setCustomExName] = useState('');
   const [editingExId, setEditingExId] = useState<string | null>(null);
   const [editingSetsReps, setEditingSetsReps] = useState('');
 
@@ -133,7 +140,7 @@ export function CoachClientDetailView({
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiAnalysis, setAiAnalysis] = useState<CoachAIClientAnalysis | null>(null);
-  const [aiRefreshedLabel, setAiRefreshedLabel] = useState('Updated today');
+  const [aiRefreshedLabel, setAiRefreshedLabel] = useState('Live log snapshot');
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
@@ -182,18 +189,37 @@ export function CoachClientDetailView({
     const todayScheduled = client.weeklySchedule.find((d) => d.dayIndex === todayWeekday);
 
     const trainingDays = client.weeklySchedule.filter((d) => !d.isRest);
-    const completedDayTexts = client.days7
-      .filter((d) => Boolean(d.workout))
-      .map((d) => (d.workout?.focusHeadline ?? '').toLowerCase());
+    const completedDayWeekdays = new Set(
+      client.days7
+        .filter((d) => Boolean(d.workout))
+        .map((d) => {
+          const parsed = new Date(`${d.dateISO}T12:00:00`);
+          return Number.isNaN(parsed.getTime()) ? -1 : parsed.getDay();
+        })
+    );
+    const usedCompletedIndices = new Set<number>();
+    const completedLogs = client.days7.filter((d) => Boolean(d.workout));
 
-    const splitTiles = trainingDays.slice(0, 4).map((td) => {
+    const splitTiles = trainingDays.slice(0, 6).map((td) => {
       const shortTitle = td.focus.split(/[\s—–(-]+/)[0] || td.dayShort;
       const focusToken = shortTitle.toLowerCase();
-      const done = completedDayTexts.some(
-        (txt) => txt.includes(focusToken) || txt.includes(td.dayShort.toLowerCase())
-      );
+      let done = completedDayWeekdays.has(td.dayIndex);
+      if (!done) {
+        const matchIdx = completedLogs.findIndex(
+          (log, idx) =>
+            !usedCompletedIndices.has(idx) &&
+            ((log.workout?.focusHeadline ?? '').toLowerCase().includes(focusToken) ||
+              log.weekdayShort.toLowerCase() === td.dayShort.toLowerCase())
+        );
+        if (matchIdx >= 0) {
+          usedCompletedIndices.add(matchIdx);
+          done = true;
+        }
+      }
       return {
         key: `${td.dayIndex}-${td.focus}`,
+        dayIndex: td.dayIndex,
+        dayShort: td.dayShort,
         label: shortTitle,
         done,
       };
@@ -260,9 +286,17 @@ export function CoachClientDetailView({
   );
 
   const catalogFiltered = useMemo(() => {
-    if (pickerMuscle === 'All') return EXERCISE_CATALOG;
-    return EXERCISE_CATALOG.filter((ex) => ex.category === pickerMuscle);
-  }, [pickerMuscle]);
+    const q = pickerSearch.trim().toLowerCase();
+    return EXERCISE_CATALOG.filter((ex) => {
+      const matchesCat = pickerMuscle === 'All' || ex.category === pickerMuscle;
+      const matchesQuery =
+        !q ||
+        ex.name.toLowerCase().includes(q) ||
+        ex.subMuscle.toLowerCase().includes(q) ||
+        ex.equipment.toLowerCase().includes(q);
+      return matchesCat && matchesQuery;
+    });
+  }, [pickerMuscle, pickerSearch]);
 
   const completedSessions7d = useMemo(
     () =>
@@ -280,7 +314,7 @@ export function CoachClientDetailView({
     try {
       const result = await analyzeClientWithAI(client, 'both');
       setAiAnalysis(result);
-      setAiRefreshedLabel('Refreshed just now');
+      setAiRefreshedLabel('AI refreshed just now');
       onShowToast('AI summary refreshed');
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'Could not analyze client data.');
@@ -393,7 +427,7 @@ export function CoachClientDetailView({
             <span
               className={`w-1.5 h-1.5 rounded-full ${
                 pct >= 0.8
-                  ? 'bg-brand-lime'
+                  ? 'bg-brand-green'
                   : dayKcal > 0
                   ? 'bg-brand-coral'
                   : 'bg-outline-variant'
@@ -520,7 +554,7 @@ export function CoachClientDetailView({
           </header>
 
           {/* Main Content */}
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-4">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
             {/* Client Snapshot Card (Taps -> Progress Page) */}
             <button
               type="button"
@@ -605,7 +639,7 @@ export function CoachClientDetailView({
                   <div className="flex flex-col gap-2 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-brand-lime shrink-0" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-brand-green shrink-0" />
                         <span className="font-label text-xs font-semibold text-on-surface">
                           Protein
                         </span>
@@ -712,19 +746,35 @@ export function CoachClientDetailView({
                   <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
                 </button>
 
-                <div className="grid grid-cols-4 gap-1.5 pt-2.5 border-t border-outline-variant/60">
+                <div
+                  className={`grid gap-1.5 pt-2.5 border-t border-outline-variant/60 ${
+                    overviewStats.splitTiles.length === 3
+                      ? 'grid-cols-3'
+                      : overviewStats.splitTiles.length >= 5
+                      ? 'grid-cols-3 sm:grid-cols-6'
+                      : 'grid-cols-4'
+                  }`}
+                >
                   {overviewStats.splitTiles.map((tile) => (
-                    <span
+                    <button
                       key={tile.key}
-                      className={`inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl font-label text-xs font-semibold truncate ${
+                      type="button"
+                      onClick={() => {
+                        setSelectedSplitDayIdx(tile.dayIndex);
+                        setScreen('workouts');
+                      }}
+                      className={`min-h-10 inline-flex flex-col items-center justify-center py-1.5 px-2 rounded-xl font-label transition-colors active:scale-95 ${
                         tile.done
                           ? 'bg-primary text-on-primary'
-                          : 'bg-surface-container-low text-on-surface-variant'
+                          : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
                       }`}
                     >
-                      <span className="truncate">{tile.label}</span>
-                      {tile.done && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
-                    </span>
+                      <span className="text-[10px] opacity-75 leading-none">{tile.dayShort}</span>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold truncate max-w-full mt-0.5">
+                        <span className="truncate">{tile.label}</span>
+                        {tile.done && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                      </span>
+                    </button>
                   ))}
                 </div>
               </section>
@@ -787,7 +837,7 @@ export function CoachClientDetailView({
                 </li>
                 <li className="flex items-start gap-2">
                   <span
-                    className="w-1.5 h-1.5 rounded-full bg-brand-lime mt-2 shrink-0"
+                    className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0"
                     aria-hidden="true"
                   />
                   <span className="font-body text-sm text-on-surface-variant">
@@ -872,7 +922,7 @@ export function CoachClientDetailView({
             </button>
           </header>
 
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-4">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
             {DaySelectorStrip}
 
             {/* Concentric Rings + Progress Bars */}
@@ -898,7 +948,7 @@ export function CoachClientDetailView({
                   </div>
                   <div className="h-2 rounded-full bg-surface-container-high overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-brand-lime"
+                      className="h-full rounded-full bg-brand-green"
                       style={{
                         width: `${Math.min(100, Math.round((selectedDayTotals.protein / Math.max(1, client.proteinTarget)) * 100))}%`,
                       }}
@@ -1010,7 +1060,13 @@ export function CoachClientDetailView({
             </section>
 
             {/* Dietitian Note for Day */}
-            <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-2">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                onUpdateDayComment(client.id, selectedDay.dateISO, dayCommentDraft);
+              }}
+              className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-2"
+            >
               <label
                 htmlFor="day-dietitian-note"
                 className="font-title text-sm font-semibold text-on-surface"
@@ -1027,14 +1083,13 @@ export function CoachClientDetailView({
                   className="flex-1 min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                 />
                 <button
-                  type="button"
-                  onClick={() => onUpdateDayComment(client.id, selectedDay.dateISO, dayCommentDraft)}
+                  type="submit"
                   className="min-h-11 px-4 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary whitespace-nowrap"
                 >
                   Save
                 </button>
               </div>
-            </section>
+            </form>
 
             <button
               type="button"
@@ -1086,7 +1141,7 @@ export function CoachClientDetailView({
             </button>
           </header>
 
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-4">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
             {/* Weekly Program Strip */}
             <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3.5">
               <div className="flex items-center justify-between">
@@ -1184,7 +1239,7 @@ export function CoachClientDetailView({
                                   type="text"
                                   value={editingSetsReps}
                                   onChange={(e) => setEditingSetsReps(e.target.value)}
-                                  className="w-20 min-h-8 px-2 rounded-lg bg-surface-container-low border border-outline-variant font-mono text-xs"
+                                  className="w-20 min-h-10 px-2 rounded-lg bg-surface-container-low border border-outline-variant font-mono text-xs"
                                 />
                                 <button
                                   type="button"
@@ -1200,9 +1255,9 @@ export function CoachClientDetailView({
                                     setEditingExId(null);
                                   }}
                                   aria-label="Save sets and reps"
-                                  className="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center"
+                                  className="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center"
                                 >
-                                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <Check className="w-4 h-4" aria-hidden="true" />
                                 </button>
                               </div>
                             ) : (
@@ -1212,7 +1267,7 @@ export function CoachClientDetailView({
                                   setEditingExId(ex.id);
                                   setEditingSetsReps(ex.setsReps);
                                 }}
-                                className="min-h-8 px-2.5 py-1 rounded-lg bg-surface-container-low font-mono text-xs font-semibold text-on-surface"
+                                className="min-h-10 px-3 py-1 rounded-xl bg-surface-container-low font-mono text-xs font-semibold text-on-surface"
                               >
                                 {ex.setsReps}
                               </button>
@@ -1227,9 +1282,9 @@ export function CoachClientDetailView({
                                 }))
                               }
                               aria-label={`Remove ${ex.name}`}
-                              className="w-8 h-8 rounded-lg text-on-surface-variant hover:text-brand-coral flex items-center justify-center"
+                              className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center"
                             >
-                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
                           </div>
                         </div>
@@ -1372,7 +1427,32 @@ export function CoachClientDetailView({
             </div>
           </header>
 
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-3">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3">
+            <div className="relative flex items-center">
+              <Search
+                className="w-[18px] h-[18px] text-on-surface-variant absolute left-3.5 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={pickerSearch}
+                onChange={(e) => setPickerSearch(e.target.value)}
+                placeholder="Search exercises or muscle..."
+                aria-label="Search exercises"
+                className={`w-full min-h-11 pl-10 ${pickerSearch ? 'pr-10' : 'pr-4'} rounded-full bg-surface border border-outline-variant/80 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none`}
+              />
+              {pickerSearch && (
+                <button
+                  type="button"
+                  onClick={() => setPickerSearch('')}
+                  aria-label="Clear search"
+                  className="absolute right-1.5 w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
               {(['All', ...MUSCLE_CATEGORIES] as const).map((cat) => (
                 <button
@@ -1390,32 +1470,78 @@ export function CoachClientDetailView({
               ))}
             </div>
 
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const trimmed = customExName.trim();
+                if (!trimmed) return;
+                const newEx: WorkoutPlanExercise = {
+                  id: `coach-ex-${Date.now()}`,
+                  name: trimmed,
+                  muscleGroup: pickerMuscle === 'All' ? 'Custom' : pickerMuscle,
+                  setsReps: '3 × 10',
+                };
+                updateActiveSplitDay((day) => ({
+                  ...day,
+                  isRest: false,
+                  focus: day.isRest ? newEx.muscleGroup : day.focus,
+                  durationMin: day.durationMin > 0 ? day.durationMin : 45,
+                  exercises: [...day.exercises, newEx],
+                }));
+                setCustomExName('');
+                setScreen('workouts');
+                onShowToast(`Added ${trimmed}`);
+              }}
+              className="flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={customExName}
+                onChange={(e) => setCustomExName(e.target.value)}
+                placeholder="Or add custom exercise..."
+                className="flex-1 min-h-11 px-3.5 rounded-2xl bg-surface border border-outline-variant/80 text-sm text-on-surface outline-none focus:border-primary"
+              />
+              <button
+                type="submit"
+                disabled={!customExName.trim()}
+                className="min-h-11 px-4 rounded-2xl bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary disabled:opacity-45 shrink-0"
+              >
+                Add
+              </button>
+            </form>
+
             <div className="flex flex-col gap-2">
-              {catalogFiltered.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleAddExerciseToDay(item)}
-                  className="w-full rounded-2xl bg-surface border border-outline-variant/80 px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-primary shrink-0">
-                      <Dumbbell className="w-4 h-4" aria-hidden="true" />
-                    </span>
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-title text-sm font-semibold text-on-surface truncate">
-                        {item.name}
+              {catalogFiltered.length === 0 ? (
+                <div className="rounded-2xl bg-surface border border-outline-variant/80 p-5 text-center text-xs text-on-surface-variant">
+                  No matching exercises found. Try clearing search or add a custom exercise above.
+                </div>
+              ) : (
+                catalogFiltered.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleAddExerciseToDay(item)}
+                    className="w-full rounded-2xl bg-surface border border-outline-variant/80 px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-primary shrink-0">
+                        <Dumbbell className="w-4 h-4" aria-hidden="true" />
                       </span>
-                      <span className="font-body text-xs text-on-surface-variant">
-                        {item.subMuscle} · {item.equipment}
-                      </span>
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-title text-sm font-semibold text-on-surface truncate">
+                          {item.name}
+                        </span>
+                        <span className="font-body text-xs text-on-surface-variant">
+                          {item.subMuscle} · {item.equipment}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                  <span className="font-mono text-xs font-semibold text-primary shrink-0">
-                    + {item.defaultSetsReps}
-                  </span>
-                </button>
-              ))}
+                    <span className="font-mono text-xs font-semibold text-primary shrink-0">
+                      + {item.defaultSetsReps}
+                    </span>
+                  </button>
+                ))
+              )}
             </div>
           </main>
         </div>
@@ -1493,7 +1619,7 @@ export function CoachClientDetailView({
 
           <form
             onSubmit={handleSendDirectMessage}
-            className="sticky bottom-0 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-5 lg:px-8 py-3 flex items-center gap-2"
+            className="sticky bottom-0 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-5 lg:px-8 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-2"
           >
             <input
               type="text"
@@ -1612,7 +1738,7 @@ export function CoachClientDetailView({
             ))}
           </div>
 
-          {chatHistory.length > 0 && (
+          {(chatHistory.length > 0 || chatLoading) && (
             <div className="flex flex-col gap-2.5">
               {chatHistory.map((item, idx) => (
                 <div
@@ -1626,6 +1752,12 @@ export function CoachClientDetailView({
                   {item.text}
                 </div>
               ))}
+              {chatLoading && (
+                <div className="rounded-2xl px-4 py-3 text-xs bg-surface border border-outline-variant/80 text-on-surface-variant self-start inline-flex items-center gap-2">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" aria-hidden="true" />
+                  <span>Analyzing {client.name.split(' ')[0]}&apos;s logs…</span>
+                </div>
+              )}
             </div>
           )}
         </main>
@@ -1635,7 +1767,7 @@ export function CoachClientDetailView({
             e.preventDefault();
             handleSendCoachChat();
           }}
-          className="sticky bottom-0 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-5 lg:px-8 py-3 flex items-center gap-2"
+          className="sticky bottom-0 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-5 lg:px-8 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-2"
         >
           <input
             type="text"

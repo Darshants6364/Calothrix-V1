@@ -203,7 +203,7 @@ export function CoachClientProgressView({
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-3.5">
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5">
           {/* Goal & Phase Summary Card */}
           <section
             aria-label="Client fitness goal"
@@ -297,7 +297,7 @@ export function CoachClientProgressView({
                       key={key}
                       type="button"
                       onClick={() => setRange(key)}
-                      className={`min-h-8 px-2.5 py-1 rounded-full font-label text-xs font-semibold uppercase transition-colors ${
+                      className={`min-h-9 px-2.5 py-1 rounded-full font-label text-xs font-semibold uppercase transition-colors ${
                         range === key
                           ? 'bg-primary text-on-primary'
                           : 'text-on-surface-variant hover:text-on-surface'
@@ -532,7 +532,7 @@ export function CoachClientProgressView({
                     label: 'Protein',
                     val: stats.avgProtein,
                     target: client.proteinTarget,
-                    barClass: 'bg-brand-lime',
+                    barClass: 'bg-brand-green',
                   },
                   {
                     label: 'Carbs',
@@ -660,7 +660,7 @@ export function CoachClientProgressView({
                   <button
                     type="button"
                     onClick={() => onMarkReviewed(client.id)}
-                    className="min-h-8 px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors"
+                    className="min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors"
                   >
                     Mark Reviewed
                   </button>

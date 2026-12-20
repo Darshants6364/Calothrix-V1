@@ -5,6 +5,7 @@ import {
   Loader2,
   Minus,
   Plus,
+  Search,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -128,6 +129,7 @@ export function CoachEditWorkoutPlanView({
   // Add Exercise modal
   const [addExOpen, setAddExOpen] = useState(false);
   const [pickerMuscle, setPickerMuscle] = useState<'All' | MuscleCategory>('All');
+  const [exerciseSearch, setExerciseSearch] = useState('');
   const [customExName, setCustomExName] = useState('');
   const [customExSets, setCustomExSets] = useState('3');
 
@@ -159,9 +161,16 @@ export function CoachEditWorkoutPlanView({
   }, [activeDay]);
 
   const catalogFiltered = useMemo(() => {
-    if (pickerMuscle === 'All') return EXERCISE_CATALOG;
-    return EXERCISE_CATALOG.filter((ex) => ex.category === pickerMuscle);
-  }, [pickerMuscle]);
+    const q = exerciseSearch.trim().toLowerCase();
+    return EXERCISE_CATALOG.filter((ex) => {
+      const matchesCat = pickerMuscle === 'All' || ex.category === pickerMuscle;
+      const matchesQuery =
+        !q ||
+        ex.name.toLowerCase().includes(q) ||
+        ex.subMuscle.toLowerCase().includes(q);
+      return matchesCat && matchesQuery;
+    });
+  }, [pickerMuscle, exerciseSearch]);
 
   const handleSetDaysPerWeek = (targetCount: 3 | 4 | 5 | 6) => {
     const preferredOrder = [1, 2, 4, 5, 3, 6, 0];
@@ -525,19 +534,19 @@ export function CoachEditWorkoutPlanView({
                       type="button"
                       onClick={() => handleRemoveExercise(exIdx)}
                       aria-label={`Remove ${ex.name}`}
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low shrink-0"
+                      className="w-10 h-10 -mr-1 -mt-1 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 transition-colors shrink-0"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="flex items-center justify-between bg-surface-container-low rounded-xl border border-outline-variant/70 px-1.5 py-1.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div className="flex items-center justify-between bg-surface-container-low rounded-xl border border-outline-variant/70 px-1.5 py-1.5 min-h-11">
                       <button
                         type="button"
                         onClick={() => handleStepExercise(exIdx, 'sets', -1)}
                         aria-label={`Decrease sets for ${ex.name}`}
-                        className="w-7 h-7 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
+                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
                       >
                         <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -548,18 +557,18 @@ export function CoachEditWorkoutPlanView({
                         type="button"
                         onClick={() => handleStepExercise(exIdx, 'sets', 1)}
                         aria-label={`Increase sets for ${ex.name}`}
-                        className="w-7 h-7 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
+                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </div>
 
-                    <div className="flex items-center justify-between bg-surface-container-low rounded-xl border border-outline-variant/70 px-1.5 py-1.5">
+                    <div className="flex items-center justify-between bg-surface-container-low rounded-xl border border-outline-variant/70 px-1.5 py-1.5 min-h-11">
                       <button
                         type="button"
                         onClick={() => handleStepExercise(exIdx, 'reps', -1)}
                         aria-label={`Decrease reps for ${ex.name}`}
-                        className="w-7 h-7 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
+                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
                       >
                         <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -570,29 +579,29 @@ export function CoachEditWorkoutPlanView({
                         type="button"
                         onClick={() => handleStepExercise(exIdx, 'reps', 1)}
                         aria-label={`Increase reps for ${ex.name}`}
-                        className="w-7 h-7 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
+                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </div>
 
-                    <div className="flex items-center justify-between bg-surface-container-low rounded-xl border border-outline-variant/70 px-1.5 py-1.5">
+                    <div className="col-span-2 sm:col-span-1 flex items-center justify-between bg-surface-container-low rounded-xl border border-outline-variant/70 px-1.5 py-1.5 min-h-11">
                       <button
                         type="button"
                         onClick={() => handleStepExercise(exIdx, 'weightKg', -2.5)}
                         aria-label={`Decrease weight for ${ex.name}`}
-                        className="w-7 h-7 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
+                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
                       >
                         <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
-                      <span className="font-mono text-[11px] font-semibold text-on-surface tabular-nums">
-                        {ex.weightKg}kg
+                      <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+                        {ex.weightKg} kg
                       </span>
                       <button
                         type="button"
                         onClick={() => handleStepExercise(exIdx, 'weightKg', 2.5)}
                         aria-label={`Increase weight for ${ex.name}`}
-                        className="w-7 h-7 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
+                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -658,8 +667,12 @@ export function CoachEditWorkoutPlanView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 border-t sm:border border-outline-variant shadow-xl max-h-[85svh] overflow-y-auto"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 border-t sm:border border-outline-variant shadow-xl max-h-[85svh] overflow-y-auto"
           >
+            <span
+              aria-hidden="true"
+              className="w-10 h-1 rounded-full bg-surface-container-highest mx-auto sm:hidden"
+            />
             <div className="flex items-center justify-between gap-2">
               <h2 id="ex-modal-title" className="font-title text-lg font-semibold text-on-surface">
                 Add Exercise
@@ -668,7 +681,7 @@ export function CoachEditWorkoutPlanView({
                 type="button"
                 onClick={() => setAddExOpen(false)}
                 aria-label="Close"
-                className="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface"
+                className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -701,6 +714,30 @@ export function CoachEditWorkoutPlanView({
               <span className="font-label text-xs font-medium text-on-surface-variant">
                 Browse Exercise Library
               </span>
+              <div className="relative flex items-center">
+                <Search
+                  className="w-4 h-4 text-on-surface-variant absolute left-3 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={exerciseSearch}
+                  onChange={(e) => setExerciseSearch(e.target.value)}
+                  placeholder="Search exercises..."
+                  aria-label="Search exercise library"
+                  className="w-full min-h-10 pl-9 pr-9 rounded-full bg-surface-container-low border border-outline-variant text-xs text-on-surface outline-none focus:border-primary"
+                />
+                {exerciseSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setExerciseSearch('')}
+                    aria-label="Clear exercise search"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-1"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {(['All', ...MUSCLE_CATEGORIES] as const).map((cat) => (
                   <button
@@ -719,32 +756,38 @@ export function CoachEditWorkoutPlanView({
               </div>
 
               <div className="max-h-36 overflow-y-auto flex flex-col gap-1.5 pr-1">
-                {catalogFiltered.slice(0, 12).map((item) => {
-                  const parsed = parseSetsReps(item.defaultSetsReps);
-                  return (
-                    <button
-                      key={item.name}
-                      type="button"
-                      onClick={() =>
-                        handleAddExercise({
-                          name: item.name,
-                          muscleGroup: item.subMuscle,
-                          sets: parsed.sets,
-                          reps: parsed.reps,
-                          weightKg: defaultLoadForExercise(item.name),
-                        })
-                      }
-                      className="w-full rounded-xl bg-surface-container-low border border-outline-variant/70 px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-surface-container transition-colors"
-                    >
-                      <span className="font-body text-xs font-semibold text-on-surface truncate">
-                        {item.name}
-                      </span>
-                      <span className="font-mono text-[11px] text-on-surface-variant shrink-0">
-                        {item.subMuscle} · {item.defaultSetsReps}
-                      </span>
-                    </button>
-                  );
-                })}
+                {catalogFiltered.length === 0 ? (
+                  <div className="rounded-xl bg-surface-container-low p-3 text-center text-xs text-on-surface-variant">
+                    No exercises match &ldquo;{exerciseSearch}&rdquo;.
+                  </div>
+                ) : (
+                  catalogFiltered.slice(0, 12).map((item) => {
+                    const parsed = parseSetsReps(item.defaultSetsReps);
+                    return (
+                      <button
+                        key={item.name}
+                        type="button"
+                        onClick={() =>
+                          handleAddExercise({
+                            name: item.name,
+                            muscleGroup: item.subMuscle,
+                            sets: parsed.sets,
+                            reps: parsed.reps,
+                            weightKg: defaultLoadForExercise(item.name),
+                          })
+                        }
+                        className="w-full rounded-xl bg-surface-container-low border border-outline-variant/70 px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-surface-container transition-colors"
+                      >
+                        <span className="font-body text-xs font-semibold text-on-surface truncate">
+                          {item.name}
+                        </span>
+                        <span className="font-mono text-[11px] text-on-surface-variant shrink-0">
+                          {item.subMuscle} · {item.defaultSetsReps}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </div>
 

@@ -218,8 +218,18 @@ export function TrainerOnboardingFlow() {
   );
 
   const finishTrainerAuth = (toastMsg: string, overrides?: { email?: string; name?: string }) => {
-    const resolvedName = overrides?.name ?? (fullName.trim() || 'Alex Rivera');
-    const resolvedEmail = overrides?.email ?? (workEmail.trim() || 'coach@calothrix.app');
+    const emailCandidate = overrides?.email ?? (workEmail.trim() || 'coach@calothrix.app');
+    let derivedFromEmail = '';
+    if (!fullName.trim() && emailCandidate && emailCandidate !== 'coach@calothrix.app') {
+      const localPart = emailCandidate.split('@')[0] ?? '';
+      derivedFromEmail = localPart
+        .split(/[._-]+/)
+        .filter(Boolean)
+        .map((seg) => seg.charAt(0).toUpperCase() + seg.slice(1).toLowerCase())
+        .join(' ');
+    }
+    const resolvedName = overrides?.name ?? (fullName.trim() || derivedFromEmail || 'Alex Rivera');
+    const resolvedEmail = emailCandidate;
     completeAuth({
       name: resolvedName,
       email: resolvedEmail,

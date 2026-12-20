@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import {
-  Check,
+  BookOpen,
   ChevronRight,
-  Copy,
   Dumbbell,
+  Share2,
   Sparkles,
   UserPlus,
   Utensils,
@@ -16,9 +16,10 @@ interface CoachQuickActionSheetProps {
   onClose: () => void;
   onBuildPlanManual: () => void;
   onBuildPlanAI: () => void;
+  onCreateRecipe?: () => void;
   onAddClient: () => void;
   onOpenPlans: () => void;
-  onCopyCode: () => void;
+  onOpenInvite: () => void;
 }
 
 export function CoachQuickActionSheet({
@@ -27,17 +28,13 @@ export function CoachQuickActionSheet({
   onClose,
   onBuildPlanManual,
   onBuildPlanAI,
+  onCreateRecipe,
   onAddClient,
   onOpenPlans,
-  onCopyCode,
+  onOpenInvite,
 }: CoachQuickActionSheetProps) {
-  const [copiedInline, setCopiedInline] = useState(false);
-
   useEffect(() => {
-    if (!open) {
-      setCopiedInline(false);
-      return;
-    }
+    if (!open) return;
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -132,6 +129,32 @@ export function CoachQuickActionSheet({
             <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
           </button>
 
+          {onCreateRecipe && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onCreateRecipe();
+              }}
+              className="w-full text-left rounded-2xl bg-surface-container-low border border-outline-variant/80 p-3.5 flex items-center justify-between gap-3 hover:bg-surface-container transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-full bg-brand-green/12 border border-brand-green/25 text-brand-green flex items-center justify-center shrink-0">
+                  <BookOpen className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-[15px] font-semibold text-on-surface">
+                    New Coach Recipe
+                  </span>
+                  <span className="font-label text-xs text-on-surface-variant truncate">
+                    Create &amp; publish a recipe to clients
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {
@@ -159,35 +182,25 @@ export function CoachQuickActionSheet({
           <button
             type="button"
             onClick={() => {
-              onCopyCode();
-              setCopiedInline(true);
+              onClose();
+              onOpenInvite();
             }}
             className="w-full text-left rounded-2xl bg-surface-container-low border border-outline-variant/80 p-3.5 flex items-center justify-between gap-3 hover:bg-surface-container transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
               <span className="w-10 h-10 rounded-full bg-water-tint text-brand-blue flex items-center justify-center shrink-0">
-                {copiedInline ? (
-                  <Check className="w-5 h-5 text-primary" aria-hidden="true" />
-                ) : (
-                  <Copy className="w-5 h-5" aria-hidden="true" />
-                )}
+                <Share2 className="w-5 h-5" aria-hidden="true" />
               </span>
               <div className="flex flex-col min-w-0">
                 <span className="font-title text-[15px] font-semibold text-on-surface">
                   Invite Client
                 </span>
                 <span className="font-label text-xs text-on-surface-variant truncate">
-                  {copiedInline
-                    ? `Copied ${inviteCode} to clipboard`
-                    : `Copy coach code ${inviteCode}`}
+                  Share invite code {inviteCode}, link &amp; QR
                 </span>
               </div>
             </div>
-            {copiedInline ? (
-              <Check className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
-            ) : (
-              <Copy className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
-            )}
+            <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
           </button>
         </div>
 

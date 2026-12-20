@@ -912,6 +912,7 @@ interface CalothrixContextValue {
   trainerRecipes: TrainerRecipe[];
   connectTrainer: (inviteCode?: string) => void;
   disconnectTrainer: () => void;
+  addTrainerRecipe: (recipe: Omit<TrainerRecipe, 'id'>) => void;
   favoriteFoods: FavoriteFood[];
   toggleFavoriteFood: (food: Omit<FavoriteFood, 'id'>) => void;
   removeFavoriteFood: (id: string) => void;
@@ -988,6 +989,7 @@ interface CalothrixContextValue {
   isAuthenticated: boolean;
   accountRole: 'client' | 'coach';
   coachInfo: CoachProfileInfo;
+  updateCoachInfo: (patch: Partial<CoachProfileInfo>) => void;
   authStep: AuthFlowStep;
   setAuthStep: (step: AuthFlowStep) => void;
   completeAuth: (options?: {
@@ -1560,6 +1562,19 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     showToast('Disconnected from trainer');
   };
 
+  const addTrainerRecipe = (recipe: Omit<TrainerRecipe, 'id'>) => {
+    const newItem: TrainerRecipe = {
+      ...recipe,
+      id: `tr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    };
+    setStore((prev) => ({
+      ...prev,
+      trainerConnected: true,
+      trainerProfile: prev.trainerProfile ?? DEFAULT_TRAINER_PROFILE,
+      trainerRecipes: [newItem, ...(prev.trainerRecipes ?? DEFAULT_TRAINER_RECIPES)],
+    }));
+  };
+
   const isFoodFavorited = (name: string) => {
     const normalized = name.trim().toLowerCase();
     return favoriteFoods.some((f) => f.name.trim().toLowerCase() === normalized);
@@ -1869,6 +1884,20 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     clientVolume: 'Growing roster',
   };
 
+  const updateCoachInfo = (patch: Partial<CoachProfileInfo>) => {
+    setStore((prev) => ({
+      ...prev,
+      coachInfo: {
+        ...(prev.coachInfo ?? {
+          inviteCode: 'COACH-AR26',
+          specialties: ['Strength & Hypertrophy', 'Fat Loss & Nutrition'],
+          clientVolume: 'Growing roster',
+        }),
+        ...patch,
+      },
+    }));
+  };
+
   const completeAuth = (options?: {
     name?: string;
     email?: string;
@@ -1945,7 +1974,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         authCompleted: true,
         accountRole: nextRole,
         ...(nextCoachInfo ? { coachInfo: nextCoachInfo } : {}),
-        ...(trimmedTrainer
+        ...(trimmedTrainer || nextRole === 'coach'
           ? {
               trainerConnected: true,
               trainerProfile: prev.trainerProfile ?? DEFAULT_TRAINER_PROFILE,
@@ -2050,6 +2079,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     trainerRecipes,
     connectTrainer,
     disconnectTrainer,
+    addTrainerRecipe,
     favoriteFoods,
     toggleFavoriteFood,
     removeFavoriteFood,
@@ -2103,6 +2133,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     isAuthenticated,
     accountRole,
     coachInfo,
+    updateCoachInfo,
     authStep,
     setAuthStep,
     completeAuth,

@@ -111,6 +111,28 @@ export interface CoachPlanTemplate {
   createdAtISO: string;
 }
 
+export type CoachRecipeCategory = 'breakfast' | 'lunch-dinner' | 'snack';
+
+export interface CoachRecipeItem {
+  id: string;
+  name: string;
+  category: CoachRecipeCategory;
+  prepMinutes: number;
+  serving: string;
+  ingredientsSummary: string;
+  prepSteps?: string[];
+  coachNote: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+  assignedClientIds: string[];
+  publishedToClients?: boolean;
+  publishedAtISO?: string;
+  accentTone: 'lime' | 'coral' | 'sky' | 'green';
+}
+
 export interface CoachAIClientAnalysis {
   summary: string;
   nutritionInsights: string[];
@@ -149,6 +171,24 @@ export interface CoachAIGeneratedPlan {
     fibre: number;
     coachTip?: string;
   }>;
+  weeklySchedule: Array<{
+    dayIndex: number;
+    isRest: boolean;
+    focus: string;
+    durationMin: number;
+    exercises: Array<{
+      name: string;
+      muscleGroup: string;
+      setsReps: string;
+    }>;
+  }>;
+}
+
+export interface CoachAIWorkoutResponse {
+  planName: string;
+  splitLabel: string;
+  summary: string;
+  changedDayIndices: number[];
   weeklySchedule: Array<{
     dayIndex: number;
     isRest: boolean;

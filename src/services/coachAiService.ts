@@ -1,8 +1,10 @@
 import type {
   CoachAIClientAnalysis,
   CoachAIGeneratedPlan,
+  CoachAIWorkoutResponse,
   CoachClient,
 } from '../types/coach';
+import type { WorkoutPlanDay } from '../types/calothrix';
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -109,5 +111,42 @@ export async function chatWithCoachAI(params: {
     message: params.message,
     clientContext: params.client ? summarizeClientForAI(params.client) : undefined,
     history: params.history ?? [],
+  });
+}
+
+export async function generateOrRefineWorkoutWithAI(params: {
+  mode: 'generate' | 'modify' | 'suggest-day';
+  prompt: string;
+  goal: string;
+  equipment: 'Full gym' | 'Dumbbells only' | 'Bodyweight';
+  daysPerWeek: number;
+  sessionMinutes: number;
+  splitStyle?: string;
+  targetDayIndex?: number;
+  currentSchedule?: WorkoutPlanDay[];
+  client?: CoachClient;
+}): Promise<CoachAIWorkoutResponse> {
+  return postJson<CoachAIWorkoutResponse>('/api/coach/workout-ai', {
+    mode: params.mode,
+    prompt: params.prompt,
+    goal: params.goal,
+    equipment: params.equipment,
+    daysPerWeek: params.daysPerWeek,
+    sessionMinutes: params.sessionMinutes,
+    splitStyle: params.splitStyle,
+    targetDayIndex: params.targetDayIndex,
+    currentSchedule: params.currentSchedule?.map((d) => ({
+      dayIndex: d.dayIndex,
+      dayName: d.dayName,
+      isRest: d.isRest,
+      focus: d.focus,
+      durationMin: d.durationMin,
+      exercises: d.exercises.map((e) => ({
+        name: e.name,
+        muscleGroup: e.muscleGroup,
+        setsReps: e.setsReps,
+      })),
+    })),
+    clientSummary: params.client ? summarizeClientForAI(params.client) : undefined,
   });
 }

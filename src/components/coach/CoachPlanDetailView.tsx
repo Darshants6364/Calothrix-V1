@@ -6,9 +6,11 @@ import {
   Droplets,
   Dumbbell,
   Plus,
+  Search,
   Trash2,
   Users,
   Utensils,
+  X,
 } from 'lucide-react';
 import type { MealSlot, WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
 import type {
@@ -81,6 +83,8 @@ export function CoachPlanDetailView({
   // Workout split editor state
   const [selectedDayIdx, setSelectedDayIdx] = useState<number>(1);
   const [pickerMuscle, setPickerMuscle] = useState<'All' | MuscleCategory>('All');
+  const [exerciseSearch, setExerciseSearch] = useState('');
+  const [clientSearch, setClientSearch] = useState('');
   const [editingExId, setEditingExId] = useState<string | null>(null);
   const [editingSetsReps, setEditingSetsReps] = useState('');
 
@@ -105,9 +109,28 @@ export function CoachPlanDetailView({
   );
 
   const catalogFiltered = useMemo(() => {
-    if (pickerMuscle === 'All') return EXERCISE_CATALOG;
-    return EXERCISE_CATALOG.filter((ex) => ex.category === pickerMuscle);
-  }, [pickerMuscle]);
+    const q = exerciseSearch.trim().toLowerCase();
+    return EXERCISE_CATALOG.filter((ex) => {
+      const matchesCat = pickerMuscle === 'All' || ex.category === pickerMuscle;
+      const matchesSearch =
+        !q ||
+        ex.name.toLowerCase().includes(q) ||
+        ex.subMuscle.toLowerCase().includes(q) ||
+        ex.equipment.toLowerCase().includes(q);
+      return matchesCat && matchesSearch;
+    });
+  }, [pickerMuscle, exerciseSearch]);
+
+  const filteredClients = useMemo(() => {
+    const q = clientSearch.trim().toLowerCase();
+    if (!q) return clients;
+    return clients.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.planName.toLowerCase().includes(q) ||
+        c.goalLabel.toLowerCase().includes(q)
+    );
+  }, [clients, clientSearch]);
 
   const assignedClientsList = useMemo(
     () => clients.filter((c) => draft.assignedClientIds.includes(c.id)),
@@ -216,7 +239,7 @@ export function CoachPlanDetailView({
             </div>
 
             <div className="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden flex">
-              <div className="h-full bg-brand-lime" style={{ width: `${macroPct.p}%` }} />
+              <div className="h-full bg-brand-green" style={{ width: `${macroPct.p}%` }} />
               <div className="h-full bg-brand-coral" style={{ width: `${macroPct.c}%` }} />
               <div className="h-full bg-brand-sky" style={{ width: `${macroPct.f}%` }} />
             </div>
@@ -419,7 +442,7 @@ export function CoachPlanDetailView({
                       type="button"
                       onClick={() => handleRemoveMeal(meal.id)}
                       aria-label={`Remove ${meal.title}`}
-                      className="w-9 h-9 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center"
+                      className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -497,7 +520,7 @@ export function CoachPlanDetailView({
               />
             </div>
 
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="flex flex-col gap-1">
                 <label htmlFor="m-kcal" className="font-label text-[11px] text-on-surface-variant">
                   kcal
@@ -710,54 +733,54 @@ export function CoachPlanDetailView({
                                 onChange={(e) => setEditingSetsReps(e.target.value)}
                                 className="w-20 min-h-9 px-2 rounded-lg bg-surface border border-outline-variant font-mono text-xs"
                               />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    updateDaySchedule((day) => ({
+                                      ...day,
+                                      exercises: day.exercises.map((item) =>
+                                        item.id === ex.id
+                                          ? {
+                                              ...item,
+                                              setsReps: editingSetsReps.trim() || item.setsReps,
+                                            }
+                                          : item
+                                      ),
+                                    }));
+                                    setEditingExId(null);
+                                  }}
+                                  aria-label="Save sets and reps"
+                                  className="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center"
+                                >
+                                  <Check className="w-4 h-4" aria-hidden="true" />
+                                </button>
+                              </div>
+                            ) : (
                               <button
                                 type="button"
                                 onClick={() => {
-                                  updateDaySchedule((day) => ({
-                                    ...day,
-                                    exercises: day.exercises.map((item) =>
-                                      item.id === ex.id
-                                        ? {
-                                            ...item,
-                                            setsReps: editingSetsReps.trim() || item.setsReps,
-                                          }
-                                        : item
-                                    ),
-                                  }));
-                                  setEditingExId(null);
+                                  setEditingExId(ex.id);
+                                  setEditingSetsReps(ex.setsReps);
                                 }}
-                                aria-label="Save sets and reps"
-                                className="w-9 h-9 rounded-lg bg-primary text-on-primary flex items-center justify-center"
+                                className="min-h-10 px-2.5 py-1 rounded-lg bg-surface border border-outline-variant/70 font-mono text-xs font-semibold text-on-surface hover:bg-surface-container"
                               >
-                                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                {ex.setsReps}
                               </button>
-                            </div>
-                          ) : (
+                            )}
+
                             <button
                               type="button"
-                              onClick={() => {
-                                setEditingExId(ex.id);
-                                setEditingSetsReps(ex.setsReps);
-                              }}
-                              className="min-h-9 px-2.5 py-1 rounded-lg bg-surface border border-outline-variant/70 font-mono text-xs font-semibold text-on-surface hover:bg-surface-container"
+                              onClick={() =>
+                                updateDaySchedule((day) => ({
+                                  ...day,
+                                  exercises: day.exercises.filter((item) => item.id !== ex.id),
+                                }))
+                              }
+                              aria-label={`Remove ${ex.name}`}
+                              className="w-10 h-10 rounded-lg text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
                             >
-                              {ex.setsReps}
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateDaySchedule((day) => ({
-                                ...day,
-                                exercises: day.exercises.filter((item) => item.id !== ex.id),
-                              }))
-                            }
-                            aria-label={`Remove ${ex.name}`}
-                            className="w-9 h-9 rounded-lg text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center"
-                          >
-                            <Trash2 className="w-4 h-4" aria-hidden="true" />
-                          </button>
                         </div>
                       </div>
                     ))
@@ -789,6 +812,31 @@ export function CoachPlanDetailView({
         onBack={() => setScreen('workouts')}
       >
         <div className="flex flex-col gap-3">
+          <div className="relative flex items-center">
+            <Search
+              className="w-4 h-4 text-on-surface-variant absolute left-3.5 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={exerciseSearch}
+              onChange={(e) => setExerciseSearch(e.target.value)}
+              placeholder="Search exercises, muscle, equipment..."
+              aria-label="Search exercises"
+              className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface border border-outline-variant/80 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none"
+            />
+            {exerciseSearch && (
+              <button
+                type="button"
+                onClick={() => setExerciseSearch('')}
+                aria-label="Clear exercise search"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-1"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
             {(['All', ...MUSCLE_CATEGORIES] as const).map((cat) => (
               <button
@@ -807,26 +855,44 @@ export function CoachPlanDetailView({
           </div>
 
           <div className="flex flex-col gap-2">
-            {catalogFiltered.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleAddExercise(item)}
-                className="w-full rounded-2xl bg-surface border border-outline-variant/80 px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container-low active:scale-[0.99] transition-all"
-              >
-                <div className="flex flex-col min-w-0">
-                  <span className="font-title text-sm font-semibold text-on-surface truncate">
-                    {item.name}
-                  </span>
-                  <span className="font-body text-xs text-on-surface-variant truncate">
-                    {item.subMuscle} · {item.equipment}
-                  </span>
-                </div>
-                <span className="font-mono text-xs font-semibold text-primary shrink-0">
-                  + {item.defaultSetsReps}
+            {catalogFiltered.length === 0 ? (
+              <div className="rounded-2xl bg-surface border border-outline-variant/80 p-5 text-center flex flex-col items-center gap-2">
+                <span className="font-body text-xs text-on-surface-variant">
+                  No matching exercises for &ldquo;{exerciseSearch}&rdquo;
                 </span>
-              </button>
-            ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExerciseSearch('');
+                    setPickerMuscle('All');
+                  }}
+                  className="min-h-9 px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface"
+                >
+                  Reset filter
+                </button>
+              </div>
+            ) : (
+              catalogFiltered.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleAddExercise(item)}
+                  className="w-full rounded-2xl bg-surface border border-outline-variant/80 px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container-low active:scale-[0.99] transition-all"
+                >
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-sm font-semibold text-on-surface truncate">
+                      {item.name}
+                    </span>
+                    <span className="font-body text-xs text-on-surface-variant truncate">
+                      {item.subMuscle} · {item.equipment}
+                    </span>
+                  </div>
+                  <span className="font-mono text-xs font-semibold text-primary shrink-0">
+                    + {item.defaultSetsReps}
+                  </span>
+                </button>
+              ))
+            )}
           </div>
         </div>
       </PlanShell>
@@ -841,50 +907,92 @@ export function CoachPlanDetailView({
         subtitle={`${draft.kcal} kcal · ${draft.daysPerWeek}-day split`}
         onBack={() => setScreen('overview')}
       >
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-3">
           <p className="font-body text-xs text-on-surface-variant px-0.5">
             Assigning immediately updates the client&apos;s daily nutrition targets and training split.
           </p>
 
-          {clients.map((client) => {
-            const isAssigned = draft.assignedClientIds.includes(client.id);
-            return (
-              <div
-                key={client.id}
-                className="rounded-3xl bg-surface border border-outline-variant/80 px-4 py-3.5 flex items-center justify-between gap-3"
-              >
-                <div className="flex flex-col min-w-0">
-                  <span className="font-title text-sm font-semibold text-on-surface truncate">
-                    {client.name}
-                  </span>
-                  <span className="font-body text-xs text-on-surface-variant truncate tabular-nums">
-                    {client.kcalTarget} kcal · {client.planName}
-                  </span>
-                </div>
+          {clients.length > 4 && (
+            <div className="relative flex items-center">
+              <Search
+                className="w-4 h-4 text-on-surface-variant absolute left-3.5 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={clientSearch}
+                onChange={(e) => setClientSearch(e.target.value)}
+                placeholder="Search clients..."
+                aria-label="Search clients to assign"
+                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface border border-outline-variant/80 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none"
+              />
+              {clientSearch && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!draft.assignedClientIds.includes(client.id)) {
-                      const updated = {
-                        ...draft,
-                        assignedClientIds: [...draft.assignedClientIds, client.id],
-                      };
-                      setDraft(updated);
-                      onUpdatePlan(updated);
-                    }
-                    onAssignPlanToClient(draft, client.id);
-                  }}
-                  className={`min-h-10 px-4 py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                    isAssigned
-                      ? 'bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container'
-                      : 'bg-primary text-on-primary hover:bg-secondary'
-                  }`}
+                  onClick={() => setClientSearch('')}
+                  aria-label="Clear client search"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-1"
                 >
-                  {isAssigned ? 'Re-Sync Plan' : 'Assign Plan'}
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
-              </div>
-            );
-          })}
+              )}
+            </div>
+          )}
+
+          {filteredClients.length === 0 ? (
+            <div className="rounded-3xl bg-surface border border-outline-variant/80 p-5 text-center flex flex-col items-center gap-2">
+              <span className="font-body text-xs text-on-surface-variant">
+                No matching clients found.
+              </span>
+              <button
+                type="button"
+                onClick={() => setClientSearch('')}
+                className="min-h-9 px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface"
+              >
+                Clear search
+              </button>
+            </div>
+          ) : (
+            filteredClients.map((client) => {
+              const isAssigned = draft.assignedClientIds.includes(client.id);
+              return (
+                <div
+                  key={client.id}
+                  className="rounded-3xl bg-surface border border-outline-variant/80 px-4 py-3.5 flex items-center justify-between gap-3"
+                >
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-sm font-semibold text-on-surface truncate">
+                      {client.name}
+                    </span>
+                    <span className="font-body text-xs text-on-surface-variant truncate tabular-nums">
+                      {client.kcalTarget} kcal · {client.planName}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!draft.assignedClientIds.includes(client.id)) {
+                        const updated = {
+                          ...draft,
+                          assignedClientIds: [...draft.assignedClientIds, client.id],
+                        };
+                        setDraft(updated);
+                        onUpdatePlan(updated);
+                      }
+                      onAssignPlanToClient(draft, client.id);
+                    }}
+                    className={`min-h-10 px-4 py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                      isAssigned
+                        ? 'bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container'
+                        : 'bg-primary text-on-primary hover:bg-secondary'
+                    }`}
+                  >
+                    {isAssigned ? 'Re-Sync Plan' : 'Assign Plan'}
+                  </button>
+                </div>
+              );
+            })
+          )}
         </div>
       </PlanShell>
     );
@@ -931,7 +1039,7 @@ export function CoachPlanDetailView({
           </div>
 
           <div className="w-full h-2 rounded-full bg-surface-container-high overflow-hidden flex">
-            <div className="h-full bg-brand-lime" style={{ width: `${macroPct.p}%` }} />
+            <div className="h-full bg-brand-green" style={{ width: `${macroPct.p}%` }} />
             <div className="h-full bg-brand-coral" style={{ width: `${macroPct.c}%` }} />
             <div className="h-full bg-brand-sky" style={{ width: `${macroPct.f}%` }} />
           </div>
@@ -1120,7 +1228,7 @@ function PlanShell({
           {rightSlot}
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-4">{children}</main>
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">{children}</main>
       </div>
     </div>
   );
