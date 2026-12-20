@@ -1,11 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  AlertCircle,
   Check,
   ChevronRight,
   ClipboardCheck,
   ClipboardList,
-  Copy,
   Plus,
   Search,
   Sparkles,
@@ -14,7 +12,6 @@ import {
   UserPlus,
   Users,
   X,
-  Zap,
 } from 'lucide-react';
 import { CoachClientDetailView } from '../components/coach/CoachClientDetailView';
 import { CoachCreateMealPlanView } from '../components/coach/CoachCreateMealPlanView';
@@ -39,7 +36,6 @@ import {
   createInitialClients,
   createInitialCoachRecipes,
   createInitialPlans,
-  createScheduleFromPreset,
 } from '../data/coachSeedData';
 import type { MealSlot, WorkoutPlanDay } from '../types/calothrix';
 import type {
@@ -165,7 +161,6 @@ export function CoachDashboardPage() {
     'workout' | 'meal' | 'recipe' | 'ai' | 'manual' | null
   >(null);
   const [quickSheetOpen, setQuickSheetOpen] = useState(false);
-  const [addClientOpen, setAddClientOpen] = useState(false);
   const [invitePageOpen, setInvitePageOpen] = useState(false);
   const [lastReviewedUndo, setLastReviewedUndo] = useState<{
     clientId: string;
@@ -173,13 +168,6 @@ export function CoachDashboardPage() {
     prevStatus: CoachClient['status'];
     prevStatusLabel: string;
   } | null>(null);
-
-  // Add client form
-  const [newClientName, setNewClientName] = useState('');
-  const [newClientGoal, setNewClientGoal] = useState('Fat loss · −0.5 kg/wk');
-  const [newClientDiet, setNewClientDiet] = useState('Balanced High-Protein');
-  const [newClientWeight, setNewClientWeight] = useState('72');
-  const [newClientPlanId, setNewClientPlanId] = useState('p-cut');
 
   // Persisted coach workspace (roster + plans + recipes + live client notes)
   const [workspace, setWorkspace] = useState<StoredCoachWorkspace>(() => {
@@ -366,59 +354,6 @@ export function CoachDashboardPage() {
       }, 0) / Math.max(1, allClients.length)
     );
     return { all: allClients.length, review, rest, onTrack, avgAdherence };
-  }, [allClients]);
-
-  const hubHighlights = useMemo(() => {
-    const reviewClients = allClients.filter((c) => c.status === 'review');
-    const alertClient =
-      reviewClients[0] ??
-      allClients.find((c) => {
-        if (c.status === 'rest') return false;
-        const todayLog = c.days7[c.days7.length - 1];
-        const kcal = todayLog?.meals.reduce((s, m) => s + m.kcal, 0) ?? 0;
-        const protein = todayLog?.meals.reduce((s, m) => s + m.protein, 0) ?? 0;
-        return kcal === 0 || protein < c.proteinTarget * 0.65;
-      }) ??
-      null;
-
-    const alertToday = alertClient?.days7[alertClient.days7.length - 1];
-    const alertKcal = alertToday?.meals.reduce((s, m) => s + m.kcal, 0) ?? 0;
-    const alertProtein = alertToday?.meals.reduce((s, m) => s + m.protein, 0) ?? 0;
-
-    let alertTitle = '';
-    let alertDetail = '';
-    if (alertClient) {
-      if (alertKcal === 0) {
-        alertTitle = `${alertClient.name} · No meals logged today`;
-        alertDetail = `0 / ${alertClient.kcalTarget.toLocaleString()} kcal · Check-in review`;
-      } else if (alertProtein < alertClient.proteinTarget * 0.75) {
-        alertTitle = `${alertClient.name} · Protein under target`;
-        alertDetail = `${alertProtein}g / ${alertClient.proteinTarget}g P · ${alertClient.statusLabel}`;
-      } else {
-        alertTitle = `${alertClient.name} · Check-in review due`;
-        alertDetail = `${alertKcal.toLocaleString()} kcal · ${alertClient.lastCheckIn}`;
-      }
-    }
-
-    const prClient =
-      allClients.find((c) => c.trackedPrs.length > 0) ??
-      allClients.find((c) => c.days7.some((d) => Boolean(d.workout))) ??
-      null;
-    const latestPr = prClient?.trackedPrs[0] ?? null;
-    const latestWorkout = prClient?.days7
-      .slice()
-      .reverse()
-      .find((d) => Boolean(d.workout))?.workout;
-
-    return {
-      alertClient,
-      alertTitle,
-      alertDetail,
-      reviewCount: reviewClients.length,
-      prClient,
-      latestPr,
-      latestWorkout,
-    };
   }, [allClients]);
 
   const filteredClients = useMemo(() => {
@@ -1028,93 +963,6 @@ export function CoachDashboardPage() {
     showToast('Restored sample coach workspace');
   };
 
-  const handleAddClientSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedName = newClientName.trim();
-    if (!trimmedName) return;
-    const basePlan =
-      workspace.plans.find((p) => p.id === newClientPlanId) ?? workspace.plans[0];
-    const startWeight = Math.max(40, Number(newClientWeight) || 70);
-    const initials = trimmedName
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() || '')
-      .join('');
-
-    const newClient: CoachClient = {
-      id: `c-${Date.now()}`,
-      name: trimmedName,
-      initials: initials || 'CL',
-      avatarTone: 'sky',
-      goalLabel: newClientGoal.trim() || 'General Fitness',
-      weekLabel: 'Week 1',
-      totalWeeks: 8,
-      streakDays: 1,
-      startWeightKg: startWeight,
-      dietPreference: newClientDiet.trim() || 'Balanced',
-      status: 'ontrack',
-      statusLabel: 'On Track',
-      kcalTarget: basePlan.kcal,
-      proteinTarget: basePlan.protein,
-      carbsTarget: basePlan.carbs,
-      fatTarget: basePlan.fat,
-      fibreTarget: basePlan.fibre,
-      waterTargetMl: basePlan.waterGoalMl,
-      mealsPerDay: 4,
-      prescribedMeals: basePlan.prescribedMeals,
-      currentWeightKg: startWeight,
-      targetWeightKg: Number((startWeight - 3).toFixed(1)),
-      weightHistory7d: Array.from({ length: 7 }, (_, i) => ({
-        dateISO: new Date(todayDate.getTime() - (6 - i) * 86400000)
-          .toISOString()
-          .slice(0, 10),
-        label: `Day ${i + 1}`,
-        weightKg: startWeight,
-      })),
-      planId: basePlan.id,
-      planName: `${basePlan.name} · ${basePlan.split}`,
-      lastCheckIn: 'Onboarded today · Ready to log first week',
-      coachNote: basePlan.dietaryNotes,
-      days7: Array.from({ length: 7 }, (_, i) => {
-        const d = new Date(todayDate.getTime() - (6 - i) * 86400000);
-        return {
-          dateISO: d.toISOString().slice(0, 10),
-          weekdayShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()],
-          shortDate: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-          meals: [],
-          waterMl: 0,
-          weightKg: i === 6 ? startWeight : undefined,
-          workout: null,
-        };
-      }),
-      weeklySchedule:
-        basePlan.weeklySchedule.length > 0
-          ? basePlan.weeklySchedule.map((d) => ({
-              ...d,
-              exercises: d.exercises.map((ex) => ({ ...ex })),
-            }))
-          : createScheduleFromPreset([], `new-${Date.now()}`),
-      trackedPrs: [],
-      messages: [
-        {
-          id: `msg-init-${Date.now()}`,
-          sender: 'coach',
-          text: `Welcome ${trimmedName}! Your ${basePlan.name} targets and workout split are ready.`,
-          timeLabel: 'Just now',
-        },
-      ],
-    };
-
-    setWorkspace((prev) => ({
-      ...prev,
-      rosterClients: [newClient, ...prev.rosterClients],
-    }));
-    setNewClientName('');
-    setAddClientOpen(false);
-    setSelectedClientId(newClient.id);
-    showToast(`Added ${trimmedName} to roster`);
-  };
-
   if (invitePageOpen) {
     return (
       <div className="lg:pl-64">
@@ -1216,15 +1064,14 @@ export function CoachDashboardPage() {
           onBuildPlanAI={() => setPlanBuilderMode('meal')}
           onBuildPlanManual={() => setPlanBuilderMode('workout')}
           onCreateRecipe={() => setPlanBuilderMode('recipe')}
-          onAddClient={() => {
-            setPlanBuilderMode(null);
-            setActiveTab('clients');
-            setAddClientOpen(true);
-          }}
           onOpenPlans={() => {
             setPlanBuilderMode(null);
             setActiveTab('plans');
             setPlansSubView('hub');
+          }}
+          onOpenCheckins={() => {
+            setPlanBuilderMode(null);
+            setActiveTab('checkins');
           }}
           onOpenInvite={handleOpenInvitePage}
         />
@@ -1349,20 +1196,6 @@ export function CoachDashboardPage() {
                 </h1>
               </div>
             </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleOpenInvitePage}
-                aria-label={`Open invite clients page for ${inviteCode}`}
-                className="inline-flex items-center gap-1.5 min-h-10 px-3 py-1.5 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
-              >
-                <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
-                  {inviteCode}
-                </span>
-                <ChevronRight className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
-              </button>
-            </div>
           </header>
         )}
 
@@ -1483,83 +1316,6 @@ export function CoachDashboardPage() {
               </button>
             </section>
 
-            {/* Alerts & Recent Progress Updates */}
-            {(hubHighlights.alertClient || hubHighlights.prClient) && (
-              <section aria-label="Alerts and recent progress" className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-title text-[15px] font-semibold text-on-surface">
-                    Alerts &amp; Progress
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('checkins')}
-                    className="font-label text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors"
-                  >
-                    {hubHighlights.reviewCount > 1
-                      ? `View all (${hubHighlights.reviewCount})`
-                      : 'View all'}
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                  {hubHighlights.alertClient && (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenClient(hubHighlights.alertClient!.id)}
-                      className="w-full text-left rounded-2xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:bg-surface-container-low/60 active:scale-[0.99] transition-all"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-8 h-8 rounded-full bg-brand-coral/15 text-brand-coral flex items-center justify-center shrink-0">
-                          <AlertCircle className="w-4 h-4" aria-hidden="true" />
-                        </span>
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-label text-xs font-semibold text-on-surface truncate">
-                            {hubHighlights.alertTitle}
-                          </span>
-                          <span className="font-label text-[11px] text-on-surface-variant tabular-nums truncate">
-                            {hubHighlights.alertDetail}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="font-label text-xs font-semibold text-brand-coral shrink-0">
-                        Review
-                      </span>
-                    </button>
-                  )}
-
-                  {hubHighlights.prClient && (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenClient(hubHighlights.prClient!.id)}
-                      className="w-full text-left rounded-2xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:bg-surface-container-low/60 active:scale-[0.99] transition-all"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
-                          <Zap className="w-4 h-4" aria-hidden="true" />
-                        </span>
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-label text-xs font-semibold text-on-surface truncate">
-                            {hubHighlights.prClient.name} ·{' '}
-                            {hubHighlights.latestPr ? 'New PR Logged' : 'Latest Training'}
-                          </span>
-                          <span className="font-label text-[11px] text-on-surface-variant tabular-nums truncate">
-                            {hubHighlights.latestPr
-                              ? `${hubHighlights.latestWorkout?.focusHeadline.split('—')[0].trim() || 'Workout'} · ${hubHighlights.latestPr.name} (${hubHighlights.latestPr.bestText})`
-                              : hubHighlights.latestWorkout
-                              ? `${hubHighlights.latestWorkout.focusHeadline} · ${hubHighlights.latestWorkout.durationMinutes} min`
-                              : hubHighlights.prClient.lastCheckIn}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="font-label text-xs font-semibold text-primary shrink-0">
-                        {hubHighlights.latestPr ? 'PR' : 'Active'}
-                      </span>
-                    </button>
-                  )}
-                </div>
-              </section>
-            )}
-
             {/* Search & Filter Pills */}
             <section aria-label="Filter clients" className="flex flex-col gap-2.5">
               <div className="flex items-center gap-2">
@@ -1589,7 +1345,8 @@ export function CoachDashboardPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setAddClientOpen(true)}
+                  onClick={handleOpenInvitePage}
+                  aria-label="Invite clients"
                   className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
                 >
                   <UserPlus className="w-4 h-4" aria-hidden="true" />
@@ -2007,155 +1764,13 @@ export function CoachDashboardPage() {
         onBuildPlanAI={() => setPlanBuilderMode('meal')}
         onBuildPlanManual={() => setPlanBuilderMode('workout')}
         onCreateRecipe={() => setPlanBuilderMode('recipe')}
-        onAddClient={() => setAddClientOpen(true)}
         onOpenPlans={() => {
           setActiveTab('plans');
           setPlansSubView('hub');
         }}
+        onOpenCheckins={() => setActiveTab('checkins')}
         onOpenInvite={handleOpenInvitePage}
       />
-
-      {/* Add Client Modal */}
-      {addClientOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Add new client"
-          className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setAddClientOpen(false)}
-        >
-          <form
-            onSubmit={handleAddClientSubmit}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border-t sm:border border-outline-variant px-5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3.5"
-          >
-            <span
-              aria-hidden="true"
-              className="w-10 h-1 rounded-full bg-surface-container-highest mx-auto sm:hidden"
-            />
-            <div className="flex items-center justify-between">
-              <h3 className="font-title text-lg font-semibold text-on-surface">Add New Client</h3>
-              <button
-                type="button"
-                onClick={() => setAddClientOpen(false)}
-                aria-label="Close"
-                className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label htmlFor="nc-name" className="font-label text-xs font-semibold text-on-surface">
-                Client Name
-              </label>
-              <input
-                id="nc-name"
-                type="text"
-                required
-                placeholder="e.g. Rohan Sharma"
-                value={newClientName}
-                onChange={(e) => setNewClientName(e.target.value)}
-                className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <span className="font-label text-xs font-semibold text-on-surface">
-                Quick Goal Presets
-              </span>
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                {[
-                  { label: 'Fat Loss', value: 'Fat loss · −0.5 kg/wk' },
-                  { label: 'Muscle Gain', value: 'Lean muscle gain · +0.25 kg/wk' },
-                  { label: 'Recomp', value: 'Body recomposition · Strength' },
-                  { label: 'Maintenance', value: 'Maintenance · Sustainable fitness' },
-                ].map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => setNewClientGoal(preset.value)}
-                    className={`min-h-8 px-3 rounded-full font-label text-[11px] font-semibold shrink-0 whitespace-nowrap border transition-colors ${
-                      newClientGoal === preset.value
-                        ? 'bg-primary text-on-primary border-primary'
-                        : 'bg-surface-container-low text-on-surface-variant border-outline-variant'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="flex flex-col gap-1">
-                <label htmlFor="nc-goal" className="font-label text-xs font-semibold text-on-surface">
-                  Goal
-                </label>
-                <input
-                  id="nc-goal"
-                  type="text"
-                  value={newClientGoal}
-                  onChange={(e) => setNewClientGoal(e.target.value)}
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label htmlFor="nc-weight" className="font-label text-xs font-semibold text-on-surface">
-                  Weight (kg)
-                </label>
-                <input
-                  id="nc-weight"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.1"
-                  value={newClientWeight}
-                  onChange={(e) => setNewClientWeight(e.target.value)}
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label htmlFor="nc-diet" className="font-label text-xs font-semibold text-on-surface">
-                Dietary Preference
-              </label>
-              <input
-                id="nc-diet"
-                type="text"
-                value={newClientDiet}
-                onChange={(e) => setNewClientDiet(e.target.value)}
-                className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label htmlFor="nc-plan" className="font-label text-xs font-semibold text-on-surface">
-                Starting Plan Template
-              </label>
-              <select
-                id="nc-plan"
-                value={newClientPlanId}
-                onChange={(e) => setNewClientPlanId(e.target.value)}
-                className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:border-primary"
-              >
-                {workspace.plans.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.kcal} kcal · {p.daysPerWeek}d)
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary transition-colors mt-1"
-            >
-              Add Client &amp; Assign Plan
-            </button>
-          </form>
-        </div>
-      )}
     </div>
   );
 }
