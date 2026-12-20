@@ -1,0 +1,696 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  Camera,
+  Check,
+  Share2,
+  Trophy,
+} from 'lucide-react';
+import type { CoachClient } from '../../types/coach';
+import { CoachShareProgressModal } from './CoachShareProgressModal';
+
+type WeightRangeKey = '7d' | '30d' | '90d';
+
+interface CoachClientProgressViewProps {
+  client: CoachClient;
+  coachName: string;
+  onBack: () => void;
+  onOpenWorkoutLog: () => void;
+  onMarkReviewed: (clientId: string) => void;
+  onRequestPhoto: (clientId: string) => void;
+  onShowToast: (msg: string) => void;
+}
+
+export function CoachClientProgressView({
+  client,
+  coachName,
+  onBack,
+  onOpenWorkoutLog,
+  onMarkReviewed,
+  onRequestPhoto,
+  onShowToast,
+}: CoachClientProgressViewProps) {
+  const [range, setRange] = useState<WeightRangeKey>('7d');
+  const [shareOpen, setShareOpen] = useState(false);
+
+  const stats = useMemo(() => {
+    const startKg =
+      client.startWeightKg ??
+      client.weightHistory7d[0]?.weightKg ??
+      client.currentWeightKg;
+    const isGain = client.targetWeightKg > startKg;
+    const totalDiff = Math.abs(startKg - client.targetWeightKg);
+    const achievedDiff = isGain
+      ? Math.max(0, client.currentWeightKg - startKg)
+      : Math.max(0, startKg - client.currentWeightKg);
+    const pctToGoal =
+      totalDiff > 0.1
+        ? Math.min(100, Math.max(6, Math.round((achievedDiff / totalDiff) * 100)))
+        : 100;
+    const remainingKg = Math.max(0, Math.abs(client.currentWeightKg - client.targetWeightKg));
+
+    const loggedDays = client.days7.filter((d) => d.meals.some((m) => m.kcal > 0));
+    const denom = Math.max(1, loggedDays.length);
+    const avgKcal = Math.round(
+      loggedDays.reduce((s, d) => s + d.meals.reduce((ms, m) => ms + m.kcal, 0), 0) / denom
+    );
+    const avgProtein = Math.round(
+      loggedDays.reduce((s, d) => s + d.meals.reduce((ms, m) => ms + m.protein, 0), 0) / denom
+    );
+    const avgCarbs = Math.round(
+      loggedDays.reduce((s, d) => s + d.meals.reduce((ms, m) => ms + m.carbs, 0), 0) / denom
+    );
+    const avgFat = Math.round(
+      loggedDays.reduce((s, d) => s + d.meals.reduce((ms, m) => ms + m.fat, 0), 0) / denom
+    );
+    const avgWaterL = (
+      client.days7.reduce((s, d) => s + d.waterMl, 0) /
+      Math.max(1, client.days7.length) /
+      1000
+    ).toFixed(1);
+
+    const workoutsDone = client.days7.filter((d) => Boolean(d.workout)).length;
+    const plannedWorkouts = Math.max(
+      1,
+      client.weeklySchedule.filter((s) => !s.isRest).length
+    );
+    const weeklyVolKg = client.days7.reduce(
+      (s, d) => s + (d.workout?.totalVolumeKg ?? 0),
+      0
+    );
+
+    const topPr =
+      client.trackedPrs.find((p) => p.isTopPr) ?? client.trackedPrs[0] ?? null;
+
+    return {
+      startKg,
+      isGain,
+      achievedDiff,
+      remainingKg,
+      pctToGoal,
+      loggedDaysCount: loggedDays.length,
+      avgKcal,
+      avgProtein,
+      avgCarbs,
+      avgFat,
+      avgWaterL,
+      workoutsDone,
+      plannedWorkouts,
+      weeklyVolKg,
+      topPr,
+    };
+  }, [client]);
+
+  const weightChart = useMemo(() => {
+    const base7 = client.weightHistory7d.map((w) => w.weightKg);
+    const curr = client.currentWeightKg;
+    const start = stats.startKg;
+
+    let series: number[];
+    let labels: string[];
+
+    if (range === '7d') {
+      series = base7.length > 1 ? base7 : [curr, curr];
+      labels =
+        client.days7.length === 7
+          ? client.days7.map((d, i) => (i === 6 ? 'Today' : d.weekdayShort))
+          : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'];
+    } else if (range === '30d') {
+      const mid30 = Number(((start + curr) / 2 + 0.3).toFixed(1));
+      series = [
+        Number((mid30 + (start - curr) * 0.25).toFixed(1)),
+        Number((mid30 + (start - curr) * 0.1).toFixed(1)),
+        mid30,
+        Number(((mid30 + curr) / 2).toFixed(1)),
+        curr,
+      ];
+      labels = ['Wk -4', 'Wk -3', 'Wk -2', 'Wk -1', 'Today'];
+    } else {
+      series = [
+        start,
+        Number((start + (curr - start) * 0.25).toFixed(1)),
+        Number((start + (curr - start) * 0.55).toFixed(1)),
+        Number((start + (curr - start) * 0.8).toFixed(1)),
+        curr,
+      ];
+      labels = ['Start', 'Mo 1', 'Mo 2', 'Wk 10', 'Today'];
+    }
+
+    const delta = Number((series[series.length - 1] - series[0]).toFixed(1));
+    const width = 320;
+    const topY = 14;
+    const bottomY = 78;
+    const minVal = Math.min(...series) - 0.4;
+    const maxVal = Math.max(...series) + 0.4;
+    const span = Math.max(0.8, maxVal - minVal);
+
+    const coords = series.map((val, idx) => {
+      const x =
+        series.length === 1
+          ? width / 2
+          : 8 + (idx / (series.length - 1)) * (width - 16);
+      const y = bottomY - ((val - minVal) / span) * (bottomY - topY);
+      return [x, y] as const;
+    });
+
+    const lineD = coords
+      .map(([x, y], idx) => `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`)
+      .join(' ');
+    const areaD = `${lineD} L ${coords[coords.length - 1][0].toFixed(1)} 88 L ${coords[0][0].toFixed(1)} 88 Z`;
+    const lastCoord = coords[coords.length - 1];
+
+    return { delta, labels, coords, lineD, areaD, lastCoord };
+  }, [client, range, stats.startKg]);
+
+  const photos = client.progressPhotos ?? [];
+  const weekText = client.weekLabel || 'Week 4';
+  const totalWeeks = client.totalWeeks || 12;
+
+  return (
+    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+      <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
+        {/* Contextual Header */}
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 grid grid-cols-[auto_1fr_auto] items-center gap-3 border-b border-outline-variant/70">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to client detail"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+          >
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+          </button>
+
+          <div className="flex flex-col items-center text-center min-w-0">
+            <h1 className="font-title text-[17px] font-semibold text-on-surface truncate leading-tight">
+              Client Progress
+            </h1>
+            <span className="font-label text-xs font-medium text-on-surface-variant truncate">
+              {client.name}
+            </span>
+          </div>
+
+          <span
+            className={`font-label text-xs font-semibold whitespace-nowrap ${
+              client.status === 'review'
+                ? 'text-brand-coral'
+                : client.status === 'ontrack'
+                ? 'text-brand-green'
+                : 'text-on-surface-variant'
+            }`}
+          >
+            {client.statusLabel}
+          </span>
+        </header>
+
+        {/* Main Content */}
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-3.5">
+          {/* Goal & Phase Summary Card */}
+          <section
+            aria-label="Client fitness goal"
+            className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                  {client.goalLabel.split('·')[0].trim()}
+                </span>
+                <span className="text-on-surface-variant/40">·</span>
+                <span className="font-label text-xs text-on-surface-variant whitespace-nowrap">
+                  {weekText} of {totalWeeks}
+                </span>
+              </div>
+              <span className="font-mono text-xs font-semibold text-primary tabular-nums shrink-0">
+                {stats.pctToGoal}% to goal
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <div className="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-300"
+                  style={{ width: `${stats.pctToGoal}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between font-label text-xs text-on-surface-variant tabular-nums">
+                <span>
+                  {stats.achievedDiff.toFixed(1)} kg {stats.isGain ? 'gained' : 'lost'}
+                </span>
+                <span>{stats.remainingKg.toFixed(1)} kg remaining</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 pt-3 border-t border-outline-variant/60">
+              <div className="flex flex-col">
+                <span className="font-label text-[11px] text-on-surface-variant">Start</span>
+                <span className="font-mono text-[15px] font-semibold text-on-surface tabular-nums">
+                  {stats.startKg.toFixed(1)} kg
+                </span>
+              </div>
+              <div className="flex flex-col items-center">
+                <span className="font-label text-[11px] text-on-surface-variant">Current</span>
+                <span className="font-mono text-[15px] font-semibold text-brand-green tabular-nums">
+                  {client.currentWeightKg.toFixed(1)} kg
+                </span>
+              </div>
+              <div className="flex flex-col items-end">
+                <span className="font-label text-[11px] text-on-surface-variant">Target</span>
+                <span className="font-mono text-[15px] font-semibold text-on-surface tabular-nums">
+                  {client.targetWeightKg.toFixed(1)} kg
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
+            {/* Weight Trend Chart Card */}
+            <section
+              aria-label="Weight trend"
+              className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-label text-xs font-medium text-on-surface-variant">
+                    Weight Tracking
+                  </span>
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-headline text-xl font-bold text-on-surface tabular-nums">
+                      {client.currentWeightKg.toFixed(1)} kg
+                    </span>
+                    <span
+                      className={`font-mono text-xs font-semibold tabular-nums ${
+                        weightChart.delta <= 0 ? 'text-brand-green' : 'text-brand-coral'
+                      }`}
+                    >
+                      {weightChart.delta > 0 ? '+' : ''}
+                      {weightChart.delta.toFixed(1)} kg
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  className="inline-flex rounded-full bg-surface-container-low p-0.5 border border-outline-variant/70"
+                  role="group"
+                  aria-label="Weight timeframe"
+                >
+                  {(['7d', '30d', '90d'] as const).map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setRange(key)}
+                      className={`min-h-8 px-2.5 py-1 rounded-full font-label text-xs font-semibold uppercase transition-colors ${
+                        range === key
+                          ? 'bg-primary text-on-primary'
+                          : 'text-on-surface-variant hover:text-on-surface'
+                      }`}
+                    >
+                      {key}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-outline-variant/60">
+                <svg
+                  viewBox="0 0 320 92"
+                  className="w-full h-24 overflow-visible"
+                  role="img"
+                  aria-label="Body weight trend chart"
+                >
+                  <defs>
+                    <linearGradient id="coachWeightFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#15803D" stopOpacity="0.18" />
+                      <stop offset="100%" stopColor="#15803D" stopOpacity="0.0" />
+                    </linearGradient>
+                  </defs>
+                  <line
+                    x1="0"
+                    y1="24"
+                    x2="320"
+                    y2="24"
+                    stroke="#E2E4E9"
+                    strokeDasharray="4 4"
+                    strokeWidth="1"
+                  />
+                  <line
+                    x1="0"
+                    y1="56"
+                    x2="320"
+                    y2="56"
+                    stroke="#E2E4E9"
+                    strokeDasharray="4 4"
+                    strokeWidth="1"
+                  />
+                  <path d={weightChart.areaD} fill="url(#coachWeightFill)" />
+                  <path
+                    d={weightChart.lineD}
+                    fill="none"
+                    stroke="#15803D"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  {weightChart.coords.map(([cx, cy], idx) => (
+                    <circle
+                      key={idx}
+                      cx={cx}
+                      cy={cy}
+                      r={idx === weightChart.coords.length - 1 ? 4.5 : 2.5}
+                      fill={idx === weightChart.coords.length - 1 ? '#15803D' : '#FFFFFF'}
+                      stroke="#15803D"
+                      strokeWidth={idx === weightChart.coords.length - 1 ? 2 : 1.5}
+                    />
+                  ))}
+                </svg>
+
+                <div className="flex items-center justify-between text-on-surface-variant font-label text-[11px] pt-1">
+                  {weightChart.labels.map((lbl, idx) => (
+                    <span
+                      key={`${lbl}-${idx}`}
+                      className={
+                        idx === weightChart.labels.length - 1
+                          ? 'text-on-surface font-semibold'
+                          : undefined
+                      }
+                    >
+                      {lbl}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Progress Photos Card */}
+            <section
+              aria-label="Progress photos"
+              className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col min-w-0">
+                  <h2 className="font-title text-[16px] font-semibold text-on-surface">
+                    Progress Photos
+                  </h2>
+                  <span className="font-label text-[11px] text-on-surface-variant">
+                    Optional · Shared by client
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onRequestPhoto(client.id)}
+                    className={`inline-flex items-center gap-1 min-h-9 px-3 rounded-full border font-label text-xs font-semibold transition-colors ${
+                      client.photoRequested
+                        ? 'bg-primary border-primary text-on-primary'
+                        : 'bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container'
+                    }`}
+                  >
+                    {client.photoRequested ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Requested</span>
+                      </>
+                    ) : (
+                      <>
+                        <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Request</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShareOpen(true)}
+                    className="inline-flex items-center gap-1 min-h-9 px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+                  >
+                    <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Share</span>
+                  </button>
+                </div>
+              </div>
+
+              {photos.length > 0 ? (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {photos.slice(0, 2).map((photo, idx) => (
+                    <div
+                      key={photo.id}
+                      className="rounded-2xl bg-surface-container-low border border-outline-variant/80 overflow-hidden flex flex-col"
+                    >
+                      <img
+                        src={photo.imageUrl}
+                        alt={`${client.name} ${photo.label}`}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-36 object-cover"
+                      />
+                      <div className="px-2.5 py-2 flex items-center justify-between">
+                        <span className="font-label text-xs font-semibold text-on-surface">
+                          {photo.label}
+                        </span>
+                        <span
+                          className={`font-mono text-xs font-semibold tabular-nums ${
+                            idx === 1 ? 'text-brand-green' : 'text-on-surface-variant'
+                          }`}
+                        >
+                          {photo.weightKg.toFixed(1)} kg
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-2xl bg-surface-container-low border border-dashed border-outline-variant p-4 text-center flex flex-col items-center gap-1">
+                  <span className="font-title text-sm font-semibold text-on-surface">
+                    No photos shared yet
+                  </span>
+                  <span className="font-body text-xs text-on-surface-variant">
+                    Tap Request to nudge {client.name.split(' ')[0]} for a check-in photo, or Share stats directly.
+                  </span>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Weekly Tracking Summary Grid */}
+          <section
+            aria-label="Tracking adherence"
+            className="grid grid-cols-3 gap-2.5 items-stretch"
+          >
+            <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex flex-col justify-between gap-1">
+              <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                Macros
+              </span>
+              <span className="font-headline text-xl font-bold text-on-surface tabular-nums">
+                {stats.loggedDaysCount}/7
+              </span>
+              <span className="font-label text-[11px] text-on-surface-variant">
+                Days logged
+              </span>
+            </div>
+
+            <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex flex-col justify-between gap-1">
+              <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                Hydration
+              </span>
+              <span className="font-headline text-xl font-bold text-on-surface tabular-nums">
+                {stats.avgWaterL} L
+              </span>
+              <span className="font-label text-[11px] text-on-surface-variant">
+                Daily avg
+              </span>
+            </div>
+
+            <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex flex-col justify-between gap-1">
+              <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                Workouts
+              </span>
+              <span className="font-headline text-xl font-bold text-on-surface tabular-nums">
+                {stats.workoutsDone}/{stats.plannedWorkouts}
+              </span>
+              <span className="font-label text-[11px] text-on-surface-variant">
+                Completed
+              </span>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
+            {/* Daily Average Intake */}
+            <section
+              aria-label="Weekly macro averages"
+              className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-title text-[16px] font-semibold text-on-surface">
+                  Daily Average Intake
+                </h2>
+                <span className="font-mono text-xs font-semibold text-on-surface-variant tabular-nums">
+                  {stats.avgKcal.toLocaleString()} / {client.kcalTarget.toLocaleString()} kcal
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                {[
+                  {
+                    label: 'Protein',
+                    val: stats.avgProtein,
+                    target: client.proteinTarget,
+                    barClass: 'bg-brand-lime',
+                  },
+                  {
+                    label: 'Carbs',
+                    val: stats.avgCarbs,
+                    target: client.carbsTarget,
+                    barClass: 'bg-brand-coral',
+                  },
+                  {
+                    label: 'Fat',
+                    val: stats.avgFat,
+                    target: client.fatTarget,
+                    barClass: 'bg-brand-sky',
+                  },
+                ].map((macro) => {
+                  const pct = Math.min(
+                    100,
+                    Math.round((macro.val / Math.max(1, macro.target)) * 100)
+                  );
+                  return (
+                    <div key={macro.label} className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className={`w-2.5 h-2.5 rounded-full ${macro.barClass} shrink-0`} />
+                          <span className="font-label text-xs font-semibold text-on-surface">
+                            {macro.label}
+                          </span>
+                        </div>
+                        <span className="font-mono text-xs text-on-surface-variant tabular-nums">
+                          {macro.val}g / {macro.target}g
+                        </span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${macro.barClass} transition-all duration-300`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Workout Adherence Summary */}
+            <section
+              aria-label="Workout adherence summary"
+              className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col min-w-0">
+                  <h2 className="font-title text-[16px] font-semibold text-on-surface">
+                    Workout Adherence
+                  </h2>
+                  <span className="font-label text-xs text-on-surface-variant tabular-nums">
+                    {stats.workoutsDone} / {stats.plannedWorkouts} sessions ·{' '}
+                    {stats.weeklyVolKg.toLocaleString()} kg weekly vol
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenWorkoutLog}
+                  className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
+                >
+                  View Log
+                </button>
+              </div>
+
+              <div className="grid grid-cols-7 gap-1.5">
+                {client.days7.map((d, idx) => {
+                  const hasWorkout = Boolean(d.workout);
+                  const isToday = idx === client.days7.length - 1;
+                  return (
+                    <div key={d.dateISO} className="flex flex-col items-center gap-1">
+                      <span
+                        className={`font-label text-[11px] ${
+                          isToday
+                            ? 'font-bold text-on-surface'
+                            : 'font-medium text-on-surface-variant'
+                        }`}
+                      >
+                        {d.weekdayShort[0]}
+                      </span>
+                      {hasWorkout ? (
+                        <span className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center">
+                          <Check className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
+                        </span>
+                      ) : (
+                        <span className="w-8 h-8 rounded-full bg-surface-container-low border border-dashed border-outline-variant font-label text-[11px] font-semibold text-on-surface-variant flex items-center justify-center">
+                          R
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {stats.topPr && (
+                <div className="rounded-2xl bg-surface-container-low border border-outline-variant/80 px-3 py-2.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Trophy className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <span className="font-body text-xs font-medium text-on-surface truncate">
+                      {stats.topPr.name} · {stats.topPr.bestText}
+                    </span>
+                  </div>
+                  <span className="font-label text-xs font-bold text-primary shrink-0">
+                    PR
+                  </span>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Recent Check-ins */}
+          <section aria-label="Check-in history" className="flex flex-col gap-2.5">
+            <h2 className="font-title text-[16px] font-semibold text-on-surface">
+              Recent Check-ins
+            </h2>
+
+            <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-label text-xs font-semibold text-on-surface">
+                  Today · {weekText}
+                </span>
+                {client.status === 'review' ? (
+                  <button
+                    type="button"
+                    onClick={() => onMarkReviewed(client.id)}
+                    className="min-h-8 px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors"
+                  >
+                    Mark Reviewed
+                  </button>
+                ) : (
+                  <span className="font-label text-xs font-semibold text-brand-green">
+                    Reviewed
+                  </span>
+                )}
+              </div>
+              <p className="font-body text-sm text-on-surface-variant leading-relaxed">
+                {client.lastCheckIn}
+              </p>
+              {client.coachNote && (
+                <p className="font-body text-xs text-on-surface-variant pt-2 border-t border-outline-variant/60">
+                  <strong className="text-on-surface font-semibold">Coach note:</strong>{' '}
+                  {client.coachNote}
+                </p>
+              )}
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <CoachShareProgressModal
+        open={shareOpen}
+        client={client}
+        coachName={coachName}
+        onClose={() => setShareOpen(false)}
+        onShowToast={onShowToast}
+      />
+    </div>
+  );
+}

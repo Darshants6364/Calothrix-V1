@@ -1,0 +1,1659 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  Droplets,
+  Dumbbell,
+  Edit3,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  Send,
+  Sparkles,
+  Trash2,
+  Trophy,
+} from 'lucide-react';
+import type { MealSlot, WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
+import type {
+  CoachAIClientAnalysis,
+  CoachClient,
+  CoachPrescribedMeal,
+} from '../../types/coach';
+import { analyzeClientWithAI, chatWithCoachAI } from '../../services/coachAiService';
+import {
+  EXERCISE_CATALOG,
+  MUSCLE_CATEGORIES,
+  type MuscleCategory,
+} from '../workout/exerciseCatalog';
+import { BreakfastIcon, DinnerIcon, LunchIcon, SnacksIcon } from '../Icons';
+import { MacroConcentricRings } from './CoachCharts';
+import { CoachClientProgressView } from './CoachClientProgressView';
+import { CoachEditNutritionPlanView } from './CoachEditNutritionPlanView';
+import { CoachEditWorkoutPlanView } from './CoachEditWorkoutPlanView';
+
+type ClientPageScreen =
+  | 'overview'
+  | 'progress'
+  | 'edit-nutrition'
+  | 'edit-workout'
+  | 'nutrition'
+  | 'workouts'
+  | 'add-exercise'
+  | 'messages'
+  | 'ai';
+
+const MEAL_SLOT_META: Array<{
+  slot: MealSlot;
+  label: string;
+  Icon: typeof BreakfastIcon;
+}> = [
+  { slot: 'breakfast', label: 'Breakfast', Icon: BreakfastIcon },
+  { slot: 'lunch', label: 'Lunch', Icon: LunchIcon },
+  { slot: 'dinner', label: 'Dinner', Icon: DinnerIcon },
+  { slot: 'snack', label: 'Snacks', Icon: SnacksIcon },
+];
+
+const WEEKDAY_ORDER = [0, 1, 2, 3, 4, 5, 6] as const;
+
+const AVATAR_TONE_CLASSES: Record<CoachClient['avatarTone'], string> = {
+  lime: 'bg-[#F0F1F4] border-outline-variant/80 text-primary',
+  coral: 'bg-brand-coral/15 border-brand-coral/40 text-on-surface',
+  sky: 'bg-water-tint border-brand-sky/45 text-brand-blue',
+  neutral: 'bg-[#F0F1F4] border-outline-variant/80 text-primary',
+};
+
+interface CoachClientDetailViewProps {
+  client: CoachClient;
+  coachName: string;
+  onBack: () => void;
+  onMarkReviewed: (clientId: string) => void;
+  onRequestPhoto: (clientId: string) => void;
+  onSaveNutritionPlan: (
+    clientId: string,
+    updates: {
+      planName: string;
+      mealsPerDay: 3 | 4 | 5;
+      kcalTarget: number;
+      proteinTarget: number;
+      carbsTarget: number;
+      fatTarget: number;
+      fibreTarget: number;
+      waterTargetMl: number;
+      coachNote: string;
+      prescribedMeals: CoachPrescribedMeal[];
+    }
+  ) => void;
+  onSaveWorkoutPlan: (
+    clientId: string,
+    updates: {
+      planName: string;
+      weeklySchedule: WorkoutPlanDay[];
+      coachNote: string;
+    }
+  ) => void;
+  onUpdateDayComment: (clientId: string, dateISO: string, comment: string) => void;
+  onUpdateWeeklySchedule: (clientId: string, schedule: WorkoutPlanDay[]) => void;
+  onSendMessage: (clientId: string, text: string) => void;
+  onShowToast: (msg: string) => void;
+}
+
+export function CoachClientDetailView({
+  client,
+  coachName,
+  onBack,
+  onMarkReviewed,
+  onRequestPhoto,
+  onSaveNutritionPlan,
+  onSaveWorkoutPlan,
+  onUpdateDayComment,
+  onUpdateWeeklySchedule,
+  onSendMessage,
+  onShowToast,
+}: CoachClientDetailViewProps) {
+  const [screen, setScreen] = useState<ClientPageScreen>('overview');
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(
+    Math.max(0, client.days7.length - 1)
+  );
+  const [selectedSplitDayIdx, setSelectedSplitDayIdx] = useState<number>(() =>
+    new Date().getDay()
+  );
+
+  const selectedDay = client.days7[selectedDayIdx] ?? client.days7[client.days7.length - 1];
+  const [dayCommentDraft, setDayCommentDraft] = useState(selectedDay?.coachDayComment ?? '');
+  const [messageDraft, setMessageDraft] = useState('');
+
+  // Workout exercise picker & inline edit state
+  const [pickerMuscle, setPickerMuscle] = useState<'All' | MuscleCategory>('All');
+  const [editingExId, setEditingExId] = useState<string | null>(null);
+  const [editingSetsReps, setEditingSetsReps] = useState('');
+
+  // AI Summary / AI Coach state
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiAnalysis, setAiAnalysis] = useState<CoachAIClientAnalysis | null>(null);
+  const [aiRefreshedLabel, setAiRefreshedLabel] = useState('Updated today');
+  const [chatInput, setChatInput] = useState('');
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const [chatHistory, setChatHistory] = useState<Array<{ role: 'coach' | 'ai'; text: string }>>([]);
+
+  const handleSelectDay = (idx: number) => {
+    setSelectedDayIdx(idx);
+    const nextDay = client.days7[idx];
+    setDayCommentDraft(nextDay?.coachDayComment ?? '');
+  };
+
+  const overviewStats = useMemo(() => {
+    const todayLog = client.days7[client.days7.length - 1];
+    const todayTotals = (todayLog?.meals ?? []).reduce(
+      (acc, m) => ({
+        kcal: acc.kcal + m.kcal,
+        protein: acc.protein + m.protein,
+        carbs: acc.carbs + m.carbs,
+        fat: acc.fat + m.fat,
+      }),
+      { kcal: 0, protein: 0, carbs: 0, fat: 0 }
+    );
+
+    const avgWaterMl = Math.round(
+      client.days7.reduce((sum, d) => sum + d.waterMl, 0) / Math.max(1, client.days7.length)
+    );
+    const displayWaterL = ((todayLog?.waterMl || avgWaterMl) / 1000).toFixed(1);
+    const targetWaterL = (client.waterTargetMl / 1000).toFixed(1);
+
+    const startKg =
+      client.startWeightKg ??
+      client.weightHistory7d[0]?.weightKg ??
+      client.currentWeightKg;
+    const weightDelta = Number((client.currentWeightKg - startKg).toFixed(1));
+    const weightDeltaStr =
+      weightDelta > 0
+        ? `+${weightDelta.toFixed(1)} kg`
+        : `${weightDelta.toFixed(1)} kg`;
+
+    // Latest completed workout in 7 days or today's planned training session
+    const latestCompletedDay = client.days7
+      .slice()
+      .reverse()
+      .find((d) => Boolean(d.workout));
+    const todayWeekday = new Date().getDay();
+    const todayScheduled = client.weeklySchedule.find((d) => d.dayIndex === todayWeekday);
+
+    const trainingDays = client.weeklySchedule.filter((d) => !d.isRest);
+    const completedDayTexts = client.days7
+      .filter((d) => Boolean(d.workout))
+      .map((d) => (d.workout?.focusHeadline ?? '').toLowerCase());
+
+    const splitTiles = trainingDays.slice(0, 4).map((td) => {
+      const shortTitle = td.focus.split(/[\s—–(-]+/)[0] || td.dayShort;
+      const focusToken = shortTitle.toLowerCase();
+      const done = completedDayTexts.some(
+        (txt) => txt.includes(focusToken) || txt.includes(td.dayShort.toLowerCase())
+      );
+      return {
+        key: `${td.dayIndex}-${td.focus}`,
+        label: shortTitle,
+        done,
+      };
+    });
+
+    const latestPr = client.trackedPrs[0];
+    const remainingKcal = Math.max(0, client.kcalTarget - todayTotals.kcal);
+
+    const nutritionTitle = client.planName.includes('·')
+      ? client.planName.split('·')[0].trim()
+      : client.planName;
+    const workoutTitle = client.planName.includes('·')
+      ? client.planName.split('·').slice(1).join('·').trim()
+      : `${trainingDays.length}-Day Split`;
+
+    const assignedSlotsText =
+      client.prescribedMeals && client.prescribedMeals.length > 0
+        ? client.prescribedMeals.map((m) => m.title.split(' ')[0]).slice(0, 4).join(' · ')
+        : client.mealsPerDay === 5
+        ? 'Breakfast · Snack · Lunch · Snack · Dinner'
+        : client.mealsPerDay === 3
+        ? 'Breakfast · Lunch · Dinner'
+        : 'Breakfast · Lunch · Snack · Dinner';
+
+    return {
+      todayLog,
+      todayTotals,
+      displayWaterL,
+      targetWaterL,
+      weightDeltaStr,
+      latestCompletedDay,
+      todayScheduled,
+      splitTiles,
+      latestPr,
+      remainingKcal,
+      nutritionTitle,
+      workoutTitle,
+      assignedSlotsText,
+      mealsPerDay: client.mealsPerDay ?? 4,
+    };
+  }, [client]);
+
+  const selectedDayTotals = useMemo(() => {
+    if (!selectedDay) {
+      return { kcal: 0, protein: 0, carbs: 0, fat: 0, fibre: 0 };
+    }
+    return selectedDay.meals.reduce(
+      (acc, m) => ({
+        kcal: acc.kcal + m.kcal,
+        protein: acc.protein + m.protein,
+        carbs: acc.carbs + m.carbs,
+        fat: acc.fat + m.fat,
+        fibre: acc.fibre + m.fibre,
+      }),
+      { kcal: 0, protein: 0, carbs: 0, fat: 0, fibre: 0 }
+    );
+  }, [selectedDay]);
+
+  const activeSplitDay = useMemo(
+    () =>
+      client.weeklySchedule.find((d) => d.dayIndex === selectedSplitDayIdx) ??
+      client.weeklySchedule[0],
+    [client.weeklySchedule, selectedSplitDayIdx]
+  );
+
+  const catalogFiltered = useMemo(() => {
+    if (pickerMuscle === 'All') return EXERCISE_CATALOG;
+    return EXERCISE_CATALOG.filter((ex) => ex.category === pickerMuscle);
+  }, [pickerMuscle]);
+
+  const completedSessions7d = useMemo(
+    () =>
+      client.days7
+        .filter((d) => Boolean(d.workout))
+        .slice()
+        .reverse(),
+    [client.days7]
+  );
+
+  const handleRunAIAnalysis = async () => {
+    setAiLoading(true);
+    setAiError(null);
+    setAiRefreshedLabel('Refreshing…');
+    try {
+      const result = await analyzeClientWithAI(client, 'both');
+      setAiAnalysis(result);
+      setAiRefreshedLabel('Refreshed just now');
+      onShowToast('AI summary refreshed');
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Could not analyze client data.');
+      setAiRefreshedLabel('Update paused');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleApplyAITargets = () => {
+    if (!aiAnalysis) return;
+    const rec = aiAnalysis.recommendedTargets;
+    onSaveNutritionPlan(client.id, {
+      planName: overviewStats.nutritionTitle,
+      mealsPerDay: (client.mealsPerDay ?? 4) as 3 | 4 | 5,
+      kcalTarget: rec.kcal,
+      proteinTarget: rec.protein,
+      carbsTarget: rec.carbs,
+      fatTarget: rec.fat,
+      fibreTarget: rec.fibre,
+      waterTargetMl: rec.waterMl,
+      coachNote: rec.rationale || client.coachNote,
+      prescribedMeals: client.prescribedMeals ?? [],
+    });
+  };
+
+  const handleSendCoachChat = async (promptOverride?: string) => {
+    const text = (promptOverride ?? chatInput).trim();
+    if (!text || chatLoading) return;
+    const nextHistory = [...chatHistory, { role: 'coach' as const, text }];
+    setChatHistory(nextHistory);
+    if (!promptOverride) setChatInput('');
+    setChatError(null);
+    setChatLoading(true);
+    try {
+      const { reply } = await chatWithCoachAI({
+        message: text,
+        client,
+        history: nextHistory,
+      });
+      setChatHistory((prev) => [...prev, { role: 'ai', text: reply }]);
+    } catch (err) {
+      setChatError(err instanceof Error ? err.message : 'Unable to reach AI Coach.');
+    } finally {
+      setChatLoading(false);
+    }
+  };
+
+  const updateActiveSplitDay = (updater: (day: WorkoutPlanDay) => WorkoutPlanDay) => {
+    const updated = client.weeklySchedule.map((day) =>
+      day.dayIndex === selectedSplitDayIdx ? updater(day) : day
+    );
+    onUpdateWeeklySchedule(client.id, updated);
+  };
+
+  const handleAddExerciseToDay = (item: (typeof EXERCISE_CATALOG)[number]) => {
+    const newEx: WorkoutPlanExercise = {
+      id: `coach-ex-${Date.now()}`,
+      name: item.name,
+      muscleGroup: item.subMuscle,
+      setsReps: item.defaultSetsReps,
+    };
+    updateActiveSplitDay((day) => ({
+      ...day,
+      isRest: false,
+      focus: day.isRest ? item.category : day.focus,
+      durationMin: day.durationMin > 0 ? day.durationMin : 45,
+      exercises: [...day.exercises, newEx],
+    }));
+    setScreen('workouts');
+    onShowToast(`Added ${item.name}`);
+  };
+
+  const handleSendDirectMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = messageDraft.trim();
+    if (!trimmed) return;
+    onSendMessage(client.id, trimmed);
+    setMessageDraft('');
+  };
+
+  const DaySelectorStrip = (
+    <div className="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+      {client.days7.map((d, idx) => {
+        const isSelected = idx === selectedDayIdx;
+        const isToday = idx === client.days7.length - 1;
+        const dayKcal = d.meals.reduce((s, m) => s + m.kcal, 0);
+        const pct = Math.min(1, dayKcal / Math.max(1, client.kcalTarget));
+        return (
+          <button
+            key={d.dateISO}
+            type="button"
+            onClick={() => handleSelectDay(idx)}
+            className={`min-w-[46px] flex-1 py-2 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors ${
+              isSelected
+                ? 'bg-primary text-on-primary'
+                : 'bg-surface border border-outline-variant/80 text-on-surface hover:bg-surface-container-low'
+            }`}
+          >
+            <span
+              className={`font-label text-[10px] font-medium ${
+                isSelected ? 'text-on-primary/75' : 'text-on-surface-variant'
+              }`}
+            >
+              {isToday ? 'Today' : d.weekdayShort[0]}
+            </span>
+            <span className="font-mono text-xs font-semibold tabular-nums">
+              {d.shortDate.split(' ')[1] || d.shortDate}
+            </span>
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                pct >= 0.8
+                  ? 'bg-brand-lime'
+                  : dayKcal > 0
+                  ? 'bg-brand-coral'
+                  : 'bg-outline-variant'
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  // =========================================================================
+  // SUB-PAGE: CLIENT PROGRESS (Screen 3)
+  // =========================================================================
+  if (screen === 'progress') {
+    return (
+      <CoachClientProgressView
+        client={client}
+        coachName={coachName}
+        onBack={() => setScreen('overview')}
+        onOpenWorkoutLog={() => setScreen('workouts')}
+        onMarkReviewed={onMarkReviewed}
+        onRequestPhoto={onRequestPhoto}
+        onShowToast={onShowToast}
+      />
+    );
+  }
+
+  // =========================================================================
+  // SUB-PAGE: EDIT NUTRITION PLAN (Screen 4)
+  // =========================================================================
+  if (screen === 'edit-nutrition') {
+    return (
+      <CoachEditNutritionPlanView
+        client={client}
+        onBack={() => setScreen('overview')}
+        onSave={(updates) => {
+          onSaveNutritionPlan(client.id, updates);
+          setScreen('overview');
+        }}
+        onShowToast={onShowToast}
+      />
+    );
+  }
+
+  // =========================================================================
+  // SUB-PAGE: EDIT WORKOUT PLAN (Screen 5)
+  // =========================================================================
+  if (screen === 'edit-workout') {
+    return (
+      <CoachEditWorkoutPlanView
+        client={client}
+        onBack={() => setScreen('overview')}
+        onSave={(updates) => {
+          onSaveWorkoutPlan(client.id, updates);
+          setScreen('overview');
+        }}
+        onShowToast={onShowToast}
+      />
+    );
+  }
+
+  // =========================================================================
+  // PAGE 1: CLIENT DETAIL OVERVIEW (Screen 2)
+  // =========================================================================
+  if (screen === 'overview') {
+    const showPhoto = Boolean(client.avatarUrl) && !avatarFailed;
+    const weekSuffix = client.weekLabel ? ` · ${client.weekLabel}` : '';
+    const latestW = overviewStats.latestCompletedDay?.workout;
+    const isLatestToday =
+      overviewStats.latestCompletedDay?.dateISO === overviewStats.todayLog?.dateISO;
+
+    const statusToneClass =
+      client.status === 'review'
+        ? 'text-brand-coral'
+        : client.status === 'ontrack'
+        ? 'text-brand-green'
+        : 'text-on-surface-variant';
+
+    return (
+      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+        <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
+          {/* Contextual Header */}
+          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Back to clients"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant/80 text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+              >
+                <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <div className="flex flex-col min-w-0">
+                <h1 className="font-headline text-xl font-bold text-on-surface truncate leading-tight">
+                  {client.name}
+                </h1>
+                <span className={`font-label text-xs font-semibold ${statusToneClass}`}>
+                  {client.isLiveUserSync ? `Live App Sync · ${client.statusLabel}` : client.statusLabel}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {client.status === 'review' && (
+                <button
+                  type="button"
+                  onClick={() => onMarkReviewed(client.id)}
+                  className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap"
+                >
+                  Reviewed
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setScreen('messages')}
+                aria-label="Client messages"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant/80 text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+              >
+                <MessageSquare className="w-[18px] h-[18px]" aria-hidden="true" />
+              </button>
+            </div>
+          </header>
+
+          {/* Main Content */}
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-4">
+            {/* Client Snapshot Card (Taps -> Progress Page) */}
+            <button
+              type="button"
+              onClick={() => setScreen('progress')}
+              className="w-full rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/50 active:scale-[0.995] transition-all"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                {showPhoto ? (
+                  <img
+                    src={client.avatarUrl}
+                    alt={client.name}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarFailed(true)}
+                    className="w-14 h-14 rounded-full object-cover shrink-0 border border-outline-variant/80"
+                  />
+                ) : (
+                  <div
+                    className={`w-14 h-14 rounded-full border ${AVATAR_TONE_CLASSES[client.avatarTone]} font-title text-base font-bold flex items-center justify-center shrink-0`}
+                  >
+                    {client.initials}
+                  </div>
+                )}
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                    {client.goalLabel}
+                    {!client.goalLabel.includes('Week') && weekSuffix ? weekSuffix : ''}
+                  </span>
+                  <span className="font-body text-sm text-on-surface-variant tabular-nums truncate">
+                    {client.currentWeightKg.toFixed(1)} kg ({overviewStats.weightDeltaStr}) ·{' '}
+                    {overviewStats.displayWaterL} / {overviewStats.targetWaterL} L
+                  </span>
+                  <span className="font-label text-xs text-on-surface-variant truncate">
+                    {client.dietPreference} · {client.streakDays ?? 7}-day streak
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+            </button>
+
+            <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
+              {/* Assigned Nutrition Plan Card */}
+              <section
+                aria-label="Assigned nutrition plan"
+                className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-col min-w-0">
+                    <h2 className="font-title text-[15px] font-semibold text-on-surface">
+                      Nutrition Plan
+                    </h2>
+                    <span className="font-label text-xs text-on-surface-variant truncate">
+                      {overviewStats.nutritionTitle} · {overviewStats.mealsPerDay} meals/day
+                      {weekSuffix}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setScreen('edit-nutrition')}
+                    className="inline-flex items-center gap-1 min-h-9 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Edit Plan</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setScreen('nutrition')}
+                  className="grid grid-cols-[auto_1fr] items-center gap-4 text-left group"
+                >
+                  <MacroConcentricRings
+                    protein={overviewStats.todayTotals.protein}
+                    proteinGoal={client.proteinTarget}
+                    carbs={overviewStats.todayTotals.carbs}
+                    carbsGoal={client.carbsTarget}
+                    fat={overviewStats.todayTotals.fat}
+                    fatGoal={client.fatTarget}
+                    kcal={overviewStats.todayTotals.kcal}
+                    kcalGoal={client.kcalTarget}
+                  />
+
+                  <div className="flex flex-col gap-2 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-brand-lime shrink-0" />
+                        <span className="font-label text-xs font-semibold text-on-surface">
+                          Protein
+                        </span>
+                      </span>
+                      <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+                        {overviewStats.todayTotals.protein} / {client.proteinTarget}g
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-brand-coral shrink-0" />
+                        <span className="font-label text-xs font-semibold text-on-surface">
+                          Carbs
+                        </span>
+                      </span>
+                      <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+                        {overviewStats.todayTotals.carbs} / {client.carbsTarget}g
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-brand-sky shrink-0" />
+                        <span className="font-label text-xs font-semibold text-on-surface">
+                          Fat
+                        </span>
+                      </span>
+                      <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+                        {overviewStats.todayTotals.fat} / {client.fatTarget}g
+                      </span>
+                    </div>
+                  </div>
+                </button>
+
+                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-outline-variant/60">
+                  <span className="font-label text-xs text-on-surface-variant truncate">
+                    Assigned: {overviewStats.assignedSlotsText}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setScreen('nutrition')}
+                    className="inline-flex items-center gap-0.5 font-label text-xs font-semibold text-on-surface hover:underline shrink-0"
+                  >
+                    <span>Meals</span>
+                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </section>
+
+              {/* Assigned Workout Plan Card */}
+              <section
+                aria-label="Assigned workout plan"
+                className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-col min-w-0">
+                    <h2 className="font-title text-[15px] font-semibold text-on-surface">
+                      Workout Plan
+                    </h2>
+                    <span className="font-label text-xs text-on-surface-variant truncate">
+                      {overviewStats.workoutTitle}
+                      {weekSuffix}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setScreen('edit-workout')}
+                    className="inline-flex items-center gap-1 min-h-9 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Edit Plan</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setScreen('workouts')}
+                  className="w-full flex items-center justify-between gap-2 text-left rounded-2xl bg-surface-container-low border border-outline-variant/60 px-3 py-2.5 hover:bg-surface-container transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {latestW ? (
+                      <span className="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                        <Check className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
+                      </span>
+                    ) : (
+                      <span className="w-7 h-7 rounded-full bg-surface border border-outline-variant text-on-surface-variant flex items-center justify-center shrink-0">
+                        <Dumbbell className="w-3.5 h-3.5" aria-hidden="true" />
+                      </span>
+                    )}
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-body text-sm font-medium text-on-surface truncate">
+                        {latestW
+                          ? latestW.focusHeadline
+                          : overviewStats.todayScheduled && !overviewStats.todayScheduled.isRest
+                          ? `${overviewStats.todayScheduled.dayName} — ${overviewStats.todayScheduled.focus}`
+                          : 'Rest & Active Recovery'}
+                      </span>
+                      <span className="font-label text-xs text-on-surface-variant tabular-nums truncate">
+                        {latestW
+                          ? `${isLatestToday ? 'Completed today' : overviewStats.latestCompletedDay?.shortDate} · ${latestW.durationMinutes} min · ${latestW.exercises.length} exercises`
+                          : 'Tap to inspect 7-day log & split'}
+                      </span>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+                </button>
+
+                <div className="grid grid-cols-4 gap-1.5 pt-2.5 border-t border-outline-variant/60">
+                  {overviewStats.splitTiles.map((tile) => (
+                    <span
+                      key={tile.key}
+                      className={`inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl font-label text-xs font-semibold truncate ${
+                        tile.done
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-surface-container-low text-on-surface-variant'
+                      }`}
+                    >
+                      <span className="truncate">{tile.label}</span>
+                      {tile.done && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            </div>
+
+            {/* AI Summary Card */}
+            <section
+              aria-label="AI client summary"
+              className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                    <Sparkles className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div className="flex flex-col">
+                    <h2 className="font-title text-[15px] font-semibold text-on-surface leading-tight">
+                      AI Summary
+                    </h2>
+                    <span className="font-label text-xs text-on-surface-variant">
+                      {aiRefreshedLabel}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={aiLoading}
+                    onClick={handleRunAIAnalysis}
+                    aria-label="Refresh AI summary"
+                    className="inline-flex items-center gap-1 min-h-9 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors disabled:opacity-60 shrink-0"
+                  >
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${aiLoading ? 'animate-spin' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span>{aiLoading ? 'Refreshing' : 'Refresh'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {aiError && (
+                <p className="rounded-2xl bg-brand-coral/10 border border-brand-coral/35 px-3 py-2 text-xs text-on-surface">
+                  {aiError}
+                </p>
+              )}
+
+              <ul className="flex flex-col gap-2 pt-2.5 border-t border-outline-variant/60">
+                <li className="flex items-start gap-2">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-brand-green mt-2 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="font-body text-sm text-on-surface-variant">
+                    <strong className="text-on-surface font-semibold">Nutrition:</strong>{' '}
+                    {aiAnalysis?.nutritionInsights[0] ??
+                      `${overviewStats.todayTotals.protein} / ${client.proteinTarget}g protein logged with ${overviewStats.remainingKcal.toLocaleString()} kcal remaining today.`}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-brand-lime mt-2 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="font-body text-sm text-on-surface-variant">
+                    <strong className="text-on-surface font-semibold">Training:</strong>{' '}
+                    {aiAnalysis?.workoutInsights[0] ??
+                      `${client.streakDays ?? 7}-day streak active${
+                        latestW ? `; ${latestW.focusHeadline} finished in ${latestW.durationMinutes} min` : ''
+                      }${overviewStats.latestPr ? ` (${overviewStats.latestPr.bestText})` : ''}.`}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-brand-sky mt-2 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="font-body text-sm text-on-surface-variant">
+                    <strong className="text-on-surface font-semibold">Next step:</strong>{' '}
+                    {aiAnalysis?.recommendedTargets.rationale ?? client.coachNote}
+                  </span>
+                </li>
+              </ul>
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant/60">
+                <button
+                  type="button"
+                  onClick={() => setScreen('ai')}
+                  className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-primary hover:underline"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                  <span>Open AI Coach Chat</span>
+                </button>
+                {aiAnalysis && (
+                  <button
+                    type="button"
+                    onClick={handleApplyAITargets}
+                    className="min-h-8 px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary"
+                  >
+                    Apply AI Targets
+                  </button>
+                )}
+              </div>
+            </section>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // PAGE 2: CLIENT NUTRITION & DIARY (7-day meals diary)
+  // =========================================================================
+  if (screen === 'nutrition' && selectedDay) {
+    return (
+      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+        <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
+          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setScreen('overview')}
+                aria-label="Back to client overview"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant/80 text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+              >
+                <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <div className="flex flex-col min-w-0">
+                <h1 className="font-headline text-xl font-bold text-on-surface truncate leading-tight">
+                  Nutrition Log
+                </h1>
+                <p className="font-body text-xs text-on-surface-variant truncate">
+                  {client.name} · {selectedDay.weekdayShort}, {selectedDay.shortDate}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setScreen('edit-nutrition')}
+              className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary whitespace-nowrap shrink-0"
+            >
+              Edit Plan
+            </button>
+          </header>
+
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-4">
+            {DaySelectorStrip}
+
+            {/* Concentric Rings + Progress Bars */}
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex items-center gap-4">
+              <MacroConcentricRings
+                protein={selectedDayTotals.protein}
+                proteinGoal={client.proteinTarget}
+                carbs={selectedDayTotals.carbs}
+                carbsGoal={client.carbsTarget}
+                fat={selectedDayTotals.fat}
+                fatGoal={client.fatTarget}
+                kcal={selectedDayTotals.kcal}
+                kcalGoal={client.kcalTarget}
+              />
+
+              <div className="flex-1 flex flex-col gap-2.5 tabular-nums min-w-0">
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <span className="font-label font-semibold text-on-surface">Protein</span>
+                    <span className="font-mono text-on-surface-variant">
+                      {selectedDayTotals.protein} / {client.proteinTarget} g
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-surface-container-high overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-brand-lime"
+                      style={{
+                        width: `${Math.min(100, Math.round((selectedDayTotals.protein / Math.max(1, client.proteinTarget)) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <span className="font-label font-semibold text-on-surface">Carbs</span>
+                    <span className="font-mono text-on-surface-variant">
+                      {selectedDayTotals.carbs} / {client.carbsTarget} g
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-surface-container-high overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-brand-coral"
+                      style={{
+                        width: `${Math.min(100, Math.round((selectedDayTotals.carbs / Math.max(1, client.carbsTarget)) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <span className="font-label font-semibold text-on-surface">Fat</span>
+                    <span className="font-mono text-on-surface-variant">
+                      {selectedDayTotals.fat} / {client.fatTarget} g
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-surface-container-high overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-brand-sky"
+                      style={{
+                        width: `${Math.min(100, Math.round((selectedDayTotals.fat / Math.max(1, client.fatTarget)) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-xs text-on-surface-variant pt-0.5">
+                  <span>Fibre: {selectedDayTotals.fibre}/{client.fibreTarget}g</span>
+                  <span className="inline-flex items-center gap-1 text-brand-blue font-semibold">
+                    <Droplets className="w-3.5 h-3.5" aria-hidden="true" />
+                    {(selectedDay.waterMl / 1000).toFixed(1)}/{(client.waterTargetMl / 1000).toFixed(1)}L
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            {/* Client Logged Food Diary */}
+            <section className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-title text-base font-semibold text-on-surface">
+                  Meals Logged
+                </h2>
+                <span className="font-label text-xs text-on-surface-variant tabular-nums">
+                  {selectedDay.meals.length} entries
+                </span>
+              </div>
+
+              {MEAL_SLOT_META.map(({ slot, label, Icon }) => {
+                const slotMeals = selectedDay.meals.filter((m) => m.slot === slot);
+                const slotKcal = slotMeals.reduce((s, m) => s + m.kcal, 0);
+                return (
+                  <div
+                    key={slot}
+                    className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-2.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <Icon className="w-6 h-6" />
+                        <span className="font-title text-[15px] font-semibold text-on-surface">
+                          {label}
+                        </span>
+                      </div>
+                      <span className="font-mono text-xs font-semibold text-on-surface-variant tabular-nums">
+                        {slotKcal > 0 ? `${slotKcal} kcal` : 'Not logged'}
+                      </span>
+                    </div>
+
+                    {slotMeals.map((meal) => (
+                      <div
+                        key={meal.id}
+                        className="rounded-2xl bg-surface-container-low px-3.5 py-2.5 flex items-start justify-between gap-3"
+                      >
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-title text-sm font-semibold text-on-surface truncate">
+                            {meal.title}
+                          </span>
+                          <span className="font-body text-xs text-on-surface-variant">
+                            {meal.itemsSummary}
+                          </span>
+                        </div>
+                        <div className="flex flex-col items-end shrink-0 tabular-nums">
+                          <span className="font-mono text-xs font-bold text-on-surface">
+                            {meal.kcal} kcal
+                          </span>
+                          <span className="font-mono text-[11px] text-on-surface-variant">
+                            {meal.protein}P · {meal.carbs}C · {meal.fat}F
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </section>
+
+            {/* Dietitian Note for Day */}
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-2">
+              <label
+                htmlFor="day-dietitian-note"
+                className="font-title text-sm font-semibold text-on-surface"
+              >
+                Coach Note for {selectedDay.shortDate}
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="day-dietitian-note"
+                  type="text"
+                  value={dayCommentDraft}
+                  onChange={(e) => setDayCommentDraft(e.target.value)}
+                  placeholder="Leave feedback on today's meals or macros..."
+                  className="flex-1 min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                />
+                <button
+                  type="button"
+                  onClick={() => onUpdateDayComment(client.id, selectedDay.dateISO, dayCommentDraft)}
+                  className="min-h-11 px-4 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary whitespace-nowrap"
+                >
+                  Save
+                </button>
+              </div>
+            </section>
+
+            <button
+              type="button"
+              onClick={() => setScreen('ai')}
+              className="w-full min-h-12 rounded-full bg-surface border border-outline-variant font-label text-sm font-semibold text-on-surface flex items-center justify-center gap-2 hover:bg-surface-container-low"
+            >
+              <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
+              <span>Ask AI Dietitian about {client.name}</span>
+            </button>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // PAGE 4: CLIENT WORKOUTS & WEEKLY SPLIT
+  // =========================================================================
+  if (screen === 'workouts') {
+    return (
+      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+        <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
+          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setScreen('overview')}
+                aria-label="Back to client overview"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant/80 text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+              >
+                <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <div className="flex flex-col min-w-0">
+                <h1 className="font-headline text-xl font-bold text-on-surface truncate">
+                  Workouts &amp; Log
+                </h1>
+                <p className="font-body text-xs text-on-surface-variant truncate">
+                  {client.name} · {client.planName}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setScreen('edit-workout')}
+              className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary whitespace-nowrap shrink-0"
+            >
+              Edit Plan
+            </button>
+          </header>
+
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-4">
+            {/* Weekly Program Strip */}
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3.5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-title text-base font-semibold text-on-surface">
+                  Weekly Split
+                </h2>
+                <span className="font-label text-xs text-on-surface-variant">
+                  Tap day to inspect
+                </span>
+              </div>
+
+              <div className="grid grid-cols-7 gap-1">
+                {WEEKDAY_ORDER.map((dayIdx) => {
+                  const dayObj = client.weeklySchedule.find((d) => d.dayIndex === dayIdx);
+                  const active = selectedSplitDayIdx === dayIdx;
+                  return (
+                    <button
+                      key={dayIdx}
+                      type="button"
+                      onClick={() => setSelectedSplitDayIdx(dayIdx)}
+                      className={`min-h-11 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                        active
+                          ? 'bg-primary text-on-primary border-primary'
+                          : 'bg-surface-container-low border-outline-variant/70 text-on-surface hover:bg-surface-container'
+                      }`}
+                    >
+                      <span className="font-label text-[11px] font-semibold">
+                        {dayObj?.dayShort ?? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dayIdx]}
+                      </span>
+                      <span
+                        className={`text-[9px] font-medium ${
+                          active
+                            ? 'text-on-primary/80'
+                            : dayObj?.isRest
+                            ? 'text-on-surface-variant'
+                            : 'text-primary'
+                        }`}
+                      >
+                        {dayObj?.isRest ? 'Rest' : `${dayObj?.exercises.length ?? 0} ex`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeSplitDay && (
+                <div className="rounded-2xl bg-surface-container-low p-3.5 flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-title text-sm font-semibold text-on-surface truncate">
+                        {activeSplitDay.dayName} · {activeSplitDay.focus}
+                      </span>
+                      <span className="font-body text-xs text-on-surface-variant tabular-nums">
+                        {activeSplitDay.isRest
+                          ? 'Rest & recovery'
+                          : `${activeSplitDay.durationMin} min · ${activeSplitDay.exercises.length} exercises`}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateActiveSplitDay((day) => ({
+                          ...day,
+                          isRest: !day.isRest,
+                          focus: !day.isRest ? 'Rest & Recovery' : 'Strength Session',
+                          durationMin: !day.isRest ? 0 : 45,
+                        }))
+                      }
+                      className="min-h-9 px-3 py-1.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface whitespace-nowrap shrink-0"
+                    >
+                      {activeSplitDay.isRest ? 'Set Training' : 'Set Rest'}
+                    </button>
+                  </div>
+
+                  {!activeSplitDay.isRest && (
+                    <div className="flex flex-col gap-2">
+                      {activeSplitDay.exercises.map((ex) => (
+                        <div
+                          key={ex.id}
+                          className="rounded-xl bg-surface border border-outline-variant/70 px-3 py-2.5 flex items-center justify-between gap-2"
+                        >
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-title text-sm font-semibold text-on-surface truncate">
+                              {ex.name}
+                            </span>
+                            <span className="font-body text-xs text-on-surface-variant">
+                              {ex.muscleGroup}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {editingExId === ex.id ? (
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="text"
+                                  value={editingSetsReps}
+                                  onChange={(e) => setEditingSetsReps(e.target.value)}
+                                  className="w-20 min-h-8 px-2 rounded-lg bg-surface-container-low border border-outline-variant font-mono text-xs"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    updateActiveSplitDay((day) => ({
+                                      ...day,
+                                      exercises: day.exercises.map((item) =>
+                                        item.id === ex.id
+                                          ? { ...item, setsReps: editingSetsReps.trim() || item.setsReps }
+                                          : item
+                                      ),
+                                    }));
+                                    setEditingExId(null);
+                                  }}
+                                  aria-label="Save sets and reps"
+                                  className="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center"
+                                >
+                                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingExId(ex.id);
+                                  setEditingSetsReps(ex.setsReps);
+                                }}
+                                className="min-h-8 px-2.5 py-1 rounded-lg bg-surface-container-low font-mono text-xs font-semibold text-on-surface"
+                              >
+                                {ex.setsReps}
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateActiveSplitDay((day) => ({
+                                  ...day,
+                                  exercises: day.exercises.filter((item) => item.id !== ex.id),
+                                }))
+                              }
+                              aria-label={`Remove ${ex.name}`}
+                              className="w-8 h-8 rounded-lg text-on-surface-variant hover:text-brand-coral flex items-center justify-center"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+
+                      <button
+                        type="button"
+                        onClick={() => setScreen('add-exercise')}
+                        className="min-h-10 rounded-xl border border-dashed border-outline-variant bg-surface px-3 py-2 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-surface-container-low"
+                      >
+                        <Plus className="w-4 h-4" aria-hidden="true" />
+                        <span>Add Exercise</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {/* Completed Sessions Past 7 Days */}
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-title text-base font-semibold text-on-surface">
+                  Completed Past 7 Days
+                </h2>
+                <span className="font-mono text-xs font-semibold text-on-surface-variant tabular-nums">
+                  {completedSessions7d.length} logged
+                </span>
+              </div>
+
+              {completedSessions7d.length === 0 ? (
+                <p className="rounded-2xl bg-surface-container-low p-4 text-center text-xs text-on-surface-variant">
+                  No completed workout sessions logged in the past 7 days.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  {completedSessions7d.map((day) => {
+                    const w = day.workout!;
+                    return (
+                      <article
+                        key={day.dateISO}
+                        className="rounded-2xl bg-surface-container-low p-3.5 flex flex-col gap-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-col">
+                            <span className="font-title text-sm font-semibold text-on-surface">
+                              {w.focusHeadline}
+                            </span>
+                            <span className="font-body text-xs text-on-surface-variant">
+                              {day.weekdayShort}, {day.shortDate}
+                            </span>
+                          </div>
+                          <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+                            {w.durationMinutes}m · {w.totalVolumeKg.toLocaleString()} kg
+                          </span>
+                        </div>
+                        {w.exercises.length > 0 && (
+                          <div className="flex flex-col gap-1 pt-2 border-t border-outline-variant/60">
+                            {w.exercises.map((ex) => (
+                              <div key={ex.id} className="flex items-center justify-between text-xs gap-2">
+                                <span className="font-body text-on-surface truncate">
+                                  {ex.name}
+                                  {ex.isPr ? (
+                                    <span className="font-label font-semibold text-brand-green"> · PR</span>
+                                  ) : null}
+                                </span>
+                                <span className="font-mono text-on-surface-variant shrink-0 tabular-nums">
+                                  {ex.setsReps}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {client.trackedPrs.length > 0 && (
+              <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-2.5">
+                <div className="flex items-center gap-2">
+                  <Trophy className="w-4 h-4 text-brand-green" aria-hidden="true" />
+                  <h2 className="font-title text-base font-semibold text-on-surface">
+                    Personal Records
+                  </h2>
+                </div>
+                <div className="flex flex-col gap-2">
+                  {client.trackedPrs.map((pr) => (
+                    <div
+                      key={pr.id}
+                      className="rounded-2xl bg-surface-container-low px-3.5 py-2.5 flex items-center justify-between gap-2"
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-title text-xs font-semibold text-on-surface">
+                          {pr.name}
+                        </span>
+                        <span className="font-body text-[11px] text-on-surface-variant">
+                          {pr.rmText}
+                        </span>
+                      </div>
+                      <span className="font-mono text-xs font-bold text-on-surface tabular-nums">
+                        {pr.bestText}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // PAGE 5: ADD EXERCISE LIBRARY PAGE
+  // =========================================================================
+  if (screen === 'add-exercise') {
+    return (
+      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+        <div className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 flex flex-col">
+          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setScreen('workouts')}
+              aria-label="Back to workouts"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant/80 text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+            >
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+            <div className="flex flex-col min-w-0">
+              <h1 className="font-headline text-xl font-bold text-on-surface truncate">
+                Add Exercise
+              </h1>
+              <p className="font-body text-xs text-on-surface-variant truncate">
+                Adding to {activeSplitDay?.dayName}
+              </p>
+            </div>
+          </header>
+
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-3">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+              {(['All', ...MUSCLE_CATEGORIES] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setPickerMuscle(cat)}
+                  className={`min-h-9 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 ${
+                    pickerMuscle === cat
+                      ? 'bg-primary text-on-primary'
+                      : 'bg-surface border border-outline-variant/80 text-on-surface-variant'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              {catalogFiltered.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleAddExerciseToDay(item)}
+                  className="w-full rounded-2xl bg-surface border border-outline-variant/80 px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-primary shrink-0">
+                      <Dumbbell className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-title text-sm font-semibold text-on-surface truncate">
+                        {item.name}
+                      </span>
+                      <span className="font-body text-xs text-on-surface-variant">
+                        {item.subMuscle} · {item.equipment}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="font-mono text-xs font-semibold text-primary shrink-0">
+                    + {item.defaultSetsReps}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // PAGE 6: CHECK-IN & MESSAGES PAGE
+  // =========================================================================
+  if (screen === 'messages') {
+    return (
+      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+        <div className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 flex flex-col">
+          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setScreen('overview')}
+                aria-label="Back to client overview"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant/80 text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+              >
+                <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <div className="flex flex-col min-w-0">
+                <h1 className="font-headline text-xl font-bold text-on-surface truncate">
+                  Check-in &amp; Chat
+                </h1>
+                <p className="font-body text-xs text-on-surface-variant truncate">
+                  {client.name}
+                </p>
+              </div>
+            </div>
+            {client.status === 'review' && (
+              <button
+                type="button"
+                onClick={() => onMarkReviewed(client.id)}
+                className="min-h-9 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold whitespace-nowrap"
+              >
+                Mark Reviewed
+              </button>
+            )}
+          </header>
+
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-24 flex flex-col gap-3">
+            <div className="rounded-2xl bg-surface border border-outline-variant/80 p-3.5">
+              <span className="font-label text-[11px] font-semibold text-on-surface-variant">
+                Latest Check-in Note
+              </span>
+              <p className="font-body text-sm text-on-surface mt-0.5">{client.lastCheckIn}</p>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              {client.messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`rounded-2xl px-4 py-3 flex flex-col gap-0.5 ${
+                    msg.sender === 'coach'
+                      ? 'bg-primary text-on-primary self-end max-w-[85%]'
+                      : 'bg-surface border border-outline-variant/80 text-on-surface self-start max-w-[85%]'
+                  }`}
+                >
+                  <span className="font-body text-sm">{msg.text}</span>
+                  <span
+                    className={`font-label text-[10px] ${
+                      msg.sender === 'coach' ? 'text-on-primary/70' : 'text-on-surface-variant'
+                    }`}
+                  >
+                    {msg.sender === 'coach' ? 'You' : client.name} · {msg.timeLabel}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </main>
+
+          <form
+            onSubmit={handleSendDirectMessage}
+            className="sticky bottom-0 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-5 lg:px-8 py-3 flex items-center gap-2"
+          >
+            <input
+              type="text"
+              value={messageDraft}
+              onChange={(e) => setMessageDraft(e.target.value)}
+              placeholder={`Message ${client.name}...`}
+              className="flex-1 min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+            />
+            <button
+              type="submit"
+              aria-label="Send message"
+              className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 hover:bg-secondary"
+            >
+              <Send className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // PAGE 7: AI COACH COPILOT
+  // =========================================================================
+  return (
+    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+      <div className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 flex flex-col">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setScreen('overview')}
+              aria-label="Back to client overview"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant/80 text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+            >
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+            <div className="flex flex-col min-w-0">
+              <h1 className="font-headline text-xl font-bold text-on-surface truncate">
+                AI Coach Assistant
+              </h1>
+              <p className="font-body text-xs text-on-surface-variant truncate">
+                {client.name} · 7-day nutrition &amp; training context
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={aiLoading}
+            onClick={handleRunAIAnalysis}
+            className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary disabled:opacity-60 whitespace-nowrap shrink-0"
+          >
+            {aiLoading ? 'Analyzing...' : 'Audit 7 Days'}
+          </button>
+        </header>
+
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-24 flex flex-col gap-4">
+          {(aiError || chatError) && (
+            <div className="rounded-2xl bg-brand-coral/10 border border-brand-coral/40 px-4 py-3 text-xs text-on-surface">
+              {aiError || chatError}
+            </div>
+          )}
+
+          {aiAnalysis && (
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-title text-sm font-semibold text-on-surface">
+                  7-Day Coaching Review
+                </h2>
+                <button
+                  type="button"
+                  onClick={handleApplyAITargets}
+                  className="min-h-9 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary"
+                >
+                  Apply Targets
+                </button>
+              </div>
+              <p className="font-body text-xs text-on-surface">{aiAnalysis.summary}</p>
+              <div className="flex flex-col gap-2 pt-2 border-t border-outline-variant/60 text-xs">
+                <div>
+                  <span className="font-label font-semibold text-on-surface">Nutrition</span>
+                  <ul className="mt-1 flex flex-col gap-1 text-on-surface-variant list-disc pl-4">
+                    {aiAnalysis.nutritionInsights.map((n, i) => (
+                      <li key={i}>{n}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <span className="font-label font-semibold text-on-surface">Workouts &amp; Next Steps</span>
+                  <ul className="mt-1 flex flex-col gap-1 text-on-surface-variant list-disc pl-4">
+                    {aiAnalysis.workoutInsights.map((w, i) => (
+                      <li key={i}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </section>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            {[
+              'Audit protein & calorie consistency this week',
+              'Suggest 2 simple meal swaps for their goal',
+              'How should I adjust their training volume?',
+            ].map((promptText) => (
+              <button
+                key={promptText}
+                type="button"
+                disabled={chatLoading}
+                onClick={() => handleSendCoachChat(promptText)}
+                className="min-h-9 px-3.5 py-2 rounded-2xl bg-surface border border-outline-variant text-left font-body text-xs text-on-surface hover:bg-surface-container-low"
+              >
+                {promptText}
+              </button>
+            ))}
+          </div>
+
+          {chatHistory.length > 0 && (
+            <div className="flex flex-col gap-2.5">
+              {chatHistory.map((item, idx) => (
+                <div
+                  key={idx}
+                  className={`rounded-2xl px-4 py-3 text-xs whitespace-pre-wrap ${
+                    item.role === 'coach'
+                      ? 'bg-primary text-on-primary self-end max-w-[85%]'
+                      : 'bg-surface border border-outline-variant/80 text-on-surface self-start max-w-[92%]'
+                  }`}
+                >
+                  {item.text}
+                </div>
+              ))}
+            </div>
+          )}
+        </main>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSendCoachChat();
+          }}
+          className="sticky bottom-0 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-5 lg:px-8 py-3 flex items-center gap-2"
+        >
+          <input
+            type="text"
+            value={chatInput}
+            onChange={(e) => setChatInput(e.target.value)}
+            placeholder="Ask AI about this client..."
+            className="flex-1 min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+          />
+          <button
+            type="submit"
+            disabled={chatLoading || !chatInput.trim()}
+            aria-label="Send question"
+            className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 hover:bg-secondary disabled:opacity-50"
+          >
+            <Send className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

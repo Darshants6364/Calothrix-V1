@@ -191,6 +191,7 @@ export interface WorkoutPlanExercise {
   name: string;
   setsReps: string;
   muscleGroup: string;
+  weightKg?: number;
 }
 
 export interface CompletedMuscleGroupSummary {

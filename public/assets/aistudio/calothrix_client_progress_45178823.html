@@ -1,0 +1,401 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Client Progress</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-lime': '#C2E846',
+            'brand-green': '#15803D',
+            'brand-coral': '#FC7059',
+            'brand-sky': '#54BEF7',
+            'surface-page': '#F2F5F8',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'secondary': '#2D3038',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F6F7F9',
+            'surface-container': '#EDEEF2',
+            'surface-container-high': '#E2E4E9',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline-variant': '#E2E4E9',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '24px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+            'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-page text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface-page text-on-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-20 bg-surface px-page-margin pt-gutter-md pb-gutter-sm grid grid-cols-3 items-center border-b border-outline-variant">
+      <div class="justify-self-start">
+        <a href="TrainerClientDetail.html" aria-label="Back to client detail" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container transition-colors">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+      </div>
+      <div class="justify-self-center flex flex-col items-center">
+        <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface whitespace-nowrap">Client Progress</h1>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Darshan Patel</span>
+      </div>
+      <div class="justify-self-end">
+        <span data-design-text-token="label-sm" class="px-2.5 py-1 rounded-full bg-brand-green text-on-primary font-label text-label-sm">On Track</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-md pb-10 flex flex-col gap-gutter-md">
+
+      <!-- Goal & Phase Banner -->
+      <section aria-label="Client fitness goal" class="rounded-xl bg-primary text-on-primary p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-brand-lime text-on-surface font-label text-label-sm">Fat Loss · Cut</span>
+            <span class="font-label text-label-sm text-surface-container-high">Week 4 of 12</span>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-secondary text-brand-lime font-label text-label-sm tabular-nums">66% to goal</span>
+        </div>
+
+        <!-- Goal Progress Bar -->
+        <div class="flex flex-col gap-1.5">
+          <div class="w-full h-2 rounded-full bg-secondary overflow-hidden">
+            <div class="h-full rounded-full bg-brand-lime w-[66%]"></div>
+          </div>
+          <div class="flex items-center justify-between font-label text-label-sm text-surface-container-high tabular-nums">
+            <span>4.2 kg lost</span>
+            <span>2.2 kg remaining</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-secondary">
+          <div class="flex flex-col">
+            <span class="font-label text-label-sm text-surface-container-high">Start</span>
+            <span class="font-mono text-title-md text-on-primary tabular-nums">78.4 kg</span>
+          </div>
+          <div class="flex flex-col items-center">
+            <span class="font-label text-label-sm text-surface-container-high">Current</span>
+            <span class="font-mono text-title-md text-brand-lime tabular-nums">74.2 kg</span>
+          </div>
+          <div class="flex flex-col items-end">
+            <span class="font-label text-label-sm text-surface-container-high">Target</span>
+            <span class="font-mono text-title-md text-on-primary tabular-nums">72.0 kg</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Weight Trend Chart Card -->
+      <section aria-label="Weight trend" class="rounded-md bg-surface border border-outline-variant p-4 flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Weight Tracking</span>
+            <div class="flex items-baseline gap-2">
+              <span id="weight-value" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">74.2 kg</span>
+              <span id="weight-delta" data-design-text-token="label-sm" class="px-2 py-0.5 rounded-full bg-brand-green text-on-primary font-label text-label-sm tabular-nums">-1.8 kg</span>
+            </div>
+          </div>
+
+          <div class="inline-flex rounded-full bg-surface-container p-0.5" role="group" aria-label="Timeframe">
+            <button type="button" onclick="setRange(&#39;7d&#39;, this)" class="range-btn px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm transition-colors">7D</button>
+            <button type="button" onclick="setRange(&#39;30d&#39;, this)" class="range-btn px-2.5 py-1 rounded-full text-on-surface-variant font-label text-label-sm hover:text-on-surface transition-colors">30D</button>
+            <button type="button" onclick="setRange(&#39;90d&#39;, this)" class="range-btn px-2.5 py-1 rounded-full text-on-surface-variant font-label text-label-sm hover:text-on-surface transition-colors">90D</button>
+          </div>
+        </div>
+
+        <!-- SVG Trend Line Chart -->
+        <div class="pt-1 border-t border-outline-variant">
+          <svg viewBox="0 0 320 96" class="w-full h-24 overflow-visible" role="img" aria-label="Body weight trend chart">
+            <defs>
+              <linearGradient id="weightFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#15803D" stop-opacity="0.18"></stop>
+                <stop offset="100%" stop-color="#15803D" stop-opacity="0.0"></stop>
+              </linearGradient>
+            </defs>
+            <line x1="0" y1="24" x2="320" y2="24" stroke="#E2E4E9" stroke-dasharray="4 4" stroke-width="1"></line>
+            <line x1="0" y1="56" x2="320" y2="56" stroke="#E2E4E9" stroke-dasharray="4 4" stroke-width="1"></line>
+            <path id="weight-area" d="M 8 20 L 58 26 L 108 35 L 158 40 L 208 48 L 258 56 L 312 64 L 312 88 L 8 88 Z" fill="url(#weightFill)"></path>
+            <path id="weight-line" d="M 8 20 L 58 26 L 108 35 L 158 40 L 208 48 L 258 56 L 312 64" fill="none" stroke="#15803D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            <circle cx="312" cy="64" r="4.5" fill="#15803D" stroke="#FFFFFF" stroke-width="2"></circle>
+          </svg>
+          <div id="weight-x-labels" class="flex items-center justify-between text-on-surface-variant font-label text-label-sm pt-1">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span class="text-on-surface">Sun</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Client Progress Photos (Optional Sharing) -->
+      <section aria-label="Progress photos" class="rounded-md bg-surface border border-outline-variant p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-col">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Progress Photos</h2>
+            <span class="font-label text-label-sm text-on-surface-variant">Optional · Shared by client</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="request-photo-btn" onclick="requestProgressPhoto()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-container transition-colors">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add_a_photo</span>
+              <span>Request</span>
+            </button>
+            <a href="TrainerProgressShare.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm hover:bg-secondary transition-colors">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">ios_share</span>
+              <span>Share</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-sm bg-surface-container-low border border-outline-variant overflow-hidden flex flex-col">
+            <img src="images/image_1.png" alt="Week 1 check-in photo" class="w-full h-36 object-cover">
+            <div class="px-2.5 py-2 flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface">Week 1</span>
+              <span class="font-mono text-label-sm text-on-surface-variant tabular-nums">78.4 kg</span>
+            </div>
+          </div>
+          <div class="rounded-sm bg-surface-container-low border border-outline-variant overflow-hidden flex flex-col">
+            <img src="images/image_2.png" alt="Week 4 check-in photo" class="w-full h-36 object-cover">
+            <div class="px-2.5 py-2 flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface">Week 4</span>
+              <span class="font-mono text-label-sm text-brand-green tabular-nums">74.2 kg</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Weekly Tracking Summary Grid -->
+      <section aria-label="Tracking adherence" class="grid grid-cols-3 gap-2.5 items-stretch">
+        <div class="rounded-md bg-surface border border-outline-variant p-3.5 flex flex-col justify-between gap-1.5">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Macros</span>
+          <span id="kpi-macros" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">6/7</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Days hit</span>
+        </div>
+
+        <div class="rounded-md bg-surface border border-outline-variant p-3.5 flex flex-col justify-between gap-1.5">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Hydration</span>
+          <span id="kpi-water" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">2.6 L</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Daily avg</span>
+        </div>
+
+        <div class="rounded-md bg-surface border border-outline-variant p-3.5 flex flex-col justify-between gap-1.5">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Workouts</span>
+          <span id="kpi-workouts" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">4/4</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Completed</span>
+        </div>
+      </section>
+
+      <!-- Weekly Macro Breakdown (Logo Colors: Protein=Lime, Carbs=Coral, Fat=Sky) -->
+      <section aria-label="Weekly macro averages" class="rounded-md bg-surface border border-outline-variant p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Daily Average Intake</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">1,790 / 1,850 kcal</span>
+        </div>
+
+        <div class="flex flex-col gap-2.5">
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-lime shrink-0"></span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Protein</span>
+              </div>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">146g / 150g</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+              <div class="h-full rounded-full bg-brand-lime w-[97%]"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-coral shrink-0"></span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Carbs</span>
+              </div>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">178g / 185g</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+              <div class="h-full rounded-full bg-brand-coral w-[96%]"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-sky shrink-0"></span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Fat</span>
+              </div>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">51g / 55g</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+              <div class="h-full rounded-full bg-brand-sky w-[93%]"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recent Workout Adherence Summary -->
+      <section aria-label="Workout adherence summary" class="rounded-md bg-surface border border-outline-variant p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div class="flex flex-col">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Workout Adherence</h2>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums">4 / 4 sessions · 14,820 kg weekly vol</span>
+          </div>
+          <a href="TrainerClientWorkout.html" class="px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-container transition-colors">View Log</a>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1.5">
+          <div class="flex flex-col items-center gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant">M</span>
+            <span class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span></span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant">T</span>
+            <span class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span></span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant">W</span>
+            <span class="w-8 h-8 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface-variant flex items-center justify-center">R</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant">T</span>
+            <span class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span></span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="font-label text-label-sm text-on-surface">F</span>
+            <span class="w-8 h-8 rounded-full bg-brand-green text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span></span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant">S</span>
+            <span class="w-8 h-8 rounded-full bg-surface-container-low border border-dashed border-outline-variant font-label text-label-sm text-on-surface-variant flex items-center justify-center">R</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant">S</span>
+            <span class="w-8 h-8 rounded-full bg-surface-container-low border border-dashed border-outline-variant font-label text-label-sm text-on-surface-variant flex items-center justify-center">R</span>
+          </div>
+        </div>
+
+        <div class="rounded-sm bg-surface-container-low border border-outline-variant px-3 py-2 flex items-center justify-between gap-2">
+          <span class="font-body text-body-md text-on-surface">Latest: Push Day · +2.5 kg Triceps PR</span>
+          <span class="px-2 py-0.5 rounded-full bg-brand-lime text-on-surface font-label text-label-sm shrink-0">PR</span>
+        </div>
+      </section>
+
+      <!-- Check-in History -->
+      <section aria-label="Check-in history" class="flex flex-col gap-2.5">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Recent Check-ins</h2>
+
+        <div class="rounded-md bg-surface border border-outline-variant p-4 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Sunday · Week 4</span>
+            <span data-design-text-token="label-sm" class="px-2.5 py-0.5 rounded-full bg-brand-green text-on-primary font-label text-label-sm">Reviewed</span>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+            Energy felt high on Push Day. Hit 10,400 steps/day avg and stayed within 60 kcal of daily target.
+          </p>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    function requestProgressPhoto() {
+      const btn = document.getElementById('request-photo-btn');
+      btn.innerHTML = '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span><span>Requested</span>';
+      btn.classList.remove('bg-surface-container-low', 'border-outline-variant', 'text-on-surface');
+      btn.classList.add('bg-brand-green', 'border-brand-green', 'text-on-primary');
+      setTimeout(() => {
+        btn.innerHTML = '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">add_a_photo</span><span>Request</span>';
+        btn.classList.remove('bg-brand-green', 'border-brand-green', 'text-on-primary');
+        btn.classList.add('bg-surface-container-low', 'border-outline-variant', 'text-on-surface');
+      }, 2200);
+    }
+
+    function setRange(range, btn) {
+      document.querySelectorAll('.range-btn').forEach(b => {
+        b.className = 'range-btn px-2.5 py-1 rounded-full text-on-surface-variant font-label text-label-sm hover:text-on-surface transition-colors';
+      });
+      btn.className = 'range-btn px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm transition-colors';
+
+      const delta = document.getElementById('weight-delta');
+      const line = document.getElementById('weight-line');
+      const area = document.getElementById('weight-area');
+      const labelsEl = document.getElementById('weight-x-labels');
+      let labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+      if (range === '7d') {
+        delta.textContent = '-1.8 kg';
+        line.setAttribute('d', 'M 8 20 L 58 26 L 108 35 L 158 40 L 208 48 L 258 56 L 312 64');
+        area.setAttribute('d', 'M 8 20 L 58 26 L 108 35 L 158 40 L 208 48 L 258 56 L 312 64 L 312 88 L 8 88 Z');
+        labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      } else if (range === '30d') {
+        delta.textContent = '-3.1 kg';
+        line.setAttribute('d', 'M 8 14 L 58 22 L 108 28 L 158 38 L 208 46 L 258 58 L 312 64');
+        area.setAttribute('d', 'M 8 14 L 58 22 L 108 28 L 158 38 L 208 46 L 258 58 L 312 64 L 312 88 L 8 88 Z');
+        labels = ['Nov 21', 'Nov 28', 'Dec 5', 'Dec 12', 'Today'];
+      } else {
+        delta.textContent = '-4.2 kg';
+        line.setAttribute('d', 'M 8 10 L 58 18 L 108 26 L 158 34 L 208 45 L 258 54 L 312 64');
+        area.setAttribute('d', 'M 8 10 L 58 18 L 108 26 L 158 34 L 208 45 L 258 54 L 312 64 L 312 88 L 8 88 Z');
+        labels = ['Sep 22', 'Oct 15', 'Nov 8', 'Nov 29', 'Today'];
+      }
+
+      labelsEl.innerHTML = labels
+        .map((lbl, idx) => idx === labels.length - 1 ? `<span class="text-on-surface">${lbl}</span>` : `<span>${lbl}</span>`)
+        .join('');
+    }
+  </script>
+
+
+</body></html>

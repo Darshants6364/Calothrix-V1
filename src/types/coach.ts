@@ -1,0 +1,163 @@
+import type {
+  MealEntry,
+  MealSlot,
+  TrackedExercise,
+  WorkoutExerciseLog,
+  WorkoutPlanDay,
+} from './calothrix';
+
+export interface CoachClientDayWorkout {
+  focusHeadline: string;
+  durationMinutes: number;
+  caloriesBurned: number;
+  totalVolumeKg: number;
+  exercises: WorkoutExerciseLog[];
+}
+
+export interface CoachClientDayLog {
+  dateISO: string;
+  weekdayShort: string;
+  shortDate: string;
+  meals: MealEntry[];
+  waterMl: number;
+  weightKg?: number;
+  workout?: CoachClientDayWorkout | null;
+  coachDayComment?: string;
+}
+
+export interface CoachMessage {
+  id: string;
+  sender: 'client' | 'coach';
+  text: string;
+  timeLabel: string;
+}
+
+export interface CoachClientProgressPhoto {
+  id: string;
+  label: string;
+  imageUrl: string;
+  weightKg: number;
+  dateLabel: string;
+}
+
+export interface CoachClient {
+  id: string;
+  name: string;
+  initials: string;
+  avatarTone: 'lime' | 'coral' | 'sky' | 'neutral';
+  avatarUrl?: string;
+  isLiveUserSync?: boolean;
+  goalLabel: string;
+  dietPreference: string;
+  status: 'ontrack' | 'review' | 'rest';
+  statusLabel: string;
+  weekLabel?: string;
+  totalWeeks?: number;
+  streakDays?: number;
+  startWeightKg?: number;
+  kcalTarget: number;
+  proteinTarget: number;
+  carbsTarget: number;
+  fatTarget: number;
+  fibreTarget: number;
+  waterTargetMl: number;
+  mealsPerDay?: 3 | 4 | 5;
+  currentWeightKg: number;
+  targetWeightKg: number;
+  weightHistory7d: Array<{ dateISO: string; label: string; weightKg: number }>;
+  planId?: string;
+  planName: string;
+  lastCheckIn: string;
+  coachNote: string;
+  prescribedMeals?: CoachPrescribedMeal[];
+  progressPhotos?: CoachClientProgressPhoto[];
+  photoRequested?: boolean;
+  days7: CoachClientDayLog[];
+  weeklySchedule: WorkoutPlanDay[];
+  trackedPrs: TrackedExercise[];
+  messages: CoachMessage[];
+}
+
+export interface CoachPrescribedMeal {
+  id: string;
+  slot: MealSlot;
+  title: string;
+  itemsSummary: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+  coachTip?: string;
+}
+
+export interface CoachPlanTemplate {
+  id: string;
+  name: string;
+  category: string;
+  split: string;
+  equipment: 'Full gym' | 'Dumbbells only' | 'Bodyweight';
+  daysPerWeek: number;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+  waterGoalMl: number;
+  dietaryNotes: string;
+  prescribedMeals: CoachPrescribedMeal[];
+  weeklySchedule: WorkoutPlanDay[];
+  assignedClientIds: string[];
+  createdAtISO: string;
+}
+
+export interface CoachAIClientAnalysis {
+  summary: string;
+  nutritionInsights: string[];
+  workoutInsights: string[];
+  recommendedTargets: {
+    kcal: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+    fibre: number;
+    waterMl: number;
+    rationale: string;
+  };
+  actionSteps: string[];
+}
+
+export interface CoachAIGeneratedPlan {
+  name: string;
+  category: string;
+  split: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+  waterGoalMl: number;
+  dietaryNotes: string;
+  prescribedMeals: Array<{
+    slot: MealSlot;
+    title: string;
+    itemsSummary: string;
+    kcal: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+    fibre: number;
+    coachTip?: string;
+  }>;
+  weeklySchedule: Array<{
+    dayIndex: number;
+    isRest: boolean;
+    focus: string;
+    durationMin: number;
+    exercises: Array<{
+      name: string;
+      muscleGroup: string;
+      setsReps: string;
+    }>;
+  }>;
+}

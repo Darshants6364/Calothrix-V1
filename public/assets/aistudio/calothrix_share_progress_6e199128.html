@@ -1,0 +1,288 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Share Progress</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-lime': '#C2E846',
+            'brand-green': '#15803D',
+            'brand-coral': '#FC7059',
+            'brand-sky': '#54BEF7',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'secondary': '#2D3038',
+            'surface': '#141619',
+            'surface-elevated': '#1E2025',
+            'on-surface': '#FFFFFF',
+            'on-surface-variant': '#9EA3AE',
+            'outline-variant': '#2D3038',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '28px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .checkerboard-dark {
+      background-color: #1E2025;
+      background-image:
+        linear-gradient(45deg, #272A32 25%, transparent 25%),
+        linear-gradient(-45deg, #272A32 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #272A32 75%),
+        linear-gradient(-45deg, transparent 75%, #272A32 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-surface text-on-surface max-w-md mx-auto flex flex-col px-4 pt-6 pb-8" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="flex items-center justify-between">
+      <a href="TrainerClientProgress.html" aria-label="Close share screen" class="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/15 transition-colors duration-150">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </a>
+      <h1 class="font-headline text-[17px] font-bold tracking-tight text-white">Share progress</h1>
+      <span class="w-10" aria-hidden="true"></span>
+    </header>
+
+    <!-- Main Centered Content -->
+    <main class="flex-1 flex flex-col items-center justify-center gap-6 py-6">
+
+      <!-- Sticker Carousel Row -->
+      <div class="w-full flex items-center justify-center gap-2.5">
+        <button id="prev-slide-btn" type="button" aria-label="Previous share layout" class="w-9 h-9 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 transition-colors duration-150">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
+        </button>
+
+        <!-- Share Card Container -->
+        <div id="sticker-box" class="w-full max-w-[276px] rounded-lg checkerboard-dark p-4 flex flex-col justify-between text-white select-none">
+
+          <!-- Slide 1: Before & After Transformation Photos -->
+          <div id="slide-0" class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-[11px] font-semibold tracking-wider uppercase text-white/80">DARSHAN PATEL · 4 WKS</span>
+              <span class="px-2 py-0.5 rounded-full bg-brand-lime text-primary font-label text-[11px] font-bold tabular-nums">-4.2 kg</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="rounded-sm overflow-hidden bg-black/30 flex flex-col">
+                <img src="images/image_1.png" alt="Week 1 photo" class="w-full h-32 object-cover">
+                <div class="px-2 py-1 flex items-center justify-between text-[10px]">
+                  <span class="font-label text-white/80">Wk 1</span>
+                  <span class="font-mono text-white/90 tabular-nums">78.4</span>
+                </div>
+              </div>
+              <div class="rounded-sm overflow-hidden bg-black/30 flex flex-col">
+                <img src="images/image_2.png" alt="Week 4 photo" class="w-full h-32 object-cover">
+                <div class="px-2 py-1 flex items-center justify-between text-[10px]">
+                  <span class="font-label text-white">Wk 4</span>
+                  <span class="font-mono text-brand-lime tabular-nums">74.2</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-white/15 flex items-center justify-between">
+              <span class="font-headline text-[13px] font-bold tracking-tight text-white">Calothrix</span>
+              <span class="inline-flex items-center gap-1.5 font-label text-[11px] text-white/80">
+                <span>Coach Alex Rivera</span>
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand-lime text-primary font-mono text-[10px] font-bold tabular-nums" aria-label="4.9 review rating">4.9</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Slide 2: Progress & Adherence Stats -->
+          <div id="slide-1" class="hidden flex-col gap-4">
+            <p class="font-label text-[11px] font-semibold tracking-wider uppercase text-white/80">FAT LOSS · WEEK 4 OF 12</p>
+
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex flex-col">
+                <span class="font-headline text-[34px] leading-none font-bold tracking-tight text-brand-lime tabular-nums">-4.2</span>
+                <span class="font-label text-[10px] font-semibold tracking-wider uppercase text-white/75 mt-1.5">KG LOST</span>
+              </div>
+
+              <span class="w-px h-11 bg-white/20 shrink-0" aria-hidden="true"></span>
+
+              <div class="flex flex-col">
+                <span class="font-headline text-[34px] leading-none font-bold tracking-tight text-white tabular-nums">66%</span>
+                <span class="font-label text-[10px] font-semibold tracking-wider uppercase text-white/75 mt-1.5">TO GOAL</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/15 text-[11px]">
+              <span class="font-label text-white/85">Workouts · <strong class="text-white">4/4</strong></span>
+              <span class="font-label text-white/85 text-right">Macros · <strong class="text-white">6/7</strong></span>
+            </div>
+
+            <div class="pt-2 border-t border-white/15 flex items-center justify-between">
+              <span class="font-headline text-[13px] font-bold tracking-tight text-white">Calothrix</span>
+              <span class="inline-flex items-center gap-1.5 font-label text-[11px] text-white/80">
+                <span>Coach Alex Rivera</span>
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand-lime text-primary font-mono text-[10px] font-bold tabular-nums" aria-label="4.9 review rating">4.9</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Slide 3: Milestone Spotlight -->
+          <div id="slide-2" class="hidden flex-col gap-3">
+            <div class="relative rounded-sm overflow-hidden">
+              <img src="images/image_2.png" alt="Darshan Patel Week 4" class="w-full h-40 object-cover">
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-brand-lime text-primary font-label text-[11px] font-bold">Week 4 Check-in</span>
+            </div>
+
+            <div class="flex items-baseline justify-between">
+              <span class="font-headline text-[18px] font-bold text-white">Darshan Patel</span>
+              <span class="font-mono text-[13px] font-semibold text-brand-lime tabular-nums">74.2 kg</span>
+            </div>
+
+            <div class="pt-2 border-t border-white/15 flex items-center justify-between">
+              <span class="font-headline text-[13px] font-bold tracking-tight text-white">Calothrix</span>
+              <span class="inline-flex items-center gap-1.5 font-label text-[11px] text-white/80">
+                <span>Coach Alex Rivera</span>
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-brand-lime text-primary font-mono text-[10px] font-bold tabular-nums" aria-label="4.9 review rating">4.9</span>
+              </span>
+            </div>
+          </div>
+
+        </div>
+
+        <button id="next-slide-btn" type="button" aria-label="Next share layout" class="w-9 h-9 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 transition-colors duration-150">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+
+      <!-- Slide Dots -->
+      <div class="flex items-center justify-center gap-2" aria-label="Layout indicator">
+        <span class="slide-dot w-5 h-1.5 rounded-full bg-brand-lime transition-all"></span>
+        <span class="slide-dot w-1.5 h-1.5 rounded-full bg-white/30 transition-all"></span>
+        <span class="slide-dot w-1.5 h-1.5 rounded-full bg-white/30 transition-all"></span>
+      </div>
+
+      <!-- Action Buttons + Caption -->
+      <div class="flex flex-col items-center gap-3.5 w-full">
+        <div class="flex items-center justify-center gap-3.5">
+          <button id="instagram-btn" type="button" aria-label="Share to Instagram Story" class="w-12 h-12 rounded-full border border-white/15 bg-white/5 text-white flex items-center justify-center hover:bg-white/10 transition-colors duration-150">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.5" y="2.5" width="19" height="19" rx="5.5"></rect>
+              <circle cx="12" cy="12" r="4.2"></circle>
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </button>
+
+          <button id="download-btn" type="button" aria-label="Save progress image" class="w-12 h-12 rounded-full border border-white/15 bg-white/5 text-white flex items-center justify-center hover:bg-white/10 transition-colors duration-150">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>
+          </button>
+
+          <button id="copy-btn" type="button" aria-label="Copy share card" class="w-12 h-12 rounded-full border border-white/15 bg-white/5 text-white flex items-center justify-center hover:bg-white/10 transition-colors duration-150">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">content_copy</span>
+          </button>
+
+          <button id="more-btn" type="button" aria-label="More share options" class="w-12 h-12 rounded-full border border-white/15 bg-white/5 text-white flex items-center justify-center hover:bg-white/10 transition-colors duration-150">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+          </button>
+        </div>
+
+        <p id="status-caption" class="font-body text-[12px] text-white/55 text-center">
+          Branded with Calothrix · Ready to share client progress
+        </p>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var slides = [
+        document.getElementById('slide-0'),
+        document.getElementById('slide-1'),
+        document.getElementById('slide-2')
+      ];
+      var dots = document.querySelectorAll('.slide-dot');
+      var currentSlide = 0;
+
+      function showSlide(index) {
+        currentSlide = (index + slides.length) % slides.length;
+        slides.forEach(function (el, idx) {
+          if (idx === currentSlide) {
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+          } else {
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+          }
+        });
+        dots.forEach(function (dot, idx) {
+          if (idx === currentSlide) {
+            dot.className = 'slide-dot w-5 h-1.5 rounded-full bg-brand-lime transition-all';
+          } else {
+            dot.className = 'slide-dot w-1.5 h-1.5 rounded-full bg-white/30 transition-all';
+          }
+        });
+      }
+
+      document.getElementById('prev-slide-btn').addEventListener('click', function () {
+        showSlide(currentSlide - 1);
+      });
+      document.getElementById('next-slide-btn').addEventListener('click', function () {
+        showSlide(currentSlide + 1);
+      });
+
+      var caption = document.getElementById('status-caption');
+      var defaultCaption = 'Branded with Calothrix · Ready to share client progress';
+      var timer = null;
+
+      function flashCaption(text) {
+        caption.textContent = text;
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+          caption.textContent = defaultCaption;
+        }, 1800);
+      }
+
+      document.getElementById('instagram-btn').addEventListener('click', function () {
+        flashCaption('Opening Instagram Stories…');
+      });
+      document.getElementById('download-btn').addEventListener('click', function () {
+        flashCaption('Saved branded progress card to Photos');
+      });
+      document.getElementById('copy-btn').addEventListener('click', function () {
+        flashCaption('Card copied — ready to paste');
+      });
+      document.getElementById('more-btn').addEventListener('click', function () {
+        flashCaption('Opening share sheet…');
+      });
+    })();
+  </script>
+
+
+</body></html>

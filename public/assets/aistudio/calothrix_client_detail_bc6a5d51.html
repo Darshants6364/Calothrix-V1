@@ -1,0 +1,274 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Client Detail</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-lime': '#C2E846',
+            'brand-green': '#15803D',
+            'brand-coral': '#FC7059',
+            'brand-sky': '#54BEF7',
+            'surface-page': '#F2F5F8',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'secondary': '#2D3038',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F6F7F9',
+            'surface-container': '#EDEEF2',
+            'surface-container-high': '#E2E4E9',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline-variant': '#E2E4E9',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '24px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+            'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface text-on-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-20 bg-surface px-page-margin pt-gutter-md pb-gutter-sm grid grid-cols-3 items-center border-b border-outline-variant">
+      <div class="justify-self-start">
+        <a href="TrainerDashboard.html" aria-label="Back to clients" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container transition-colors">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+      </div>
+      <h1 data-design-text-token="title-lg" class="justify-self-center font-title text-title-lg text-on-surface whitespace-nowrap">Darshan Patel</h1>
+      <div class="justify-self-end">
+        <span data-design-text-token="label-sm" class="px-2.5 py-1 rounded-full bg-brand-green text-on-primary font-label text-label-sm">On Track</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-md pb-10 flex flex-col gap-gutter-md">
+
+      <!-- Client Snapshot Card (Taps to Progress) -->
+      <a href="TrainerClientProgress.html" class="rounded-lg bg-surface-container-low border border-outline-variant p-4 flex items-center justify-between gap-3 hover:bg-surface-container transition-colors">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <img src="images/image_1.png" alt="Darshan Patel" class="w-14 h-14 rounded-full object-cover shrink-0 border border-outline-variant">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Fat Loss · Week 4</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">74.2 kg (-1.8 kg) · 2.4 / 3.0 L</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">High-Protein · 7-day streak</span>
+          </div>
+        </div>
+        <span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+      </a>
+
+      <!-- Assigned Nutrition Plan Card -->
+      <section aria-label="Assigned nutrition plan" class="rounded-lg bg-surface border border-outline-variant p-4 flex flex-col gap-3.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex flex-col">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Nutrition Plan</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Lean Cut · 4 meals/day · Week 4</span>
+          </div>
+          <a href="TrainerEditNutritionPlan.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-container transition-colors shrink-0">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+            <span>Edit Plan</span>
+          </a>
+        </div>
+
+        <a href="TrainerClientNutrition.html" class="grid grid-cols-[auto_1fr] items-center gap-4 group">
+          <!-- Right-Facing Calothrix C-Ring (rotate 38deg) -->
+          <div class="relative w-28 h-28 flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 120 120" class="w-28 h-28" style="transform: rotate(38deg);" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="#EDEEF2" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="257.75 326.73"></circle>
+              <circle cx="60" cy="60" r="52" fill="none" stroke="#C2E846" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="226.0 326.73"></circle>
+              <circle cx="60" cy="60" r="42" fill="none" stroke="#EDEEF2" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="208.18 263.89"></circle>
+              <circle cx="60" cy="60" r="42" fill="none" stroke="#FC7059" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="184.0 263.89"></circle>
+              <circle cx="60" cy="60" r="32" fill="none" stroke="#EDEEF2" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="158.62 201.06"></circle>
+              <circle cx="60" cy="60" r="32" fill="none" stroke="#54BEF7" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="132.0 201.06"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+              <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface tabular-nums leading-none">1,620</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums mt-0.5">/ 1,850</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-lime shrink-0"></span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Protein</span>
+              </span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">138 / 150g</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-coral shrink-0"></span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Carbs</span>
+              </span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">164 / 185g</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-sky shrink-0"></span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Fat</span>
+              </span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">46 / 55g</span>
+            </div>
+          </div>
+        </a>
+
+        <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-outline-variant">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Assigned: Breakfast · Lunch · Snack · Dinner</span>
+          <a href="TrainerClientNutrition.html" class="inline-flex items-center gap-0.5 font-label text-label-sm text-on-surface hover:underline shrink-0">
+            <span>Meals</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Assigned Workout Plan Card -->
+      <section aria-label="Assigned workout plan" class="rounded-lg bg-surface border border-outline-variant p-4 flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex flex-col">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Workout Plan</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">4-Day Push / Pull / Legs · Week 4</span>
+          </div>
+          <a href="TrainerEditWorkoutPlan.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-container transition-colors shrink-0">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+            <span>Edit Plan</span>
+          </a>
+        </div>
+
+        <a href="TrainerClientWorkout.html" class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-6 h-6 rounded-full bg-brand-green text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+            </span>
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Push Day — Chest &amp; Shoulders</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">Completed today · 52 min · 16 sets</span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+        </a>
+
+        <div class="grid grid-cols-4 gap-1.5 pt-2.5 border-t border-outline-variant">
+          <span class="inline-flex items-center justify-center gap-1 py-1 px-2 rounded-md bg-brand-green/10 text-brand-green font-label text-label-sm">
+            <span>Push</span>
+            <span class="material-symbols-outlined text-[13px]" aria-hidden="true">check</span>
+          </span>
+          <span class="inline-flex items-center justify-center gap-1 py-1 px-2 rounded-md bg-brand-green/10 text-brand-green font-label text-label-sm">
+            <span>Pull</span>
+            <span class="material-symbols-outlined text-[13px]" aria-hidden="true">check</span>
+          </span>
+          <span class="inline-flex items-center justify-center py-1 px-2 rounded-md bg-surface-container-low text-on-surface-variant font-label text-label-sm">
+            <span>Legs</span>
+          </span>
+          <span class="inline-flex items-center justify-center py-1 px-2 rounded-md bg-surface-container-low text-on-surface-variant font-label text-label-sm">
+            <span>Upper</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- AI Summary Card -->
+      <section aria-label="AI client summary" class="rounded-lg bg-surface border border-outline-variant p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-brand-lime text-on-surface flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+            </span>
+            <div class="flex flex-col">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight">AI Summary</h2>
+              <span id="ai-summary-time" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Updated today</span>
+            </div>
+          </div>
+
+          <button id="refresh-ai-btn" type="button" aria-label="Refresh AI summary" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-container transition-colors shrink-0">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        <ul class="flex flex-col gap-2 pt-1 border-t border-outline-variant">
+          <li class="flex items-start gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-brand-green mt-2 shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant"><strong class="text-on-surface font-semibold">Nutrition:</strong> 138 / 150g protein logged with 230 kcal remaining for dinner.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-brand-lime mt-2 shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant"><strong class="text-on-surface font-semibold">Training:</strong> 7-day streak active; Push Day finished in 52 min (+2.5 kg PR).</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-brand-sky mt-2 shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant"><strong class="text-on-surface font-semibold">Next step:</strong> Hold 1,850 kcal through Week 4 and bump incline press to 30 kg.</span>
+          </li>
+        </ul>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('refresh-ai-btn');
+      const timeEl = document.getElementById('ai-summary-time');
+      btn.addEventListener('click', () => {
+        timeEl.textContent = 'Refreshing…';
+        setTimeout(() => {
+          timeEl.textContent = 'Refreshed just now';
+        }, 500);
+      });
+    })();
+  </script>
+
+
+</body></html>
