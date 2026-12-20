@@ -47,22 +47,29 @@ const CLIENT_VOLUME_OPTIONS: Array<{ title: ClientVolumeOption; desc: string }> 
 
 function TrainerProgressSegments({ filled }: { filled: number }) {
   return (
-    <div
-      className="grid grid-cols-4 gap-1.5"
-      role="progressbar"
-      aria-valuenow={filled}
-      aria-valuemin={1}
-      aria-valuemax={4}
-      aria-label={`Trainer onboarding step ${filled} of 4`}
-    >
-      {[1, 2, 3, 4].map((seg) => (
-        <div
-          key={seg}
-          className={`h-1.5 rounded-full transition-colors ${
-            seg <= filled ? 'bg-brand-green' : 'bg-surface-container'
-          }`}
-        />
-      ))}
+    <div className="flex flex-col gap-1">
+      <div
+        className="grid grid-cols-4 gap-1.5"
+        role="progressbar"
+        aria-valuenow={filled}
+        aria-valuemin={1}
+        aria-valuemax={4}
+        aria-label={`Trainer onboarding step ${filled} of 4`}
+      >
+        {[1, 2, 3, 4].map((seg) => (
+          <div
+            key={seg}
+            className={`h-1.5 rounded-full transition-colors ${
+              seg <= filled ? 'bg-brand-green' : 'bg-surface-container'
+            }`}
+          />
+        ))}
+      </div>
+      <div className="flex justify-end">
+        <span className="font-label text-[11px] font-semibold text-on-surface-variant tabular-nums">
+          Step {filled}/4
+        </span>
+      </div>
     </div>
   );
 }
@@ -250,16 +257,16 @@ export function TrainerOnboardingFlow() {
     };
 
     return (
-      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
+      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
           {/* Top Header */}
-          <header className="grid grid-cols-3 items-center pt-1">
+          <header className="grid grid-cols-3 items-center">
             <div className="justify-self-start">
               <button
                 type="button"
                 onClick={() => setAuthStep('welcome')}
                 aria-label="Back to welcome"
-                className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
               >
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -271,12 +278,12 @@ export function TrainerOnboardingFlow() {
           </header>
 
           {/* Main Centered Trainer Login Stack */}
-          <main className="my-auto flex flex-col items-center gap-6 py-8 w-full">
-            <h2 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-center text-balance max-w-xs">
+          <main className="my-auto flex flex-col items-center gap-4 py-3 w-full">
+            <h2 className="font-headline text-[22px] sm:text-2xl font-bold leading-[28px] sm:leading-[30px] tracking-[-0.25px] text-on-surface text-center text-balance max-w-xs">
               Welcome back, Coach! Sign in to continue.
             </h2>
 
-            <form onSubmit={handleTrainerLoginSubmit} className="w-full flex flex-col gap-3.5">
+            <form onSubmit={handleTrainerLoginSubmit} className="w-full flex flex-col gap-3">
               <div className="relative flex items-center">
                 <Mail
                   className="w-5 h-5 text-on-surface-variant absolute left-4 pointer-events-none"
@@ -293,7 +300,7 @@ export function TrainerOnboardingFlow() {
                     setLoginEmail(e.target.value);
                     if (loginError) setLoginError('');
                   }}
-                  className="w-full min-h-12 pl-11 pr-4 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full min-h-11 pl-11 pr-4 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
 
@@ -313,7 +320,7 @@ export function TrainerOnboardingFlow() {
                     setLoginPassword(e.target.value);
                     if (loginError) setLoginError('');
                   }}
-                  className="w-full min-h-12 pl-11 pr-12 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full min-h-11 pl-11 pr-12 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
                 <button
                   type="button"
@@ -337,7 +344,7 @@ export function TrainerOnboardingFlow() {
 
               <button
                 type="submit"
-                className="mt-1 w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
+                className="mt-0.5 w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
               >
                 Log In
               </button>
@@ -347,11 +354,11 @@ export function TrainerOnboardingFlow() {
               OR
             </span>
 
-            <div className="w-full flex flex-col gap-3">
+            <div className="w-full flex flex-col gap-2.5">
               <button
                 type="button"
                 onClick={() => finishTrainerAuth('Signed in as Coach with Google')}
-                className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
+                className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <GoogleIcon />
                 <span>Continue with Google</span>
@@ -360,7 +367,7 @@ export function TrainerOnboardingFlow() {
               <button
                 type="button"
                 onClick={() => finishTrainerAuth('Signed in as Coach with Apple')}
-                className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
+                className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <AppleIcon />
                 <span>Continue with Apple</span>
@@ -369,7 +376,7 @@ export function TrainerOnboardingFlow() {
           </main>
 
           {/* Bottom Sign Up Link */}
-          <footer className="pt-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-center">
+          <footer className="pt-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-center">
             <p className="font-body text-sm text-on-surface-variant">
               New to Calothrix?{' '}
               <button
@@ -389,16 +396,16 @@ export function TrainerOnboardingFlow() {
   // Screen 2: Trainer Sign Up
   if (authStep === 'trainer-signup') {
     return (
-      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
+      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
           {/* Top Header */}
-          <header className="grid grid-cols-3 items-center pt-1">
+          <header className="grid grid-cols-3 items-center">
             <div className="justify-self-start">
               <button
                 type="button"
                 onClick={() => setAuthStep('trainer-login')}
                 aria-label="Back to trainer log in"
-                className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
               >
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -410,26 +417,26 @@ export function TrainerOnboardingFlow() {
           </header>
 
           {/* Center Trainer Auth Options */}
-          <main className="flex flex-col items-center gap-6 my-auto py-8">
-            <div className="flex flex-col items-center gap-3">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface-variant">
-                <Dumbbell className="w-4 h-4" aria-hidden="true" />
+          <main className="flex flex-col items-center gap-4 my-auto py-3">
+            <div className="flex flex-col items-center gap-2.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-lime/25 border border-brand-lime/55 text-on-surface">
+                <Dumbbell className="w-4 h-4 text-primary" aria-hidden="true" />
                 <span className="font-label text-xs font-semibold">Coach &amp; Trainer Portal</span>
               </div>
 
-              <h2 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-center text-balance max-w-xs">
+              <h2 className="font-headline text-[22px] sm:text-2xl font-bold leading-[28px] sm:leading-[30px] tracking-[-0.25px] text-on-surface text-center text-balance max-w-xs">
                 Coach smarter. Manage clients and plans in one place.
               </h2>
             </div>
 
-            <div className="w-full flex flex-col gap-3">
+            <div className="w-full flex flex-col gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setEnteredViaSocial(false);
                   setAuthStep('trainer-create-account');
                 }}
-                className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
+                className="w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
               >
                 Continue
               </button>
@@ -439,14 +446,14 @@ export function TrainerOnboardingFlow() {
               OR
             </span>
 
-            <div className="w-full flex flex-col gap-3">
+            <div className="w-full flex flex-col gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setEnteredViaSocial(true);
                   setAuthStep('trainer-onboarding-specialty');
                 }}
-                className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
+                className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <GoogleIcon />
                 <span>Continue with Google</span>
@@ -458,7 +465,7 @@ export function TrainerOnboardingFlow() {
                   setEnteredViaSocial(true);
                   setAuthStep('trainer-onboarding-specialty');
                 }}
-                className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
+                className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <AppleIcon />
                 <span>Continue with Apple</span>
@@ -478,8 +485,8 @@ export function TrainerOnboardingFlow() {
           </main>
 
           {/* Bottom Legal Notice */}
-          <footer className="pb-[max(0.5rem,env(safe-area-inset-bottom))] px-2">
-            <p className="font-body text-sm leading-5 text-on-surface-variant text-center text-pretty">
+          <footer className="pb-[max(0.25rem,env(safe-area-inset-bottom))] px-2">
+            <p className="font-body text-xs leading-4 text-on-surface-variant text-center text-pretty">
               By continuing as a trainer, you agree to our{' '}
               <button
                 type="button"
@@ -505,7 +512,7 @@ export function TrainerOnboardingFlow() {
     );
   }
 
-  // Screen 3: Trainer Create Account
+  // Screen 3: Trainer Create Account (Compact mobile-first fit — no scroll needed)
   if (authStep === 'trainer-create-account') {
     const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -544,19 +551,19 @@ export function TrainerOnboardingFlow() {
     };
 
     return (
-      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
         <form
           onSubmit={handleCreateAccount}
-          className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6"
+          className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-3.5 sm:py-5"
         >
-          <div className="flex flex-col gap-6">
-            <header className="grid grid-cols-3 items-center pt-1">
+          <div className="flex flex-col gap-3 sm:gap-4">
+            <header className="grid grid-cols-3 items-center">
               <div className="justify-self-start">
                 <button
                   type="button"
                   onClick={() => setAuthStep('trainer-signup')}
                   aria-label="Back to trainer sign up"
-                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
                 >
                   <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -567,22 +574,22 @@ export function TrainerOnboardingFlow() {
               <div aria-hidden="true" />
             </header>
 
-            <main className="flex flex-col gap-5 pt-1">
-              <div className="flex flex-col items-start gap-2.5">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface-variant">
-                  <Dumbbell className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="font-label text-[11px] font-medium">Trainer Account</span>
-                </div>
-                <h2 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
-                  Set up your coach login details.
+            <main className="flex flex-col gap-2.5 sm:gap-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-headline text-xl sm:text-2xl font-bold leading-tight tracking-[-0.25px] text-on-surface">
+                  Set up your coach account
                 </h2>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-lime/25 border border-brand-lime/55 text-on-surface font-label text-[11px] font-semibold shrink-0">
+                  <Dumbbell className="w-3 h-3" aria-hidden="true" />
+                  Coach
+                </span>
               </div>
 
-              {/* Profile Photo Picker */}
-              <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant">
+              {/* Compact Profile Photo Picker */}
+              <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-surface-container-low border border-outline-variant">
                 <label htmlFor="trainer-photo-input" className="relative shrink-0 cursor-pointer group">
                   <div
-                    className={`w-16 h-16 rounded-full bg-surface border-2 ${
+                    className={`w-12 h-12 rounded-full bg-surface border-2 ${
                       photoPreviewUrl ? 'border-outline-variant' : 'border-dashed border-outline-variant'
                     } flex items-center justify-center overflow-hidden group-hover:border-primary transition-colors`}
                   >
@@ -593,29 +600,29 @@ export function TrainerOnboardingFlow() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <ImagePlus className="w-6 h-6 text-on-surface-variant" aria-hidden="true" />
+                      <ImagePlus className="w-5 h-5 text-on-surface-variant" aria-hidden="true" />
                     )}
                   </div>
-                  <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm">
-                    <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm">
+                    <Camera className="w-3 h-3" aria-hidden="true" />
                   </span>
                 </label>
 
-                <div className="flex flex-col gap-0.5 flex-1 min-w-0">
+                <div className="flex flex-col flex-1 min-w-0">
                   <label
                     htmlFor="trainer-photo-input"
                     className="font-label text-xs font-semibold text-on-surface cursor-pointer"
                   >
                     Profile Photo
                   </label>
-                  <p className="font-label text-[11px] font-medium leading-[15px] text-on-surface-variant">
-                    Add a clear headshot so clients recognize you.
+                  <p className="font-label text-[11px] font-medium text-on-surface-variant truncate">
+                    Optional headshot for your clients
                   </p>
                 </div>
 
                 <label
                   htmlFor="trainer-photo-input"
-                  className="shrink-0 min-h-10 px-3.5 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold inline-flex items-center justify-center cursor-pointer hover:bg-surface-container transition-colors"
+                  className="shrink-0 min-h-9 px-3 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold inline-flex items-center justify-center cursor-pointer hover:bg-surface-container transition-colors"
                 >
                   {photoPreviewUrl ? 'Change' : 'Upload'}
                 </label>
@@ -628,7 +635,7 @@ export function TrainerOnboardingFlow() {
                 />
               </div>
 
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1">
                 <label
                   htmlFor="trainer-name-input"
                   className="font-label text-xs font-semibold text-on-surface"
@@ -645,11 +652,11 @@ export function TrainerOnboardingFlow() {
                     setFullName(e.target.value);
                     if (createError) setCreateError('');
                   }}
-                  className="w-full min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full min-h-11 px-3.5 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
 
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1">
                 <label
                   htmlFor="trainer-email-input"
                   className="font-label text-xs font-semibold text-on-surface"
@@ -666,17 +673,22 @@ export function TrainerOnboardingFlow() {
                     setWorkEmail(e.target.value);
                     if (createError) setCreateError('');
                   }}
-                  className="w-full min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full min-h-11 px-3.5 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="trainer-password-input"
-                  className="font-label text-xs font-semibold text-on-surface"
-                >
-                  Password
-                </label>
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="trainer-password-input"
+                    className="font-label text-xs font-semibold text-on-surface"
+                  >
+                    Password
+                  </label>
+                  <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                    10 characters minimum
+                  </span>
+                </div>
                 <div className="relative flex items-center">
                   <input
                     id="trainer-password-input"
@@ -688,27 +700,24 @@ export function TrainerOnboardingFlow() {
                       setCreatePassword(e.target.value);
                       if (createError) setCreateError('');
                     }}
-                    className="w-full min-h-12 pl-4 pr-12 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                    className="w-full min-h-11 pl-3.5 pr-11 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                   />
                   <button
                     type="button"
                     onClick={() => setShowCreatePw((prev) => !prev)}
                     aria-label={showCreatePw ? 'Hide password' : 'Show password'}
-                    className="absolute right-1.5 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
+                    className="absolute right-1 w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
                   >
                     {showCreatePw ? (
-                      <EyeOff className="w-5 h-5" aria-hidden="true" />
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
                     ) : (
-                      <Eye className="w-5 h-5" aria-hidden="true" />
+                      <Eye className="w-4 h-4" aria-hidden="true" />
                     )}
                   </button>
                 </div>
-                <p className="font-label text-[11px] font-medium text-on-surface-variant">
-                  10 characters minimum
-                </p>
               </div>
 
-              <label className="flex items-start gap-3 pt-1 cursor-pointer">
+              <label className="flex items-start gap-2.5 pt-0.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={termsAccepted}
@@ -716,16 +725,16 @@ export function TrainerOnboardingFlow() {
                     setTermsAccepted(e.target.checked);
                     if (createError) setCreateError('');
                   }}
-                  className="mt-0.5 w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary shrink-0"
+                  className="mt-0.5 w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary shrink-0"
                 />
-                <span className="font-body text-sm leading-5 text-on-surface-variant text-pretty">
+                <span className="font-body text-xs leading-4 text-on-surface-variant text-pretty">
                   I agree to Calothrix&apos;s{' '}
                   <button
                     type="button"
                     onClick={() => setLegalDialog('terms')}
                     className="text-brand-green font-semibold hover:underline"
                   >
-                    Terms &amp; Conditions
+                    Terms
                   </button>
                   ,{' '}
                   <button
@@ -755,19 +764,19 @@ export function TrainerOnboardingFlow() {
             </main>
           </div>
 
-          <footer className="flex flex-col items-center gap-3 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <footer className="flex flex-col items-center gap-2 pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
             <button
               type="submit"
-              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
+              className="w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
             >
               Create Trainer Account
             </button>
-            <p className="font-body text-sm text-on-surface-variant text-center">
+            <p className="font-body text-xs text-on-surface-variant text-center">
               Already have a trainer account?{' '}
               <button
                 type="button"
                 onClick={() => setAuthStep('trainer-login')}
-                className="text-primary font-semibold hover:underline py-1"
+                className="text-primary font-semibold hover:underline py-0.5"
               >
                 Log In
               </button>
@@ -779,7 +788,7 @@ export function TrainerOnboardingFlow() {
     );
   }
 
-  // Screen 4: Step 1/4 — Trainer Specialty
+  // Screen 4: Step 1/4 — Trainer Specialty (Fits cleanly in 1 mobile screen)
   if (authStep === 'trainer-onboarding-specialty') {
     const toggleSpecialty = (item: SpecialtyOption) => {
       setSpecialties((prev) => {
@@ -795,10 +804,10 @@ export function TrainerOnboardingFlow() {
     };
 
     return (
-      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
-          <div className="flex flex-col gap-5">
-            <header className="grid grid-cols-3 items-center pt-1">
+      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-3.5 sm:py-5">
+          <div className="flex flex-col gap-3 sm:gap-4">
+            <header className="grid grid-cols-3 items-center">
               <div className="justify-self-start">
                 <button
                   type="button"
@@ -806,7 +815,7 @@ export function TrainerOnboardingFlow() {
                     setAuthStep(enteredViaSocial ? 'trainer-signup' : 'trainer-create-account')
                   }
                   aria-label="Back to create account"
-                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
                 >
                   <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -817,7 +826,7 @@ export function TrainerOnboardingFlow() {
               <button
                 type="button"
                 onClick={() => setAuthStep('trainer-onboarding-clients')}
-                className="justify-self-end font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors py-2 px-1"
+                className="justify-self-end font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors py-1 px-1"
               >
                 Skip
               </button>
@@ -825,18 +834,18 @@ export function TrainerOnboardingFlow() {
 
             <TrainerProgressSegments filled={1} />
 
-            <main className="flex flex-col gap-5 pt-2">
-              <div className="flex flex-col gap-1.5">
-                <h2 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
+            <main className="flex flex-col gap-3 pt-1">
+              <div className="flex flex-col gap-1">
+                <h2 className="font-headline text-[22px] sm:text-2xl font-bold leading-[28px] sm:leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
                   What do you coach?
                 </h2>
                 <p className="font-body text-sm leading-5 text-on-surface-variant">
-                  Select up to three focus areas to tailor your coaching tools.
+                  Select up to three focus areas for your coaching tools.
                 </p>
               </div>
 
               <div
-                className="flex flex-col gap-2.5"
+                className="flex flex-col gap-2"
                 role="group"
                 aria-label="Select up to three coaching specialties"
               >
@@ -848,9 +857,9 @@ export function TrainerOnboardingFlow() {
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => toggleSpecialty(item)}
-                      className={`w-full min-h-14 px-4 py-3.5 rounded-xl flex items-center justify-between gap-3 text-left transition-colors ${
+                      className={`w-full min-h-12 px-4 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition-colors ${
                         isSelected
-                          ? 'bg-surface border-2 border-primary'
+                          ? 'bg-surface-container-low border-2 border-primary'
                           : 'bg-surface border border-outline-variant hover:bg-surface-container-low'
                       }`}
                     >
@@ -860,7 +869,7 @@ export function TrainerOnboardingFlow() {
                       <span
                         className={`w-6 h-6 shrink-0 rounded-lg border-2 flex items-center justify-center transition-colors ${
                           isSelected
-                            ? 'bg-brand-green border-brand-green text-on-primary'
+                            ? 'bg-primary border-primary text-on-primary'
                             : 'border-outline-variant text-transparent'
                         }`}
                       >
@@ -873,7 +882,7 @@ export function TrainerOnboardingFlow() {
             </main>
           </div>
 
-          <footer className="pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <footer className="pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('trainer-onboarding-clients')}
@@ -890,16 +899,16 @@ export function TrainerOnboardingFlow() {
   // Screen 5: Step 2/4 — Client Volume
   if (authStep === 'trainer-onboarding-clients') {
     return (
-      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
-          <div className="flex flex-col gap-5">
-            <header className="grid grid-cols-3 items-center pt-1">
+      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-3.5 sm:py-5">
+          <div className="flex flex-col gap-3 sm:gap-4">
+            <header className="grid grid-cols-3 items-center">
               <div className="justify-self-start">
                 <button
                   type="button"
                   onClick={() => setAuthStep('trainer-onboarding-specialty')}
                   aria-label="Back to specialty"
-                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
                 >
                   <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -910,7 +919,7 @@ export function TrainerOnboardingFlow() {
               <button
                 type="button"
                 onClick={() => setAuthStep('trainer-onboarding-certification')}
-                className="justify-self-end font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors py-2 px-1"
+                className="justify-self-end font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors py-1 px-1"
               >
                 Skip
               </button>
@@ -918,9 +927,9 @@ export function TrainerOnboardingFlow() {
 
             <TrainerProgressSegments filled={2} />
 
-            <main className="flex flex-col gap-5 pt-2">
-              <div className="flex flex-col gap-1.5">
-                <h2 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
+            <main className="flex flex-col gap-3 pt-1">
+              <div className="flex flex-col gap-1">
+                <h2 className="font-headline text-[22px] sm:text-2xl font-bold leading-[28px] sm:leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
                   How many clients do you train?
                 </h2>
                 <p className="font-body text-sm leading-5 text-on-surface-variant">
@@ -928,7 +937,7 @@ export function TrainerOnboardingFlow() {
                 </p>
               </div>
 
-              <div className="flex flex-col gap-2.5" role="radiogroup" aria-label="Active client count">
+              <div className="flex flex-col gap-2" role="radiogroup" aria-label="Active client count">
                 {CLIENT_VOLUME_OPTIONS.map((opt) => {
                   const isSelected = clientVolume === opt.title;
                   return (
@@ -938,9 +947,9 @@ export function TrainerOnboardingFlow() {
                       role="radio"
                       aria-checked={isSelected}
                       onClick={() => setClientVolume(opt.title)}
-                      className={`w-full min-h-14 px-4 py-3.5 rounded-xl flex items-center justify-between gap-3 text-left transition-colors ${
+                      className={`w-full min-h-14 px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-left transition-colors ${
                         isSelected
-                          ? 'bg-surface border-2 border-primary'
+                          ? 'bg-surface-container-low border-2 border-primary'
                           : 'bg-surface border border-outline-variant hover:bg-surface-container-low'
                       }`}
                     >
@@ -948,18 +957,18 @@ export function TrainerOnboardingFlow() {
                         <span className="font-title text-[15px] font-semibold text-on-surface">
                           {opt.title}
                         </span>
-                        <span className="font-body text-sm leading-5 text-on-surface-variant">
+                        <span className="font-body text-xs sm:text-sm leading-5 text-on-surface-variant">
                           {opt.desc}
                         </span>
                       </div>
                       <span
-                        className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
                           isSelected
-                            ? 'bg-brand-green border-brand-green'
+                            ? 'border-primary'
                             : 'border-outline-variant'
                         }`}
                       >
-                        {isSelected && <span className="w-2.5 h-2.5 rounded-full bg-on-primary" />}
+                        {isSelected && <span className="w-2.5 h-2.5 rounded-full bg-primary" />}
                       </span>
                     </button>
                   );
@@ -968,7 +977,7 @@ export function TrainerOnboardingFlow() {
             </main>
           </div>
 
-          <footer className="pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <footer className="pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('trainer-onboarding-certification')}
@@ -982,7 +991,7 @@ export function TrainerOnboardingFlow() {
     );
   }
 
-  // Screen 6: Step 3/4 — Certification
+  // Screen 6: Step 3/4 — Certification (Compact layout so Submit fits on mobile without scrolling)
   if (authStep === 'trainer-onboarding-certification') {
     const handleCertFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -993,16 +1002,16 @@ export function TrainerOnboardingFlow() {
     };
 
     return (
-      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
-          <div className="flex flex-col gap-5">
-            <header className="grid grid-cols-3 items-center pt-1">
+      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-3.5 sm:py-5">
+          <div className="flex flex-col gap-3 sm:gap-4">
+            <header className="grid grid-cols-3 items-center">
               <div className="justify-self-start">
                 <button
                   type="button"
                   onClick={() => setAuthStep('trainer-onboarding-clients')}
                   aria-label="Back to client volume"
-                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
                 >
                   <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -1013,7 +1022,7 @@ export function TrainerOnboardingFlow() {
               <button
                 type="button"
                 onClick={() => setAuthStep('trainer-onboarding-code')}
-                className="justify-self-end font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors py-2 px-1"
+                className="justify-self-end font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors py-1 px-1"
               >
                 Skip
               </button>
@@ -1021,18 +1030,18 @@ export function TrainerOnboardingFlow() {
 
             <TrainerProgressSegments filled={3} />
 
-            <main className="flex flex-col gap-5 pt-2">
-              <div className="flex flex-col gap-1.5">
-                <h2 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
-                  Verify your coaching credentials.
+            <main className="flex flex-col gap-3 pt-1">
+              <div className="flex flex-col gap-1">
+                <h2 className="font-headline text-[22px] sm:text-2xl font-bold leading-[28px] sm:leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
+                  Verify your coaching credentials
                 </h2>
-                <p className="font-body text-sm leading-5 text-on-surface-variant text-pretty">
-                  Upload your certification so our team can verify your trainer profile.
+                <p className="font-body text-xs sm:text-sm leading-4 sm:leading-5 text-on-surface-variant text-pretty">
+                  Optional — upload your certification to verify your coach profile.
                 </p>
               </div>
 
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-1">
                   <label
                     htmlFor="trainer-cert-type"
                     className="font-label text-xs font-semibold text-on-surface"
@@ -1045,11 +1054,11 @@ export function TrainerOnboardingFlow() {
                     value={certIssuer}
                     onChange={(e) => setCertIssuer(e.target.value)}
                     placeholder="e.g. NASM-CPT, ACE, CSCS, ISSA"
-                    className="w-full min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                    className="w-full min-h-11 px-3.5 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                   />
                 </div>
 
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-1">
                   <label
                     htmlFor="trainer-cert-id"
                     className="font-label text-xs font-semibold text-on-surface"
@@ -1062,42 +1071,44 @@ export function TrainerOnboardingFlow() {
                     value={certLicense}
                     onChange={(e) => setCertLicense(e.target.value)}
                     placeholder="e.g. CPT-849201"
-                    className="w-full min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                    className="w-full min-h-11 px-3.5 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                   />
                 </div>
 
-                {/* Certificate File Upload */}
-                <div className="flex flex-col gap-1.5">
+                {/* Compact Horizontal Certificate File Upload */}
+                <div className="flex flex-col gap-1">
                   <span className="font-label text-xs font-semibold text-on-surface">
                     Certificate Document
                   </span>
                   <label
                     htmlFor="trainer-cert-file"
-                    className={`rounded-2xl border-2 p-5 flex flex-col items-center gap-2.5 text-center cursor-pointer transition-colors ${
+                    className={`rounded-2xl border-2 px-3.5 py-3 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                       certFileMeta
                         ? 'border-brand-green bg-surface'
                         : 'border-dashed border-outline-variant bg-surface-container-low hover:border-primary'
                     }`}
                   >
-                    <div className="w-12 h-12 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface">
-                      {certFileMeta ? (
-                        <CheckCircle2 className="w-6 h-6 text-brand-green" aria-hidden="true" />
-                      ) : (
-                        <FileUp className="w-6 h-6 text-on-surface" aria-hidden="true" />
-                      )}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center shrink-0">
+                        {certFileMeta ? (
+                          <CheckCircle2 className="w-5 h-5 text-brand-green" aria-hidden="true" />
+                        ) : (
+                          <FileUp className="w-5 h-5 text-on-surface" aria-hidden="true" />
+                        )}
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-title text-sm font-semibold text-on-surface truncate">
+                          {certFileMeta ? certFileMeta.name : 'Upload certificate'}
+                        </span>
+                        <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
+                          {certFileMeta
+                            ? `${certFileMeta.sizeLabel} · Ready`
+                            : 'PDF, JPG, PNG · Max 10 MB'}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex flex-col gap-0.5 max-w-full">
-                      <span className="font-title text-[15px] font-semibold text-on-surface truncate px-2">
-                        {certFileMeta ? certFileMeta.name : 'Upload certificate file'}
-                      </span>
-                      <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                        {certFileMeta
-                          ? `${certFileMeta.sizeLabel} · Ready for verification`
-                          : 'PDF, JPG, or PNG · Max 10 MB'}
-                      </span>
-                    </div>
-                    <span className="mt-1 px-4 py-1.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface">
-                      {certFileMeta ? 'Replace File' : 'Choose File'}
+                    <span className="shrink-0 px-3 py-1.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface">
+                      {certFileMeta ? 'Replace' : 'Choose'}
                     </span>
                   </label>
                   <input
@@ -1109,18 +1120,18 @@ export function TrainerOnboardingFlow() {
                   />
                 </div>
 
-                {/* Backend Verification Note */}
-                <div className="rounded-2xl bg-surface-container-low border border-outline-variant px-4 py-3 flex items-start gap-3">
-                  <ShieldCheck className="w-5 h-5 text-brand-green shrink-0 mt-0.5" aria-hidden="true" />
+                {/* Compact Backend Verification Note */}
+                <div className="rounded-2xl bg-brand-lime/15 border border-brand-lime/40 px-3.5 py-2.5 flex items-center gap-2.5">
+                  <ShieldCheck className="w-4 h-4 text-brand-green shrink-0" aria-hidden="true" />
                   <p className="font-label text-[11px] font-medium leading-[15px] text-on-surface-variant">
-                    Pending backend verification. You can continue setting up your coach workspace while our team reviews your document.
+                    You can launch your coach workspace right away while credentials are reviewed.
                   </p>
                 </div>
               </div>
             </main>
           </div>
 
-          <footer className="pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <footer className="pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('trainer-onboarding-code')}
@@ -1145,16 +1156,16 @@ export function TrainerOnboardingFlow() {
   };
 
   return (
-    <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-      <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-6">
-        <div className="flex flex-col gap-5">
-          <header className="grid grid-cols-3 items-center pt-1">
+    <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-3.5 sm:py-5">
+        <div className="flex flex-col gap-3 sm:gap-4">
+          <header className="grid grid-cols-3 items-center">
             <div className="justify-self-start">
               <button
                 type="button"
                 onClick={() => setAuthStep('trainer-onboarding-certification')}
                 aria-label="Back to certification"
-                className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
               >
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -1167,26 +1178,26 @@ export function TrainerOnboardingFlow() {
 
           <TrainerProgressSegments filled={4} />
 
-          <main className="flex flex-col gap-5 pt-2">
-            <div className="flex flex-col gap-1.5">
-              <h2 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
+          <main className="flex flex-col gap-3.5 pt-1">
+            <div className="flex flex-col gap-1">
+              <h2 className="font-headline text-[22px] sm:text-2xl font-bold leading-[28px] sm:leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
                 Your trainer code is ready!
               </h2>
               <p className="font-body text-sm leading-5 text-on-surface-variant text-pretty">
-                Share this code with your clients so they can link their Calothrix account directly to you.
+                Share this code with your clients so they can link their Calothrix account to you.
               </p>
             </div>
 
             {/* Generated Invite Code Card */}
             <section
               aria-label="Your trainer invite code"
-              className="rounded-2xl bg-surface-container-low border border-outline-variant p-5 flex flex-col items-center gap-4"
+              className="rounded-3xl bg-surface-container-low border border-outline-variant p-4 flex flex-col items-center gap-3"
             >
-              <span className="font-label text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+              <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
                 Coach Invite Code
               </span>
 
-              <div className="w-full py-3.5 px-4 rounded-xl bg-surface border border-outline-variant flex items-center justify-center">
+              <div className="w-full py-3 px-4 rounded-2xl bg-surface border border-outline-variant flex items-center justify-center">
                 <span className="font-headline text-2xl font-bold text-on-surface tracking-widest tabular-nums">
                   {generatedInviteCode}
                 </span>
@@ -1207,28 +1218,28 @@ export function TrainerOnboardingFlow() {
             </section>
 
             {/* What Happens Next */}
-            <ul className="flex flex-col gap-3 pt-1" aria-label="How client linking works">
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-brand-green/10 text-brand-green flex items-center justify-center shrink-0 mt-0.5">
-                  <Check className="w-4 h-4" aria-hidden="true" />
+            <ul className="flex flex-col gap-2.5" aria-label="How client linking works">
+              <li className="flex items-start gap-2.5">
+                <span className="w-5 h-5 rounded-full bg-brand-lime/35 text-on-surface flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
-                <span className="font-body text-sm leading-5 text-on-surface-variant">
+                <span className="font-body text-xs sm:text-sm leading-5 text-on-surface-variant">
                   Clients enter this code during onboarding or in Profile settings.
                 </span>
               </li>
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-brand-green/10 text-brand-green flex items-center justify-center shrink-0 mt-0.5">
-                  <Check className="w-4 h-4" aria-hidden="true" />
+              <li className="flex items-start gap-2.5">
+                <span className="w-5 h-5 rounded-full bg-brand-lime/35 text-on-surface flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
-                <span className="font-body text-sm leading-5 text-on-surface-variant">
-                  You can assign custom macro targets, recipes, and workout splits anytime.
+                <span className="font-body text-xs sm:text-sm leading-5 text-on-surface-variant">
+                  Assign custom macro targets, recipes, and workout splits anytime.
                 </span>
               </li>
             </ul>
           </main>
         </div>
 
-        <footer className="pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <footer className="pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={() => finishTrainerAuth(`Coach workspace ready (${generatedInviteCode})`)}

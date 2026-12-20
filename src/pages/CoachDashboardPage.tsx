@@ -16,6 +16,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { CalothrixLogo } from '../components/Icons';
 import { useCalothrix } from '../context/CalothrixContext';
 
 type CoachTab = 'clients' | 'plans' | 'profile';
@@ -25,8 +26,7 @@ interface CoachClient {
   id: string;
   name: string;
   initials: string;
-  avatarBg: string;
-  avatarText: string;
+  avatarTone: 'lime' | 'coral' | 'sky' | 'neutral';
   status: 'ontrack' | 'review' | 'rest';
   statusLabel: string;
   kcalLogged: number;
@@ -51,13 +51,19 @@ interface CoachPlanTemplate {
   assignedCount: number;
 }
 
+const AVATAR_TONE_CLASSES: Record<CoachClient['avatarTone'], string> = {
+  lime: 'bg-brand-lime/25 border-brand-lime/55 text-on-surface',
+  coral: 'bg-brand-coral/15 border-brand-coral/40 text-on-surface',
+  sky: 'bg-water-tint border-brand-sky/45 text-brand-blue',
+  neutral: 'bg-[#F0F1F4] border-outline-variant/80 text-primary',
+};
+
 const INITIAL_CLIENTS: CoachClient[] = [
   {
     id: 'c-darshan',
     name: 'Darshan Patel',
     initials: 'DP',
-    avatarBg: 'bg-brand-lime/30',
-    avatarText: 'text-on-surface',
+    avatarTone: 'lime',
     status: 'ontrack',
     statusLabel: 'On Track',
     kcalLogged: 1620,
@@ -74,8 +80,7 @@ const INITIAL_CLIENTS: CoachClient[] = [
     id: 'c-maya',
     name: 'Maya Lin',
     initials: 'ML',
-    avatarBg: 'bg-brand-coral',
-    avatarText: 'text-primary',
+    avatarTone: 'coral',
     status: 'review',
     statusLabel: 'Check-in',
     kcalLogged: 1240,
@@ -92,8 +97,7 @@ const INITIAL_CLIENTS: CoachClient[] = [
     id: 'c-jordan',
     name: 'Jordan Brooks',
     initials: 'JB',
-    avatarBg: 'bg-surface-container',
-    avatarText: 'text-on-surface',
+    avatarTone: 'sky',
     status: 'ontrack',
     statusLabel: 'On Track',
     kcalLogged: 2680,
@@ -110,8 +114,7 @@ const INITIAL_CLIENTS: CoachClient[] = [
     id: 'c-priya',
     name: 'Priya Nair',
     initials: 'PN',
-    avatarBg: 'bg-surface-container',
-    avatarText: 'text-on-surface',
+    avatarTone: 'neutral',
     status: 'rest',
     statusLabel: 'Rest Day',
     kcalLogged: 1530,
@@ -168,6 +171,37 @@ const INITIAL_PLANS: CoachPlanTemplate[] = [
     assignedCount: 2,
   },
 ];
+
+function StatusPill({
+  status,
+  label,
+}: {
+  status: CoachClient['status'];
+  label: string;
+}) {
+  const pillStyle =
+    status === 'review'
+      ? 'bg-brand-coral/15 border-brand-coral/40 text-on-surface'
+      : status === 'ontrack'
+      ? 'bg-brand-lime/25 border-brand-lime/60 text-on-surface'
+      : 'bg-surface-container-low border-outline-variant text-on-surface-variant';
+
+  const dotStyle =
+    status === 'review'
+      ? 'bg-brand-coral'
+      : status === 'ontrack'
+      ? 'bg-brand-green'
+      : 'bg-outline';
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-label text-[11px] font-semibold shrink-0 ${pillStyle}`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full ${dotStyle}`} aria-hidden="true" />
+      <span>{label}</span>
+    </span>
+  );
+}
 
 export function CoachDashboardPage() {
   const { userProfile, coachInfo, showToast, signOut } = useCalothrix();
@@ -347,8 +381,7 @@ export function CoachDashboardPage() {
     );
 
     return (
-      <div className="min-h-[100svh] bg-surface-page text-on-surface flex flex-col lg:pl-64">
-        {/* Desktop Sidebar */}
+      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col lg:pl-64">
         <CoachSidebar
           activeTab={activeTab}
           setActiveTab={(tab) => {
@@ -357,41 +390,36 @@ export function CoachDashboardPage() {
           }}
           inviteCode={inviteCode}
           onCopyCode={handleCopyCode}
+          onQuickNewPlan={() => {
+            setSelectedClientId(null);
+            setActiveTab('plans');
+            setCreatePlanOpen(true);
+          }}
         />
 
         <div className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 flex flex-col">
-          <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 pt-4 pb-3 flex items-center justify-between gap-3 border-b border-outline-variant/60">
+          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 pt-4 pb-3 flex items-center justify-between gap-3 border-b border-outline-variant/60">
             <button
               type="button"
               onClick={() => setSelectedClientId(null)}
               aria-label="Back to clients"
-              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant/80 text-on-surface shadow-[0_1px_3px_rgba(20,22,25,0.04)] hover:bg-surface-container-low active:scale-95 transition-all"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
             <h1 className="font-title text-lg font-semibold text-on-surface truncate">
               {selectedClient.name}
             </h1>
-            <span
-              className={`px-2.5 py-1 rounded-full font-label text-[11px] font-semibold shrink-0 ${
-                selectedClient.status === 'review'
-                  ? 'bg-brand-coral text-primary'
-                  : selectedClient.status === 'ontrack'
-                  ? 'bg-brand-green text-on-primary'
-                  : 'bg-surface-container text-on-surface-variant'
-              }`}
-            >
-              {selectedClient.statusLabel}
-            </span>
+            <StatusPill status={selectedClient.status} label={selectedClient.statusLabel} />
           </header>
 
-          <main className="flex-1 px-5 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
+          <main className="flex-1 px-5 pt-4 pb-8 lg:pb-10 flex flex-col gap-4">
             {/* Client Overview Card */}
-            <section className="rounded-2xl bg-surface border border-outline-variant p-4 flex flex-col gap-3">
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3.5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className={`w-12 h-12 rounded-full ${selectedClient.avatarBg} ${selectedClient.avatarText} font-title text-base font-semibold flex items-center justify-center shrink-0`}
+                    className={`w-12 h-12 rounded-2xl border ${AVATAR_TONE_CLASSES[selectedClient.avatarTone]} font-title text-base font-semibold flex items-center justify-center shrink-0`}
                   >
                     {selectedClient.initials}
                   </div>
@@ -408,48 +436,56 @@ export function CoachDashboardPage() {
                   <button
                     type="button"
                     onClick={() => handleMarkReviewed(selectedClient)}
-                    className="px-3 py-1.5 rounded-full bg-brand-green text-on-primary font-label text-xs font-semibold shrink-0 hover:opacity-90 transition-opacity"
+                    className="px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 hover:bg-secondary active:scale-95 transition-all"
                   >
                     Mark Reviewed
                   </button>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-outline-variant/70">
-                <div className="rounded-xl bg-surface-container-low p-3 flex flex-col gap-1">
-                  <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                    Today&apos;s Calories
-                  </span>
-                  <span className="font-headline text-lg font-bold text-on-surface tabular-nums">
+              <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-outline-variant/60">
+                <div className="rounded-2xl bg-surface-container-low p-3 flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                      Calories
+                    </span>
+                    <Flame className="w-3.5 h-3.5 text-primary fill-primary" aria-hidden="true" />
+                  </div>
+                  <span className="font-headline text-base font-bold text-on-surface tabular-nums">
                     {selectedClient.kcalLogged.toLocaleString()} /{' '}
                     {selectedClient.kcalTarget.toLocaleString()}
                   </span>
-                  <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden mt-1">
+                  <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-brand-lime"
+                      className="h-full rounded-full bg-brand-lime transition-all"
                       style={{ width: `${kcalPct}%` }}
                     />
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-surface-container-low p-3 flex flex-col gap-1">
-                  <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                    Protein Progress
-                  </span>
-                  <span className="font-headline text-lg font-bold text-on-surface tabular-nums">
+                <div className="rounded-2xl bg-surface-container-low p-3 flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                      Protein
+                    </span>
+                    <span className="font-label text-[11px] font-semibold text-on-surface-variant tabular-nums">
+                      {proteinPct}%
+                    </span>
+                  </div>
+                  <span className="font-headline text-base font-bold text-on-surface tabular-nums">
                     {selectedClient.proteinLogged}g / {selectedClient.proteinTarget}g
                   </span>
-                  <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden mt-1">
+                  <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-brand-green"
+                      className="h-full rounded-full bg-brand-lime transition-all"
                       style={{ width: `${proteinPct}%` }}
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-xl bg-surface-container-low px-3.5 py-2.5 flex items-start gap-2.5">
-                <Flame className="w-4 h-4 text-brand-coral shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="rounded-2xl bg-brand-lime/15 border border-brand-lime/40 px-3.5 py-2.5 flex items-start gap-2.5">
+                <Flame className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="flex flex-col gap-0.5">
                   <span className="font-label text-[11px] font-semibold text-on-surface">
                     Latest Update
@@ -464,9 +500,9 @@ export function CoachDashboardPage() {
             {/* Edit Targets Form */}
             <form
               onSubmit={handleSaveClientTargets}
-              className="rounded-2xl bg-surface border border-outline-variant p-4 flex flex-col gap-4"
+              className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-4"
             >
-              <h2 className="font-title text-[15px] font-semibold text-on-surface">
+              <h2 className="font-title text-[16px] font-semibold text-on-surface">
                 Assign Nutrition Targets
               </h2>
 
@@ -562,42 +598,41 @@ export function CoachDashboardPage() {
             </form>
           </main>
         </div>
-
-        <CoachBottomNav
-          activeTab={activeTab}
-          onSelectTab={(tab) => {
-            setSelectedClientId(null);
-            setActiveTab(tab);
-          }}
-        />
       </div>
     );
   }
 
   return (
-    <div className="min-h-[100svh] bg-surface-page text-on-surface flex flex-col lg:pl-64 overflow-x-clip">
+    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col lg:pl-64 overflow-x-clip">
       {/* Desktop Sidebar */}
       <CoachSidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         inviteCode={inviteCode}
         onCopyCode={handleCopyCode}
+        onQuickNewPlan={() => {
+          setActiveTab('plans');
+          setCreatePlanOpen(true);
+        }}
       />
 
       <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
-        {/* Sticky Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/60">
-          <div className="flex flex-col min-w-0">
-            <span className="font-label text-[11px] font-medium text-on-surface-variant">
-              Trainer Portal
-            </span>
-            <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface truncate">
-              {activeTab === 'clients'
-                ? 'Coach Hub'
-                : activeTab === 'plans'
-                ? 'Coaching Plans'
-                : 'Coach Profile'}
-            </h1>
+        {/* Sticky Top Header (Matches TodayPage Header Pattern) */}
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/60">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CalothrixLogo className="w-7 h-7 shrink-0 lg:hidden" />
+            <div className="flex flex-col min-w-0">
+              <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                Trainer Portal
+              </span>
+              <h1 className="font-headline text-2xl font-bold leading-[28px] tracking-[-0.25px] text-on-surface truncate">
+                {activeTab === 'clients'
+                  ? 'Coach Hub'
+                  : activeTab === 'plans'
+                  ? 'Coaching Plans'
+                  : 'Coach Profile'}
+              </h1>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -605,7 +640,7 @@ export function CoachDashboardPage() {
               type="button"
               onClick={handleCopyCode}
               aria-label={`Copy trainer invite code ${inviteCode}`}
-              className="inline-flex items-center gap-1.5 min-h-10 px-3 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+              className="inline-flex items-center gap-1.5 min-h-10 px-3 py-1.5 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
             >
               <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
                 {inviteCode}
@@ -621,7 +656,7 @@ export function CoachDashboardPage() {
               type="button"
               onClick={() => setActiveTab('profile')}
               aria-label="Coach profile and settings"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container-low overflow-hidden transition-colors"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface hover:bg-surface-container-low overflow-hidden transition-colors"
             >
               {userProfile.avatarUrl && userProfile.avatarUrl.startsWith('data:') ? (
                 <img
@@ -638,32 +673,52 @@ export function CoachDashboardPage() {
 
         {/* Main Content */}
         {activeTab === 'clients' && (
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
-            {/* Summary KPI Row */}
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
+            {/* Summary KPI Row (Calothrix Card + Soft Icon Tint Pattern) */}
             <section aria-label="Coaching summary" className="grid grid-cols-3 gap-2.5 items-stretch">
-              <div className="rounded-2xl bg-surface border border-outline-variant p-3.5 flex flex-col justify-between gap-1">
-                <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                  Active Clients
+              <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex flex-col justify-between gap-2">
+                <span className="w-8 h-8 rounded-xl bg-[#F0F1F4] border border-outline-variant/80 flex items-center justify-center text-primary">
+                  <Users className="w-4 h-4" aria-hidden="true" />
                 </span>
-                <span className="font-headline text-xl font-bold text-on-surface tabular-nums">
-                  14
-                </span>
+                <div className="flex flex-col">
+                  <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-tight">
+                    14
+                  </span>
+                  <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                    Clients
+                  </span>
+                </div>
               </div>
-              <div className="rounded-2xl bg-surface border border-outline-variant p-3.5 flex flex-col justify-between gap-1">
-                <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                  Adherence
+
+              <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex flex-col justify-between gap-2">
+                <span className="w-8 h-8 rounded-xl bg-brand-lime/20 border border-brand-lime/50 flex items-center justify-center text-brand-green">
+                  <Flame className="w-4 h-4" aria-hidden="true" />
                 </span>
-                <span className="font-headline text-xl font-bold text-brand-green tabular-nums">
-                  86%
-                </span>
+                <div className="flex flex-col gap-1">
+                  <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-tight">
+                    86%
+                  </span>
+                  <div className="w-full h-1 rounded-full bg-surface-container-high overflow-hidden">
+                    <div className="h-full rounded-full bg-brand-lime" style={{ width: '86%' }} />
+                  </div>
+                  <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                    Adherence
+                  </span>
+                </div>
               </div>
-              <div className="rounded-2xl bg-surface border border-outline-variant p-3.5 flex flex-col justify-between gap-1">
-                <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                  Check-ins
+
+              <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex flex-col justify-between gap-2">
+                <span className="w-8 h-8 rounded-xl bg-water-tint border border-brand-sky/40 flex items-center justify-center text-brand-blue">
+                  <ClipboardList className="w-4 h-4" aria-hidden="true" />
                 </span>
-                <span className="font-headline text-xl font-bold text-on-surface tabular-nums">
-                  {counts.review + 2}
-                </span>
+                <div className="flex flex-col">
+                  <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-tight">
+                    {counts.review + 2}
+                  </span>
+                  <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                    Check-ins
+                  </span>
+                </div>
               </div>
             </section>
 
@@ -680,7 +735,7 @@ export function CoachDashboardPage() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search clients..."
                   aria-label="Search clients"
-                  className="w-full min-h-11 pl-10 pr-4 rounded-full bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full min-h-11 pl-10 pr-4 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-body text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
 
@@ -697,7 +752,7 @@ export function CoachDashboardPage() {
                   className={`min-h-9 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors ${
                     statusFilter === 'all'
                       ? 'bg-primary text-on-primary'
-                      : 'bg-surface border border-outline-variant text-on-surface-variant hover:bg-surface-container-low'
+                      : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
                   }`}
                 >
                   All ({counts.all})
@@ -710,7 +765,7 @@ export function CoachDashboardPage() {
                   className={`min-h-9 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors ${
                     statusFilter === 'review'
                       ? 'bg-primary text-on-primary'
-                      : 'bg-surface border border-outline-variant text-on-surface-variant hover:bg-surface-container-low'
+                      : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
                   }`}
                 >
                   Needs Check-in ({counts.review})
@@ -723,7 +778,7 @@ export function CoachDashboardPage() {
                   className={`min-h-9 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors ${
                     statusFilter === 'ontrack'
                       ? 'bg-primary text-on-primary'
-                      : 'bg-surface border border-outline-variant text-on-surface-variant hover:bg-surface-container-low'
+                      : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
                   }`}
                 >
                   On Track ({counts.onTrack})
@@ -734,14 +789,14 @@ export function CoachDashboardPage() {
             {/* Client Roster List */}
             <section aria-label="Client roster" className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
-                <h2 className="font-title text-[15px] font-semibold text-on-surface">Clients</h2>
-                <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                <h2 className="font-title text-lg font-semibold text-on-surface">Clients</h2>
+                <span className="font-label text-xs font-medium text-on-surface-variant">
                   Updated today
                 </span>
               </div>
 
               {filteredClients.length === 0 ? (
-                <div className="rounded-2xl bg-surface border border-outline-variant p-6 text-center flex flex-col items-center gap-2">
+                <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-6 text-center flex flex-col items-center gap-2">
                   <p className="font-title text-sm font-semibold text-on-surface">
                     No matching clients
                   </p>
@@ -756,19 +811,19 @@ export function CoachDashboardPage() {
                       key={client.id}
                       type="button"
                       onClick={() => openClientDetail(client)}
-                      className="w-full rounded-2xl bg-surface border border-outline-variant p-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all"
+                      className="w-full rounded-2xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 active:scale-[0.99] transition-all duration-100"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className={`w-11 h-11 rounded-full ${client.avatarBg} ${client.avatarText} font-title text-[15px] font-semibold flex items-center justify-center shrink-0 border border-outline-variant/60`}
+                          className={`w-11 h-11 rounded-xl border ${AVATAR_TONE_CLASSES[client.avatarTone]} font-title text-[15px] font-semibold flex items-center justify-center shrink-0`}
                         >
                           {client.initials}
                         </div>
                         <div className="flex flex-col min-w-0">
-                          <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                          <span className="font-title text-[16px] font-semibold text-on-surface leading-tight truncate">
                             {client.name}
                           </span>
-                          <span className="font-body text-sm text-on-surface-variant tabular-nums truncate">
+                          <span className="font-body text-xs text-on-surface-variant tabular-nums truncate mt-0.5">
                             {client.status === 'rest'
                               ? `${client.kcalLogged.toLocaleString()} / ${client.kcalTarget.toLocaleString()} kcal · Rest Day`
                               : `${client.kcalLogged.toLocaleString()} / ${client.kcalTarget.toLocaleString()} kcal · ${client.proteinLogged}g P`}
@@ -777,19 +832,9 @@ export function CoachDashboardPage() {
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span
-                          className={`px-2.5 py-1 rounded-full font-label text-[11px] font-semibold ${
-                            client.status === 'review'
-                              ? 'bg-brand-coral text-primary'
-                              : client.status === 'ontrack'
-                              ? 'bg-brand-green text-on-primary'
-                              : 'bg-surface-container text-on-surface-variant'
-                          }`}
-                        >
-                          {client.statusLabel}
-                        </span>
+                        <StatusPill status={client.status} label={client.statusLabel} />
                         <ChevronRight
-                          className="w-[18px] h-[18px] text-on-surface-variant"
+                          className="w-4 h-4 text-on-surface-variant"
                           aria-hidden="true"
                         />
                       </div>
@@ -802,10 +847,10 @@ export function CoachDashboardPage() {
         )}
 
         {activeTab === 'plans' && (
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex flex-col">
-                <h2 className="font-title text-[15px] font-semibold text-on-surface">
+                <h2 className="font-title text-lg font-semibold text-on-surface">
                   Program &amp; Macro Templates
                 </h2>
                 <span className="font-body text-xs text-on-surface-variant">
@@ -826,46 +871,52 @@ export function CoachDashboardPage() {
               {plans.map((plan) => (
                 <article
                   key={plan.id}
-                  className="rounded-2xl bg-surface border border-outline-variant p-4 flex flex-col gap-3"
+                  className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-col">
-                      <span className="font-title text-[15px] font-semibold text-on-surface">
+                      <span className="font-title text-[16px] font-semibold text-on-surface">
                         {plan.name}
                       </span>
                       <span className="font-body text-xs text-on-surface-variant">
                         {plan.split}
                       </span>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-medium text-on-surface-variant tabular-nums shrink-0">
+                    <span className="px-2.5 py-1 rounded-full bg-brand-lime/20 border border-brand-lime/50 font-label text-[11px] font-semibold text-on-surface tabular-nums shrink-0">
                       {plan.assignedCount} {plan.assignedCount === 1 ? 'client' : 'clients'}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2 pt-2 border-t border-outline-variant/60 text-center">
-                    <div className="rounded-xl bg-surface-container-low py-2 px-1">
+                  <div className="grid grid-cols-4 gap-2 pt-2.5 border-t border-outline-variant/60 text-center">
+                    <div className="rounded-2xl bg-surface-container-low py-2 px-1 flex flex-col gap-0.5">
                       <div className="font-mono text-xs font-semibold text-on-surface tabular-nums">
                         {plan.kcal}
                       </div>
                       <div className="font-label text-[10px] text-on-surface-variant">kcal</div>
                     </div>
-                    <div className="rounded-xl bg-surface-container-low py-2 px-1">
-                      <div className="font-mono text-xs font-semibold text-brand-green tabular-nums">
+                    <div className="rounded-2xl bg-surface-container-low py-2 px-1 flex flex-col gap-0.5">
+                      <div className="font-mono text-xs font-semibold text-on-surface tabular-nums">
                         {plan.protein}g
                       </div>
-                      <div className="font-label text-[10px] text-on-surface-variant">Protein</div>
+                      <div className="font-label text-[10px] text-brand-green font-medium">
+                        Protein
+                      </div>
                     </div>
-                    <div className="rounded-xl bg-surface-container-low py-2 px-1">
-                      <div className="font-mono text-xs font-semibold text-brand-coral tabular-nums">
+                    <div className="rounded-2xl bg-surface-container-low py-2 px-1 flex flex-col gap-0.5">
+                      <div className="font-mono text-xs font-semibold text-on-surface tabular-nums">
                         {plan.carbs}g
                       </div>
-                      <div className="font-label text-[10px] text-on-surface-variant">Carbs</div>
+                      <div className="font-label text-[10px] text-brand-coral font-medium">
+                        Carbs
+                      </div>
                     </div>
-                    <div className="rounded-xl bg-surface-container-low py-2 px-1">
-                      <div className="font-mono text-xs font-semibold text-brand-sky tabular-nums">
+                    <div className="rounded-2xl bg-surface-container-low py-2 px-1 flex flex-col gap-0.5">
+                      <div className="font-mono text-xs font-semibold text-on-surface tabular-nums">
                         {plan.fat}g
                       </div>
-                      <div className="font-label text-[10px] text-on-surface-variant">Fat</div>
+                      <div className="font-label text-[10px] text-brand-blue font-medium">
+                        Fat
+                      </div>
                     </div>
                   </div>
 
@@ -883,10 +934,10 @@ export function CoachDashboardPage() {
         )}
 
         {activeTab === 'profile' && (
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
             {/* Coach Profile Card */}
-            <section className="rounded-2xl bg-surface border border-outline-variant p-4 flex items-center gap-3.5">
-              <div className="w-14 h-14 rounded-full bg-primary text-on-primary font-title text-lg font-semibold flex items-center justify-center shrink-0 overflow-hidden">
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex items-center gap-3.5">
+              <div className="w-14 h-14 rounded-2xl bg-primary text-on-primary font-title text-lg font-semibold flex items-center justify-center shrink-0 overflow-hidden">
                 {userProfile.avatarUrl && userProfile.avatarUrl.startsWith('data:') ? (
                   <img
                     src={userProfile.avatarUrl}
@@ -905,8 +956,8 @@ export function CoachDashboardPage() {
                   {userProfile.email || 'coach@calothrix.app'}
                 </span>
                 <div className="flex items-center gap-1.5 mt-1">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-lime/40 text-on-surface font-label text-[11px] font-semibold">
-                    <Sparkles className="w-3 h-3" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-lime/25 border border-brand-lime/55 text-on-surface font-label text-[11px] font-semibold">
+                    <Sparkles className="w-3 h-3 text-brand-green" aria-hidden="true" />
                     Coach Account
                   </span>
                 </div>
@@ -914,9 +965,9 @@ export function CoachDashboardPage() {
             </section>
 
             {/* Coach Invite Code Card */}
-            <section className="rounded-2xl bg-surface border border-outline-variant p-4 flex flex-col gap-3">
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <span className="font-title text-[15px] font-semibold text-on-surface">
+                <span className="font-title text-[16px] font-semibold text-on-surface">
                   Client Invite Code
                 </span>
                 <span className="font-mono text-sm font-semibold text-on-surface tabular-nums">
@@ -937,15 +988,17 @@ export function CoachDashboardPage() {
             </section>
 
             {/* Coaching Credentials */}
-            <section className="rounded-2xl bg-surface border border-outline-variant p-4 flex flex-col gap-3">
-              <div className="flex items-center gap-2">
-                <Dumbbell className="w-4 h-4 text-on-surface" aria-hidden="true" />
-                <span className="font-title text-[15px] font-semibold text-on-surface">
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-xl bg-[#F0F1F4] border border-outline-variant/80 flex items-center justify-center text-primary">
+                  <Dumbbell className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <span className="font-title text-[16px] font-semibold text-on-surface">
                   Coaching Details
                 </span>
               </div>
 
-              <div className="flex flex-col gap-2 pt-1 border-t border-outline-variant/60">
+              <div className="flex flex-col gap-2 pt-2 border-t border-outline-variant/60">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-label text-on-surface-variant">Specialties</span>
                   <span className="font-body font-medium text-on-surface text-right">
@@ -971,7 +1024,7 @@ export function CoachDashboardPage() {
             <button
               type="button"
               onClick={signOut}
-              className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-brand-coral font-label text-sm font-semibold flex items-center justify-center gap-2 hover:bg-surface-container-low active:scale-[0.99] transition-all"
+              className="w-full min-h-12 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-brand-coral font-label text-sm font-semibold flex items-center justify-center gap-2 hover:bg-surface-container-low active:scale-[0.99] transition-all"
             >
               <LogOut className="w-4 h-4" aria-hidden="true" />
               <span>Sign Out</span>
@@ -980,8 +1033,15 @@ export function CoachDashboardPage() {
         )}
       </div>
 
-      {/* Bottom Coach Navigation */}
-      <CoachBottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
+      {/* Floating Bottom Coach Navigation (Matches Calothrix BottomNav Pattern) */}
+      <CoachBottomNav
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onQuickCreate={() => {
+          setActiveTab('plans');
+          setCreatePlanOpen(true);
+        }}
+      />
 
       {/* Create Plan Modal */}
       {createPlanOpen && (
@@ -1114,11 +1174,11 @@ export function CoachDashboardPage() {
                   key={c.id}
                   type="button"
                   onClick={() => handleAssignPlanToClient(assigningPlan, c.id)}
-                  className="w-full min-h-12 px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant flex items-center justify-between text-left hover:bg-surface-container transition-colors"
+                  className="w-full min-h-12 px-3.5 py-2.5 rounded-2xl bg-surface-container-low border border-outline-variant flex items-center justify-between text-left hover:bg-surface-container transition-colors"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className={`w-8 h-8 rounded-full ${c.avatarBg} ${c.avatarText} font-label text-xs font-semibold flex items-center justify-center shrink-0`}
+                      className={`w-8 h-8 rounded-xl border ${AVATAR_TONE_CLASSES[c.avatarTone]} font-label text-xs font-semibold flex items-center justify-center shrink-0`}
                     >
                       {c.initials}
                     </span>
@@ -1126,7 +1186,7 @@ export function CoachDashboardPage() {
                       {c.name}
                     </span>
                   </div>
-                  <span className="font-label text-xs font-semibold text-brand-green shrink-0">
+                  <span className="font-label text-xs font-semibold text-primary shrink-0">
                     Assign
                   </span>
                 </button>
@@ -1142,56 +1202,77 @@ export function CoachDashboardPage() {
 function CoachBottomNav({
   activeTab,
   onSelectTab,
+  onQuickCreate,
 }: {
   activeTab: CoachTab;
   onSelectTab: (tab: CoachTab) => void;
+  onQuickCreate: () => void;
 }) {
   return (
     <nav
       aria-label="Trainer navigation"
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-30 max-w-md mx-auto bg-surface border-t border-outline-variant px-6 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-3 items-center"
+      className="lg:hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-full max-w-md z-20 px-5 pointer-events-none"
     >
-      <button
-        type="button"
-        onClick={() => onSelectTab('clients')}
-        aria-current={activeTab === 'clients' ? 'page' : undefined}
-        className={`flex flex-col items-center gap-0.5 py-1 transition-colors ${
-          activeTab === 'clients'
-            ? 'text-primary'
-            : 'text-on-surface-variant hover:text-primary'
-        }`}
-      >
-        <Users className="w-[22px] h-[22px]" aria-hidden="true" />
-        <span className="font-label text-[11px] font-semibold">Clients</span>
-      </button>
+      <div className="pointer-events-auto relative grid grid-cols-4 items-center p-1.5 rounded-full bg-surface/95 backdrop-blur-md border border-outline-variant shadow-[0_8px_24px_rgba(17,24,39,0.08)]">
+        <button
+          type="button"
+          onClick={() => onSelectTab('clients')}
+          aria-current={activeTab === 'clients' ? 'page' : undefined}
+          className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
+            activeTab === 'clients'
+              ? 'bg-surface-container text-on-surface'
+              : 'text-on-surface-variant hover:text-on-surface'
+          }`}
+        >
+          <Users className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
+          <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+            Clients
+          </span>
+        </button>
 
-      <button
-        type="button"
-        onClick={() => onSelectTab('plans')}
-        aria-current={activeTab === 'plans' ? 'page' : undefined}
-        className={`flex flex-col items-center gap-0.5 py-1 transition-colors ${
-          activeTab === 'plans'
-            ? 'text-primary'
-            : 'text-on-surface-variant hover:text-primary'
-        }`}
-      >
-        <ClipboardList className="w-[22px] h-[22px]" aria-hidden="true" />
-        <span className="font-label text-[11px] font-semibold">Plans</span>
-      </button>
+        <button
+          type="button"
+          onClick={() => onSelectTab('plans')}
+          aria-current={activeTab === 'plans' ? 'page' : undefined}
+          className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
+            activeTab === 'plans'
+              ? 'bg-surface-container text-on-surface'
+              : 'text-on-surface-variant hover:text-on-surface'
+          }`}
+        >
+          <ClipboardList className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
+          <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+            Plans
+          </span>
+        </button>
 
-      <button
-        type="button"
-        onClick={() => onSelectTab('profile')}
-        aria-current={activeTab === 'profile' ? 'page' : undefined}
-        className={`flex flex-col items-center gap-0.5 py-1 transition-colors ${
-          activeTab === 'profile'
-            ? 'text-primary'
-            : 'text-on-surface-variant hover:text-primary'
-        }`}
-      >
-        <User className="w-[22px] h-[22px]" aria-hidden="true" />
-        <span className="font-label text-[11px] font-semibold">Profile</span>
-      </button>
+        <div className="relative flex items-center justify-center h-full">
+          <button
+            type="button"
+            onClick={onQuickCreate}
+            aria-label="New coaching plan"
+            className="absolute -top-7 inline-flex items-center justify-center w-14 h-14 rounded-full bg-on-surface text-surface ring-4 ring-surface shadow-[0_8px_18px_rgba(17,24,39,0.18)] hover:bg-primary hover:text-on-primary active:scale-95 transition-all duration-100"
+          >
+            <Plus className="w-7 h-7" aria-hidden="true" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onSelectTab('profile')}
+          aria-current={activeTab === 'profile' ? 'page' : undefined}
+          className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
+            activeTab === 'profile'
+              ? 'bg-surface-container text-on-surface'
+              : 'text-on-surface-variant hover:text-on-surface'
+          }`}
+        >
+          <User className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
+          <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+            Profile
+          </span>
+        </button>
+      </div>
     </nav>
   );
 }
@@ -1201,84 +1282,103 @@ function CoachSidebar({
   setActiveTab,
   inviteCode,
   onCopyCode,
+  onQuickNewPlan,
 }: {
   activeTab: CoachTab;
   setActiveTab: (tab: CoachTab) => void;
   inviteCode: string;
   onCopyCode: () => void;
+  onQuickNewPlan: () => void;
 }) {
   return (
     <aside
       aria-label="Coach workspace navigation"
-      className="hidden lg:flex fixed inset-y-0 left-0 w-64 bg-surface border-r border-outline-variant flex-col justify-between p-5 z-30"
+      className="hidden lg:flex fixed inset-y-0 left-0 w-64 bg-surface border-r border-outline-variant flex-col justify-between p-6 z-20"
     >
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-0.5 px-2">
-          <span className="font-label text-[11px] font-medium text-on-surface-variant">
-            Trainer Portal
-          </span>
-          <span className="font-headline text-xl font-bold text-on-surface">
-            Calothrix Coach
-          </span>
+      <div className="flex flex-col gap-8">
+        <div className="flex items-center gap-3">
+          <CalothrixLogo className="w-8 h-8 shrink-0" />
+          <div className="flex flex-col">
+            <span className="font-headline text-xl font-bold tracking-tight text-on-surface leading-none">
+              Calothrix
+            </span>
+            <span className="font-label text-[11px] font-medium text-on-surface-variant mt-0.5">
+              Coach Portal
+            </span>
+          </div>
         </div>
 
-        <nav className="flex flex-col gap-1.5">
+        <nav className="flex flex-col gap-1.5" aria-label="Coach sections">
           <button
             type="button"
             onClick={() => setActiveTab('clients')}
-            className={`w-full min-h-11 px-3.5 rounded-xl flex items-center gap-3 font-label text-sm font-semibold transition-colors ${
+            aria-current={activeTab === 'clients' ? 'page' : undefined}
+            className={`w-full px-4 py-3 rounded-xl flex items-center gap-3 font-label text-sm font-semibold transition-colors duration-100 ${
               activeTab === 'clients'
                 ? 'bg-primary text-on-primary'
                 : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
             }`}
           >
-            <Users className="w-4 h-4" aria-hidden="true" />
+            <Users className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Clients</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('plans')}
-            className={`w-full min-h-11 px-3.5 rounded-xl flex items-center gap-3 font-label text-sm font-semibold transition-colors ${
+            aria-current={activeTab === 'plans' ? 'page' : undefined}
+            className={`w-full px-4 py-3 rounded-xl flex items-center gap-3 font-label text-sm font-semibold transition-colors duration-100 ${
               activeTab === 'plans'
                 ? 'bg-primary text-on-primary'
                 : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
             }`}
           >
-            <ClipboardList className="w-4 h-4" aria-hidden="true" />
+            <ClipboardList className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Plans</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
-            className={`w-full min-h-11 px-3.5 rounded-xl flex items-center gap-3 font-label text-sm font-semibold transition-colors ${
+            aria-current={activeTab === 'profile' ? 'page' : undefined}
+            className={`w-full px-4 py-3 rounded-xl flex items-center gap-3 font-label text-sm font-semibold transition-colors duration-100 ${
               activeTab === 'profile'
                 ? 'bg-primary text-on-primary'
                 : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
             }`}
           >
-            <User className="w-4 h-4" aria-hidden="true" />
+            <User className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Profile</span>
           </button>
         </nav>
       </div>
 
-      <button
-        type="button"
-        onClick={onCopyCode}
-        className="w-full rounded-2xl bg-surface-container-low border border-outline-variant p-3.5 flex items-center justify-between gap-2 hover:bg-surface-container transition-colors"
-      >
-        <div className="flex flex-col text-left">
-          <span className="font-label text-[10px] font-medium text-on-surface-variant uppercase tracking-wider">
-            Invite Code
-          </span>
-          <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
-            {inviteCode}
-          </span>
-        </div>
-        <Copy className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
-      </button>
+      <div className="flex flex-col gap-3">
+        <button
+          type="button"
+          onClick={onQuickNewPlan}
+          className="w-full py-3 px-4 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center gap-2 hover:bg-secondary active:scale-[0.98] transition-all duration-100"
+        >
+          <Plus className="w-5 h-5" aria-hidden="true" />
+          <span>New Plan</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onCopyCode}
+          className="w-full rounded-2xl bg-surface-container-low border border-outline-variant p-3.5 flex items-center justify-between gap-2 hover:bg-surface-container transition-colors"
+        >
+          <div className="flex flex-col text-left">
+            <span className="font-label text-[10px] font-medium text-on-surface-variant uppercase tracking-wider">
+              Invite Code
+            </span>
+            <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+              {inviteCode}
+            </span>
+          </div>
+          <Copy className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+        </button>
+      </div>
     </aside>
   );
 }
