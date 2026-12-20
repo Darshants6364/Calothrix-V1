@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Dumbbell, Eye, EyeOff, Lock, Mail, X } from 'lucide-react';
 import { OnboardingWizard } from '../components/OnboardingWizard';
-import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
+import { TrainerOnboardingFlow } from '../components/TrainerOnboardingFlow';
 import { useCalothrix } from '../context/CalothrixContext';
 
 const SLIDE_TITLES = [
@@ -22,7 +22,7 @@ const PROTEIN_BARS = [
 ];
 
 export function WelcomeAuthFlow() {
-  const { authStep, setAuthStep, completeAuth, connectTrainer, userProfile } = useCalothrix();
+  const { authStep, setAuthStep, completeAuth, userProfile } = useCalothrix();
 
   const [activeSlide, setActiveSlide] = useState(0);
   const [privacyOpen, setPrivacyOpen] = useState(false);
@@ -92,23 +92,8 @@ export function WelcomeAuthFlow() {
     return <OnboardingWizard />;
   }
 
-  if (authStep === 'trainer-login') {
-    return (
-      <div className="fixed inset-0 z-30 h-[100dvh] overflow-hidden bg-surface-page flex flex-col text-on-surface lg:static lg:inset-auto lg:z-auto lg:h-auto lg:min-h-[100svh] lg:bg-surface-container-low">
-        <div className="h-full lg:h-auto lg:min-h-[calc(100vh-3rem)] w-full max-w-md mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
-          <ConnectTrainerView
-            onBack={() => setAuthStep('welcome')}
-            onSkip={() => {
-              completeAuth({ toast: 'Welcome to Calothrix' });
-            }}
-            onConnect={(code) => {
-              connectTrainer(code);
-              completeAuth({ toast: `Connected with trainer code ${code}` });
-            }}
-          />
-        </div>
-      </div>
-    );
+  if (authStep.startsWith('trainer-')) {
+    return <TrainerOnboardingFlow />;
   }
 
   if (authStep === 'signup') {
@@ -426,7 +411,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 1: Lifestyle Photo + Protein 7-Day Overlay */}
             <article
               data-slide="0"
-              className="snap-center shrink-0 w-[min(306px,78vw)] h-[min(396px,46svh)] min-h-[290px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(305px,calc(78vw_-_1px))] h-[min(395px,calc(46svh_-_1px))] min-h-[289px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_1_jogging_duo_9165c58d.jpeg"
@@ -473,7 +458,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 2: Actual Home Screen Preview */}
             <article
               data-slide="1"
-              className="snap-center shrink-0 w-[min(306px,78vw)] h-[min(396px,46svh)] min-h-[290px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)] flex items-end justify-center pt-5 px-6"
+              className="snap-center shrink-0 w-[min(305px,calc(78vw_-_1px))] h-[min(395px,calc(46svh_-_1px))] min-h-[289px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)] flex items-end justify-center pt-5 px-6"
             >
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
@@ -495,7 +480,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 3: AI Photo Food Scanning */}
             <article
               data-slide="2"
-              className="snap-center shrink-0 w-[min(306px,78vw)] h-[min(396px,46svh)] min-h-[290px] rounded-3xl overflow-hidden relative bg-primary border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(305px,calc(78vw_-_1px))] h-[min(395px,calc(46svh_-_1px))] min-h-[289px] rounded-3xl overflow-hidden relative bg-primary border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
@@ -531,7 +516,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 4: Trainer Connect Feature Photo */}
             <article
               data-slide="3"
-              className="snap-center shrink-0 w-[min(306px,78vw)] h-[min(396px,46svh)] min-h-[290px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(305px,calc(78vw_-_1px))] h-[min(395px,calc(46svh_-_1px))] min-h-[289px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_4_coach_connected_523f7016.jpeg"

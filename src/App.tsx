@@ -11,6 +11,7 @@ import { ProPaywallModal } from './components/ProPaywallModal';
 import { CalothrixProvider, useCalothrix } from './context/CalothrixContext';
 import { ActivityPage } from './pages/ActivityPage';
 import { AddFoodPage } from './pages/AddFoodPage';
+import { CoachDashboardPage } from './pages/CoachDashboardPage';
 import { DailyDiaryPage } from './pages/DailyDiaryPage';
 import { LogWeightPage } from './pages/LogWeightPage';
 import { NutritionPage } from './pages/NutritionPage';
@@ -23,11 +24,12 @@ import { WelcomeAuthFlow } from './pages/WelcomeAuthFlow';
 import { WorkoutPage } from './pages/WorkoutPage';
 
 function AppShell() {
-  const { activePage, workoutSubView, todayTrainerOpen, progressTab, toastMessage, isAuthenticated } = useCalothrix();
+  const { activePage, workoutSubView, todayTrainerOpen, progressTab, toastMessage, isAuthenticated, accountRole } = useCalothrix();
 
   const mobileNavVisible =
     isAuthenticated &&
-    ((activePage === 'today' && !todayTrainerOpen) ||
+    (accountRole === 'coach' ||
+      (activePage === 'today' && !todayTrainerOpen) ||
       (activePage === 'progress' && progressTab !== 'photos') ||
       (activePage === 'workout' && workoutSubView === 'setup'));
 
@@ -64,6 +66,15 @@ function AppShell() {
     return (
       <div className="min-h-[100svh] bg-surface text-on-surface">
         <WelcomeAuthFlow />
+        {toastOverlay}
+      </div>
+    );
+  }
+
+  if (accountRole === 'coach') {
+    return (
+      <div className="min-h-[100svh] bg-surface-page text-on-surface">
+        <CoachDashboardPage />
         {toastOverlay}
       </div>
     );

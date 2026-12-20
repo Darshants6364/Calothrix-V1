@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Check, Eye, EyeOff, Info, User, X } from 'lucide-react';
+import { ArrowLeft, Check, Eye, EyeOff, User, X } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
 import type { CalothrixGoals } from '../types/calothrix';
 
@@ -111,7 +111,6 @@ export function OnboardingWizard() {
   const [trainerCode, setTrainerCode] = useState('');
 
   const [sex, setSex] = useState<'Male' | 'Female'>('Male');
-  const [sexInfoOpen, setSexInfoOpen] = useState(false);
   const [age, setAge] = useState('27');
   const [country, setCountry] = useState('United Kingdom');
 
@@ -515,7 +514,7 @@ export function OnboardingWizard() {
                 </p>
               </div>
 
-              <div className="flex flex-col gap-3" role="radiogroup" aria-label="Baseline activity level">
+              <div className="flex flex-col gap-2" role="radiogroup" aria-label="Baseline activity level">
                 {ACTIVITY_OPTIONS.map((option) => {
                   const isSelected = activityLevel === option.title;
                   return (
@@ -525,26 +524,26 @@ export function OnboardingWizard() {
                       role="radio"
                       aria-checked={isSelected}
                       onClick={() => setActivityLevel(option.title)}
-                      className={`w-full min-h-16 px-4 py-4 rounded-xl flex items-center justify-between gap-4 text-left transition-colors ${
+                      className={`w-full min-h-12 px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition-colors ${
                         isSelected
                           ? 'bg-surface-container-low border-2 border-primary'
                           : 'bg-surface border border-outline-variant hover:bg-surface-container-low'
                       }`}
                     >
-                      <div className="flex flex-col gap-1">
-                        <span className="font-title text-[15px] font-semibold text-on-surface">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-title text-sm font-semibold text-on-surface">
                           {option.title}
                         </span>
-                        <span className="font-body text-sm leading-5 text-on-surface-variant">
+                        <span className="font-body text-xs leading-4 text-on-surface-variant">
                           {option.desc}
                         </span>
                       </div>
                       <span
-                        className={`w-6 h-6 shrink-0 rounded-full border-2 flex items-center justify-center transition-colors ${
+                        className={`w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center transition-colors ${
                           isSelected ? 'border-primary' : 'border-outline-variant'
                         }`}
                       >
-                        {isSelected && <span className="w-2.5 h-2.5 rounded-full bg-primary" />}
+                        {isSelected && <span className="w-2 h-2 rounded-full bg-primary" />}
                       </span>
                     </button>
                   );
@@ -861,21 +860,6 @@ export function OnboardingWizard() {
                     );
                   })}
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setSexInfoOpen((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 self-start text-brand-green font-label text-xs font-semibold hover:underline py-1"
-                >
-                  <Info className="w-4 h-4" aria-hidden="true" />
-                  <span>Which one should I choose?</span>
-                </button>
-
-                {sexInfoOpen && (
-                  <div className="p-3 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface-variant font-body text-sm leading-5">
-                    Calorie formulas use biological sex to estimate resting metabolic rate. Choose the option that best aligns with your physiology, or adjust your target manually later.
-                  </div>
-                )}
               </div>
 
               {/* Age Input */}
@@ -1391,7 +1375,26 @@ export function OnboardingWizard() {
               </p>
             </div>
 
-            <div className="flex flex-col gap-3 pt-1">
+            {accountError && (
+              <p role="alert" className="font-label text-xs font-medium text-brand-coral">
+                {accountError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
+            >
+              Create Account
+            </button>
+
+            <div className="flex items-center justify-center py-1">
+              <span className="font-label text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+                OR
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-3">
               <button
                 type="button"
                 onClick={() => handleSocialCreate('Google')}
@@ -1429,19 +1432,6 @@ export function OnboardingWizard() {
                 <span>Continue with Apple</span>
               </button>
             </div>
-
-            {accountError && (
-              <p role="alert" className="font-label text-xs font-medium text-brand-coral">
-                {accountError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
-            >
-              Create Account
-            </button>
 
             <label className="flex items-start gap-3 pt-1 cursor-pointer">
               <input

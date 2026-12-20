@@ -35,6 +35,15 @@ export interface DayStreakInfo {
   kcal: number;
 }
 
+export interface CoachProfileInfo {
+  inviteCode: string;
+  specialties: string[];
+  clientVolume: string;
+  certIssuer?: string;
+  certLicense?: string;
+  certFileName?: string;
+}
+
 interface CalothrixStoreState {
   lastTodayISO?: string;
   selectedDateISO?: string;
@@ -64,6 +73,8 @@ interface CalothrixStoreState {
   completedWorkoutsByDate?: Record<string, CompletedWorkoutSummary>;
   userProfile?: UserProfile;
   authCompleted?: boolean;
+  accountRole?: 'client' | 'coach';
+  coachInfo?: CoachProfileInfo;
 }
 
 export type AuthFlowStep =
@@ -71,6 +82,12 @@ export type AuthFlowStep =
   | 'signup'
   | 'login'
   | 'trainer-login'
+  | 'trainer-signup'
+  | 'trainer-create-account'
+  | 'trainer-onboarding-specialty'
+  | 'trainer-onboarding-clients'
+  | 'trainer-onboarding-certification'
+  | 'trainer-onboarding-code'
   | 'onboarding-name'
   | 'onboarding-goals'
   | 'onboarding-activity'
@@ -800,6 +817,8 @@ function rollStoreToToday(
     userProfile: { ...DEFAULT_USER_PROFILE, ...(parsed.userProfile || {}) },
     goals: { ...seed.goals, ...(parsed.goals || {}) },
     authCompleted: parsed.authCompleted ?? false,
+    accountRole: parsed.accountRole ?? 'client',
+    coachInfo: parsed.coachInfo,
   };
 }
 
@@ -967,11 +986,17 @@ interface CalothrixContextValue {
 
   // Onboarding & Auth gate
   isAuthenticated: boolean;
+  accountRole: 'client' | 'coach';
+  coachInfo: CoachProfileInfo;
   authStep: AuthFlowStep;
   setAuthStep: (step: AuthFlowStep) => void;
   completeAuth: (options?: {
     name?: string;
     email?: string;
+    avatarUrl?: string;
+    plan?: string;
+    role?: 'client' | 'coach';
+    coachInfo?: Partial<CoachProfileInfo>;
     gender?: UserProfile['gender'];
     height?: string;
     units?: UserProfile['units'];
@@ -1837,10 +1862,20 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const isAuthenticated = Boolean(store.authCompleted);
+  const accountRole: 'client' | 'coach' = store.accountRole ?? 'client';
+  const coachInfo: CoachProfileInfo = store.coachInfo ?? {
+    inviteCode: 'COACH-AR26',
+    specialties: ['Strength & Hypertrophy', 'Fat Loss & Nutrition'],
+    clientVolume: 'Growing roster',
+  };
 
   const completeAuth = (options?: {
     name?: string;
     email?: string;
+    avatarUrl?: string;
+    plan?: string;
+    role?: 'client' | 'coach';
+    coachInfo?: Partial<CoachProfileInfo>;
     gender?: UserProfile['gender'];
     height?: string;
     units?: UserProfile['units'];
@@ -1889,9 +1924,27 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      const nextRole: 'client' | 'coach' = options?.role ?? 'client';
+      const nextCoachInfo: CoachProfileInfo | undefined =
+        nextRole === 'coach'
+          ? {
+              inviteCode: options?.coachInfo?.inviteCode ?? prev.coachInfo?.inviteCode ?? 'COACH-AR26',
+              specialties:
+                options?.coachInfo?.specialties ??
+                prev.coachInfo?.specialties ?? ['Strength & Hypertrophy', 'Fat Loss & Nutrition'],
+              clientVolume:
+                options?.coachInfo?.clientVolume ?? prev.coachInfo?.clientVolume ?? 'Growing roster',
+              certIssuer: options?.coachInfo?.certIssuer ?? prev.coachInfo?.certIssuer,
+              certLicense: options?.coachInfo?.certLicense ?? prev.coachInfo?.certLicense,
+              certFileName: options?.coachInfo?.certFileName ?? prev.coachInfo?.certFileName,
+            }
+          : prev.coachInfo;
+
       return {
         ...prev,
         authCompleted: true,
+        accountRole: nextRole,
+        ...(nextCoachInfo ? { coachInfo: nextCoachInfo } : {}),
         ...(trimmedTrainer
           ? {
               trainerConnected: true,
@@ -1911,6 +1964,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
           ...baseProfile,
           ...(trimmedName ? { name: trimmedName, handle: handleSlug } : {}),
           ...(trimmedEmail ? { email: trimmedEmail } : {}),
+          ...(options?.avatarUrl ? { avatarUrl: options.avatarUrl } : {}),
+          ...(options?.plan ? { plan: options.plan } : {}),
           ...(options?.gender ? { gender: options.gender } : {}),
           ...(options?.height ? { height: options.height } : {}),
           ...(options?.units ? { units: options.units } : {}),
@@ -1930,6 +1985,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     setStore((prev) => ({
       ...prev,
       authCompleted: false,
+      accountRole: 'client',
     }));
     setAuthStep('welcome');
     setActivePage('today');
@@ -2045,6 +2101,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     showToast,
     resetDemoData,
     isAuthenticated,
+    accountRole,
+    coachInfo,
     authStep,
     setAuthStep,
     completeAuth,
