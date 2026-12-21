@@ -6,7 +6,6 @@ import {
   ClipboardList,
   Plus,
   Search,
-  Sparkles,
   TrendingUp,
   User,
   UserPlus,
@@ -1503,61 +1502,6 @@ export function CoachDashboardPage() {
         {/* CLIENTS TAB (COACH HUB - Screen 1) */}
         {activeTab === 'clients' && (
           <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
-            {/* First-Time Coach Welcome Banner */}
-            {!workspace.welcomeDismissed && (
-              <section
-                aria-label="Coach workspace welcome"
-                className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-9 h-9 rounded-2xl bg-primary text-on-primary flex items-center justify-center shrink-0">
-                      <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    </span>
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-title text-[15px] font-semibold text-on-surface leading-tight">
-                        Welcome, {coachDisplayName.split(' ')[0]}! Starter workspace ready
-                      </span>
-                      <span className="font-label text-xs text-on-surface-variant mt-0.5">
-                        Pre-loaded with {allClients.length} clients, {workspace.plans.length} plan templates &amp; {workspace.recipes.length} coach recipes.
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setWorkspace((prev) => ({ ...prev, welcomeDismissed: true }))
-                    }
-                    aria-label="Dismiss welcome card"
-                    className="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
-                  >
-                    <X className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTab('plans');
-                      setPlansSubView('hub');
-                    }}
-                    className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
-                  >
-                    Explore Plans &amp; Recipes
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setWorkspace((prev) => ({ ...prev, welcomeDismissed: true }))
-                    }
-                    className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors"
-                  >
-                    Got it
-                  </button>
-                </div>
-              </section>
-            )}
             {/* Summary KPI Strip (All 3 KPIs Interactive) */}
             <section aria-label="Coaching summary" className="grid grid-cols-3 gap-2.5 items-stretch">
               <button
