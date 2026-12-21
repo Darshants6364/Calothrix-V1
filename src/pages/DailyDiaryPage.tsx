@@ -7,14 +7,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  ExternalLink,
   GripHorizontal,
   Pencil,
+  Play,
   Plus,
   PlusCircle,
   Share,
   Sparkles,
   Trash2,
 } from 'lucide-react';
+import { FoodDetailView } from '../components/food-library/FoodDetailView';
 import { ShareFoodModal, type ShareFoodPayload } from '../components/ShareFoodModal';
 import {
   addDays,
@@ -24,6 +27,7 @@ import {
   useCalothrix,
 } from '../context/CalothrixContext';
 import type { MealEntry, MealSlot, TrainerRecipe } from '../types/calothrix';
+import { normalizeExternalHttpUrl } from '../utils/recipeMedia';
 
 function inferRecipeSlot(recipe: TrainerRecipe): MealSlot {
   if (recipe.slot) return recipe.slot;
@@ -145,6 +149,13 @@ export function DailyDiaryPage() {
   const [isMouseDragging, setIsMouseDragging] = useState(false);
   const [shareFood, setShareFood] = useState<ShareFoodPayload | null>(null);
   const [expandedCoachSlots, setExpandedCoachSlots] = useState<Record<string, boolean>>({});
+  const [inspectedCoachRecipe, setInspectedCoachRecipe] = useState<{
+    recipe: TrainerRecipe;
+    dateISO: string;
+    slot: MealSlot;
+    slotLabel: string;
+  } | null>(null);
+  const [brokenCoachImgs, setBrokenCoachImgs] = useState<Record<string, boolean>>({});
 
   const copyRef = useRef<HTMLDivElement>(null);
   const calRef = useRef<HTMLDivElement>(null);
@@ -1011,6 +1022,8 @@ export function DailyDiaryPage() {
                                 (it) =>
                                   it.itemsSummary.toLowerCase() === recipe.name.toLowerCase()
                               );
+                              const hasThumb = Boolean(recipe.imageUrl && !brokenCoachImgs[recipe.id]);
+                              const safeYoutubeUrl = normalizeExternalHttpUrl(recipe.youtubeUrl);
                               return (
                                 <div
                                   key={recipe.id}
@@ -1020,37 +1033,84 @@ export function DailyDiaryPage() {
                                       : 'bg-surface-container-low/75 border-outline-variant/80'
                                   }`}
                                 >
-                                  <div className="flex flex-col min-w-0 flex-1">
-                                    <span className="font-title text-sm font-semibold text-on-surface truncate">
-                                      {recipe.name}
-                                    </span>
-                                    <span className="font-body text-[11px] text-on-surface-variant tabular-nums truncate mt-0.5">
-                                      {recipe.kcal} kcal · {recipe.protein}g P · {recipe.carbs}g C · {recipe.fat}g F
-                                      {recipe.serving ? ` · ${recipe.serving}` : ''}
-                                    </span>
-                                  </div>
-
                                   <button
                                     type="button"
-                                    onClick={() => handleLogCoachOption(recipe)}
-                                    className={`min-h-9 px-3 rounded-full font-label text-xs font-semibold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all ${
-                                      alreadyLogged
-                                        ? 'bg-primary text-brand-lime'
-                                        : 'bg-primary text-on-primary hover:bg-secondary'
-                                    }`}
+                                    onClick={() =>
+                                      setInspectedCoachRecipe({
+                                        recipe,
+                                        dateISO: day.dateISO,
+                                        slot: slotDef.slot,
+                                        slotLabel:
+                                          slotDef.name === 'Snacks' ? 'Snack' : slotDef.name,
+                                      })
+                                    }
+                                    className="flex items-center gap-2.5 min-w-0 flex-1 text-left group"
                                   >
-                                    {alreadyLogged ? (
-                                      <>
-                                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                                        <span>Logged</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                                        <span>Log</span>
-                                      </>
+                                    {hasThumb && (
+                                      <img
+                                        src={recipe.imageUrl}
+                                        alt={recipe.name}
+                                        referrerPolicy="no-referrer"
+                                        onError={() =>
+                                          setBrokenCoachImgs((prev) => ({
+                                            ...prev,
+                                            [recipe.id]: true,
+                                          }))
+                                        }
+                                        className="w-11 h-11 rounded-xl object-cover border border-outline-variant/70 shrink-0"
+                                      />
                                     )}
+                                    <div className="flex flex-col min-w-0 flex-1">
+                                      <span className="font-title text-sm font-semibold text-on-surface truncate group-hover:text-primary transition-colors">
+                                        {recipe.name}
+                                      </span>
+                                      <span className="font-body text-[11px] text-on-surface-variant tabular-nums truncate mt-0.5">
+                                        {recipe.kcal} kcal · {recipe.protein}g P · {recipe.carbs}g C ·{' '}
+                                        {recipe.fat}g F{recipe.serving ? ` · ${recipe.serving}` : ''}
+                                      </span>
+                                      {safeYoutubeUrl && (
+                                        <span className="inline-flex items-center gap-1 font-label text-[11px] font-semibold text-brand-coral mt-0.5">
+                                          <Play className="w-3 h-3 fill-current" aria-hidden="true" />
+                                          <span>Video &amp; recipe inside</span>
+                                        </span>
+                                      )}
+                                    </div>
                                   </button>
+
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    {safeYoutubeUrl && (
+                                      <a
+                                        href={safeYoutubeUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={`Watch ${recipe.name} video on YouTube`}
+                                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-brand-coral hover:bg-surface-container transition-colors"
+                                      >
+                                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                                      </a>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleLogCoachOption(recipe)}
+                                      className={`min-h-9 px-3 rounded-full font-label text-xs font-semibold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all ${
+                                        alreadyLogged
+                                          ? 'bg-primary text-brand-lime'
+                                          : 'bg-primary text-on-primary hover:bg-secondary'
+                                      }`}
+                                    >
+                                      {alreadyLogged ? (
+                                        <>
+                                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                          <span>Logged</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                                          <span>Log</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
                                 </div>
                               );
                             })}
@@ -1249,6 +1309,55 @@ export function DailyDiaryPage() {
       </div>
 
       {shareFood && <ShareFoodModal food={shareFood} onClose={() => setShareFood(null)} />}
+
+      {inspectedCoachRecipe && (
+        <div className="fixed inset-0 z-50 bg-surface-page overflow-y-auto">
+          <FoodDetailView
+            food={{
+              id: inspectedCoachRecipe.recipe.id,
+              name: inspectedCoachRecipe.recipe.name,
+              serving: inspectedCoachRecipe.recipe.serving || '1 meal',
+              kcal: inspectedCoachRecipe.recipe.kcal,
+              protein: inspectedCoachRecipe.recipe.protein,
+              carbs: inspectedCoachRecipe.recipe.carbs,
+              fat: inspectedCoachRecipe.recipe.fat,
+              fibre: inspectedCoachRecipe.recipe.fibre,
+              verified: true,
+              brand: `${trainerProfile.name.split(' ')[0]}’s recipe`,
+              imageUrl: inspectedCoachRecipe.recipe.imageUrl,
+              ingredientsSummary:
+                inspectedCoachRecipe.recipe.ingredientsSummary ||
+                inspectedCoachRecipe.recipe.coachNote,
+              prepSteps: inspectedCoachRecipe.recipe.prepSteps,
+              youtubeUrl: inspectedCoachRecipe.recipe.youtubeUrl,
+            }}
+            initialSlot={inspectedCoachRecipe.slot}
+            targetMealName={inspectedCoachRecipe.slotLabel}
+            onBack={() => setInspectedCoachRecipe(null)}
+            onLogFoods={(targetSlot, loggedItems) => {
+              if (inspectedCoachRecipe.dateISO !== selectedDateISO) {
+                setSelectedDateISO(inspectedCoachRecipe.dateISO);
+              }
+              loggedItems.forEach((it) => {
+                logMeal(
+                  {
+                    slot: targetSlot,
+                    title: targetSlot === 'snack' ? 'Snack' : targetSlot.charAt(0).toUpperCase() + targetSlot.slice(1),
+                    itemsSummary: it.name,
+                    kcal: it.kcal,
+                    protein: it.protein,
+                    carbs: it.carbs,
+                    fat: it.fat,
+                    fibre: it.fibre,
+                  },
+                  { dateISO: inspectedCoachRecipe.dateISO }
+                );
+              });
+              setInspectedCoachRecipe(null);
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }

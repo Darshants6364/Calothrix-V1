@@ -1,20 +1,27 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
+  Camera,
   Check,
   ChevronRight,
   Clock,
   Droplets,
   Dumbbell,
+  ImagePlus,
+  Loader2,
   Pencil,
+  Play,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   Users,
   Utensils,
+  UtensilsCrossed,
   X,
 } from 'lucide-react';
+import { generateOrAssistRecipeWithAI } from '../../services/coachAiService';
 import type { MealSlot, WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
 import type {
   CoachClient,
@@ -23,6 +30,14 @@ import type {
   CoachRecipeCategory,
   CoachRecipeItem,
 } from '../../types/coach';
+import {
+  compressRecipeImageFile,
+  normalizeExternalHttpUrl,
+  RECIPE_GALLERY_OPTIONS,
+  resolvePrescribedMealWithRecipe,
+  slotToRecipeCategory,
+} from '../../utils/recipeMedia';
+import { CoachRecipeDetailView } from './CoachRecipeDetailView';
 import {
   EXERCISE_CATALOG,
   EQUIPMENT_FILTERS,
@@ -44,6 +59,7 @@ type PlanScreen =
   | 'overview'
   | 'nutrition-targets'
   | 'meals'
+  | 'meal-detail'
   | 'add-meal'
   | 'workouts'
   | 'add-exercise'
@@ -109,8 +125,13 @@ export function CoachPlanDetailView({
     })),
   }));
 
-  // Add / edit meal state
+  // Add / edit / inspect meal state
+  const mealPhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const [selectedMealId, setSelectedMealId] = useState<string | null>(null);
+  const [mealFormReturnTo, setMealFormReturnTo] = useState<'meals' | 'meal-detail'>('meals');
+  const [brokenImgIds, setBrokenImgIds] = useState<Record<string, boolean>>({});
   const [editingMealId, setEditingMealId] = useState<string | null>(null);
+  const [newMealRecipeId, setNewMealRecipeId] = useState<string | undefined>(undefined);
   const [newMealSlot, setNewMealSlot] = useState<MealSlot>('lunch');
   const [newMealTitle, setNewMealTitle] = useState('');
   const [newMealItems, setNewMealItems] = useState('');
@@ -118,6 +139,16 @@ export function CoachPlanDetailView({
   const [newMealProtein, setNewMealProtein] = useState('40');
   const [newMealCarbs, setNewMealCarbs] = useState('45');
   const [newMealFat, setNewMealFat] = useState('14');
+  const [newMealFibre, setNewMealFibre] = useState('6');
+  const [newMealServing, setNewMealServing] = useState('1 meal');
+  const [newMealPrepMinutes, setNewMealPrepMinutes] = useState('15');
+  const [newMealImageUrl, setNewMealImageUrl] = useState('');
+  const [newMealImageError, setNewMealImageError] = useState(false);
+  const [newMealShowGallery, setNewMealShowGallery] = useState(false);
+  const [newMealUploadingPhoto, setNewMealUploadingPhoto] = useState(false);
+  const [newMealYoutubeUrl, setNewMealYoutubeUrl] = useState('');
+  const [newMealPrepStepsText, setNewMealPrepStepsText] = useState('');
+  const [newMealAiLoading, setNewMealAiLoading] = useState(false);
   const [newMealTip, setNewMealTip] = useState('');
   const [recipeSearch, setRecipeSearch] = useState('');
   const [recipeCategoryFilter, setRecipeCategoryFilter] = useState<'all' | CoachRecipeCategory>('all');
@@ -253,22 +284,38 @@ export function CoachPlanDetailView({
     if (toastMsg) onShowToast(toastMsg);
   };
 
-  const openMealForm = (meal?: CoachPrescribedMeal, slot?: MealSlot) => {
+  const openMealForm = (
+    meal?: CoachPrescribedMeal,
+    slot?: MealSlot,
+    returnTo: 'meals' | 'meal-detail' = 'meals'
+  ) => {
     setRecipeSearch('');
     setRecipeCategoryFilter('all');
+    setMealFormReturnTo(returnTo);
+    setNewMealImageError(false);
+    setNewMealShowGallery(false);
     if (meal) {
-      setEditingMealId(meal.id);
+      const resolved = resolvePrescribedMealWithRecipe(meal, recipes);
+      setEditingMealId(resolved.id);
+      setNewMealRecipeId(resolved.recipeId);
       setShowCustomMealForm(true);
-      setNewMealSlot(meal.slot);
-      setNewMealTitle(meal.title);
-      setNewMealItems(meal.itemsSummary);
-      setNewMealKcal(String(meal.kcal));
-      setNewMealProtein(String(meal.protein));
-      setNewMealCarbs(String(meal.carbs));
-      setNewMealFat(String(meal.fat));
-      setNewMealTip(meal.coachTip ?? '');
+      setNewMealSlot(resolved.slot);
+      setNewMealTitle(resolved.title);
+      setNewMealItems(resolved.itemsSummary);
+      setNewMealKcal(String(resolved.kcal));
+      setNewMealProtein(String(resolved.protein));
+      setNewMealCarbs(String(resolved.carbs));
+      setNewMealFat(String(resolved.fat));
+      setNewMealFibre(String(resolved.fibre ?? 6));
+      setNewMealServing(resolved.serving ?? '1 meal');
+      setNewMealPrepMinutes(String(resolved.prepMinutes ?? 15));
+      setNewMealImageUrl(resolved.imageUrl ?? '');
+      setNewMealYoutubeUrl(resolved.youtubeUrl ?? '');
+      setNewMealPrepStepsText((resolved.prepSteps ?? []).join('\n'));
+      setNewMealTip(resolved.coachTip ?? '');
     } else {
       setEditingMealId(null);
+      setNewMealRecipeId(undefined);
       setShowCustomMealForm(false);
       setNewMealSlot(slot ?? 'lunch');
       setNewMealTitle('');
@@ -277,9 +324,81 @@ export function CoachPlanDetailView({
       setNewMealProtein('40');
       setNewMealCarbs('45');
       setNewMealFat('14');
+      setNewMealFibre('6');
+      setNewMealServing('1 meal');
+      setNewMealPrepMinutes('15');
+      setNewMealImageUrl('');
+      setNewMealYoutubeUrl('');
+      setNewMealPrepStepsText('');
       setNewMealTip('');
     }
     setScreen('add-meal');
+  };
+
+  const handleMealFormPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setNewMealUploadingPhoto(true);
+    try {
+      const dataUrl = await compressRecipeImageFile(file);
+      setNewMealImageError(false);
+      setNewMealImageUrl(dataUrl);
+      onShowToast('Photo attached to meal');
+    } catch (err) {
+      onShowToast(err instanceof Error ? err.message : 'Unable to upload photo');
+    } finally {
+      setNewMealUploadingPhoto(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleMealFormAiFill = async () => {
+    if (!newMealTitle.trim() && !newMealItems.trim()) {
+      onShowToast('Enter a meal name first for AI to write ingredients & prep');
+      return;
+    }
+    setNewMealAiLoading(true);
+    try {
+      const result = await generateOrAssistRecipeWithAI({
+        mode: 'ingredients-and-prep',
+        name: newMealTitle.trim() || 'Balanced Meal',
+        category: slotToRecipeCategory(newMealSlot),
+        serving: newMealServing.trim() || '1 meal',
+        prepMinutes: Math.max(2, Number(newMealPrepMinutes) || 15),
+        kcal: Number(newMealKcal) || undefined,
+        protein: Number(newMealProtein) || undefined,
+        carbs: Number(newMealCarbs) || undefined,
+        fat: Number(newMealFat) || undefined,
+        fibre: Number(newMealFibre) || undefined,
+        ingredients: newMealItems
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        prepSteps: newMealPrepStepsText
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        coachNote: newMealTip.trim() || undefined,
+      });
+      if (result.ingredients?.length) {
+        setNewMealItems(result.ingredients.join(', '));
+      }
+      if (result.prepSteps?.length) {
+        setNewMealPrepStepsText(result.prepSteps.join('\n'));
+      }
+      if (result.coachNote) {
+        setNewMealTip(result.coachNote);
+      }
+      if (result.kcal) setNewMealKcal(String(result.kcal));
+      if (result.protein) setNewMealProtein(String(result.protein));
+      if (result.carbs) setNewMealCarbs(String(result.carbs));
+      if (result.fat) setNewMealFat(String(result.fat));
+      onShowToast('AI filled ingredients & preparation steps');
+    } catch (err) {
+      onShowToast(err instanceof Error ? err.message : 'Unable to reach AI writer');
+    } finally {
+      setNewMealAiLoading(false);
+    }
   };
 
   const handleSaveNutritionProtocol = (e: React.FormEvent) => {
@@ -292,18 +411,35 @@ export function CoachPlanDetailView({
     e.preventDefault();
     const title = newMealTitle.trim();
     if (!title) return;
+    const parsedSteps = newMealPrepStepsText
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const cleanedImage = newMealImageUrl.trim() || undefined;
+    const cleanedYoutube = normalizeExternalHttpUrl(newMealYoutubeUrl) ?? undefined;
+    const parsedPrepMin = Math.max(2, Number(newMealPrepMinutes) || 15);
+    const parsedServing = newMealServing.trim() || '1 meal';
+    const parsedFibre = Math.max(0, Number(newMealFibre) || 6);
+
     if (editingMealId) {
       const updatedMeals = draft.prescribedMeals.map((m) =>
         m.id === editingMealId
           ? {
               ...m,
+              recipeId: newMealRecipeId ?? m.recipeId,
               slot: newMealSlot,
               title,
               itemsSummary: newMealItems.trim() || 'Balanced whole-food portion',
+              imageUrl: cleanedImage,
+              youtubeUrl: cleanedYoutube,
+              prepMinutes: parsedPrepMin,
+              serving: parsedServing,
+              prepSteps: parsedSteps.length > 0 ? parsedSteps : undefined,
               kcal: Math.max(50, Number(newMealKcal) || 400),
               protein: Math.max(0, Number(newMealProtein) || 30),
               carbs: Math.max(0, Number(newMealCarbs) || 40),
               fat: Math.max(0, Number(newMealFat) || 12),
+              fibre: parsedFibre,
               coachTip: newMealTip.trim() || undefined,
             }
           : m
@@ -312,24 +448,34 @@ export function CoachPlanDetailView({
     } else {
       const meal: CoachPrescribedMeal = {
         id: `pm-${Date.now()}`,
+        recipeId: newMealRecipeId,
         slot: newMealSlot,
         title,
         itemsSummary: newMealItems.trim() || 'Balanced whole-food portion',
+        imageUrl: cleanedImage,
+        youtubeUrl: cleanedYoutube,
+        prepMinutes: parsedPrepMin,
+        serving: parsedServing,
+        prepSteps: parsedSteps.length > 0 ? parsedSteps : undefined,
         kcal: Math.max(50, Number(newMealKcal) || 400),
         protein: Math.max(0, Number(newMealProtein) || 30),
         carbs: Math.max(0, Number(newMealCarbs) || 40),
         fat: Math.max(0, Number(newMealFat) || 12),
-        fibre: 6,
+        fibre: parsedFibre,
         coachTip: newMealTip.trim() || undefined,
       };
       const next = { ...draft, prescribedMeals: [...draft.prescribedMeals, meal] };
       persistDraft(next, `Added ${title} to ${draft.name}`);
     }
+    const targetAfterSave =
+      editingMealId && mealFormReturnTo === 'meal-detail' && selectedMealId === editingMealId
+        ? 'meal-detail'
+        : 'meals';
     setEditingMealId(null);
     setNewMealTitle('');
     setNewMealItems('');
     setNewMealTip('');
-    setScreen('meals');
+    setScreen(targetAfterSave);
   };
 
   const handleRemoveMeal = (id: string) => {
@@ -665,57 +811,80 @@ export function CoachPlanDetailView({
 
                 {slotMeals.length > 0 && (
                   <div className="flex flex-col gap-2 pt-2 border-t border-outline-variant/60">
-                    {slotMeals.map((meal) => (
-                      <div
-                        key={meal.id}
-                        className="rounded-2xl bg-surface-container-low px-3.5 py-2.5 flex items-start justify-between gap-2.5"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => openMealForm(meal)}
-                          className="flex flex-col min-w-0 flex-1 text-left"
+                    {slotMeals.map((rawMeal) => {
+                      const meal = resolvePrescribedMealWithRecipe(rawMeal, recipes);
+                      const hasPhoto = Boolean(meal.imageUrl && !brokenImgIds[meal.id]);
+                      const safeYoutubeUrl = normalizeExternalHttpUrl(meal.youtubeUrl);
+                      return (
+                        <div
+                          key={meal.id}
+                          className="rounded-2xl bg-surface-container-low px-3.5 py-2.5 flex items-center justify-between gap-2.5"
                         >
-                          <span className="font-title text-sm font-semibold text-on-surface truncate">
-                            {meal.title}
-                          </span>
-                          <span className="font-body text-xs text-on-surface-variant mt-0.5 line-clamp-2">
-                            {meal.itemsSummary}
-                          </span>
-                          {meal.coachTip && (
-                            <span className="font-body text-[11px] text-brand-green mt-1">
-                              Tip: {meal.coachTip}
-                            </span>
-                          )}
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedMealId(meal.id);
+                              setScreen('meal-detail');
+                            }}
+                            className="flex items-center gap-3 min-w-0 flex-1 text-left group"
+                          >
+                            {hasPhoto ? (
+                              <img
+                                src={meal.imageUrl}
+                                alt={meal.title}
+                                referrerPolicy="no-referrer"
+                                onError={() =>
+                                  setBrokenImgIds((prev) => ({ ...prev, [meal.id]: true }))
+                                }
+                                className="w-14 h-14 rounded-2xl object-cover border border-outline-variant/70 shrink-0"
+                              />
+                            ) : (
+                              <span className="w-14 h-14 rounded-2xl bg-surface border border-outline-variant/70 flex items-center justify-center shrink-0">
+                                <Icon className="w-6 h-6 text-primary" />
+                              </span>
+                            )}
 
-                        <div className="flex items-center gap-1 shrink-0">
-                          <div className="text-right tabular-nums mr-1">
-                            <div className="font-mono text-xs font-bold text-on-surface">
-                              {meal.kcal} kcal
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <span className="font-title text-sm font-semibold text-on-surface truncate group-hover:text-primary transition-colors">
+                                {meal.title}
+                              </span>
+                              <span className="font-body text-xs text-on-surface-variant mt-0.5 line-clamp-1">
+                                {meal.itemsSummary}
+                              </span>
+                              <div className="flex items-center gap-2 text-[11px] font-mono text-on-surface-variant tabular-nums mt-0.5 flex-wrap">
+                                <span className="font-semibold text-on-surface">{meal.kcal} kcal</span>
+                                <span>{meal.protein}P · {meal.carbs}C · {meal.fat}F</span>
+                                {safeYoutubeUrl && (
+                                  <span className="inline-flex items-center gap-1 font-label font-semibold text-brand-coral">
+                                    <Play className="w-3 h-3 fill-current" aria-hidden="true" />
+                                    <span>Video</span>
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                            <div className="font-mono text-[11px] text-on-surface-variant">
-                              {meal.protein}P · {meal.carbs}C · {meal.fat}F
-                            </div>
+                          </button>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => openMealForm(meal, undefined, 'meals')}
+                              aria-label={`Edit ${meal.title}`}
+                              className="w-9 h-9 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
+                            >
+                              <Pencil className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveMeal(meal.id)}
+                              aria-label={`Remove ${meal.title}`}
+                              className="w-9 h-9 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => openMealForm(meal)}
-                            aria-label={`Edit ${meal.title}`}
-                            className="w-9 h-9 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
-                          >
-                            <Pencil className="w-4 h-4" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveMeal(meal.id)}
-                            aria-label={`Remove ${meal.title}`}
-                            className="w-9 h-9 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" aria-hidden="true" />
-                          </button>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </section>
@@ -724,6 +893,77 @@ export function CoachPlanDetailView({
         </div>
       </PlanShell>
     );
+  }
+
+  // SCREEN: FULL-PAGE MEAL DETAIL VIEW (SAME RICH EXPERIENCE AS COACH RECIPES)
+  if (screen === 'meal-detail' && selectedMealId) {
+    const foundMeal = draft.prescribedMeals.find((m) => m.id === selectedMealId);
+    if (foundMeal) {
+      const resolvedMeal = resolvePrescribedMealWithRecipe(foundMeal, recipes);
+      const slotLabel =
+        SLOT_OPTIONS.find((s) => s.slot === resolvedMeal.slot)?.label ?? 'Meal';
+      const asRecipeItem: CoachRecipeItem = {
+        id: resolvedMeal.recipeId ?? resolvedMeal.id,
+        name: resolvedMeal.title,
+        category: slotToRecipeCategory(resolvedMeal.slot),
+        prepMinutes: resolvedMeal.prepMinutes ?? 15,
+        serving: resolvedMeal.serving ?? '1 meal',
+        ingredientsSummary: resolvedMeal.itemsSummary,
+        prepSteps: resolvedMeal.prepSteps,
+        coachNote:
+          resolvedMeal.coachTip ??
+          'Balanced whole-food meal aligned with daily macro targets.',
+        imageUrl: resolvedMeal.imageUrl,
+        youtubeUrl: resolvedMeal.youtubeUrl,
+        kcal: resolvedMeal.kcal,
+        protein: resolvedMeal.protein,
+        carbs: resolvedMeal.carbs,
+        fat: resolvedMeal.fat,
+        fibre: resolvedMeal.fibre,
+        assignedClientIds: draft.assignedClientIds,
+        accentTone: 'green',
+      };
+
+      return (
+        <CoachRecipeDetailView
+          key={resolvedMeal.id}
+          recipe={asRecipeItem}
+          backLabel="Back to meals"
+          subtitleOverride={`${slotLabel} · ${draft.name}`}
+          editButtonLabel="Edit Meal"
+          onBack={() => {
+            setSelectedMealId(null);
+            setScreen('meals');
+          }}
+          onEdit={() => openMealForm(resolvedMeal, undefined, 'meal-detail')}
+          onUpdateRecipe={(updatedItem) => {
+            const updatedMeals = draft.prescribedMeals.map((m) =>
+              m.id === resolvedMeal.id
+                ? {
+                    ...m,
+                    recipeId: resolvedMeal.recipeId,
+                    title: updatedItem.name,
+                    itemsSummary: updatedItem.ingredientsSummary,
+                    prepSteps: updatedItem.prepSteps,
+                    imageUrl: updatedItem.imageUrl,
+                    youtubeUrl: updatedItem.youtubeUrl,
+                    prepMinutes: updatedItem.prepMinutes,
+                    serving: updatedItem.serving,
+                    coachTip: updatedItem.coachNote,
+                    kcal: updatedItem.kcal,
+                    protein: updatedItem.protein,
+                    carbs: updatedItem.carbs,
+                    fat: updatedItem.fat,
+                    fibre: updatedItem.fibre,
+                  }
+                : m
+            );
+            persistDraft({ ...draft, prescribedMeals: updatedMeals });
+          }}
+          onShowToast={onShowToast}
+        />
+      );
+    }
   }
 
   // SCREEN: ADD / EDIT PRESCRIBED MEAL (RECIPES-FIRST WHEN ADDING)
@@ -735,17 +975,26 @@ export function CoachPlanDetailView({
       draft.prescribedMeals.some(
         (m) =>
           m.slot === newMealSlot &&
-          m.title.trim().toLowerCase() === recipe.name.trim().toLowerCase()
+          (m.recipeId === recipe.id ||
+            m.title.trim().toLowerCase() === recipe.name.trim().toLowerCase())
       );
 
     const handleToggleRecipeForSlot = (recipe: CoachRecipeItem) => {
       if (editingMealId) {
+        setNewMealRecipeId(recipe.id);
         setNewMealTitle(recipe.name);
         setNewMealItems(recipe.ingredientsSummary);
         setNewMealKcal(String(recipe.kcal));
         setNewMealProtein(String(recipe.protein));
         setNewMealCarbs(String(recipe.carbs));
         setNewMealFat(String(recipe.fat));
+        setNewMealFibre(String(recipe.fibre));
+        setNewMealServing(recipe.serving);
+        setNewMealPrepMinutes(String(recipe.prepMinutes));
+        setNewMealImageUrl(recipe.imageUrl ?? '');
+        setNewMealImageError(false);
+        setNewMealYoutubeUrl(recipe.youtubeUrl ?? '');
+        setNewMealPrepStepsText((recipe.prepSteps ?? []).join('\n'));
         setNewMealTip(recipe.coachNote);
         onShowToast(`Loaded “${recipe.name}”`);
         return;
@@ -756,7 +1005,8 @@ export function CoachPlanDetailView({
           (m) =>
             !(
               m.slot === newMealSlot &&
-              m.title.trim().toLowerCase() === recipe.name.trim().toLowerCase()
+              (m.recipeId === recipe.id ||
+                m.title.trim().toLowerCase() === recipe.name.trim().toLowerCase())
             )
         );
         persistDraft(
@@ -768,9 +1018,15 @@ export function CoachPlanDetailView({
 
       const meal: CoachPrescribedMeal = {
         id: `pm-${recipe.id}-${Date.now()}`,
+        recipeId: recipe.id,
         slot: newMealSlot,
         title: recipe.name,
         itemsSummary: recipe.ingredientsSummary,
+        imageUrl: recipe.imageUrl,
+        prepMinutes: recipe.prepMinutes,
+        serving: recipe.serving,
+        prepSteps: recipe.prepSteps,
+        youtubeUrl: recipe.youtubeUrl,
         kcal: recipe.kcal,
         protein: recipe.protein,
         carbs: recipe.carbs,
@@ -948,6 +1204,8 @@ export function CoachPlanDetailView({
                         : recipe.category === 'snack'
                         ? SnacksIcon
                         : LunchIcon;
+                    const hasThumb = Boolean(recipe.imageUrl && !brokenImgIds[recipe.id]);
+                    const hasVideo = Boolean(normalizeExternalHttpUrl(recipe.youtubeUrl));
                     return (
                       <button
                         key={recipe.id}
@@ -960,9 +1218,21 @@ export function CoachPlanDetailView({
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="w-10 h-10 rounded-xl bg-surface border border-outline-variant/70 flex items-center justify-center shrink-0">
-                            <RecipeIcon className="w-5 h-5 text-primary" />
-                          </div>
+                          {hasThumb ? (
+                            <img
+                              src={recipe.imageUrl}
+                              alt={recipe.name}
+                              referrerPolicy="no-referrer"
+                              onError={() =>
+                                setBrokenImgIds((prev) => ({ ...prev, [recipe.id]: true }))
+                              }
+                              className="w-12 h-12 rounded-xl object-cover border border-outline-variant/70 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-xl bg-surface border border-outline-variant/70 flex items-center justify-center shrink-0">
+                              <RecipeIcon className="w-5 h-5 text-primary" />
+                            </div>
+                          )}
                           <div className="flex flex-col min-w-0 flex-1">
                             <span className="font-title text-sm font-semibold text-on-surface truncate">
                               {recipe.name}
@@ -970,7 +1240,7 @@ export function CoachPlanDetailView({
                             <span className="font-body text-[11px] text-on-surface-variant truncate">
                               {recipe.ingredientsSummary}
                             </span>
-                            <div className="flex items-center gap-2 text-[11px] font-mono text-on-surface-variant tabular-nums mt-0.5">
+                            <div className="flex items-center gap-2 text-[11px] font-mono text-on-surface-variant tabular-nums mt-0.5 flex-wrap">
                               <span className="font-semibold text-on-surface">{recipe.kcal} kcal</span>
                               <span className="text-brand-green font-semibold">{recipe.protein}P</span>
                               <span className="text-brand-coral font-semibold">{recipe.carbs}C</span>
@@ -979,6 +1249,12 @@ export function CoachPlanDetailView({
                                 <Clock className="w-3 h-3" aria-hidden="true" />
                                 {recipe.prepMinutes}m
                               </span>
+                              {hasVideo && (
+                                <span className="inline-flex items-center gap-0.5 font-label font-semibold text-brand-coral">
+                                  <Play className="w-3 h-3 fill-current" aria-hidden="true" />
+                                  Video
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -1043,9 +1319,13 @@ export function CoachPlanDetailView({
             setShowCustomMealForm(false);
             return;
           }
+          const backTarget =
+            editingMealId && mealFormReturnTo === 'meal-detail' && selectedMealId === editingMealId
+              ? 'meal-detail'
+              : 'meals';
           setEditingMealId(null);
           setShowCustomMealForm(false);
-          setScreen('meals');
+          setScreen(backTarget);
         }}
       >
         <div className="flex flex-col gap-4">
@@ -1075,6 +1355,103 @@ export function CoachPlanDetailView({
           )}
 
           <form onSubmit={handleAddMeal} className="flex flex-col gap-4">
+            {/* Optional Meal Photo Card */}
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-label text-xs font-semibold text-on-surface-variant">
+                  Meal Photo (Optional)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    ref={mealPhotoInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleMealFormPhotoUpload}
+                    className="sr-only"
+                    aria-label="Upload meal photo"
+                  />
+                  <button
+                    type="button"
+                    disabled={newMealUploadingPhoto}
+                    onClick={() => mealPhotoInputRef.current?.click()}
+                    className="min-h-8 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface inline-flex items-center gap-1 hover:bg-surface-container"
+                  >
+                    {newMealUploadingPhoto ? (
+                      <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Camera className="w-3 h-3" aria-hidden="true" />
+                    )}
+                    <span>{newMealImageUrl ? 'Upload New' : 'Upload Photo'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewMealShowGallery((v) => !v)}
+                    className="min-h-8 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface inline-flex items-center gap-1 hover:bg-surface-container"
+                  >
+                    <ImagePlus className="w-3 h-3" aria-hidden="true" />
+                    <span>Gallery</span>
+                  </button>
+                  {newMealImageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewMealImageUrl('');
+                        setNewMealImageError(false);
+                      }}
+                      className="min-h-8 px-2.5 rounded-full text-brand-coral font-label text-[11px] font-semibold hover:bg-brand-coral/10"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {newMealImageUrl && !newMealImageError ? (
+                <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden bg-surface-container-low border border-outline-variant/60">
+                  <img
+                    src={newMealImageUrl}
+                    alt={newMealTitle || 'Meal preview'}
+                    referrerPolicy="no-referrer"
+                    onError={() => setNewMealImageError(true)}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="rounded-2xl bg-surface-container-low py-4 px-3 flex items-center justify-center gap-2 text-xs text-on-surface-variant">
+                  <UtensilsCrossed className="w-4 h-4" aria-hidden="true" />
+                  <span>No photo selected (optional)</span>
+                </div>
+              )}
+
+              {newMealShowGallery && (
+                <div className="grid grid-cols-3 gap-1.5 pt-1">
+                  {RECIPE_GALLERY_OPTIONS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setNewMealImageError(false);
+                        setNewMealImageUrl(item.url);
+                        setNewMealShowGallery(false);
+                      }}
+                      className={`rounded-xl overflow-hidden border aspect-[4/3] ${
+                        newMealImageUrl === item.url
+                          ? 'border-primary ring-2 ring-primary/30'
+                          : 'border-outline-variant'
+                      }`}
+                    >
+                      <img
+                        src={item.url}
+                        alt={item.label}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+
             <div className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3.5">
               <div className="flex flex-col gap-1.5">
                 <span className="font-label text-xs font-semibold text-on-surface-variant">
@@ -1117,15 +1494,58 @@ export function CoachPlanDetailView({
               </div>
 
               <div className="flex flex-col gap-1">
-                <label htmlFor="m-items" className="font-label text-xs font-semibold text-on-surface-variant">
-                  Portion &amp; Ingredients
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="m-items" className="font-label text-xs font-semibold text-on-surface-variant">
+                    Ingredients (comma-separated)
+                  </label>
+                  <button
+                    type="button"
+                    disabled={newMealAiLoading}
+                    onClick={handleMealFormAiFill}
+                    className="inline-flex items-center gap-1 font-label text-[11px] font-semibold text-primary hover:underline disabled:opacity-60"
+                  >
+                    {newMealAiLoading ? (
+                      <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Sparkles className="w-3 h-3" aria-hidden="true" />
+                    )}
+                    <span>{newMealAiLoading ? 'Writing...' : 'Write with AI'}</span>
+                  </button>
+                </div>
                 <input
                   id="m-items"
                   type="text"
                   placeholder="e.g. 150g paneer, 120g cooked quinoa, cucumber salad"
                   value={newMealItems}
                   onChange={(e) => setNewMealItems(e.target.value)}
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="m-prep" className="font-label text-xs font-semibold text-on-surface-variant">
+                  Preparation Steps (1 step per line)
+                </label>
+                <textarea
+                  id="m-prep"
+                  rows={3}
+                  placeholder="1. Season and grill protein until golden..."
+                  value={newMealPrepStepsText}
+                  onChange={(e) => setNewMealPrepStepsText(e.target.value)}
+                  className="px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-xs sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary resize-none"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="m-yt" className="font-label text-xs font-semibold text-on-surface-variant">
+                  YouTube Recipe Link (optional)
+                </label>
+                <input
+                  id="m-yt"
+                  type="url"
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  value={newMealYoutubeUrl}
+                  onChange={(e) => setNewMealYoutubeUrl(e.target.value)}
                   className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                 />
               </div>

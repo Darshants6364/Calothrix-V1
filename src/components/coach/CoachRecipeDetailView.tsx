@@ -25,8 +25,11 @@ import {
 
 interface CoachRecipeDetailViewProps {
   recipe: CoachRecipeItem;
+  backLabel?: string;
+  subtitleOverride?: string;
+  editButtonLabel?: string;
   onBack: () => void;
-  onEdit: (recipe: CoachRecipeItem) => void;
+  onEdit?: (recipe: CoachRecipeItem) => void;
   onUpdateRecipe: (updated: CoachRecipeItem) => void;
   onShowToast?: (msg: string) => void;
 }
@@ -39,6 +42,9 @@ const CATEGORY_LABEL: Record<CoachRecipeCategory, string> = {
 
 export function CoachRecipeDetailView({
   recipe,
+  backLabel = 'Back to Coach Recipes',
+  subtitleOverride,
+  editButtonLabel = 'Edit Recipe',
   onBack,
   onEdit,
   onUpdateRecipe,
@@ -182,14 +188,14 @@ export function CoachRecipeDetailView({
             <button
               type="button"
               onClick={onBack}
-              aria-label="Back to Coach Recipes"
+              aria-label={backLabel}
               className="w-11 h-11 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
             <div className="flex flex-col min-w-0">
               <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
-                {CATEGORY_LABEL[recipe.category]} · {recipe.serving}
+                {subtitleOverride ?? `${CATEGORY_LABEL[recipe.category]} · ${recipe.serving}`}
               </span>
               <h1 className="font-headline text-lg sm:text-xl font-bold text-on-surface truncate">
                 {recipe.name}
@@ -197,14 +203,16 @@ export function CoachRecipeDetailView({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onEdit(recipe)}
-            className="min-h-10 px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
-          >
-            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Edit Recipe</span>
-          </button>
+          {onEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(recipe)}
+              className="min-h-10 px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+            >
+              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{editButtonLabel}</span>
+            </button>
+          )}
         </header>
 
         <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">

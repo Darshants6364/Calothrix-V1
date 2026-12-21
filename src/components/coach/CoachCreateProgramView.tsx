@@ -15,13 +15,16 @@ import type {
   CoachClient,
   CoachPlanTemplate,
   CoachPrescribedMeal,
+  CoachRecipeItem,
 } from '../../types/coach';
+import { resolvePrescribedMealWithRecipe } from '../../utils/recipeMedia';
 
 type BuilderScreen = 'overview' | 'pick-workout' | 'pick-meal' | 'edit-nutrition' | 'pick-clients';
 
 interface CoachCreateProgramViewProps {
   existingPlans: CoachPlanTemplate[];
   clients: CoachClient[];
+  recipes?: CoachRecipeItem[];
   onBack: () => void;
   onSaveProgram: (plan: CoachPlanTemplate, assignClientIds: string[]) => void;
   onShowToast?: (msg: string) => void;
@@ -76,6 +79,7 @@ function makeBlankSchedule(): WorkoutPlanDay[] {
 export function CoachCreateProgramView({
   existingPlans,
   clients,
+  recipes = [],
   onBack,
   onSaveProgram,
   onShowToast,
@@ -238,7 +242,12 @@ export function CoachCreateProgramView({
       : makeBlankSchedule();
     const activeDays = schedule.filter((d) => !d.isRest && d.exercises.length > 0).length;
     const meals = selectedMealPlan
-      ? cloneMealsWithPrefix(selectedMealPlan.prescribedMeals, planId)
+      ? cloneMealsWithPrefix(
+          selectedMealPlan.prescribedMeals.map((m) =>
+            resolvePrescribedMealWithRecipe(m, recipes)
+          ),
+          planId
+        )
       : [];
 
     const newTemplate: CoachPlanTemplate = {
@@ -537,6 +546,26 @@ export function CoachCreateProgramView({
                         <span>{mp.category}</span>
                       </div>
                     </div>
+
+                    {mp.prescribedMeals.length > 0 && (
+                      <div className="flex items-center gap-1.5 pt-1 border-t border-outline-variant/60 overflow-hidden">
+                        {mp.prescribedMeals.slice(0, 4).map((rawM) => {
+                          const resolvedM = resolvePrescribedMealWithRecipe(rawM, recipes);
+                          return resolvedM.imageUrl ? (
+                            <img
+                              key={resolvedM.id}
+                              src={resolvedM.imageUrl}
+                              alt={resolvedM.title}
+                              referrerPolicy="no-referrer"
+                              className="w-8 h-8 rounded-lg object-cover border border-outline-variant/70 shrink-0"
+                            />
+                          ) : null;
+                        })}
+                        <span className="font-body text-[11px] text-on-surface-variant truncate">
+                          {mp.prescribedMeals.map((m) => m.title).join(', ')}
+                        </span>
+                      </div>
+                    )}
                   </button>
                 );
               })}

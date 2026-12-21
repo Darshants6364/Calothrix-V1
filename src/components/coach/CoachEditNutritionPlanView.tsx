@@ -5,8 +5,10 @@ import {
   Check,
   Loader2,
   Minus,
+  Play,
   Plus,
   Sparkles,
+  UtensilsCrossed,
   X,
 } from 'lucide-react';
 import { analyzeClientWithAI } from '../../services/coachAiService';
@@ -16,6 +18,12 @@ import type {
   CoachPrescribedMeal,
   CoachRecipeItem,
 } from '../../types/coach';
+import {
+  normalizeExternalHttpUrl,
+  resolvePrescribedMealWithRecipe,
+  slotToRecipeCategory,
+} from '../../utils/recipeMedia';
+import { CoachRecipeDetailView } from './CoachRecipeDetailView';
 
 const SLOT_ORDER: Array<{
   slot: MealSlot;
@@ -331,10 +339,13 @@ export function CoachEditNutritionPlanView({
     buildInitialOptions(client)
   );
 
-  // Add Meal Option Modal state
+  // Add / Inspect Meal Option state
+  const [inspectingMealId, setInspectingMealId] = useState<string | null>(null);
+  const [brokenImgIds, setBrokenImgIds] = useState<Record<string, boolean>>({});
   const [addingSlot, setAddingSlot] = useState<MealSlot | null>(null);
   const [customTitle, setCustomTitle] = useState('');
   const [customItems, setCustomItems] = useState('');
+  const [customYoutubeUrl, setCustomYoutubeUrl] = useState('');
   const [customKcal, setCustomKcal] = useState('420');
   const [customProtein, setCustomProtein] = useState('32');
 
@@ -424,8 +435,14 @@ export function CoachEditNutritionPlanView({
   const handleTogglePresetOption = (
     slot: MealSlot,
     option: {
+      recipeId?: string;
       title: string;
       itemsSummary: string;
+      imageUrl?: string;
+      prepMinutes?: number;
+      serving?: string;
+      prepSteps?: string[];
+      youtubeUrl?: string;
       kcal: number;
       protein: number;
       carbs: number;
@@ -435,16 +452,26 @@ export function CoachEditNutritionPlanView({
     }
   ) => {
     const norm = option.title.trim().toLowerCase();
-    const existing = optionsBySlot[slot].find((m) => m.title.trim().toLowerCase() === norm);
+    const existing = optionsBySlot[slot].find(
+      (m) =>
+        (option.recipeId && m.recipeId === option.recipeId) ||
+        m.title.trim().toLowerCase() === norm
+    );
     if (existing) {
       setMealOptions((prev) => prev.filter((m) => m.id !== existing.id));
       return;
     }
     const created: CoachPrescribedMeal = {
       id: `opt-${slot}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      recipeId: option.recipeId,
       slot,
       title: option.title,
       itemsSummary: option.itemsSummary,
+      imageUrl: option.imageUrl,
+      prepMinutes: option.prepMinutes,
+      serving: option.serving,
+      prepSteps: option.prepSteps,
+      youtubeUrl: option.youtubeUrl,
       kcal: option.kcal,
       protein: option.protein,
       carbs: option.carbs,
@@ -472,6 +499,7 @@ export function CoachEditNutritionPlanView({
       slot: addingSlot,
       title: trimmed,
       itemsSummary: customItems.trim() || `${trimmed} · 1 serving`,
+      youtubeUrl: normalizeExternalHttpUrl(customYoutubeUrl) ?? undefined,
       kcal: kcalVal,
       protein: pVal,
       carbs: cVal,
@@ -482,6 +510,7 @@ export function CoachEditNutritionPlanView({
     setMealOptions((prev) => [...prev, created]);
     setCustomTitle('');
     setCustomItems('');
+    setCustomYoutubeUrl('');
     setAddingSlot(null);
     onShowToast(`Added ${trimmed} to ${addingSlot}`);
   };
@@ -522,6 +551,69 @@ export function CoachEditNutritionPlanView({
     if (!addingSlot) return [];
     return CURATED_SLOT_OPTIONS.filter((o) => o.slot === addingSlot);
   }, [addingSlot]);
+
+  if (inspectingMealId) {
+    const rawOpt = mealOptions.find((m) => m.id === inspectingMealId);
+    if (rawOpt) {
+      const resolvedOpt = resolvePrescribedMealWithRecipe(rawOpt, coachRecipes);
+      const slotMeta = SLOT_ORDER.find((s) => s.slot === resolvedOpt.slot);
+      const asRecipeItem: CoachRecipeItem = {
+        id: resolvedOpt.recipeId ?? resolvedOpt.id,
+        name: resolvedOpt.title,
+        category: slotToRecipeCategory(resolvedOpt.slot),
+        prepMinutes: resolvedOpt.prepMinutes ?? 15,
+        serving: resolvedOpt.serving ?? '1 meal',
+        ingredientsSummary: resolvedOpt.itemsSummary,
+        prepSteps: resolvedOpt.prepSteps,
+        coachNote:
+          resolvedOpt.coachTip ??
+          'Balanced meal aligned with client daily nutrition targets.',
+        imageUrl: resolvedOpt.imageUrl,
+        youtubeUrl: resolvedOpt.youtubeUrl,
+        kcal: resolvedOpt.kcal,
+        protein: resolvedOpt.protein,
+        carbs: resolvedOpt.carbs,
+        fat: resolvedOpt.fat,
+        fibre: resolvedOpt.fibre,
+        assignedClientIds: [client.id],
+        accentTone: 'green',
+      };
+      return (
+        <CoachRecipeDetailView
+          key={resolvedOpt.id}
+          recipe={asRecipeItem}
+          backLabel="Back to nutrition plan"
+          subtitleOverride={`${slotMeta?.label ?? 'Meal'} · ${client.name}`}
+          onBack={() => setInspectingMealId(null)}
+          onUpdateRecipe={(updatedItem) => {
+            setMealOptions((prev) =>
+              prev.map((m) =>
+                m.id === resolvedOpt.id
+                  ? {
+                      ...m,
+                      title: updatedItem.name,
+                      itemsSummary: updatedItem.ingredientsSummary,
+                      imageUrl: updatedItem.imageUrl,
+                      youtubeUrl: updatedItem.youtubeUrl,
+                      prepMinutes: updatedItem.prepMinutes,
+                      serving: updatedItem.serving,
+                      prepSteps: updatedItem.prepSteps,
+                      coachTip: updatedItem.coachNote,
+                      kcal: updatedItem.kcal,
+                      protein: updatedItem.protein,
+                      carbs: updatedItem.carbs,
+                      fat: updatedItem.fat,
+                      fibre: updatedItem.fibre,
+                    }
+                  : m
+              )
+            );
+          }}
+          onShowToast={onShowToast}
+        />
+      );
+    }
+  }
 
   return (
     <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
@@ -778,33 +870,67 @@ export function CoachEditNutritionPlanView({
                           No meals suggested yet — tap + Add to suggest recipes for {slotMeta.label.toLowerCase()}.
                         </button>
                       ) : (
-                        slotList.map((opt) => (
-                          <div
-                            key={opt.id}
-                            className="flex items-start justify-between gap-2 bg-surface-container-low rounded-2xl px-3 py-2.5 border border-outline-variant/60"
-                          >
-                            <div className="flex flex-col min-w-0 flex-1">
-                              <span className="font-title text-[13px] font-semibold text-on-surface truncate">
-                                {opt.title}
-                              </span>
-                              <span className="font-body text-[11px] text-on-surface-variant truncate mt-0.5">
-                                {opt.itemsSummary}
-                              </span>
-                              <span className="font-mono text-[11px] text-on-surface-variant tabular-nums mt-0.5">
-                                {opt.kcal} kcal · {opt.protein}P · {opt.carbs}C · {opt.fat}F
-                              </span>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveOption(opt.id)}
-                              aria-label={`Remove ${opt.title}`}
-                              className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface transition-colors shrink-0"
+                        slotList.map((rawOpt) => {
+                          const opt = resolvePrescribedMealWithRecipe(rawOpt, coachRecipes);
+                          const hasThumb = Boolean(opt.imageUrl && !brokenImgIds[opt.id]);
+                          const hasVideo = Boolean(normalizeExternalHttpUrl(opt.youtubeUrl));
+                          return (
+                            <div
+                              key={opt.id}
+                              className="flex items-center justify-between gap-2 bg-surface-container-low rounded-2xl px-3 py-2.5 border border-outline-variant/60"
                             >
-                              <X className="w-4 h-4" aria-hidden="true" />
-                            </button>
-                          </div>
-                        ))
+                              <button
+                                type="button"
+                                onClick={() => setInspectingMealId(opt.id)}
+                                className="flex items-center gap-2.5 min-w-0 flex-1 text-left group"
+                              >
+                                {hasThumb ? (
+                                  <img
+                                    src={opt.imageUrl}
+                                    alt={opt.title}
+                                    referrerPolicy="no-referrer"
+                                    onError={() =>
+                                      setBrokenImgIds((prev) => ({ ...prev, [opt.id]: true }))
+                                    }
+                                    className="w-11 h-11 rounded-xl object-cover border border-outline-variant/70 shrink-0"
+                                  />
+                                ) : (
+                                  <span className="w-11 h-11 rounded-xl bg-surface border border-outline-variant/70 flex items-center justify-center shrink-0 text-primary">
+                                    <UtensilsCrossed className="w-4 h-4" aria-hidden="true" />
+                                  </span>
+                                )}
+                                <div className="flex flex-col min-w-0 flex-1">
+                                  <span className="font-title text-[13px] font-semibold text-on-surface truncate group-hover:text-primary transition-colors">
+                                    {opt.title}
+                                  </span>
+                                  <span className="font-body text-[11px] text-on-surface-variant truncate mt-0.5">
+                                    {opt.itemsSummary}
+                                  </span>
+                                  <div className="flex items-center gap-2 font-mono text-[11px] text-on-surface-variant tabular-nums mt-0.5 flex-wrap">
+                                    <span>
+                                      {opt.kcal} kcal · {opt.protein}P · {opt.carbs}C · {opt.fat}F
+                                    </span>
+                                    {hasVideo && (
+                                      <span className="inline-flex items-center gap-0.5 font-label font-semibold text-brand-coral">
+                                        <Play className="w-3 h-3 fill-current" aria-hidden="true" />
+                                        Video
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveOption(opt.id)}
+                                aria-label={`Remove ${opt.title}`}
+                                className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface transition-colors shrink-0"
+                              >
+                                <X className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                            </div>
+                          );
+                        })
                       )}
                     </div>
                   </div>
@@ -890,14 +1016,22 @@ export function CoachEditNutritionPlanView({
                 <div className="flex flex-col gap-1.5">
                   {matchingCoachRecipes.map((rec) => {
                     const added = isOptionAssignedInSlot(addingSlot, rec.name);
+                    const hasThumb = Boolean(rec.imageUrl && !brokenImgIds[rec.id]);
+                    const hasVideo = Boolean(normalizeExternalHttpUrl(rec.youtubeUrl));
                     return (
                       <button
                         key={rec.id}
                         type="button"
                         onClick={() =>
                           handleTogglePresetOption(addingSlot, {
+                            recipeId: rec.id,
                             title: rec.name,
                             itemsSummary: rec.ingredientsSummary,
+                            imageUrl: rec.imageUrl,
+                            prepMinutes: rec.prepMinutes,
+                            serving: rec.serving,
+                            prepSteps: rec.prepSteps,
+                            youtubeUrl: rec.youtubeUrl,
                             kcal: rec.kcal,
                             protein: rec.protein,
                             carbs: rec.carbs,
@@ -912,12 +1046,37 @@ export function CoachEditNutritionPlanView({
                             : 'bg-surface-container-low border-outline-variant/80 hover:bg-surface-container'
                         }`}
                       >
-                        <div className="min-w-0 flex-1">
-                          <div className="font-title text-xs font-semibold text-on-surface truncate">
-                            {rec.name}
-                          </div>
-                          <div className="font-mono text-[11px] text-on-surface-variant tabular-nums truncate">
-                            {rec.kcal} kcal · {rec.protein}g P · {rec.ingredientsSummary}
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          {hasThumb ? (
+                            <img
+                              src={rec.imageUrl}
+                              alt={rec.name}
+                              referrerPolicy="no-referrer"
+                              onError={() =>
+                                setBrokenImgIds((prev) => ({ ...prev, [rec.id]: true }))
+                              }
+                              className="w-10 h-10 rounded-xl object-cover border border-outline-variant/70 shrink-0"
+                            />
+                          ) : (
+                            <span className="w-10 h-10 rounded-xl bg-surface border border-outline-variant/70 flex items-center justify-center shrink-0 text-primary">
+                              <UtensilsCrossed className="w-4 h-4" aria-hidden="true" />
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="font-title text-xs font-semibold text-on-surface truncate">
+                              {rec.name}
+                            </div>
+                            <div className="flex items-center gap-1.5 font-mono text-[11px] text-on-surface-variant tabular-nums truncate">
+                              <span>
+                                {rec.kcal} kcal · {rec.protein}g P · {rec.ingredientsSummary}
+                              </span>
+                              {hasVideo && (
+                                <span className="inline-flex items-center gap-0.5 font-label font-semibold text-brand-coral shrink-0">
+                                  <Play className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
+                                  Video
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                         <span
@@ -1009,6 +1168,14 @@ export function CoachEditNutritionPlanView({
                 value={customItems}
                 onChange={(e) => setCustomItems(e.target.value)}
                 placeholder="Ingredients / portion (e.g., 2 chillas, 150g low-fat curd)"
+                className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-xs text-on-surface outline-none focus:border-primary"
+              />
+              <input
+                type="url"
+                value={customYoutubeUrl}
+                onChange={(e) => setCustomYoutubeUrl(e.target.value)}
+                placeholder="YouTube video link (optional)"
+                aria-label="YouTube video link"
                 className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-xs text-on-surface outline-none focus:border-primary"
               />
               <div className="grid grid-cols-2 gap-2">

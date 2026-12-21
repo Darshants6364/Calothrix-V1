@@ -80,9 +80,15 @@ export interface CoachClient {
 
 export interface CoachPrescribedMeal {
   id: string;
+  recipeId?: string;
   slot: MealSlot;
   title: string;
   itemsSummary: string;
+  imageUrl?: string;
+  prepMinutes?: number;
+  serving?: string;
+  prepSteps?: string[];
+  youtubeUrl?: string;
   kcal: number;
   protein: number;
   carbs: number;

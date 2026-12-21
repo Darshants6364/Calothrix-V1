@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { matchSeedRecipeImage, RECIPE_IMAGES } from '../utils/recipeMedia';
+import { matchSeedRecipeImage, RECIPE_IMAGES, slotToRecipeCategory } from '../utils/recipeMedia';
 import type {
   ActivityTab,
   AppPage,
@@ -1029,9 +1029,15 @@ interface CalothrixContextValue {
   syncPrescribedMealsToClient: (
     meals: Array<{
       id: string;
+      recipeId?: string;
       slot: MealSlot;
       title: string;
       itemsSummary: string;
+      imageUrl?: string;
+      prepMinutes?: number;
+      serving?: string;
+      prepSteps?: string[];
+      youtubeUrl?: string;
       kcal: number;
       protein: number;
       carbs: number;
@@ -1722,9 +1728,15 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const syncPrescribedMealsToClient = (
     meals: Array<{
       id: string;
+      recipeId?: string;
       slot: MealSlot;
       title: string;
       itemsSummary: string;
+      imageUrl?: string;
+      prepMinutes?: number;
+      serving?: string;
+      prepSteps?: string[];
+      youtubeUrl?: string;
       kcal: number;
       protein: number;
       carbs: number;
@@ -1744,13 +1756,20 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
           : m.carbs >= 45
           ? 'Energy & protein'
           : 'Balanced meal';
+      const resolvedImage =
+        m.imageUrl ??
+        matchSeedRecipeImage(`${m.recipeId ?? ''} ${m.title}`, slotToRecipeCategory(m.slot));
       return {
         id: m.id || `tr-${m.slot}-${idx + 1}-${Date.now()}`,
         slot: m.slot,
         tag: `${slotName} · ${macroFocus}`,
         name: m.title,
         coachNote: m.coachTip ? `${m.itemsSummary} · ${m.coachTip}` : m.itemsSummary,
-        serving: '1 meal',
+        serving: m.serving || '1 meal',
+        imageUrl: resolvedImage,
+        ingredientsSummary: m.itemsSummary,
+        prepSteps: m.prepSteps,
+        youtubeUrl: m.youtubeUrl,
         kcal: m.kcal,
         protein: m.protein,
         carbs: m.carbs,

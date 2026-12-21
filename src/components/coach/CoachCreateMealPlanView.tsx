@@ -1,14 +1,18 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
+  Camera,
   Check,
   Clock,
+  ImagePlus,
   Loader2,
   Pencil,
+  Play,
   Plus,
   Search,
   Sparkles,
+  UtensilsCrossed,
   X,
 } from 'lucide-react';
 import { COMMON_FOODS } from '../../data/foodCatalog';
@@ -21,6 +25,14 @@ import type {
   CoachRecipeCategory,
   CoachRecipeItem,
 } from '../../types/coach';
+import {
+  compressRecipeImageFile,
+  matchSeedRecipeImage,
+  normalizeExternalHttpUrl,
+  RECIPE_GALLERY_OPTIONS,
+  slotToRecipeCategory,
+} from '../../utils/recipeMedia';
+import { CoachRecipeDetailView } from './CoachRecipeDetailView';
 
 interface CoachCreateMealPlanViewProps {
   clients: CoachClient[];
@@ -33,8 +45,15 @@ interface CoachCreateMealPlanViewProps {
 interface SlotState {
   slot: MealSlot;
   label: string;
+  recipeId?: string;
   title: string;
   itemsSummary: string;
+  imageUrl?: string;
+  prepMinutes?: number;
+  serving?: string;
+  prepSteps?: string[];
+  youtubeUrl?: string;
+  coachTip?: string;
   kcal: number;
   protein: number;
   carbs: number;
@@ -119,14 +138,27 @@ export function CoachCreateMealPlanView({
 
   const [slots, setSlots] = useState<SlotState[]>(INITIAL_SLOTS);
 
-  // Edit / Add food to slot modal
+  // Edit / Add food to slot modal & detail preview
+  const slotPhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const [inspectingSlotKey, setInspectingSlotKey] = useState<MealSlot | null>(null);
+  const [brokenImgMap, setBrokenImgMap] = useState<Record<string, boolean>>({});
   const [editingSlot, setEditingSlot] = useState<MealSlot | null>(null);
   const [slotPickerTab, setSlotPickerTab] = useState<'recipes' | 'custom'>('recipes');
   const [recipeSearch, setRecipeSearch] = useState('');
   const [recipeCategoryFilter, setRecipeCategoryFilter] = useState<'all' | CoachRecipeCategory>('all');
   const [foodSearch, setFoodSearch] = useState('');
+  const [slotRecipeId, setSlotRecipeId] = useState<string | undefined>(undefined);
   const [slotTitle, setSlotTitle] = useState('');
   const [slotItems, setSlotItems] = useState('');
+  const [slotImageUrl, setSlotImageUrl] = useState('');
+  const [slotImageError, setSlotImageError] = useState(false);
+  const [slotShowGallery, setSlotShowGallery] = useState(false);
+  const [slotUploadingPhoto, setSlotUploadingPhoto] = useState(false);
+  const [slotYoutubeUrl, setSlotYoutubeUrl] = useState('');
+  const [slotPrepStepsText, setSlotPrepStepsText] = useState('');
+  const [slotPrepMinutes, setSlotPrepMinutes] = useState('15');
+  const [slotServing, setSlotServing] = useState('1 meal');
+  const [slotCoachTip, setSlotCoachTip] = useState('');
   const [slotKcal, setSlotKcal] = useState('450');
   const [slotP, setSlotP] = useState('40');
   const [slotC, setSlotC] = useState('45');
@@ -543,21 +575,48 @@ export function CoachCreateMealPlanView({
     }
   };
 
-  const openSlotModal = (slotObj: SlotState) => {
+  const openSlotModal = (slotObj: SlotState, forceTab?: 'recipes' | 'custom') => {
     setEditingSlot(slotObj.slot);
-    setSlotPickerTab(recipes.length > 0 ? 'recipes' : 'custom');
+    setSlotPickerTab(forceTab ?? (recipes.length > 0 ? 'recipes' : 'custom'));
     setRecipeSearch('');
     setRecipeCategoryFilter('all');
     setFoodSearch('');
+    setSlotRecipeId(slotObj.recipeId);
     setSlotTitle(slotObj.configured ? slotObj.title : `${slotObj.label} Meal`);
     setSlotItems(slotObj.configured ? slotObj.itemsSummary : '');
+    setSlotImageUrl(slotObj.configured ? slotObj.imageUrl ?? '' : '');
+    setSlotImageError(false);
+    setSlotShowGallery(false);
+    setSlotYoutubeUrl(slotObj.configured ? slotObj.youtubeUrl ?? '' : '');
+    setSlotPrepStepsText(slotObj.configured && slotObj.prepSteps ? slotObj.prepSteps.join('\n') : '');
+    setSlotPrepMinutes(String(slotObj.prepMinutes ?? 15));
+    setSlotServing(slotObj.serving ?? '1 meal');
+    setSlotCoachTip(slotObj.coachTip ?? '');
     setSlotKcal(String(slotObj.configured ? slotObj.kcal : 450));
     setSlotP(String(slotObj.configured ? slotObj.protein : 38));
     setSlotC(String(slotObj.configured ? slotObj.carbs : 44));
     setSlotF(String(slotObj.configured ? slotObj.fat : 12));
   };
 
+  const handleSlotPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSlotUploadingPhoto(true);
+    try {
+      const dataUrl = await compressRecipeImageFile(file);
+      setSlotImageError(false);
+      setSlotImageUrl(dataUrl);
+      onShowToast?.('Meal photo updated');
+    } catch (err) {
+      onShowToast?.(err instanceof Error ? err.message : 'Unable to upload photo');
+    } finally {
+      setSlotUploadingPhoto(false);
+      e.target.value = '';
+    }
+  };
+
   const handlePickFoodIntoSlot = (food: (typeof COMMON_FOODS)[number]) => {
+    setSlotRecipeId(undefined);
     setSlotTitle(food.name);
     setSlotItems(`${food.name} (${food.serving} · ${food.kcal} kcal)`);
     setSlotKcal(String(food.kcal));
@@ -573,8 +632,15 @@ export function CoachCreateMealPlanView({
         s.slot === editingSlot
           ? {
               ...s,
+              recipeId: recipe.id,
               title: recipe.name,
               itemsSummary: recipe.ingredientsSummary,
+              imageUrl: recipe.imageUrl,
+              prepMinutes: recipe.prepMinutes,
+              serving: recipe.serving,
+              prepSteps: recipe.prepSteps,
+              youtubeUrl: recipe.youtubeUrl,
+              coachTip: recipe.coachNote,
               kcal: recipe.kcal,
               protein: recipe.protein,
               carbs: recipe.carbs,
@@ -598,14 +664,27 @@ export function CoachCreateMealPlanView({
     const fVal = Math.max(0, Number(slotF) || 0);
     const summaryText =
       slotItems.trim() || `${slotTitle.trim() || 'Custom meal'} (${kcalVal} kcal · ${pVal}g P)`;
+    const parsedSteps = slotPrepStepsText
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const cleanedImg = slotImageUrl.trim() || undefined;
+    const cleanedYoutube = normalizeExternalHttpUrl(slotYoutubeUrl) ?? undefined;
 
     setSlots((prev) =>
       prev.map((s) =>
         s.slot === editingSlot
           ? {
               ...s,
+              recipeId: slotRecipeId,
               title: slotTitle.trim() || `${s.label} Meal`,
               itemsSummary: summaryText,
+              imageUrl: cleanedImg,
+              youtubeUrl: cleanedYoutube,
+              prepMinutes: Math.max(2, Number(slotPrepMinutes) || 15),
+              serving: slotServing.trim() || '1 meal',
+              prepSteps: parsedSteps.length > 0 ? parsedSteps : undefined,
+              coachTip: slotCoachTip.trim() || undefined,
               kcal: kcalVal,
               protein: pVal,
               carbs: cVal,
@@ -626,17 +705,33 @@ export function CoachCreateMealPlanView({
 
     const prescribedMeals: CoachPrescribedMeal[] = slots
       .filter((s) => s.configured)
-      .map((s, idx) => ({
-        id: `pm-mp-${Date.now()}-${idx}`,
-        slot: s.slot,
-        title: s.title,
-        itemsSummary: s.itemsSummary,
-        kcal: s.kcal || Math.round(resolvedKcal / 4),
-        protein: s.protein || Math.round(pNum / 4),
-        carbs: s.carbs || Math.round(cNum / 4),
-        fat: s.fat || Math.round(fNum / 4),
-        fibre: s.fibre || 6,
-      }));
+      .map((s, idx) => {
+        const matchedRecipe =
+          (s.recipeId ? recipes.find((r) => r.id === s.recipeId) : undefined) ??
+          recipes.find((r) => r.name.trim().toLowerCase() === s.title.trim().toLowerCase());
+        return {
+          id: `pm-mp-${Date.now()}-${idx}`,
+          recipeId: s.recipeId ?? matchedRecipe?.id,
+          slot: s.slot,
+          title: s.title,
+          itemsSummary: s.itemsSummary,
+          imageUrl:
+            s.imageUrl ??
+            matchedRecipe?.imageUrl ??
+            matchSeedRecipeImage(s.title, slotToRecipeCategory(s.slot)),
+          prepMinutes: s.prepMinutes ?? matchedRecipe?.prepMinutes ?? 15,
+          serving: s.serving ?? matchedRecipe?.serving ?? '1 meal',
+          prepSteps:
+            s.prepSteps && s.prepSteps.length > 0 ? s.prepSteps : matchedRecipe?.prepSteps,
+          youtubeUrl: s.youtubeUrl ?? matchedRecipe?.youtubeUrl,
+          coachTip: s.coachTip ?? matchedRecipe?.coachNote,
+          kcal: s.kcal || Math.round(resolvedKcal / 4),
+          protein: s.protein || Math.round(pNum / 4),
+          carbs: s.carbs || Math.round(cNum / 4),
+          fat: s.fat || Math.round(fNum / 4),
+          fibre: s.fibre || 6,
+        };
+      });
 
     // Ensure at least 1 meal exists if coach cleared all
     if (prescribedMeals.length === 0) {
@@ -680,6 +775,84 @@ export function CoachCreateMealPlanView({
 
     onSaveMealPlan(newPlan);
   };
+
+  if (inspectingSlotKey) {
+    const slotObj = slots.find((s) => s.slot === inspectingSlotKey);
+    if (slotObj) {
+      const matchedRecipe =
+        (slotObj.recipeId ? recipes.find((r) => r.id === slotObj.recipeId) : undefined) ??
+        recipes.find((r) => r.name.trim().toLowerCase() === slotObj.title.trim().toLowerCase());
+      const resolvedImage =
+        slotObj.imageUrl ??
+        matchedRecipe?.imageUrl ??
+        matchSeedRecipeImage(slotObj.title, slotToRecipeCategory(slotObj.slot));
+      const detailRecipe: CoachRecipeItem = {
+        id: slotObj.recipeId ?? `slot-${slotObj.slot}`,
+        name: slotObj.title,
+        category: slotToRecipeCategory(slotObj.slot),
+        prepMinutes: slotObj.prepMinutes ?? matchedRecipe?.prepMinutes ?? 15,
+        serving: slotObj.serving ?? matchedRecipe?.serving ?? '1 meal',
+        ingredientsSummary: slotObj.itemsSummary,
+        prepSteps:
+          slotObj.prepSteps && slotObj.prepSteps.length > 0
+            ? slotObj.prepSteps
+            : matchedRecipe?.prepSteps,
+        coachNote:
+          slotObj.coachTip ??
+          matchedRecipe?.coachNote ??
+          'Balanced whole-food meal aligned with plan targets.',
+        imageUrl: resolvedImage,
+        youtubeUrl: slotObj.youtubeUrl ?? matchedRecipe?.youtubeUrl,
+        kcal: slotObj.kcal,
+        protein: slotObj.protein,
+        carbs: slotObj.carbs,
+        fat: slotObj.fat,
+        fibre: slotObj.fibre,
+        assignedClientIds: [],
+        accentTone: 'green',
+      };
+
+      return (
+        <CoachRecipeDetailView
+          key={slotObj.slot}
+          recipe={detailRecipe}
+          backLabel="Back to meal plan"
+          subtitleOverride={`${slotObj.label} · ${planName.trim() || 'New Meal Plan'}`}
+          editButtonLabel="Edit Slot"
+          onBack={() => setInspectingSlotKey(null)}
+          onEdit={() => {
+            setInspectingSlotKey(null);
+            openSlotModal(slotObj, 'custom');
+          }}
+          onUpdateRecipe={(updatedItem) => {
+            setSlots((prev) =>
+              prev.map((s) =>
+                s.slot === slotObj.slot
+                  ? {
+                      ...s,
+                      title: updatedItem.name,
+                      itemsSummary: updatedItem.ingredientsSummary,
+                      imageUrl: updatedItem.imageUrl,
+                      youtubeUrl: updatedItem.youtubeUrl,
+                      prepMinutes: updatedItem.prepMinutes,
+                      serving: updatedItem.serving,
+                      prepSteps: updatedItem.prepSteps,
+                      coachTip: updatedItem.coachNote,
+                      kcal: updatedItem.kcal,
+                      protein: updatedItem.protein,
+                      carbs: updatedItem.carbs,
+                      fat: updatedItem.fat,
+                      fibre: updatedItem.fibre,
+                    }
+                  : s
+              )
+            );
+          }}
+          onShowToast={onShowToast}
+        />
+      );
+    }
+  }
 
   return (
     <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
@@ -937,44 +1110,99 @@ export function CoachCreateMealPlanView({
                   Meals
                 </h2>
 
-                {slots.map((slotObj) => (
-                  <div
-                    key={slotObj.slot}
-                    className="rounded-2xl bg-surface-container-low border border-outline-variant p-3.5 flex items-center justify-between gap-3"
-                  >
-                    <div className="flex flex-col gap-0.5 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-title text-[15px] font-semibold text-on-surface">
-                          {slotObj.label}
-                        </span>
-                        {slotObj.configured && slotObj.kcal > 0 && (
-                          <span className="font-mono text-[11px] font-semibold text-brand-green tabular-nums">
-                            {slotObj.kcal} kcal
+                {slots.map((slotObj) => {
+                  const matchedRecipe =
+                    (slotObj.recipeId
+                      ? recipes.find((r) => r.id === slotObj.recipeId)
+                      : undefined) ??
+                    recipes.find(
+                      (r) => r.name.trim().toLowerCase() === slotObj.title.trim().toLowerCase()
+                    );
+                  const thumbUrl =
+                    slotObj.imageUrl ??
+                    matchedRecipe?.imageUrl ??
+                    (slotObj.configured
+                      ? matchSeedRecipeImage(slotObj.title, slotToRecipeCategory(slotObj.slot))
+                      : undefined);
+                  const hasThumb = Boolean(thumbUrl && !brokenImgMap[slotObj.slot]);
+                  const hasVideo = Boolean(
+                    normalizeExternalHttpUrl(slotObj.youtubeUrl ?? matchedRecipe?.youtubeUrl)
+                  );
+                  return (
+                    <div
+                      key={slotObj.slot}
+                      className="rounded-2xl bg-surface-container-low border border-outline-variant p-3.5 flex items-center justify-between gap-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (slotObj.configured) {
+                            setInspectingSlotKey(slotObj.slot);
+                          } else {
+                            openSlotModal(slotObj);
+                          }
+                        }}
+                        className="flex items-center gap-3 min-w-0 flex-1 text-left group"
+                      >
+                        {hasThumb ? (
+                          <img
+                            src={thumbUrl}
+                            alt={slotObj.title}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setBrokenImgMap((prev) => ({ ...prev, [slotObj.slot]: true }))
+                            }
+                            className="w-12 h-12 rounded-xl object-cover border border-outline-variant/70 shrink-0"
+                          />
+                        ) : (
+                          <span className="w-12 h-12 rounded-xl bg-surface border border-outline-variant/70 flex items-center justify-center shrink-0 text-primary">
+                            <UtensilsCrossed className="w-5 h-5" aria-hidden="true" />
                           </span>
                         )}
-                      </div>
-                      <span className="font-body text-xs sm:text-sm text-on-surface-variant truncate">
-                        {slotObj.itemsSummary}
-                      </span>
+                        <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-title text-[15px] font-semibold text-on-surface group-hover:text-primary transition-colors truncate">
+                              {slotObj.configured ? slotObj.title : slotObj.label}
+                            </span>
+                            {slotObj.configured && slotObj.kcal > 0 && (
+                              <span className="font-mono text-[11px] font-semibold text-brand-green tabular-nums shrink-0">
+                                {slotObj.kcal} kcal
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-on-surface-variant min-w-0">
+                            <span className="font-label text-[11px] font-semibold shrink-0">
+                              {slotObj.label}
+                            </span>
+                            <span className="truncate">{slotObj.itemsSummary}</span>
+                            {hasVideo && (
+                              <span className="inline-flex items-center gap-0.5 font-label text-[11px] font-semibold text-brand-coral shrink-0">
+                                <Play className="w-3 h-3 fill-current" aria-hidden="true" />
+                                Video
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openSlotModal(slotObj)}
+                        aria-label={
+                          slotObj.configured
+                            ? `Change or edit ${slotObj.label} recipe`
+                            : `Add food to ${slotObj.label}`
+                        }
+                        className="w-11 h-11 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all shrink-0"
+                      >
+                        {slotObj.configured ? (
+                          <Pencil className="w-4 h-4" aria-hidden="true" />
+                        ) : (
+                          <Plus className="w-4 h-4" aria-hidden="true" />
+                        )}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => openSlotModal(slotObj)}
-                      aria-label={
-                        slotObj.configured
-                          ? `Edit ${slotObj.label} items`
-                          : `Add food to ${slotObj.label}`
-                      }
-                      className="w-11 h-11 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all shrink-0"
-                    >
-                      {slotObj.configured ? (
-                        <Pencil className="w-4 h-4" aria-hidden="true" />
-                      ) : (
-                        <Plus className="w-4 h-4" aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </section>
 
               <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-2">
@@ -1149,8 +1377,11 @@ export function CoachCreateMealPlanView({
                       const currentSlot = slots.find((s) => s.slot === editingSlot);
                       const isSelected =
                         currentSlot?.configured &&
-                        currentSlot.title.trim().toLowerCase() ===
-                          recipe.name.trim().toLowerCase();
+                        (currentSlot.recipeId === recipe.id ||
+                          currentSlot.title.trim().toLowerCase() ===
+                            recipe.name.trim().toLowerCase());
+                      const hasThumb = Boolean(recipe.imageUrl && !brokenImgMap[recipe.id]);
+                      const hasVideo = Boolean(normalizeExternalHttpUrl(recipe.youtubeUrl));
                       return (
                         <button
                           key={recipe.id}
@@ -1162,22 +1393,45 @@ export function CoachCreateMealPlanView({
                               : 'bg-surface-container-low/50 border-outline-variant/75 hover:bg-surface-container-low'
                           }`}
                         >
-                          <div className="flex flex-col min-w-0 flex-1">
-                            <span className="font-title text-sm font-semibold text-on-surface truncate">
-                              {recipe.name}
-                            </span>
-                            <span className="font-body text-[11px] text-on-surface-variant truncate">
-                              {recipe.ingredientsSummary}
-                            </span>
-                            <div className="flex items-center gap-2 text-[11px] font-mono text-on-surface-variant tabular-nums mt-0.5">
-                              <span className="font-semibold text-on-surface">{recipe.kcal} kcal</span>
-                              <span className="text-brand-green font-semibold">{recipe.protein}P</span>
-                              <span className="text-brand-coral font-semibold">{recipe.carbs}C</span>
-                              <span className="text-brand-blue font-semibold">{recipe.fat}F</span>
-                              <span className="inline-flex items-center gap-0.5">
-                                <Clock className="w-3 h-3" aria-hidden="true" />
-                                {recipe.prepMinutes}m
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            {hasThumb ? (
+                              <img
+                                src={recipe.imageUrl}
+                                alt={recipe.name}
+                                referrerPolicy="no-referrer"
+                                onError={() =>
+                                  setBrokenImgMap((prev) => ({ ...prev, [recipe.id]: true }))
+                                }
+                                className="w-11 h-11 rounded-xl object-cover border border-outline-variant/70 shrink-0"
+                              />
+                            ) : (
+                              <span className="w-11 h-11 rounded-xl bg-surface border border-outline-variant/70 flex items-center justify-center shrink-0 text-primary">
+                                <UtensilsCrossed className="w-4 h-4" aria-hidden="true" />
                               </span>
+                            )}
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <span className="font-title text-sm font-semibold text-on-surface truncate">
+                                {recipe.name}
+                              </span>
+                              <span className="font-body text-[11px] text-on-surface-variant truncate">
+                                {recipe.ingredientsSummary}
+                              </span>
+                              <div className="flex items-center gap-2 text-[11px] font-mono text-on-surface-variant tabular-nums mt-0.5 flex-wrap">
+                                <span className="font-semibold text-on-surface">{recipe.kcal} kcal</span>
+                                <span className="text-brand-green font-semibold">{recipe.protein}P</span>
+                                <span className="text-brand-coral font-semibold">{recipe.carbs}C</span>
+                                <span className="text-brand-blue font-semibold">{recipe.fat}F</span>
+                                <span className="inline-flex items-center gap-0.5">
+                                  <Clock className="w-3 h-3" aria-hidden="true" />
+                                  {recipe.prepMinutes}m
+                                </span>
+                                {hasVideo && (
+                                  <span className="inline-flex items-center gap-0.5 font-label font-semibold text-brand-coral">
+                                    <Play className="w-3 h-3 fill-current" aria-hidden="true" />
+                                    Video
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </div>
                           <span
@@ -1276,6 +1530,110 @@ export function CoachCreateMealPlanView({
                     value={slotItems}
                     onChange={(e) => setSlotItems(e.target.value)}
                     className="min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2 rounded-2xl bg-surface-container-low p-3 border border-outline-variant/80">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-label text-xs font-semibold text-on-surface">
+                      Photo (Optional)
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        ref={slotPhotoInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleSlotPhotoUpload}
+                        className="sr-only"
+                        aria-label="Upload meal photo"
+                      />
+                      <button
+                        type="button"
+                        disabled={slotUploadingPhoto}
+                        onClick={() => slotPhotoInputRef.current?.click()}
+                        className="min-h-8 px-2.5 rounded-full bg-surface border border-outline-variant font-label text-[11px] font-semibold text-on-surface inline-flex items-center gap-1"
+                      >
+                        {slotUploadingPhoto ? (
+                          <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Camera className="w-3 h-3" aria-hidden="true" />
+                        )}
+                        <span>{slotImageUrl ? 'Change' : 'Upload'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSlotShowGallery((v) => !v)}
+                        className="min-h-8 px-2.5 rounded-full bg-surface border border-outline-variant font-label text-[11px] font-semibold text-on-surface inline-flex items-center gap-1"
+                      >
+                        <ImagePlus className="w-3 h-3" aria-hidden="true" />
+                        <span>Gallery</span>
+                      </button>
+                      {slotImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSlotImageUrl('');
+                            setSlotImageError(false);
+                          }}
+                          className="font-label text-[11px] font-semibold text-brand-coral px-1"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {slotImageUrl && !slotImageError && (
+                    <img
+                      src={slotImageUrl}
+                      alt={slotTitle || 'Slot meal preview'}
+                      referrerPolicy="no-referrer"
+                      onError={() => setSlotImageError(true)}
+                      className="w-full h-32 rounded-xl object-cover border border-outline-variant/60"
+                    />
+                  )}
+                  {slotShowGallery && (
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {RECIPE_GALLERY_OPTIONS.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setSlotImageError(false);
+                            setSlotImageUrl(item.url);
+                            setSlotShowGallery(false);
+                          }}
+                          className={`rounded-xl overflow-hidden border aspect-[4/3] ${
+                            slotImageUrl === item.url
+                              ? 'border-primary ring-2 ring-primary/30'
+                              : 'border-outline-variant'
+                          }`}
+                        >
+                          <img
+                            src={item.url}
+                            alt={item.label}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor="ms-youtube"
+                    className="font-label text-xs font-semibold text-on-surface"
+                  >
+                    YouTube Video Link (Optional)
+                  </label>
+                  <input
+                    id="ms-youtube"
+                    type="url"
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    value={slotYoutubeUrl}
+                    onChange={(e) => setSlotYoutubeUrl(e.target.value)}
+                    className="min-h-10 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-xs sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                   />
                 </div>
 

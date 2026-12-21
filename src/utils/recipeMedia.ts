@@ -159,3 +159,70 @@ export function compressRecipeImageFile(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+
+export function slotToRecipeCategory(
+  slot: 'breakfast' | 'lunch' | 'snack' | 'dinner'
+): 'breakfast' | 'lunch-dinner' | 'snack' {
+  if (slot === 'breakfast') return 'breakfast';
+  if (slot === 'snack') return 'snack';
+  return 'lunch-dinner';
+}
+
+export function resolvePrescribedMealWithRecipe<
+  TMeal extends {
+    id: string;
+    recipeId?: string;
+    slot: 'breakfast' | 'lunch' | 'snack' | 'dinner';
+    title: string;
+    itemsSummary: string;
+    imageUrl?: string;
+    prepMinutes?: number;
+    serving?: string;
+    prepSteps?: string[];
+    youtubeUrl?: string;
+    kcal: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+    fibre: number;
+    coachTip?: string;
+  },
+  TRecipe extends {
+    id: string;
+    name: string;
+    category: 'breakfast' | 'lunch-dinner' | 'snack';
+    prepMinutes: number;
+    serving: string;
+    ingredientsSummary: string;
+    prepSteps?: string[];
+    coachNote: string;
+    imageUrl?: string;
+    youtubeUrl?: string;
+  },
+>(meal: TMeal, recipes: TRecipe[] = []): TMeal {
+  const normTitle = meal.title.trim().toLowerCase();
+  const matched =
+    (meal.recipeId ? recipes.find((r) => r.id === meal.recipeId) : undefined) ??
+    recipes.find((r) => r.name.trim().toLowerCase() === normTitle);
+
+  const fallbackCategory = matched?.category ?? slotToRecipeCategory(meal.slot);
+  const resolvedImage =
+    meal.imageUrl ??
+    matched?.imageUrl ??
+    matchSeedRecipeImage(`${meal.recipeId ?? ''} ${meal.title}`, fallbackCategory);
+
+  return {
+    ...meal,
+    recipeId: meal.recipeId ?? matched?.id,
+    imageUrl: resolvedImage,
+    prepMinutes: meal.prepMinutes ?? matched?.prepMinutes ?? 15,
+    serving: meal.serving ?? matched?.serving ?? '1 meal',
+    prepSteps:
+      meal.prepSteps && meal.prepSteps.length > 0
+        ? meal.prepSteps
+        : matched?.prepSteps,
+    youtubeUrl: meal.youtubeUrl ?? matched?.youtubeUrl,
+    coachTip: meal.coachTip ?? matched?.coachNote,
+  };
+}
+
