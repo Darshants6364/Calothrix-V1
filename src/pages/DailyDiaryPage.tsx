@@ -2,14 +2,17 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import {
   BadgeCheck,
   Bookmark,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
   GripHorizontal,
   Pencil,
+  Plus,
   PlusCircle,
   Share,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { ShareFoodModal, type ShareFoodPayload } from '../components/ShareFoodModal';
@@ -20,7 +23,16 @@ import {
   toISODate,
   useCalothrix,
 } from '../context/CalothrixContext';
-import type { MealEntry, MealSlot } from '../types/calothrix';
+import type { MealEntry, MealSlot, TrainerRecipe } from '../types/calothrix';
+
+function inferRecipeSlot(recipe: TrainerRecipe): MealSlot {
+  if (recipe.slot) return recipe.slot;
+  const lower = recipe.tag.toLowerCase();
+  if (lower.includes('breakfast') || lower.includes('morning')) return 'breakfast';
+  if (lower.includes('dinner')) return 'dinner';
+  if (lower.includes('snack')) return 'snack';
+  return 'lunch';
+}
 
 const MEAL_SLOTS: Array<{ slot: MealSlot; name: string }> = [
   { slot: 'breakfast', name: 'Breakfast' },
@@ -118,6 +130,9 @@ export function DailyDiaryPage() {
     saveSelectedMeals,
     openMealLogger,
     navigateTo,
+    trainerConnected,
+    trainerProfile,
+    trainerRecipes,
     showToast,
   } = useCalothrix();
 
@@ -129,6 +144,7 @@ export function DailyDiaryPage() {
   const [calMonth, setCalMonth] = useState(() => todayDate.getMonth());
   const [isMouseDragging, setIsMouseDragging] = useState(false);
   const [shareFood, setShareFood] = useState<ShareFoodPayload | null>(null);
+  const [expandedCoachSlots, setExpandedCoachSlots] = useState<Record<string, boolean>>({});
 
   const copyRef = useRef<HTMLDivElement>(null);
   const calRef = useRef<HTMLDivElement>(null);
@@ -947,6 +963,100 @@ export function DailyDiaryPage() {
                         }),
                         { kcal: 0, p: 0, c: 0, f: 0 }
                       );
+                      const coachOptions = trainerConnected
+                        ? trainerRecipes.filter((r) => inferRecipeSlot(r) === slotDef.slot)
+                        : [];
+                      const slotExpandKey = `${day.dateISO}-${slotDef.slot}`;
+                      const showCoachWhenLogged = Boolean(expandedCoachSlots[slotExpandKey]);
+
+                      const handleLogCoachOption = (recipe: TrainerRecipe) => {
+                        if (!isCurrentSlide) setSelectedDateISO(day.dateISO);
+                        logMeal(
+                          {
+                            slot: slotDef.slot,
+                            title: slotDef.name === 'Snacks' ? 'Snack' : slotDef.name,
+                            itemsSummary: recipe.name,
+                            kcal: recipe.kcal,
+                            protein: recipe.protein,
+                            carbs: recipe.carbs,
+                            fat: recipe.fat,
+                            fibre: recipe.fibre,
+                          },
+                          { dateISO: day.dateISO }
+                        );
+                      };
+
+                      const renderCoachOptionsBlock = (compactHeader: boolean) => (
+                        <div className="pt-2.5 border-t border-outline-variant/80 flex flex-col gap-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <Sparkles
+                                className="w-3.5 h-3.5 text-brand-green shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span className="font-label text-xs font-semibold text-on-surface truncate">
+                                {compactHeader
+                                  ? `${trainerProfile.name.split(' ')[0]}’s picks`
+                                  : `Coach picks · Choose 1`}
+                              </span>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/80 font-mono text-[10px] font-semibold text-on-surface-variant shrink-0">
+                              {coachOptions.length} {coachOptions.length === 1 ? 'meal' : 'meals'}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-col gap-1.5">
+                            {coachOptions.map((recipe) => {
+                              const alreadyLogged = items.some(
+                                (it) =>
+                                  it.itemsSummary.toLowerCase() === recipe.name.toLowerCase()
+                              );
+                              return (
+                                <div
+                                  key={recipe.id}
+                                  className={`rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2.5 transition-colors ${
+                                    alreadyLogged
+                                      ? 'bg-brand-lime/15 border-brand-green/35'
+                                      : 'bg-surface-container-low/75 border-outline-variant/80'
+                                  }`}
+                                >
+                                  <div className="flex flex-col min-w-0 flex-1">
+                                    <span className="font-title text-sm font-semibold text-on-surface truncate">
+                                      {recipe.name}
+                                    </span>
+                                    <span className="font-body text-[11px] text-on-surface-variant tabular-nums truncate mt-0.5">
+                                      {recipe.kcal} kcal · {recipe.protein}g P · {recipe.carbs}g C · {recipe.fat}g F
+                                      {recipe.serving ? ` · ${recipe.serving}` : ''}
+                                    </span>
+                                  </div>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => handleLogCoachOption(recipe)}
+                                    className={`min-h-9 px-3 rounded-full font-label text-xs font-semibold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all ${
+                                      alreadyLogged
+                                        ? 'bg-primary text-brand-lime'
+                                        : 'bg-primary text-on-primary hover:bg-secondary'
+                                    }`}
+                                  >
+                                    {alreadyLogged ? (
+                                      <>
+                                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                        <span>Logged</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                                        <span>Log</span>
+                                      </>
+                                    )}
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
 
                       if (!hasItems) {
                         return (
@@ -955,26 +1065,30 @@ export function DailyDiaryPage() {
                             ref={(el) => {
                               slotRefs.current[`${day.dateISO}-${slotDef.slot}`] = el;
                             }}
-                            className="rounded-2xl bg-surface border border-outline-variant p-4 flex items-center justify-between gap-2"
+                            className="rounded-2xl bg-surface border border-outline-variant p-4 flex flex-col gap-3"
                           >
-                            <h2 className="font-title text-lg font-semibold text-on-surface">
-                              {slotDef.name}
-                            </h2>
+                            <div className="flex items-center justify-between gap-2">
+                              <h2 className="font-title text-lg font-semibold text-on-surface">
+                                {slotDef.name}
+                              </h2>
 
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (!isCurrentSlide) setSelectedDateISO(day.dateISO);
-                                openMealLogger({
-                                  title: `Log ${slotDef.name.toLowerCase()}`,
-                                  slot: slotDef.slot,
-                                  mode: 'log-food',
-                                });
-                              }}
-                              className="px-4 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-100"
-                            >
-                              Log food
-                            </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!isCurrentSlide) setSelectedDateISO(day.dateISO);
+                                  openMealLogger({
+                                    title: `Log ${slotDef.name.toLowerCase()}`,
+                                    slot: slotDef.slot,
+                                    mode: 'log-food',
+                                  });
+                                }}
+                                className="px-4 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-100"
+                              >
+                                Log food
+                              </button>
+                            </div>
+
+                            {coachOptions.length > 0 && renderCoachOptionsBlock(false)}
                           </article>
                         );
                       }
@@ -1050,7 +1164,33 @@ export function DailyDiaryPage() {
                             ))}
                           </div>
 
-                          <div className="flex justify-end pt-0.5">
+                          <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
+                            {coachOptions.length > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedCoachSlots((prev) => ({
+                                    ...prev,
+                                    [slotExpandKey]: !prev[slotExpandKey],
+                                  }))
+                                }
+                                className="px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface inline-flex items-center gap-1"
+                              >
+                                <Sparkles className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
+                                <span>
+                                  Coach picks ({coachOptions.length})
+                                </span>
+                                <ChevronDown
+                                  className={`w-3.5 h-3.5 transition-transform ${
+                                    showCoachWhenLogged ? 'rotate-180' : ''
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            ) : (
+                              <span />
+                            )}
+
                             <button
                               type="button"
                               onClick={() => {
@@ -1066,6 +1206,10 @@ export function DailyDiaryPage() {
                               Log more
                             </button>
                           </div>
+
+                          {coachOptions.length > 0 &&
+                            showCoachWhenLogged &&
+                            renderCoachOptionsBlock(true)}
                         </article>
                       );
                     })}

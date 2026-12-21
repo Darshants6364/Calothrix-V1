@@ -374,7 +374,7 @@ async function startServer() {
             properties: {
               planName: {
                 type: 'string',
-                description: 'Concise workout plan title, e.g. "4-Day Knee-Friendly Hypertrophy"',
+                description: 'Concise workout plan title, e.g. "4-Day Knee-Friendly Muscle Gain"',
               },
               splitLabel: {
                 type: 'string',
@@ -415,6 +415,123 @@ async function startServer() {
               },
             },
             required: ['planName', 'splitLabel', 'summary', 'changedDayIndices', 'weeklySchedule'],
+          },
+        },
+      });
+
+      const raw = interaction.output_text?.trim() || '{}';
+      const parsed = JSON.parse(raw);
+      return res.json(parsed);
+    } catch (err) {
+      return handleGeminiError(res, err);
+    }
+  });
+
+  app.post('/api/coach/recipe-ai', async (req, res) => {
+    const ai = getGeminiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error: 'GEMINI_API_KEY is not configured in server secrets. Add it in Settings > Secrets to use AI Recipe Writer.',
+      });
+    }
+
+    try {
+      const {
+        mode = 'full',
+        prompt,
+        name,
+        category,
+        serving,
+        prepMinutes,
+        protein,
+        carbs,
+        fat,
+        fibre,
+        kcal,
+        ingredients,
+        prepSteps,
+        coachNote,
+      } = req.body ?? {};
+
+      const systemInstruction = [
+        'You are a sports culinary nutritionist helping a fitness coach write practical, appetizing, macro-accurate recipes.',
+        'Always provide metric measurements in ingredients (e.g., "175g chicken breast, trimmed", "140g cooked jasmine rice").',
+        'Write concise, clear, numbered-ready preparation steps (1-2 sentences per step, 3-5 steps total).',
+        'Keep macro math consistent: protein * 4 + carbs * 4 + fat * 9 approx equals kcal.',
+        mode === 'ingredients'
+          ? 'Focus on generating or refining the exact measured ingredients list tailored to the recipe name and macros while keeping prepSteps sensible.'
+          : mode === 'prep'
+          ? 'Focus on writing clear, practical step-by-step preparation instructions based on the recipe name and current ingredients.'
+          : mode === 'ingredients-and-prep'
+          ? 'Write cohesive, practical measured ingredients and step-by-step preparation instructions for the given recipe.'
+          : 'Draft a complete recipe including name, category, serving size, prepMinutes, macros, ingredients list, preparation steps, and a practical coach swap tip.',
+      ].join(' ');
+
+      const inputParts = [
+        `Mode: ${String(mode)}`,
+        prompt ? `Coach request: ${String(prompt)}` : '',
+        name ? `Recipe title: ${String(name)}` : '',
+        category ? `Category: ${String(category)}` : '',
+        serving ? `Serving size: ${String(serving)}` : '',
+        prepMinutes ? `Prep time: ${Number(prepMinutes)} min` : '',
+        kcal || protein || carbs || fat
+          ? `Current nutrition targets: ${Number(kcal ?? 0)} kcal, ${Number(protein ?? 0)}g P, ${Number(carbs ?? 0)}g C, ${Number(fat ?? 0)}g F, ${Number(fibre ?? 0)}g fibre`
+          : '',
+        Array.isArray(ingredients) && ingredients.length > 0
+          ? `Current ingredients:\n${ingredients.map((i) => `- ${String(i)}`).join('\n')}`
+          : '',
+        Array.isArray(prepSteps) && prepSteps.length > 0
+          ? `Current steps:\n${prepSteps.map((s, i) => `${i + 1}. ${String(s)}`).join('\n')}`
+          : '',
+        coachNote ? `Coach note: ${String(coachNote)}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        system_instruction: systemInstruction,
+        input: inputParts || 'Create a high-protein balanced meal bowl recipe.',
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              category: { type: 'string', enum: ['breakfast', 'lunch-dinner', 'snack'] },
+              prepMinutes: { type: 'integer' },
+              serving: { type: 'string' },
+              kcal: { type: 'integer' },
+              protein: { type: 'integer' },
+              carbs: { type: 'integer' },
+              fat: { type: 'integer' },
+              fibre: { type: 'integer' },
+              ingredients: {
+                type: 'array',
+                items: { type: 'string' },
+              },
+              prepSteps: {
+                type: 'array',
+                items: { type: 'string' },
+              },
+              coachNote: { type: 'string' },
+            },
+            required: [
+              'name',
+              'category',
+              'prepMinutes',
+              'serving',
+              'kcal',
+              'protein',
+              'carbs',
+              'fat',
+              'fibre',
+              'ingredients',
+              'prepSteps',
+              'coachNote',
+            ],
           },
         },
       });

@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Dumbbell,
+  Layers,
   UserPlus,
   Utensils,
   X,
@@ -12,11 +13,11 @@ import { CalothrixLogo } from '../Icons';
 
 interface CoachQuickActionSheetProps {
   open: boolean;
-  inviteCode?: string;
   onClose: () => void;
   onBuildPlanManual: () => void;
   onBuildPlanAI: () => void;
   onCreateRecipe?: () => void;
+  onCreateProgram?: () => void;
   onOpenPlans: () => void;
   onOpenCheckins?: () => void;
   onOpenInvite: () => void;
@@ -28,6 +29,7 @@ export function CoachQuickActionSheet({
   onBuildPlanManual,
   onBuildPlanAI,
   onCreateRecipe,
+  onCreateProgram,
   onOpenPlans,
   onOpenCheckins,
   onOpenInvite,
@@ -148,6 +150,27 @@ export function CoachQuickActionSheet({
         </div>
 
         <div className="flex flex-col divide-y divide-outline-variant border-t border-outline-variant">
+          {onCreateProgram && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onCreateProgram();
+              }}
+              className="w-full flex items-center justify-between py-3.5 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
+            >
+              <span className="flex items-center gap-3">
+                <Layers className="w-5 h-5 text-primary" aria-hidden="true" />
+                <span className="font-title text-[15px] font-semibold text-on-surface">
+                  Program Template
+                </span>
+              </span>
+              <span className="font-label text-xs text-on-surface-variant">
+                Combine workout &amp; meals
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {

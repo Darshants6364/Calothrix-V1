@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  BookOpen,
   Check,
   Loader2,
   Minus,
@@ -10,132 +11,290 @@ import {
 } from 'lucide-react';
 import { analyzeClientWithAI } from '../../services/coachAiService';
 import type { MealSlot } from '../../types/calothrix';
-import type { CoachClient, CoachPrescribedMeal } from '../../types/coach';
+import type {
+  CoachClient,
+  CoachPrescribedMeal,
+  CoachRecipeItem,
+} from '../../types/coach';
 
-interface EditableMealItem {
-  id: string;
-  name: string;
-  kcal: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-}
-
-interface EditableMealSlot {
-  id: string;
+const SLOT_ORDER: Array<{
   slot: MealSlot;
-  name: string;
+  label: string;
   time: string;
-  items: EditableMealItem[];
-}
-
-const SLOT_DEFAULT_TIMES: Record<MealSlot, string> = {
-  breakfast: '8:00 AM',
-  lunch: '1:00 PM',
-  snack: '4:30 PM',
-  dinner: '8:00 PM',
-};
-
-const QUICK_ADD_FOODS: Array<{
-  name: string;
-  kcal: number;
-  protein: number;
-  carbs: number;
-  fat: number;
 }> = [
-  { name: 'Greek Yogurt (200g)', kcal: 140, protein: 20, carbs: 8, fat: 2 },
-  { name: 'Grilled Chicken (150g)', kcal: 240, protein: 45, carbs: 0, fat: 5 },
-  { name: 'Basmati Rice (180g)', kcal: 230, protein: 4, carbs: 50, fat: 1 },
-  { name: '2 Boiled Eggs', kcal: 155, protein: 13, carbs: 1, fat: 11 },
-  { name: 'Paneer Tikka (150g)', kcal: 270, protein: 24, carbs: 6, fat: 16 },
-  { name: 'Whey Isolate Shake', kcal: 130, protein: 27, carbs: 3, fat: 1 },
+  { slot: 'breakfast', label: 'Breakfast', time: '8:00 AM' },
+  { slot: 'lunch', label: 'Lunch', time: '1:00 PM' },
+  { slot: 'snack', label: 'Snack', time: '4:30 PM' },
+  { slot: 'dinner', label: 'Dinner', time: '8:00 PM' },
 ];
 
-function buildInitialEditableMeals(client: CoachClient): EditableMealSlot[] {
-  const source = client.prescribedMeals;
-  if (source && source.length > 0) {
-    return source.map((m, idx) => {
-      const parts = m.itemsSummary
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const count = Math.max(1, parts.length);
-      const itemList: EditableMealItem[] =
-        parts.length > 0
-          ? parts.map((part, pIdx) => ({
-              id: `${m.id}-it-${pIdx}`,
-              name: part,
-              kcal: Math.round(m.kcal / count),
-              protein: Math.round(m.protein / count),
-              carbs: Math.round(m.carbs / count),
-              fat: Math.round(m.fat / count),
-            }))
-          : [
-              {
-                id: `${m.id}-it-0`,
-                name: m.title,
-                kcal: m.kcal,
-                protein: m.protein,
-                carbs: m.carbs,
-                fat: m.fat,
-              },
-            ];
+interface CuratedOptionPreset {
+  slot: MealSlot;
+  title: string;
+  itemsSummary: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+}
 
-      return {
-        id: m.id || `slot-${idx}`,
-        slot: m.slot,
-        name: m.title,
-        time: SLOT_DEFAULT_TIMES[m.slot] || '12:30 PM',
-        items: itemList,
-      };
-    });
+const CURATED_SLOT_OPTIONS: CuratedOptionPreset[] = [
+  // Breakfast options
+  {
+    slot: 'breakfast',
+    title: 'Greek Yogurt & Chia Crunch Bowl',
+    itemsSummary: '200g 0% Greek yogurt, berries, 10g chia seeds',
+    kcal: 340,
+    protein: 32,
+    carbs: 29,
+    fat: 9,
+    fibre: 8,
+  },
+  {
+    slot: 'breakfast',
+    title: 'Egg White & Oats Protein Bowl',
+    itemsSummary: '4 egg whites + 1 whole egg, 45g rolled oats, berries',
+    kcal: 390,
+    protein: 34,
+    carbs: 42,
+    fat: 9,
+    fibre: 7,
+  },
+  {
+    slot: 'breakfast',
+    title: 'Paneer Bhurji & Multigrain Toast',
+    itemsSummary: '130g low-fat paneer scramble, 2 multigrain toast, herbs',
+    kcal: 430,
+    protein: 29,
+    carbs: 38,
+    fat: 16,
+    fibre: 6,
+  },
+  {
+    slot: 'breakfast',
+    title: 'Moong Dal Chilla & Mint Chutney',
+    itemsSummary: '2 protein moong chillas, 80g paneer stuffing, mint chutney',
+    kcal: 380,
+    protein: 28,
+    carbs: 40,
+    fat: 10,
+    fibre: 7,
+  },
+  {
+    slot: 'breakfast',
+    title: 'Avocado Toast & Poached Eggs',
+    itemsSummary: '2 sourdough slices, 2 eggs + 2 whites, 1/2 avocado',
+    kcal: 440,
+    protein: 28,
+    carbs: 36,
+    fat: 20,
+    fibre: 7,
+  },
+  // Lunch options
+  {
+    slot: 'lunch',
+    title: 'Peri-Peri Chicken & Sweet Potato',
+    itemsSummary: '170g grilled chicken breast, 160g baked sweet potato, greens',
+    kcal: 540,
+    protein: 48,
+    carbs: 56,
+    fat: 12,
+    fibre: 7,
+  },
+  {
+    slot: 'lunch',
+    title: 'Mediterranean Chicken Quinoa Bowl',
+    itemsSummary: '160g grilled chicken, 140g cooked quinoa, cucumber, feta',
+    kcal: 560,
+    protein: 46,
+    carbs: 54,
+    fat: 15,
+    fibre: 8,
+  },
+  {
+    slot: 'lunch',
+    title: 'Tandoori Paneer, Dal & Jeera Rice',
+    itemsSummary: '150g grilled paneer, 150g yellow dal, 130g jeera rice, salad',
+    kcal: 590,
+    protein: 36,
+    carbs: 66,
+    fat: 18,
+    fibre: 9,
+  },
+  {
+    slot: 'lunch',
+    title: 'Turkey Wrap & Roasted Peppers',
+    itemsSummary: '150g lean turkey breast, whole-grain tortilla, hummus, greens',
+    kcal: 480,
+    protein: 42,
+    carbs: 48,
+    fat: 12,
+    fibre: 7,
+  },
+  // Snack options
+  {
+    slot: 'snack',
+    title: 'Turkey & Avocado Rice Cakes',
+    itemsSummary: '110g sliced turkey, 2 rice cakes, 1/4 avocado',
+    kcal: 265,
+    protein: 24,
+    carbs: 22,
+    fat: 8,
+    fibre: 4,
+  },
+  {
+    slot: 'snack',
+    title: 'Whey Isolate & Banana Shake',
+    itemsSummary: '1 scoop whey isolate, 1 medium banana, cold water',
+    kcal: 235,
+    protein: 27,
+    carbs: 28,
+    fat: 2,
+    fibre: 3,
+  },
+  {
+    slot: 'snack',
+    title: 'Roasted Chana & Boiled Eggs',
+    itemsSummary: '30g roasted chana, 2 boiled eggs, cucumber',
+    kcal: 250,
+    protein: 20,
+    carbs: 18,
+    fat: 11,
+    fibre: 5,
+  },
+  {
+    slot: 'snack',
+    title: 'Cottage Cheese & Almonds',
+    itemsSummary: '180g low-fat cottage cheese, 12 almonds, cinnamon',
+    kcal: 260,
+    protein: 24,
+    carbs: 10,
+    fat: 13,
+    fibre: 3,
+  },
+  // Dinner options
+  {
+    slot: 'dinner',
+    title: 'Miso Glazed Salmon & Greens',
+    itemsSummary: '160g roasted salmon, sautéed bok choy, steamed broccoli',
+    kcal: 490,
+    protein: 42,
+    carbs: 24,
+    fat: 22,
+    fibre: 6,
+  },
+  {
+    slot: 'dinner',
+    title: 'Herb Paneer & Quinoa Stir-Fry',
+    itemsSummary: '150g low-fat paneer/tofu, 110g cooked quinoa, broccoli & peppers',
+    kcal: 520,
+    protein: 38,
+    carbs: 48,
+    fat: 17,
+    fibre: 8,
+  },
+  {
+    slot: 'dinner',
+    title: 'Grilled Chicken Caesar Salad',
+    itemsSummary: '170g grilled chicken, romaine, light parmesan dressing, croutons',
+    kcal: 470,
+    protein: 46,
+    carbs: 26,
+    fat: 18,
+    fibre: 5,
+  },
+  {
+    slot: 'dinner',
+    title: 'Lemon Garlic Prawns & Zucchini Noodles',
+    itemsSummary: '180g tiger prawns, zucchini noodles, cherry tomatoes, olive oil',
+    kcal: 390,
+    protein: 40,
+    carbs: 18,
+    fat: 15,
+    fibre: 4,
+  },
+];
+
+function buildInitialOptions(client: CoachClient): CoachPrescribedMeal[] {
+  if (client.prescribedMeals && client.prescribedMeals.length > 0) {
+    return client.prescribedMeals.map((m, idx) => ({
+      ...m,
+      id: m.id || `opt-${m.slot}-${idx}-${Date.now()}`,
+    }));
   }
 
   return [
     {
-      id: 'slot-b',
+      id: 'opt-def-b1',
       slot: 'breakfast',
-      name: 'Breakfast',
-      time: '8:00 AM',
-      items: [
-        { id: 'b-1', name: 'Greek yogurt (200g)', kcal: 140, protein: 20, carbs: 8, fat: 2 },
-        { id: 'b-2', name: 'Oats & berries', kcal: 280, protein: 12, carbs: 46, fat: 5 },
-      ],
+      title: 'Greek Yogurt & Chia Crunch Bowl',
+      itemsSummary: '200g 0% Greek yogurt, berries, 10g chia seeds',
+      kcal: 340,
+      protein: 32,
+      carbs: 29,
+      fat: 9,
+      fibre: 8,
     },
     {
-      id: 'slot-l',
+      id: 'opt-def-b2',
+      slot: 'breakfast',
+      title: 'Egg White & Oats Protein Bowl',
+      itemsSummary: '4 egg whites + 1 whole egg, 45g rolled oats, berries',
+      kcal: 390,
+      protein: 34,
+      carbs: 42,
+      fat: 9,
+      fibre: 7,
+    },
+    {
+      id: 'opt-def-l1',
       slot: 'lunch',
-      name: 'Lunch',
-      time: '1:00 PM',
-      items: [
-        { id: 'l-1', name: 'Grilled chicken breast (170g)', kcal: 280, protein: 48, carbs: 0, fat: 6 },
-        { id: 'l-2', name: 'Basmati rice & greens', kcal: 290, protein: 6, carbs: 56, fat: 4 },
-      ],
+      title: 'Peri-Peri Chicken & Sweet Potato',
+      itemsSummary: '170g grilled chicken breast, 160g baked sweet potato, greens',
+      kcal: 540,
+      protein: 48,
+      carbs: 56,
+      fat: 12,
+      fibre: 7,
     },
     {
-      id: 'slot-s',
+      id: 'opt-def-s1',
       slot: 'snack',
-      name: 'Snack',
-      time: '4:30 PM',
-      items: [
-        { id: 's-1', name: '2 boiled eggs & toast', kcal: 280, protein: 16, carbs: 24, fat: 12 },
-      ],
+      title: 'Whey Isolate & Banana Shake',
+      itemsSummary: '1 scoop whey isolate, 1 medium banana, cold water',
+      kcal: 235,
+      protein: 27,
+      carbs: 28,
+      fat: 2,
+      fibre: 3,
     },
     {
-      id: 'slot-d',
+      id: 'opt-def-d1',
       slot: 'dinner',
-      name: 'Dinner',
-      time: '8:00 PM',
-      items: [
-        { id: 'd-1', name: 'Seared salmon / paneer (160g)', kcal: 360, protein: 36, carbs: 14, fat: 18 },
-        { id: 'd-2', name: 'Roasted vegetables & quinoa', kcal: 210, protein: 8, carbs: 36, fat: 4 },
-      ],
+      title: 'Miso Glazed Salmon & Greens',
+      itemsSummary: '160g roasted salmon, sautéed bok choy, steamed broccoli',
+      kcal: 490,
+      protein: 42,
+      carbs: 24,
+      fat: 22,
+      fibre: 6,
     },
   ];
 }
 
+function recipeCategoryMatchesSlot(
+  cat: CoachRecipeItem['category'],
+  slot: MealSlot
+): boolean {
+  if (slot === 'breakfast') return cat === 'breakfast';
+  if (slot === 'snack') return cat === 'snack';
+  return cat === 'lunch-dinner';
+}
+
 interface CoachEditNutritionPlanViewProps {
   client: CoachClient;
+  coachRecipes?: CoachRecipeItem[];
   onBack: () => void;
   onSave: (updates: {
     planName: string;
@@ -154,28 +313,30 @@ interface CoachEditNutritionPlanViewProps {
 
 export function CoachEditNutritionPlanView({
   client,
+  coachRecipes = [],
   onBack,
   onSave,
   onShowToast,
 }: CoachEditNutritionPlanViewProps) {
-  const [planName, setPlanName] = useState(
-    client.planName.split('·')[0].trim() || 'Custom Nutrition Plan'
-  );
-  const [mealsPerDay, setMealsPerDay] = useState<3 | 4 | 5>(client.mealsPerDay ?? 4);
+  const initialPlanName =
+    client.planName.split('·')[0].trim() || 'Custom Nutrition Plan';
+  const initialMealsPerDay: 3 | 4 | 5 = client.mealsPerDay ?? 4;
   const [protein, setProtein] = useState(client.proteinTarget);
   const [carbs, setCarbs] = useState(client.carbsTarget);
   const [fat, setFat] = useState(client.fatTarget);
   const [fibre, setFibre] = useState(client.fibreTarget);
   const [waterMl, setWaterMl] = useState(client.waterTargetMl);
   const [coachNote, setCoachNote] = useState(client.coachNote);
-  const [meals, setMeals] = useState<EditableMealSlot[]>(() =>
-    buildInitialEditableMeals(client)
+  const [mealOptions, setMealOptions] = useState<CoachPrescribedMeal[]>(() =>
+    buildInitialOptions(client)
   );
 
-  // Add Food Modal state
-  const [activeMealIdx, setActiveMealIdx] = useState<number | null>(null);
-  const [customFoodName, setCustomFoodName] = useState('');
-  const [customFoodKcal, setCustomFoodKcal] = useState('');
+  // Add Meal Option Modal state
+  const [addingSlot, setAddingSlot] = useState<MealSlot | null>(null);
+  const [customTitle, setCustomTitle] = useState('');
+  const [customItems, setCustomItems] = useState('');
+  const [customKcal, setCustomKcal] = useState('420');
+  const [customProtein, setCustomProtein] = useState('32');
 
   // AI Adjust state
   const [aiLoading, setAiLoading] = useState(false);
@@ -192,60 +353,29 @@ export function CoachEditNutritionPlanView({
     return { kcal, pPct, cPct, fPct };
   }, [protein, carbs, fat]);
 
-  const totalMealKcal = useMemo(
-    () =>
-      meals.reduce(
-        (sum, meal) => sum + meal.items.reduce((ms, it) => ms + it.kcal, 0),
-        0
-      ),
-    [meals]
-  );
-
-  const handleFrequencyChange = (freq: 3 | 4 | 5) => {
-    setMealsPerDay(freq);
-    setMeals((prev) => {
-      if (freq === 3 && prev.length > 3) {
-        return prev.slice(0, 3);
+  const optionsBySlot = useMemo(() => {
+    const grouped: Record<MealSlot, CoachPrescribedMeal[]> = {
+      breakfast: [],
+      lunch: [],
+      snack: [],
+      dinner: [],
+    };
+    mealOptions.forEach((opt) => {
+      if (grouped[opt.slot]) {
+        grouped[opt.slot].push(opt);
       }
-      if (freq === 4 && prev.length < 4) {
-        return [
-          ...prev,
-          {
-            id: `slot-${Date.now()}`,
-            slot: 'snack',
-            name: 'Afternoon Snack',
-            time: '4:30 PM',
-            items: [
-              { id: `sn-${Date.now()}`, name: 'Greek Yogurt (200g)', kcal: 140, protein: 20, carbs: 8, fat: 2 },
-            ],
-          },
-        ];
-      }
-      if (freq === 5 && prev.length < 5) {
-        const next = [...prev];
-        while (next.length < 5) {
-          next.push({
-            id: `slot-pw-${next.length}-${Date.now()}`,
-            slot: 'snack',
-            name: next.length === 4 ? 'Post-Workout Shake' : 'Pre-Workout Fuel',
-            time: next.length === 4 ? '6:30 PM' : '4:00 PM',
-            items: [
-              {
-                id: `pw-${Date.now()}-${next.length}`,
-                name: 'Whey Isolate Shake & Banana',
-                kcal: 225,
-                protein: 27,
-                carbs: 26,
-                fat: 1,
-              },
-            ],
-          });
-        }
-        return next;
-      }
-      return prev;
     });
-  };
+    return grouped;
+  }, [mealOptions]);
+
+  const avgDailyPlanKcal = useMemo(() => {
+    return SLOT_ORDER.reduce((sum, s) => {
+      const list = optionsBySlot[s.slot];
+      if (list.length === 0) return sum;
+      const slotAvg = list.reduce((acc, item) => acc + item.kcal, 0) / list.length;
+      return sum + Math.round(slotAvg);
+    }, 0);
+  }, [optionsBySlot]);
 
   const handleAiAdjust = async () => {
     setAiLoading(true);
@@ -262,7 +392,6 @@ export function CoachEditNutritionPlanView({
       }
       onShowToast('AI optimized macros from 7-day intake');
     } catch {
-      // Deterministic nutritional heuristic fallback if API fails
       const loggedDays = client.days7.filter((d) => d.meals.some((m) => m.kcal > 0));
       const avgP =
         loggedDays.length > 0
@@ -283,126 +412,89 @@ export function CoachEditNutritionPlanView({
     }
   };
 
-  const handleRemoveFoodItem = (mealIdx: number, itemIdx: number) => {
-    setMeals((prev) =>
-      prev.map((m, mIdx) =>
-        mIdx === mealIdx
-          ? { ...m, items: m.items.filter((_, iIdx) => iIdx !== itemIdx) }
-          : m
-      )
-    );
+  const handleRemoveOption = (optionId: string) => {
+    setMealOptions((prev) => prev.filter((m) => m.id !== optionId));
   };
 
-  const handleAddQuickFood = (item: (typeof QUICK_ADD_FOODS)[number]) => {
-    if (activeMealIdx === null) return;
-    setMeals((prev) =>
-      prev.map((m, idx) =>
-        idx === activeMealIdx
-          ? {
-              ...m,
-              items: [
-                ...m.items,
-                {
-                  id: `fi-${Date.now()}`,
-                  name: item.name,
-                  kcal: item.kcal,
-                  protein: item.protein,
-                  carbs: item.carbs,
-                  fat: item.fat,
-                },
-              ],
-            }
-          : m
-      )
-    );
-    setActiveMealIdx(null);
+  const isOptionAssignedInSlot = (slot: MealSlot, title: string) => {
+    const norm = title.trim().toLowerCase();
+    return optionsBySlot[slot].some((m) => m.title.trim().toLowerCase() === norm);
   };
 
-  const handleAddCustomFood = (e: React.FormEvent) => {
+  const handleTogglePresetOption = (
+    slot: MealSlot,
+    option: {
+      title: string;
+      itemsSummary: string;
+      kcal: number;
+      protein: number;
+      carbs: number;
+      fat: number;
+      fibre: number;
+      coachTip?: string;
+    }
+  ) => {
+    const norm = option.title.trim().toLowerCase();
+    const existing = optionsBySlot[slot].find((m) => m.title.trim().toLowerCase() === norm);
+    if (existing) {
+      setMealOptions((prev) => prev.filter((m) => m.id !== existing.id));
+      return;
+    }
+    const created: CoachPrescribedMeal = {
+      id: `opt-${slot}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      slot,
+      title: option.title,
+      itemsSummary: option.itemsSummary,
+      kcal: option.kcal,
+      protein: option.protein,
+      carbs: option.carbs,
+      fat: option.fat,
+      fibre: option.fibre,
+      coachTip: option.coachTip,
+    };
+    setMealOptions((prev) => [...prev, created]);
+  };
+
+  const handleAddCustomOption = (e: React.FormEvent) => {
     e.preventDefault();
-    if (activeMealIdx === null) return;
-    const trimmed = customFoodName.trim();
+    if (!addingSlot) return;
+    const trimmed = customTitle.trim();
     if (!trimmed) return;
-    const kcalVal = Math.max(20, Number(customFoodKcal) || 200);
-    setMeals((prev) =>
-      prev.map((m, idx) =>
-        idx === activeMealIdx
-          ? {
-              ...m,
-              items: [
-                ...m.items,
-                {
-                  id: `fc-${Date.now()}`,
-                  name: trimmed,
-                  kcal: kcalVal,
-                  protein: Math.round((kcalVal * 0.25) / 4),
-                  carbs: Math.round((kcalVal * 0.45) / 4),
-                  fat: Math.round((kcalVal * 0.3) / 9),
-                },
-              ],
-            }
-          : m
-      )
-    );
-    setCustomFoodName('');
-    setCustomFoodKcal('');
-    setActiveMealIdx(null);
-  };
 
-  const handleAddMealSlot = () => {
-    const slotPresets = [
-      { name: 'Pre-Workout', time: '4:00 PM', slot: 'snack' as MealSlot },
-      { name: 'Post-Workout', time: '6:30 PM', slot: 'snack' as MealSlot },
-      { name: 'Evening Snack', time: '9:30 PM', slot: 'snack' as MealSlot },
-    ];
-    const preset = slotPresets[meals.length % slotPresets.length];
-    setMeals((prev) => [
-      ...prev,
-      {
-        id: `slot-${Date.now()}`,
-        slot: preset.slot,
-        name: preset.name,
-        time: preset.time,
-        items: [
-          {
-            id: `it-${Date.now()}`,
-            name: 'Whey protein shake',
-            kcal: 130,
-            protein: 27,
-            carbs: 3,
-            fat: 1,
-          },
-        ],
-      },
-    ]);
+    const kcalVal = Math.max(40, Number(customKcal) || 350);
+    const pVal = Math.max(0, Number(customProtein) || Math.round((kcalVal * 0.28) / 4));
+    const remainingKcal = Math.max(0, kcalVal - pVal * 4);
+    const cVal = Math.round((remainingKcal * 0.62) / 4);
+    const fVal = Math.max(1, Math.round((remainingKcal * 0.38) / 9));
+
+    const created: CoachPrescribedMeal = {
+      id: `opt-${addingSlot}-cust-${Date.now()}`,
+      slot: addingSlot,
+      title: trimmed,
+      itemsSummary: customItems.trim() || `${trimmed} · 1 serving`,
+      kcal: kcalVal,
+      protein: pVal,
+      carbs: cVal,
+      fat: fVal,
+      fibre: 5,
+    };
+
+    setMealOptions((prev) => [...prev, created]);
+    setCustomTitle('');
+    setCustomItems('');
+    setAddingSlot(null);
+    onShowToast(`Added ${trimmed} to ${addingSlot}`);
   };
 
   const handleSave = () => {
-    const prescribedMeals: CoachPrescribedMeal[] = meals.map((m) => {
-      const sumKcal = m.items.reduce((s, it) => s + it.kcal, 0);
-      const sumP = m.items.reduce((s, it) => s + it.protein, 0);
-      const sumC = m.items.reduce((s, it) => s + it.carbs, 0);
-      const sumF = m.items.reduce((s, it) => s + it.fat, 0);
-      return {
-        id: m.id,
-        slot: m.slot,
-        title: m.name,
-        itemsSummary: m.items.map((it) => it.name).join(', ') || 'Custom meal slot',
-        kcal: sumKcal,
-        protein: sumP,
-        carbs: sumC,
-        fat: sumF,
-        fibre: Math.round(fibre / Math.max(1, meals.length)),
-      };
-    });
-
-    const splitSuffix = client.planName.includes('·')
-      ? ` · ${client.planName.split('·').slice(1).join('·').trim()}`
-      : '';
+    // Keep slot order grouped cleanly: breakfast -> lunch -> snack -> dinner
+    const ordered: CoachPrescribedMeal[] = SLOT_ORDER.flatMap(
+      (s) => optionsBySlot[s.slot]
+    );
 
     onSave({
-      planName: `${planName.trim() || 'Custom Nutrition Plan'}${splitSuffix}`,
-      mealsPerDay,
+      planName: initialPlanName,
+      mealsPerDay: initialMealsPerDay,
       kcalTarget: Math.max(1200, macroCalc.kcal),
       proteinTarget: Math.max(40, protein),
       carbsTarget: Math.max(20, carbs),
@@ -410,9 +502,26 @@ export function CoachEditNutritionPlanView({
       fibreTarget: Math.max(15, fibre),
       waterTargetMl: Math.max(1000, waterMl),
       coachNote: coachNote.trim() || client.coachNote,
-      prescribedMeals,
+      prescribedMeals: ordered,
     });
   };
+
+  const activeSlotMeta = SLOT_ORDER.find((s) => s.slot === addingSlot);
+  const matchingCoachRecipes = useMemo(() => {
+    if (!addingSlot) return [];
+    const matched = coachRecipes.filter((r) =>
+      recipeCategoryMatchesSlot(r.category, addingSlot)
+    );
+    const rest = coachRecipes.filter(
+      (r) => !recipeCategoryMatchesSlot(r.category, addingSlot)
+    );
+    return [...matched, ...rest].slice(0, 6);
+  }, [addingSlot, coachRecipes]);
+
+  const curatedForSlot = useMemo(() => {
+    if (!addingSlot) return [];
+    return CURATED_SLOT_OPTIONS.filter((o) => o.slot === addingSlot);
+  }, [addingSlot]);
 
   return (
     <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
@@ -454,51 +563,6 @@ export function CoachEditNutritionPlanView({
 
         {/* Main Content */}
         <main className="flex-1 px-5 lg:px-8 pt-4 pb-8 flex flex-col gap-3.5">
-          {/* Plan Name & Meal Frequency */}
-          <section
-            aria-label="Plan details"
-            className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
-          >
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="coach-nut-plan-name" className="font-label text-xs font-semibold text-on-surface">
-                Plan Name
-              </label>
-              <input
-                id="coach-nut-plan-name"
-                type="text"
-                value={planName}
-                onChange={(e) => setPlanName(e.target.value)}
-                className="w-full min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface font-body text-sm focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="font-label text-xs font-medium text-on-surface-variant">
-                Meals per day
-              </span>
-              <div
-                className="inline-flex rounded-full bg-surface-container-low p-0.5 border border-outline-variant"
-                role="group"
-                aria-label="Meals per day"
-              >
-                {([3, 4, 5] as const).map((freq) => (
-                  <button
-                    key={freq}
-                    type="button"
-                    onClick={() => handleFrequencyChange(freq)}
-                    className={`min-h-8 px-3.5 py-1 rounded-full font-label text-xs font-semibold transition-colors ${
-                      mealsPerDay === freq
-                        ? 'bg-primary text-on-primary'
-                        : 'text-on-surface-variant hover:text-on-surface'
-                    }`}
-                  >
-                    {freq}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
-
           {/* Daily Macro & Calorie Targets */}
           <section
             aria-label="Daily targets"
@@ -655,77 +719,90 @@ export function CoachEditNutritionPlanView({
             </div>
           </section>
 
-          {/* Assigned Meals (Editable) */}
-          <section aria-label="Assigned meals" className="flex flex-col gap-2.5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-title text-[16px] font-semibold text-on-surface">
-                Assigned Meals
-              </h2>
-              <span className="font-label text-xs text-on-surface-variant tabular-nums">
-                {meals.length} meals · {totalMealKcal.toLocaleString()} kcal
+          {/* Assigned Meals (Multiple Options per Meal Time) */}
+          <section aria-label="Assigned meal options" className="flex flex-col gap-2.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-col">
+                <h2 className="font-title text-[16px] font-semibold text-on-surface">
+                  Assigned Meals
+                </h2>
+                <span className="font-label text-xs text-on-surface-variant">
+                  Suggest 1–4 options per meal time for client to choose &amp; log
+                </span>
+              </div>
+              <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums shrink-0 mt-0.5">
+                {mealOptions.length} options · ~{avgDailyPlanKcal.toLocaleString()} kcal
               </span>
             </div>
 
             <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2">
-              {meals.map((meal, mIdx) => {
-                const mealKcal = meal.items.reduce((sum, it) => sum + it.kcal, 0);
+              {SLOT_ORDER.map((slotMeta) => {
+                const slotList = optionsBySlot[slotMeta.slot];
                 return (
                   <div
-                    key={meal.id}
+                    key={slotMeta.slot}
                     className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex flex-col min-w-0">
-                        <span className="font-title text-[15px] font-semibold text-on-surface truncate">
-                          {meal.name}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-title text-[15px] font-semibold text-on-surface">
+                            {slotMeta.label}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-water-tint text-brand-blue-dark font-label text-[10px] font-semibold tabular-nums">
+                            {slotList.length} {slotList.length === 1 ? 'meal' : 'meals'}
+                          </span>
+                        </div>
                         <span className="font-label text-[11px] text-on-surface-variant">
-                          {meal.time}
+                          {slotMeta.time} · Client chooses 1
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
-                          {mealKcal} kcal
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setActiveMealIdx(mIdx)}
-                          className="inline-flex items-center gap-1 min-h-8 px-2.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors"
-                        >
-                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Food</span>
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setAddingSlot(slotMeta.slot)}
+                        className="inline-flex items-center gap-1 min-h-9 px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
+                      >
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Add</span>
+                      </button>
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      {meal.items.length === 0 ? (
-                        <div className="rounded-xl bg-surface-container-low px-3 py-2 text-xs text-on-surface-variant">
-                          Empty slot — tap + Food to add items.
-                        </div>
+                      {slotList.length === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setAddingSlot(slotMeta.slot)}
+                          className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low/60 px-3 py-2.5 text-xs text-on-surface-variant hover:text-on-surface text-left transition-colors"
+                        >
+                          No meals suggested yet — tap + Add to suggest recipes for {slotMeta.label.toLowerCase()}.
+                        </button>
                       ) : (
-                        meal.items.map((item, iIdx) => (
+                        slotList.map((opt) => (
                           <div
-                            key={item.id}
-                            className="flex items-center justify-between gap-2 bg-surface-container-low rounded-xl px-3 py-2 border border-outline-variant/60"
+                            key={opt.id}
+                            className="flex items-start justify-between gap-2 bg-surface-container-low rounded-2xl px-3 py-2.5 border border-outline-variant/60"
                           >
-                            <span className="font-body text-xs font-medium text-on-surface truncate">
-                              {item.name}
-                            </span>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
-                                {item.kcal} kcal
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <span className="font-title text-[13px] font-semibold text-on-surface truncate">
+                                {opt.title}
                               </span>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveFoodItem(mIdx, iIdx)}
-                                aria-label={`Remove ${item.name}`}
-                                className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface transition-colors"
-                              >
-                                <X className="w-3.5 h-3.5" aria-hidden="true" />
-                              </button>
+                              <span className="font-body text-[11px] text-on-surface-variant truncate mt-0.5">
+                                {opt.itemsSummary}
+                              </span>
+                              <span className="font-mono text-[11px] text-on-surface-variant tabular-nums mt-0.5">
+                                {opt.kcal} kcal · {opt.protein}P · {opt.carbs}C · {opt.fat}F
+                              </span>
                             </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveOption(opt.id)}
+                              aria-label={`Remove ${opt.title}`}
+                              className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface transition-colors shrink-0"
+                            >
+                              <X className="w-4 h-4" aria-hidden="true" />
+                            </button>
                           </div>
                         ))
                       )}
@@ -734,15 +811,6 @@ export function CoachEditNutritionPlanView({
                 );
               })}
             </div>
-
-            <button
-              type="button"
-              onClick={handleAddMealSlot}
-              className="w-full min-h-11 rounded-2xl border border-dashed border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors flex items-center justify-center gap-1.5"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>Add Meal Slot</span>
-            </button>
           </section>
 
           {/* Coach Instructions */}
@@ -775,89 +843,210 @@ export function CoachEditNutritionPlanView({
             className="flex-1 min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all flex items-center justify-center gap-2"
           >
             <Check className="w-4 h-4" aria-hidden="true" />
-            <span>Save Plan</span>
+            <span>Save &amp; Sync Options</span>
           </button>
         </div>
       </div>
 
-      {/* Add Food Modal */}
-      {activeMealIdx !== null && meals[activeMealIdx] && (
+      {/* Add Meal / Recipe Option Modal */}
+      {addingSlot && activeSlotMeta && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-labelledby="food-modal-title"
+          aria-labelledby="meal-option-modal-title"
           className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setActiveMealIdx(null)}
+          onClick={() => setAddingSlot(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 border-t sm:border border-outline-variant shadow-xl max-h-[85svh] overflow-y-auto"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 border-t sm:border border-outline-variant shadow-xl max-h-[88svh] overflow-y-auto"
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 id="food-modal-title" className="font-title text-lg font-semibold text-on-surface truncate">
-                Add Food to {meals[activeMealIdx].name}
-              </h2>
+              <div className="min-w-0">
+                <h2 id="meal-option-modal-title" className="font-title text-lg font-semibold text-on-surface truncate">
+                  {activeSlotMeta.label} Options
+                </h2>
+                <p className="font-label text-xs text-on-surface-variant">
+                  Tap meals or recipes to suggest for {client.name.split(' ')[0]}
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setActiveMealIdx(null)}
-                aria-label="Close"
-                className="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface shrink-0"
+                onClick={() => setAddingSlot(null)}
+                aria-label="Done"
+                className="min-h-9 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
               >
-                <X className="w-4 h-4" aria-hidden="true" />
+                Done ({optionsBySlot[addingSlot].length})
               </button>
             </div>
 
+            {/* Coach Recipes Library */}
+            {matchingCoachRecipes.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <span className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-on-surface">
+                  <BookOpen className="w-3.5 h-3.5 text-brand-blue-dark" aria-hidden="true" />
+                  <span>From Coach Recipes</span>
+                </span>
+                <div className="flex flex-col gap-1.5">
+                  {matchingCoachRecipes.map((rec) => {
+                    const added = isOptionAssignedInSlot(addingSlot, rec.name);
+                    return (
+                      <button
+                        key={rec.id}
+                        type="button"
+                        onClick={() =>
+                          handleTogglePresetOption(addingSlot, {
+                            title: rec.name,
+                            itemsSummary: rec.ingredientsSummary,
+                            kcal: rec.kcal,
+                            protein: rec.protein,
+                            carbs: rec.carbs,
+                            fat: rec.fat,
+                            fibre: rec.fibre,
+                            coachTip: rec.coachNote,
+                          })
+                        }
+                        className={`w-full rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left transition-all ${
+                          added
+                            ? 'bg-water-tint/70 border-brand-blue/50'
+                            : 'bg-surface-container-low border-outline-variant/80 hover:bg-surface-container'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="font-title text-xs font-semibold text-on-surface truncate">
+                            {rec.name}
+                          </div>
+                          <div className="font-mono text-[11px] text-on-surface-variant tabular-nums truncate">
+                            {rec.kcal} kcal · {rec.protein}g P · {rec.ingredientsSummary}
+                          </div>
+                        </div>
+                        <span
+                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                            added
+                              ? 'bg-brand-blue-dark text-white'
+                              : 'bg-surface border border-outline-variant text-on-surface'
+                          }`}
+                        >
+                          {added ? (
+                            <Check className="w-4 h-4" aria-hidden="true" />
+                          ) : (
+                            <Plus className="w-4 h-4" aria-hidden="true" />
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Curated Slot Suggestions */}
             <div className="flex flex-col gap-1.5">
-              <span className="font-label text-xs font-medium text-on-surface-variant">
-                Quick Add
+              <span className="font-label text-xs font-semibold text-on-surface">
+                Quick {activeSlotMeta.label} Ideas
               </span>
-              <div className="grid grid-cols-2 gap-2">
-                {QUICK_ADD_FOODS.map((food) => (
-                  <button
-                    key={food.name}
-                    type="button"
-                    onClick={() => handleAddQuickFood(food)}
-                    className="text-left p-2.5 rounded-2xl bg-surface-container-low border border-outline-variant/80 hover:bg-surface-container transition-colors"
-                  >
-                    <div className="font-label text-xs font-semibold text-on-surface truncate">
-                      {food.name}
-                    </div>
-                    <div className="font-mono text-[11px] text-on-surface-variant tabular-nums mt-0.5">
-                      {food.kcal} kcal · {food.protein}g P
-                    </div>
-                  </button>
-                ))}
+              <div className="flex flex-col gap-1.5">
+                {curatedForSlot.map((item) => {
+                  const added = isOptionAssignedInSlot(addingSlot, item.title);
+                  return (
+                    <button
+                      key={item.title}
+                      type="button"
+                      onClick={() => handleTogglePresetOption(addingSlot, item)}
+                      className={`w-full rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left transition-all ${
+                        added
+                          ? 'bg-water-tint/70 border-brand-blue/50'
+                          : 'bg-surface-container-low border-outline-variant/80 hover:bg-surface-container'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="font-title text-xs font-semibold text-on-surface truncate">
+                          {item.title}
+                        </div>
+                        <div className="font-body text-[11px] text-on-surface-variant truncate">
+                          {item.itemsSummary}
+                        </div>
+                        <div className="font-mono text-[11px] text-on-surface-variant tabular-nums">
+                          {item.kcal} kcal · {item.protein}P · {item.carbs}C · {item.fat}F
+                        </div>
+                      </div>
+                      <span
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                          added
+                            ? 'bg-brand-blue-dark text-white'
+                            : 'bg-surface border border-outline-variant text-on-surface'
+                        }`}
+                      >
+                        {added ? (
+                          <Check className="w-4 h-4" aria-hidden="true" />
+                        ) : (
+                          <Plus className="w-4 h-4" aria-hidden="true" />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
+            {/* Custom Meal Option Form */}
             <form
-              onSubmit={handleAddCustomFood}
-              className="flex flex-col gap-2 pt-2.5 border-t border-outline-variant/70"
+              onSubmit={handleAddCustomOption}
+              className="flex flex-col gap-2.5 pt-2.5 border-t border-outline-variant/70"
             >
-              <span className="font-label text-xs font-medium text-on-surface-variant">
-                Or enter custom item
+              <span className="font-label text-xs font-semibold text-on-surface">
+                Or create custom {activeSlotMeta.label.toLowerCase()} option
               </span>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={customFoodName}
-                  onChange={(e) => setCustomFoodName(e.target.value)}
-                  placeholder="e.g., Oats (60g)"
-                  className="flex-1 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface outline-none focus:border-primary"
-                />
-                <input
-                  type="number"
-                  value={customFoodKcal}
-                  onChange={(e) => setCustomFoodKcal(e.target.value)}
-                  placeholder="kcal"
-                  className="w-22 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums outline-none focus:border-primary"
-                />
+              <input
+                type="text"
+                value={customTitle}
+                onChange={(e) => setCustomTitle(e.target.value)}
+                placeholder="Option name (e.g., Besan Chilla & Curd)"
+                className="w-full min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface outline-none focus:border-primary"
+              />
+              <input
+                type="text"
+                value={customItems}
+                onChange={(e) => setCustomItems(e.target.value)}
+                placeholder="Ingredients / portion (e.g., 2 chillas, 150g low-fat curd)"
+                className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-xs text-on-surface outline-none focus:border-primary"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="opt-kcal" className="font-label text-[11px] text-on-surface-variant">
+                    Calories (kcal)
+                  </label>
+                  <input
+                    id="opt-kcal"
+                    type="number"
+                    min={40}
+                    max={2000}
+                    value={customKcal}
+                    onChange={(e) => setCustomKcal(e.target.value)}
+                    className="min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums outline-none focus:border-primary"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="opt-pro" className="font-label text-[11px] text-on-surface-variant">
+                    Protein (g)
+                  </label>
+                  <input
+                    id="opt-pro"
+                    type="number"
+                    min={0}
+                    max={200}
+                    value={customProtein}
+                    onChange={(e) => setCustomProtein(e.target.value)}
+                    className="min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums outline-none focus:border-primary"
+                  />
+                </div>
               </div>
               <button
                 type="submit"
-                className="w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary transition-colors"
+                disabled={!customTitle.trim()}
+                className="w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary disabled:opacity-45 transition-colors"
               >
-                Add to Meal
+                Add to {activeSlotMeta.label} Options
               </button>
             </form>
           </div>

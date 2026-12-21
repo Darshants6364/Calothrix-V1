@@ -18,7 +18,7 @@ import {
 import { useCalothrix } from '../context/CalothrixContext';
 
 type SpecialtyOption =
-  | 'Strength & Hypertrophy'
+  | 'Strength & Muscle Gain'
   | 'Fat Loss & Nutrition'
   | 'Sports Performance'
   | 'Mobility & Recovery'
@@ -31,7 +31,7 @@ type ClientVolumeOption =
   | 'Gym or studio team';
 
 const SPECIALTY_OPTIONS: SpecialtyOption[] = [
-  'Strength & Hypertrophy',
+  'Strength & Muscle Gain',
   'Fat Loss & Nutrition',
   'Sports Performance',
   'Mobility & Recovery',
@@ -129,7 +129,7 @@ export function TrainerOnboardingFlow() {
 
   // Onboarding Step 1/4: Specialty
   const [specialties, setSpecialties] = useState<SpecialtyOption[]>([
-    'Strength & Hypertrophy',
+    'Strength & Muscle Gain',
     'Fat Loss & Nutrition',
   ]);
 

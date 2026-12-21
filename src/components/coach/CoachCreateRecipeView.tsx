@@ -1,34 +1,45 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
+  Camera,
   Check,
   ChefHat,
   Clock,
+  ExternalLink,
+  ImagePlus,
+  Loader2,
   Minus,
+  Play,
   Plus,
   Search,
   Sparkles,
   Trash2,
-  UserPlus,
+  UtensilsCrossed,
   X,
 } from 'lucide-react';
 import { COMMON_FOODS } from '../../data/foodCatalog';
-import type { MealSlot } from '../../types/calothrix';
+import { generateOrAssistRecipeWithAI } from '../../services/coachAiService';
 import type {
   CoachClient,
   CoachRecipeCategory,
   CoachRecipeItem,
 } from '../../types/coach';
+import {
+  compressRecipeImageFile,
+  normalizeExternalHttpUrl,
+  RECIPE_GALLERY_OPTIONS,
+} from '../../utils/recipeMedia';
 
 export interface PublishRecipePayload {
+  recipeId?: string;
   recipe: Omit<CoachRecipeItem, 'id' | 'assignedClientIds'>;
   publishToClients: boolean;
-  assignClientId?: string;
-  assignSlot?: MealSlot;
 }
 
 interface CoachCreateRecipeViewProps {
-  clients: CoachClient[];
+  clients?: CoachClient[];
+  initialRecipe?: CoachRecipeItem | null;
   onBack: () => void;
   onPublishRecipe: (payload: PublishRecipePayload) => void;
   onShowToast?: (msg: string) => void;
@@ -37,18 +48,10 @@ interface CoachCreateRecipeViewProps {
 const CATEGORY_OPTIONS: Array<{
   id: CoachRecipeCategory;
   label: string;
-  defaultSlot: MealSlot;
 }> = [
-  { id: 'breakfast', label: 'Breakfast', defaultSlot: 'breakfast' },
-  { id: 'lunch-dinner', label: 'Mains', defaultSlot: 'lunch' },
-  { id: 'snack', label: 'Snacks', defaultSlot: 'snack' },
-];
-
-const SLOT_OPTIONS: Array<{ value: MealSlot; label: string }> = [
-  { value: 'breakfast', label: 'Breakfast' },
-  { value: 'lunch', label: 'Lunch' },
-  { value: 'dinner', label: 'Dinner' },
-  { value: 'snack', label: 'Snacks' },
+  { id: 'breakfast', label: 'Breakfast' },
+  { id: 'lunch-dinner', label: 'Mains' },
+  { id: 'snack', label: 'Snacks' },
 ];
 
 const TONE_MAP: Record<CoachRecipeCategory, CoachRecipeItem['accentTone']> = {
@@ -57,165 +60,100 @@ const TONE_MAP: Record<CoachRecipeCategory, CoachRecipeItem['accentTone']> = {
   snack: 'coral',
 };
 
-interface RecipePreset {
-  id: string;
-  label: string;
-  name: string;
-  category: CoachRecipeCategory;
-  prepMinutes: number;
-  serving: string;
-  protein: number;
-  carbs: number;
-  fat: number;
-  fibre: number;
-  ingredients: string[];
-  steps: string[];
-  coachNote: string;
-}
-
-const RECIPE_PRESETS: RecipePreset[] = [
+const QUICK_AI_PROMPTS = [
   {
-    id: 'chicken-rice',
     label: 'High-Protein Chicken Bowl',
-    name: 'Herb Grilled Chicken & Quinoa Bowl',
-    category: 'lunch-dinner',
-    prepMinutes: 20,
-    serving: '1 bowl · 420 g',
-    protein: 46,
-    carbs: 48,
-    fat: 12,
-    fibre: 7,
-    ingredients: [
-      '180g chicken breast, trimmed',
-      '140g cooked quinoa',
-      '80g roasted zucchini & bell peppers',
-      '1 tsp extra virgin olive oil & lemon herbs',
-    ],
-    steps: [
-      'Season chicken breast with oregano, garlic, salt, and pepper, then sear 5–6 min per side.',
-      'Warm cooked quinoa with chopped herbs and toss with roasted vegetables.',
-      'Slice chicken over the bowl and finish with lemon juice and olive oil.',
-    ],
-    coachNote: 'Ideal post-workout main. Swap chicken for 160g paneer or firm tofu on vegetarian days.',
+    prompt: 'High-protein 520 kcal herb grilled chicken & jasmine rice bowl with cucumber and greens',
   },
   {
-    id: 'protein-oats',
     label: 'Overnight Protein Oats',
-    name: 'Blueberry Whey Overnight Oats',
-    category: 'breakfast',
-    prepMinutes: 5,
-    serving: '1 jar · 340 g',
-    protein: 34,
-    carbs: 46,
-    fat: 9,
-    fibre: 8,
-    ingredients: [
-      '55g rolled oats',
-      '1 scoop vanilla whey isolate (30g)',
-      '150g low-fat Greek yogurt',
-      '60g blueberries & 1 tsp chia seeds',
-    ],
-    steps: [
-      'Whisk Greek yogurt, whey isolate, and 80 ml cold water or almond milk until smooth.',
-      'Stir in rolled oats and chia seeds, top with blueberries, and refrigerate overnight.',
-    ],
-    coachNote: 'Prep 3 jars on Sunday for effortless morning protein compliance.',
+    prompt: 'High-protein blueberry whey overnight oats breakfast jar, 5 min prep',
   },
   {
-    id: 'paneer-wrap',
     label: 'Paneer Tikka Wrap',
-    name: 'Smoky Paneer Tikka Protein Wrap',
-    category: 'lunch-dinner',
-    prepMinutes: 15,
-    serving: '1 wrap · 310 g',
-    protein: 32,
-    carbs: 38,
-    fat: 16,
-    fibre: 6,
-    ingredients: [
-      '140g low-fat paneer cubes',
-      '1 whole wheat high-fibre roti or wrap',
-      '50g hung curd & tikka spice marinade',
-      'Sliced red onion, cucumber & mint chutney',
-    ],
-    steps: [
-      'Toss paneer cubes in spiced yogurt marinade and pan-sear until golden on edges.',
-      'Warm the wrap, spread mint chutney, add seared paneer and crunchy veggies, and roll tightly.',
-    ],
-    coachNote: 'Great vegetarian lunch option with steady slow-release carbs.',
+    prompt: 'High-protein smoky paneer tikka whole-wheat lunch wrap with crisp vegetables',
   },
   {
-    id: 'berry-shake',
     label: 'Recovery Berry Smoothie',
-    name: 'Triple Berry Recovery Shake',
-    category: 'snack',
-    prepMinutes: 4,
-    serving: '1 glass · 380 ml',
-    protein: 30,
-    carbs: 32,
-    fat: 5,
-    fibre: 6,
-    ingredients: [
-      '1 scoop whey or plant protein (30g)',
-      '100g frozen mixed berries',
-      '1 small banana (80g)',
-      '220ml unsweetened soy or skim milk',
-    ],
-    steps: [
-      'Add milk, berries, banana, and protein powder into a blender.',
-      'Blend on high for 35 seconds until silky and serve chilled.',
-    ],
-    coachNote: 'Fast-digesting post-training snack when appetite is low.',
+    prompt: 'Fast-digesting post-workout triple berry protein smoothie around 300 kcal',
   },
 ];
 
 export function CoachCreateRecipeView({
-  clients,
+  initialRecipe,
   onBack,
   onPublishRecipe,
   onShowToast,
 }: CoachCreateRecipeViewProps) {
   const titleInputRef = useRef<HTMLInputElement | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const isEditing = Boolean(initialRecipe);
 
-  // AI Quick-Fill panel
+  // AI Quick-Fill & Section AI states
   const [aiOpen, setAiOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('High-protein 480 kcal lunch bowl');
+  const [aiLoadingMode, setAiLoadingMode] = useState<
+    null | 'full' | 'ingredients' | 'prep'
+  >(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  // Photo & Video URL
+  const [imageUrl, setImageUrl] = useState<string>(initialRecipe?.imageUrl ?? '');
+  const [imgError, setImgError] = useState(false);
+  const [photoToolsOpen, setPhotoToolsOpen] = useState(false);
+  const [photoUrlDraft, setPhotoUrlDraft] = useState(
+    initialRecipe?.imageUrl && !initialRecipe.imageUrl.startsWith('data:')
+      ? initialRecipe.imageUrl
+      : ''
+  );
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [youtubeUrl, setYoutubeUrl] = useState(initialRecipe?.youtubeUrl ?? '');
 
   // Basics
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(initialRecipe?.name ?? '');
   const [titleError, setTitleError] = useState(false);
-  const [category, setCategory] = useState<CoachRecipeCategory>('lunch-dinner');
-  const [prepMinutes, setPrepMinutes] = useState<number>(15);
-  const [serving, setServing] = useState('1 bowl · 360 g');
+  const [category, setCategory] = useState<CoachRecipeCategory>(
+    initialRecipe?.category ?? 'lunch-dinner'
+  );
+  const [prepMinutes, setPrepMinutes] = useState<number>(initialRecipe?.prepMinutes ?? 15);
+  const [serving, setServing] = useState(initialRecipe?.serving ?? '1 bowl · 360 g');
 
   // Macros
-  const [protein, setProtein] = useState('42');
-  const [carbs, setCarbs] = useState('44');
-  const [fat, setFat] = useState('12');
-  const [fibre, setFibre] = useState('6');
-  const [manualKcal, setManualKcal] = useState('');
-  const [autoCalcKcal, setAutoCalcKcal] = useState(true);
+  const [protein, setProtein] = useState(String(initialRecipe?.protein ?? 42));
+  const [carbs, setCarbs] = useState(String(initialRecipe?.carbs ?? 44));
+  const [fat, setFat] = useState(String(initialRecipe?.fat ?? 12));
+  const [fibre, setFibre] = useState(String(initialRecipe?.fibre ?? 6));
+  const [manualKcal, setManualKcal] = useState(
+    initialRecipe ? String(initialRecipe.kcal) : ''
+  );
+  const [autoCalcKcal, setAutoCalcKcal] = useState(!initialRecipe);
 
   // Ingredients & quick picker
-  const [ingredients, setIngredients] = useState<string[]>([
-    '180g chicken breast or paneer',
-    '140g cooked jasmine rice or quinoa',
-  ]);
+  const [ingredients, setIngredients] = useState<string[]>(() =>
+    initialRecipe?.ingredientsSummary
+      ? initialRecipe.ingredientsSummary
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : ['180g chicken breast or paneer', '140g cooked jasmine rice or quinoa']
+  );
   const [newIngredient, setNewIngredient] = useState('');
   const [foodSearchOpen, setFoodSearchOpen] = useState(false);
   const [foodSearch, setFoodSearch] = useState('');
 
   // Preparation steps & Coach Guidance
-  const [prepSteps, setPrepSteps] = useState<string[]>([
-    'Season protein and sear until golden and cooked through.',
-  ]);
+  const [prepSteps, setPrepSteps] = useState<string[]>(
+    initialRecipe?.prepSteps && initialRecipe.prepSteps.length > 0
+      ? initialRecipe.prepSteps
+      : ['Season protein and sear until golden and cooked through.']
+  );
   const [newStep, setNewStep] = useState('');
-  const [coachNote, setCoachNote] = useState('');
+  const [coachNote, setCoachNote] = useState(initialRecipe?.coachNote ?? '');
 
-  // Publish & optional client assignment
-  const [publishToClients, setPublishToClients] = useState(true);
-  const [assignClientId, setAssignClientId] = useState('');
-  const [assignSlot, setAssignSlot] = useState<MealSlot>('lunch');
+  // Publish visibility in library
+  const [publishToClients, setPublishToClients] = useState(
+    initialRecipe?.publishedToClients ?? true
+  );
 
   const pNum = Math.max(0, Number(protein) || 0);
   const cNum = Math.max(0, Number(carbs) || 0);
@@ -226,6 +164,11 @@ export function CoachCreateRecipeView({
   const resolvedKcal = autoCalcKcal
     ? calculatedKcal
     : Math.max(0, Number(manualKcal) || calculatedKcal);
+
+  const safeYoutubePreviewUrl = useMemo(
+    () => normalizeExternalHttpUrl(youtubeUrl),
+    [youtubeUrl]
+  );
 
   const macroPercents = useMemo(() => {
     const pKcal = pNum * 4;
@@ -248,60 +191,103 @@ export function CoachCreateRecipeView({
     ).slice(0, 12);
   }, [foodSearch]);
 
-  const handleSelectCategory = (nextCat: CoachRecipeCategory) => {
-    setCategory(nextCat);
-    const opt = CATEGORY_OPTIONS.find((c) => c.id === nextCat);
-    if (opt) setAssignSlot(opt.defaultSlot);
-  };
-
-  const applyPreset = (preset: RecipePreset) => {
-    setTitle(preset.name);
-    setTitleError(false);
-    setCategory(preset.category);
-    setPrepMinutes(preset.prepMinutes);
-    setServing(preset.serving);
-    setProtein(String(preset.protein));
-    setCarbs(String(preset.carbs));
-    setFat(String(preset.fat));
-    setFibre(String(preset.fibre));
-    setAutoCalcKcal(true);
-    setIngredients(preset.ingredients);
-    setPrepSteps(preset.steps);
-    setCoachNote(preset.coachNote);
-    const opt = CATEGORY_OPTIONS.find((c) => c.id === preset.category);
-    if (opt) setAssignSlot(opt.defaultSlot);
-    onShowToast?.(`Filled “${preset.name}”`);
-  };
-
-  const handleAiGenerate = () => {
-    const q = aiPrompt.trim().toLowerCase();
-    const cleaned = q.replace(/,/g, '');
-    const kcalMatch = cleaned.match(/\b([2-9]\d{2}|1\d{3})\b/);
-    const requestedKcal = kcalMatch ? Number(kcalMatch[1]) : null;
-
-    let base: RecipePreset = RECIPE_PRESETS[0];
-    if (q.includes('oat') || q.includes('breakfast') || q.includes('morning')) {
-      base = RECIPE_PRESETS[1];
-    } else if (q.includes('paneer') || q.includes('veg') || q.includes('wrap')) {
-      base = RECIPE_PRESETS[2];
-    } else if (q.includes('snack') || q.includes('shake') || q.includes('smoothie')) {
-      base = RECIPE_PRESETS[3];
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPhoto(true);
+    try {
+      const dataUrl = await compressRecipeImageFile(file);
+      setImgError(false);
+      setImageUrl(dataUrl);
+      setPhotoUrlDraft('');
+      setPhotoToolsOpen(false);
+      onShowToast?.('Added recipe photo');
+    } catch (err) {
+      onShowToast?.(err instanceof Error ? err.message : 'Could not read image');
+    } finally {
+      setUploadingPhoto(false);
+      e.target.value = '';
     }
+  };
 
-    if (requestedKcal && requestedKcal >= 150 && requestedKcal <= 1500) {
-      const baseKcal = Math.max(1, base.protein * 4 + base.carbs * 4 + base.fat * 9);
-      const scale = requestedKcal / baseKcal;
-      applyPreset({
-        ...base,
-        protein: Math.round(base.protein * scale),
-        carbs: Math.round(base.carbs * scale),
-        fat: Math.round(base.fat * scale),
-        fibre: Math.max(2, Math.round(base.fibre * scale)),
+  const handleApplyPhotoUrl = () => {
+    const normalized = normalizeExternalHttpUrl(photoUrlDraft);
+    if (!normalized) {
+      onShowToast?.('Enter a valid http or https image URL');
+      return;
+    }
+    setImgError(false);
+    setImageUrl(normalized);
+    setPhotoToolsOpen(false);
+    onShowToast?.('Recipe photo URL applied');
+  };
+
+  const runRecipeAI = async (
+    mode: 'full' | 'ingredients' | 'prep',
+    customPrompt?: string
+  ) => {
+    setAiLoadingMode(mode);
+    setAiError(null);
+    try {
+      const result = await generateOrAssistRecipeWithAI({
+        mode,
+        prompt: customPrompt ?? aiPrompt,
+        name: title.trim() || undefined,
+        category,
+        serving,
+        prepMinutes,
+        kcal: resolvedKcal,
+        protein: pNum,
+        carbs: cNum,
+        fat: fNum,
+        fibre: fibNum,
+        ingredients,
+        prepSteps,
+        coachNote,
       });
-    } else {
-      applyPreset(base);
+
+      if (mode === 'full') {
+        if (result.name) {
+          setTitle(result.name);
+          setTitleError(false);
+        }
+        if (result.category) setCategory(result.category);
+        if (result.prepMinutes > 0) setPrepMinutes(result.prepMinutes);
+        if (result.serving) setServing(result.serving);
+        setProtein(String(result.protein ?? pNum));
+        setCarbs(String(result.carbs ?? cNum));
+        setFat(String(result.fat ?? fNum));
+        setFibre(String(result.fibre ?? fibNum));
+        setAutoCalcKcal(true);
+        if (result.ingredients?.length > 0) setIngredients(result.ingredients);
+        if (result.prepSteps?.length > 0) setPrepSteps(result.prepSteps);
+        if (result.coachNote) setCoachNote(result.coachNote);
+        setAiOpen(false);
+        onShowToast?.(`Filled “${result.name || 'recipe'}” with AI`);
+      } else if (mode === 'ingredients') {
+        if (result.ingredients?.length > 0) {
+          setIngredients(result.ingredients);
+          onShowToast?.('AI drafted ingredients');
+        }
+        if (result.prepSteps?.length > 0 && prepSteps.length <= 1) {
+          setPrepSteps(result.prepSteps);
+        }
+      } else if (mode === 'prep') {
+        if (result.prepSteps?.length > 0) {
+          setPrepSteps(result.prepSteps);
+          onShowToast?.('AI drafted preparation steps');
+        }
+        if (result.coachNote && !coachNote.trim()) {
+          setCoachNote(result.coachNote);
+        }
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to reach AI recipe writer.';
+      setAiError(msg);
+      onShowToast?.(msg);
+    } finally {
+      setAiLoadingMode(null);
     }
-    setAiOpen(false);
   };
 
   const handleAddIngredient = () => {
@@ -338,6 +324,13 @@ export function CoachCreateRecipeView({
       return;
     }
 
+    const rawYoutube = youtubeUrl.trim();
+    const normalizedYoutube = rawYoutube ? normalizeExternalHttpUrl(rawYoutube) : undefined;
+    if (rawYoutube && !normalizedYoutube) {
+      onShowToast?.('Please enter a valid YouTube link (e.g. https://youtube.com/...)');
+      return;
+    }
+
     const cleanIngredients = ingredients.map((i) => i.trim()).filter(Boolean);
     const cleanSteps = prepSteps.map((s) => s.trim()).filter(Boolean);
 
@@ -353,6 +346,8 @@ export function CoachCreateRecipeView({
       prepSteps: cleanSteps.length > 0 ? cleanSteps : undefined,
       coachNote:
         coachNote.trim() || 'Coach-curated macro-balanced recipe for daily adherence.',
+      imageUrl: imageUrl.trim() || undefined,
+      youtubeUrl: normalizedYoutube ?? undefined,
       kcal: Math.max(50, resolvedKcal || 400),
       protein: pNum,
       carbs: cNum,
@@ -364,10 +359,9 @@ export function CoachCreateRecipeView({
     };
 
     onPublishRecipe({
+      recipeId: initialRecipe?.id,
       recipe: recipePayload,
       publishToClients,
-      assignClientId: assignClientId || undefined,
-      assignSlot: assignClientId ? assignSlot : undefined,
     });
   };
 
@@ -388,7 +382,7 @@ export function CoachCreateRecipeView({
           </div>
 
           <h1 className="justify-self-center font-headline text-[18px] sm:text-xl font-bold tracking-[-0.2px] text-on-surface whitespace-nowrap">
-            Create Recipe
+            {isEditing ? 'Edit Recipe' : 'Create Recipe'}
           </h1>
 
           <div className="justify-self-end">
@@ -406,70 +400,267 @@ export function CoachCreateRecipeView({
 
         {/* Main Form Content */}
         <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] flex flex-col gap-4">
-          {/* Optional Collapsible AI Recipe Assistant */}
+          {/* Collapsible Gemini AI Recipe Assistant */}
           {aiOpen && (
             <section
               aria-label="AI Recipe Assistant"
-              className="rounded-3xl bg-primary text-on-primary p-4 flex flex-col gap-3 shadow-sm"
+              className="rounded-3xl bg-surface border border-primary/25 p-4 flex flex-col gap-3 shadow-[0_2px_10px_rgba(20,22,25,0.06)]"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-full bg-on-primary text-primary flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
                     <ChefHat className="w-4 h-4" aria-hidden="true" />
                   </span>
-                  <span className="font-title text-[15px] font-semibold text-on-primary">
-                    Draft Recipe with AI
-                  </span>
+                  <div className="flex flex-col">
+                    <span className="font-title text-[15px] font-semibold text-on-surface leading-tight">
+                      Draft Recipe with AI
+                    </span>
+                    <span className="font-label text-[11px] text-on-surface-variant">
+                      Write ingredients, preparation steps &amp; macros from a prompt
+                    </span>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setAiOpen(false)}
                   aria-label="Close AI recipe assistant"
-                  className="w-9 h-9 rounded-full bg-secondary text-on-primary/80 hover:text-on-primary flex items-center justify-center"
+                  className="w-9 h-9 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
 
-              <input
-                type="text"
-                value={aiPrompt}
-                onChange={(e) => setAiPrompt(e.target.value)}
-                placeholder="e.g., 450 kcal paneer wrap or protein overnight oats"
-                aria-label="Recipe prompt"
-                className="w-full min-h-11 px-3.5 rounded-2xl bg-secondary border border-white/15 text-on-primary placeholder:text-white/60 font-body text-sm focus:border-white/50 outline-none"
-              />
-
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                {RECIPE_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => {
-                      applyPreset(preset);
-                      setAiOpen(false);
-                    }}
-                    className="min-h-9 px-3 py-1 rounded-full bg-secondary text-on-primary/90 font-label text-[11px] font-semibold hover:bg-white/20 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleAiGenerate}
-                className="w-full min-h-11 rounded-full bg-on-primary text-primary font-label text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-surface-container-low active:scale-[0.99] transition-all"
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  runRecipeAI('full', aiPrompt);
+                }}
+                className="flex flex-col gap-3"
               >
-                <Sparkles className="w-4 h-4" aria-hidden="true" />
-                <span>Populate Recipe Fields</span>
-              </button>
+                <input
+                  type="text"
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                  placeholder="e.g., 450 kcal paneer wrap or protein overnight oats"
+                  aria-label="Recipe prompt"
+                  className="w-full min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface placeholder:text-on-surface-variant/65 font-body text-sm focus:bg-surface focus:border-primary outline-none"
+                />
+
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  {QUICK_AI_PROMPTS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      disabled={aiLoadingMode !== null}
+                      onClick={() => {
+                        setAiPrompt(preset.prompt);
+                        runRecipeAI('full', preset.prompt);
+                      }}
+                      className="min-h-9 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={aiLoadingMode !== null}
+                  className="w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-[0.99] transition-all disabled:opacity-60"
+                >
+                  {aiLoadingMode === 'full' ? (
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Sparkles className="w-4 h-4" aria-hidden="true" />
+                  )}
+                  <span>
+                    {aiLoadingMode === 'full' ? 'Drafting with AI...' : 'Draft Complete Recipe'}
+                  </span>
+                </button>
+              </form>
             </section>
           )}
 
+          {aiError && (
+            <div
+              role="alert"
+              className="rounded-2xl bg-brand-coral/10 border border-brand-coral/35 px-4 py-3 text-xs text-on-surface flex items-start gap-2"
+            >
+              <AlertCircle className="w-4 h-4 text-brand-coral shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{aiError}</span>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            {/* Left Column: Recipe Basics & Nutrition */}
+            {/* Left Column: Recipe Photo, YouTube Link, Basics & Nutrition */}
             <div className="lg:col-span-5 flex flex-col gap-4">
+              {/* Recipe Photo & Video Link */}
+              <section
+                aria-label="Recipe image and video link"
+                className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] overflow-hidden flex flex-col"
+              >
+                <div className="relative aspect-[4/3] w-full bg-surface-container-low overflow-hidden">
+                  {imageUrl && !imgError ? (
+                    <img
+                      src={imageUrl}
+                      alt={title.trim() || 'Recipe preview'}
+                      referrerPolicy="no-referrer"
+                      onError={() => setImgError(true)}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-on-surface-variant px-4 text-center">
+                      <span className="w-12 h-12 rounded-2xl bg-surface border border-outline-variant flex items-center justify-center">
+                        <UtensilsCrossed className="w-5 h-5" aria-hidden="true" />
+                      </span>
+                      <span className="font-label text-xs font-semibold text-on-surface">
+                        Add a Recipe Photo
+                      </span>
+                      <span className="font-body text-[11px] text-on-surface-variant">
+                        Shown on cards, details, and client meal tabs
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-3.5 flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="font-label text-xs font-semibold text-on-surface-variant">
+                      Recipe Photo
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        ref={photoInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePhotoUpload}
+                        className="sr-only"
+                        aria-label="Upload recipe photo"
+                      />
+                      <button
+                        type="button"
+                        disabled={uploadingPhoto}
+                        onClick={() => photoInputRef.current?.click()}
+                        className="min-h-9 px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary transition-colors whitespace-nowrap shrink-0"
+                      >
+                        {uploadingPhoto ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
+                        <span>{imageUrl && !imgError ? 'Change Photo' : 'Upload Photo'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPhotoToolsOpen((v) => !v)}
+                        aria-expanded={photoToolsOpen}
+                        className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0"
+                      >
+                        <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Gallery / URL</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {photoToolsOpen && (
+                    <div className="rounded-2xl bg-surface-container-low border border-outline-variant/70 p-3 flex flex-col gap-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-label text-[11px] font-semibold text-on-surface-variant">
+                          Quick Meal Gallery
+                        </span>
+                        {imageUrl && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setImageUrl('');
+                              setPhotoUrlDraft('');
+                              setImgError(false);
+                            }}
+                            className="font-label text-[11px] font-semibold text-brand-coral hover:underline"
+                          >
+                            Remove photo
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {RECIPE_GALLERY_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              setImgError(false);
+                              setImageUrl(opt.url);
+                              setPhotoToolsOpen(false);
+                            }}
+                            className={`rounded-xl overflow-hidden border aspect-[4/3] transition-all ${
+                              imageUrl === opt.url && !imgError
+                                ? 'border-primary ring-2 ring-primary/30'
+                                : 'border-outline-variant hover:border-primary/60'
+                            }`}
+                          >
+                            <img
+                              src={opt.url}
+                              alt={opt.label}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover"
+                            />
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="url"
+                          value={photoUrlDraft}
+                          onChange={(e) => setPhotoUrlDraft(e.target.value)}
+                          placeholder="Or paste image URL..."
+                          aria-label="Image URL"
+                          className="flex-1 min-w-0 min-h-9 px-3 rounded-xl bg-surface border border-outline-variant text-xs text-on-surface outline-none focus:border-primary"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleApplyPhotoUrl}
+                          className="min-h-9 px-3 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                        >
+                          Use
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* YouTube Link Input */}
+                  <div className="flex flex-col gap-1.5 pt-2.5 border-t border-outline-variant/60">
+                    <label
+                      htmlFor="recipe-youtube-url"
+                      className="font-label text-xs font-semibold text-on-surface-variant flex items-center gap-1.5"
+                    >
+                      <Play className="w-3.5 h-3.5 text-brand-coral" aria-hidden="true" />
+                      <span>YouTube Video Link (optional)</span>
+                    </label>
+                    <input
+                      id="recipe-youtube-url"
+                      type="url"
+                      value={youtubeUrl}
+                      onChange={(e) => setYoutubeUrl(e.target.value)}
+                      placeholder="https://www.youtube.com/watch?v=..."
+                      className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-xs sm:text-sm text-on-surface focus:bg-surface focus:border-primary outline-none"
+                    />
+                    {safeYoutubePreviewUrl && (
+                      <a
+                        href={safeYoutubePreviewUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline w-fit"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Open pasted video link</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </section>
+
               {/* Recipe Basics */}
               <section
                 aria-label="Recipe basics"
@@ -518,7 +709,7 @@ export function CoachCreateRecipeView({
                         <button
                           key={opt.id}
                           type="button"
-                          onClick={() => handleSelectCategory(opt.id)}
+                          onClick={() => setCategory(opt.id)}
                           className={`min-h-10 px-2.5 rounded-xl border font-label text-xs font-semibold whitespace-nowrap transition-colors ${
                             active
                               ? 'bg-primary text-on-primary border-primary'
@@ -600,7 +791,6 @@ export function CoachCreateRecipeView({
                   </span>
                 </div>
 
-                {/* Live Macro Split Bar */}
                 <div
                   className="flex items-center gap-1 h-2 rounded-full overflow-hidden bg-surface-container-low"
                   aria-hidden="true"
@@ -708,29 +898,44 @@ export function CoachCreateRecipeView({
               </section>
             </div>
 
-            {/* Right Column: Ingredients, Method & Publish Options */}
+            {/* Right Column: Top-Down Ingredients -> Preparation Steps -> Publish Options */}
             <div className="lg:col-span-7 flex flex-col gap-4">
-              {/* Ingredients Builder */}
+              {/* Ingredients Builder (Top) */}
               <section
                 aria-label="Ingredients"
                 className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex flex-col">
                     <h2 className="font-title text-[15px] font-semibold text-on-surface">
                       Ingredients
                     </h2>
                     <span className="font-label text-[11px] text-on-surface-variant">
-                      {ingredients.length} items · Add portions or pick from food library
+                      {ingredients.length} items · Write with AI or pick from foods
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setFoodSearchOpen((prev) => !prev)}
-                    className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors whitespace-nowrap shrink-0"
-                  >
-                    {foodSearchOpen ? 'Hide Library' : '+ Quick Pick'}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={aiLoadingMode !== null}
+                      onClick={() => runRecipeAI('ingredients')}
+                      className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                    >
+                      {aiLoadingMode === 'ingredients' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" aria-hidden="true" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                      )}
+                      <span>{aiLoadingMode === 'ingredients' ? 'Writing...' : 'Write with AI'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFoodSearchOpen((prev) => !prev)}
+                      className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors whitespace-nowrap shrink-0"
+                    >
+                      {foodSearchOpen ? 'Hide Foods' : '+ Food Pick'}
+                    </button>
+                  </div>
                 </div>
 
                 {foodSearchOpen && (
@@ -823,18 +1028,33 @@ export function CoachCreateRecipeView({
                 </div>
               </section>
 
-              {/* Preparation Steps & Coach Guidance */}
+              {/* Preparation Steps & Coach Guidance (Down) */}
               <section
                 aria-label="Preparation method and coach tip"
                 className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-title text-[15px] font-semibold text-on-surface">
-                    Preparation Steps
-                  </h2>
-                  <span className="font-label text-[11px] text-on-surface-variant">
-                    Optional · Shown to clients
-                  </span>
+                  <div className="flex flex-col">
+                    <h2 className="font-title text-[15px] font-semibold text-on-surface">
+                      Preparation Steps
+                    </h2>
+                    <span className="font-label text-[11px] text-on-surface-variant">
+                      Shown to clients in recipe guide
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={aiLoadingMode !== null}
+                    onClick={() => runRecipeAI('prep')}
+                    className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                  >
+                    {aiLoadingMode === 'prep' ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" aria-hidden="true" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                    )}
+                    <span>{aiLoadingMode === 'prep' ? 'Writing...' : 'Write with AI'}</span>
+                  </button>
                 </div>
 
                 <div className="flex flex-col gap-2">
@@ -908,7 +1128,7 @@ export function CoachCreateRecipeView({
                 </div>
               </section>
 
-              {/* Publish & Assignment Settings */}
+              {/* Publish Visibility Setting */}
               <section
                 aria-label="Publish settings"
                 className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
@@ -916,17 +1136,17 @@ export function CoachCreateRecipeView({
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex flex-col min-w-0">
                     <span className="font-title text-[15px] font-semibold text-on-surface">
-                      Publish to Client Meal Feed
+                      Available in Meal Plans &amp; Client Library
                     </span>
                     <span className="font-body text-xs text-on-surface-variant">
-                      Visible in your Coach Recipes library and client Trainer Meals tab
+                      Clients also receive the recipe photo &amp; YouTube video link
                     </span>
                   </div>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={publishToClients}
-                    aria-label="Publish to client meal feed"
+                    aria-label="Publish to recipe library"
                     onClick={() => setPublishToClients((prev) => !prev)}
                     className={`w-12 h-7 rounded-full p-0.5 transition-colors shrink-0 ${
                       publishToClients ? 'bg-primary' : 'bg-surface-container-highest'
@@ -938,44 +1158,6 @@ export function CoachCreateRecipeView({
                       }`}
                     />
                   </button>
-                </div>
-
-                <div className="flex flex-col gap-2 pt-2 border-t border-outline-variant/60">
-                  <span className="font-label text-xs font-semibold text-on-surface-variant flex items-center gap-1.5">
-                    <UserPlus className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-                    <span>Also Assign Directly to Client (optional)</span>
-                  </span>
-
-                  <div className={`grid gap-2 ${assignClientId ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                    <select
-                      aria-label="Assign recipe to client"
-                      value={assignClientId}
-                      onChange={(e) => setAssignClientId(e.target.value)}
-                      className="min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface outline-none focus:border-primary"
-                    >
-                      <option value="">Publish to Coach Recipes only</option>
-                      {clients.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-
-                    {assignClientId && (
-                      <select
-                        aria-label="Select meal slot"
-                        value={assignSlot}
-                        onChange={(e) => setAssignSlot(e.target.value as MealSlot)}
-                        className="min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface outline-none focus:border-primary"
-                      >
-                        {SLOT_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </div>
                 </div>
               </section>
             </div>
@@ -999,7 +1181,7 @@ export function CoachCreateRecipeView({
             className="flex-1 min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center gap-2 hover:bg-secondary active:scale-[0.99] transition-all"
           >
             <Check className="w-4 h-4" aria-hidden="true" />
-            <span>Publish Recipe</span>
+            <span>{isEditing ? 'Save Recipe' : 'Publish Recipe'}</span>
           </button>
         </div>
       </footer>

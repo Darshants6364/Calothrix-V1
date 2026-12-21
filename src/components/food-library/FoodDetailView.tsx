@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, Minus, Plus, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ExternalLink, Minus, Play, Plus, X } from 'lucide-react';
 import { useCalothrix } from '../../context/CalothrixContext';
 import type { MealSlot } from '../../types/calothrix';
+import { normalizeExternalHttpUrl } from '../../utils/recipeMedia';
 
 export interface FoodDetailItem {
   id: string;
@@ -14,6 +15,10 @@ export interface FoodDetailItem {
   fibre: number;
   verified: boolean;
   brand: string;
+  imageUrl?: string;
+  ingredientsSummary?: string;
+  prepSteps?: string[];
+  youtubeUrl?: string;
 }
 
 interface PairedFoodOption {
@@ -325,6 +330,17 @@ export function FoodDetailView({
           aria-label="Food details and nutrition summary"
           className="bg-surface border-b border-outline-variant px-5 lg:px-8 pt-4 pb-6 flex flex-col gap-4"
         >
+          {food.imageUrl && (
+            <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden bg-surface-container-low border border-outline-variant/80">
+              <img
+                src={food.imageUrl}
+                alt={food.name}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
+
           {/* Food Title & Verified Badge */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -344,6 +360,34 @@ export function FoodDetailView({
               {food.brand}
             </span>
           </div>
+
+          {(() => {
+            const safeYoutubeUrl = normalizeExternalHttpUrl(food.youtubeUrl);
+            if (!safeYoutubeUrl) return null;
+            return (
+              <a
+                href={safeYoutubeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-2xl bg-surface-container-low border border-outline-variant/80 px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-surface-container transition-colors"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-8 h-8 rounded-xl bg-brand-coral/12 text-brand-coral flex items-center justify-center shrink-0">
+                    <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                  </span>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-xs font-semibold text-on-surface">
+                      Watch Recipe Video on YouTube
+                    </span>
+                    <span className="font-body text-[11px] text-brand-blue-dark underline underline-offset-2 truncate">
+                      {safeYoutubeUrl}
+                    </span>
+                  </div>
+                </div>
+                <ExternalLink className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+              </a>
+            );
+          })()}
 
           {/* Serving & Meal Form Rows */}
           <div className="flex flex-col divide-y divide-outline-variant border-y border-outline-variant">
@@ -608,6 +652,36 @@ export function FoodDetailView({
             </div>
           </div>
         </section>
+
+        {(food.ingredientsSummary || (food.prepSteps && food.prepSteps.length > 0)) && (
+          <section
+            aria-label="Recipe ingredients and preparation"
+            className="bg-surface border-y border-outline-variant px-5 lg:px-8 py-4 flex flex-col gap-3"
+          >
+            {food.ingredientsSummary && (
+              <div className="flex flex-col gap-1.5">
+                <h3 className="font-title text-[15px] font-semibold text-on-surface">
+                  Ingredients
+                </h3>
+                <p className="font-body text-xs text-on-surface-variant leading-relaxed">
+                  {food.ingredientsSummary}
+                </p>
+              </div>
+            )}
+            {food.prepSteps && food.prepSteps.length > 0 && (
+              <div className="flex flex-col gap-1.5 pt-2 border-t border-outline-variant/60">
+                <h3 className="font-title text-[15px] font-semibold text-on-surface">
+                  Preparation Steps
+                </h3>
+                <ol className="flex flex-col gap-1.5 list-decimal list-inside font-body text-xs text-on-surface-variant leading-relaxed">
+                  {food.prepSteps.map((step, idx) => (
+                    <li key={idx}>{step}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Add Frequently Paired Foods */}
         <section

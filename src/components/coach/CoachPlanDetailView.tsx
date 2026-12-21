@@ -1,10 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  BookOpen,
   Check,
   ChevronRight,
+  Clock,
   Droplets,
   Dumbbell,
+  Pencil,
   Plus,
   Search,
   Trash2,
@@ -17,12 +20,24 @@ import type {
   CoachClient,
   CoachPlanTemplate,
   CoachPrescribedMeal,
+  CoachRecipeCategory,
+  CoachRecipeItem,
 } from '../../types/coach';
 import {
   EXERCISE_CATALOG,
-  MUSCLE_CATEGORIES,
-  type MuscleCategory,
+  EQUIPMENT_FILTERS,
+  formatMuscleBreakdown,
+  type EquipmentFilter,
 } from '../workout/exerciseCatalog';
+import {
+  BODY_MUSCLE_META,
+  WorkoutBodyMap,
+  filterCatalogByBodyMuscles,
+  focusToBodyMuscles,
+  getCoveredBodyMuscles,
+  suggestExercisesForBodyMuscles,
+  type BodyMuscleId,
+} from './WorkoutBodyMap';
 import { BreakfastIcon, DinnerIcon, LunchIcon, SnacksIcon } from '../Icons';
 
 type PlanScreen =
@@ -41,11 +56,29 @@ const SLOT_OPTIONS: Array<{ slot: MealSlot; label: string; Icon: typeof Breakfas
   { slot: 'dinner', label: 'Dinner', Icon: DinnerIcon },
 ];
 
-const WEEKDAY_ORDER = [0, 1, 2, 3, 4, 5, 6] as const;
+const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
+const WORKOUT_CATEGORIES = ['Muscle Gain', 'Strength', 'Fat Loss', 'Athletic'] as const;
+const WORKOUT_EQUIPMENT: Array<'Full gym' | 'Dumbbells only' | 'Bodyweight'> = [
+  'Full gym',
+  'Dumbbells only',
+  'Bodyweight',
+];
+
+function classifyPlanKind(p: CoachPlanTemplate): 'workout' | 'meal' | 'combined' {
+  const hasMeals = p.prescribedMeals.length > 0;
+  const hasWorkouts = p.weeklySchedule.some((d) => !d.isRest && d.exercises.length > 0);
+  if (p.id.startsWith('plan-w-') && !hasMeals) return 'workout';
+  if (p.id.startsWith('p-mp-')) return 'meal';
+  if (p.id.startsWith('p-prog-')) return 'combined';
+  if (hasWorkouts && !hasMeals) return 'workout';
+  if (!hasWorkouts && hasMeals) return 'meal';
+  return 'combined';
+}
 
 interface CoachPlanDetailViewProps {
   plan: CoachPlanTemplate;
   clients: CoachClient[];
+  recipes?: CoachRecipeItem[];
   onBack: () => void;
   onUpdatePlan: (updated: CoachPlanTemplate) => void;
   onAssignPlanToClient: (plan: CoachPlanTemplate, clientId: string) => void;
@@ -55,12 +88,18 @@ interface CoachPlanDetailViewProps {
 export function CoachPlanDetailView({
   plan,
   clients,
+  recipes = [],
   onBack,
   onUpdatePlan,
   onAssignPlanToClient,
   onShowToast,
 }: CoachPlanDetailViewProps) {
-  const [screen, setScreen] = useState<PlanScreen>('overview');
+  const [screen, setScreen] = useState<PlanScreen>(() => {
+    const initialKind = classifyPlanKind(plan);
+    if (initialKind === 'workout') return 'workouts';
+    if (initialKind === 'meal') return 'meals';
+    return 'overview';
+  });
   const [draft, setDraft] = useState<CoachPlanTemplate>(() => ({
     ...plan,
     prescribedMeals: plan.prescribedMeals.map((m) => ({ ...m })),
@@ -70,7 +109,8 @@ export function CoachPlanDetailView({
     })),
   }));
 
-  // Add meal state
+  // Add / edit meal state
+  const [editingMealId, setEditingMealId] = useState<string | null>(null);
   const [newMealSlot, setNewMealSlot] = useState<MealSlot>('lunch');
   const [newMealTitle, setNewMealTitle] = useState('');
   const [newMealItems, setNewMealItems] = useState('');
@@ -79,10 +119,19 @@ export function CoachPlanDetailView({
   const [newMealCarbs, setNewMealCarbs] = useState('45');
   const [newMealFat, setNewMealFat] = useState('14');
   const [newMealTip, setNewMealTip] = useState('');
+  const [recipeSearch, setRecipeSearch] = useState('');
+  const [recipeCategoryFilter, setRecipeCategoryFilter] = useState<'all' | CoachRecipeCategory>('all');
+  const [showCustomMealForm, setShowCustomMealForm] = useState(false);
 
   // Workout split editor state
-  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(1);
-  const [pickerMuscle, setPickerMuscle] = useState<'All' | MuscleCategory>('All');
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(() => {
+    const firstActive = plan.weeklySchedule.find((d) => !d.isRest);
+    return firstActive ? firstActive.dayIndex : 1;
+  });
+  const [selectedMuscles, setSelectedMuscles] = useState<BodyMuscleId[]>(() =>
+    focusToBodyMuscles(plan.weeklySchedule.find((d) => !d.isRest)?.focus ?? '')
+  );
+  const [equipmentFilter, setEquipmentFilter] = useState<EquipmentFilter>('All');
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [clientSearch, setClientSearch] = useState('');
   const [editingExId, setEditingExId] = useState<string | null>(null);
@@ -96,10 +145,14 @@ export function CoachPlanDetailView({
     return { p, c, f };
   }, [draft.protein, draft.carbs, draft.fat]);
 
-  const prescribedTotalKcal = useMemo(
-    () => draft.prescribedMeals.reduce((s, m) => s + m.kcal, 0),
-    [draft.prescribedMeals]
-  );
+  const prescribedTotalKcal = useMemo(() => {
+    const slots: MealSlot[] = ['breakfast', 'lunch', 'snack', 'dinner'];
+    return slots.reduce((sum, s) => {
+      const list = draft.prescribedMeals.filter((m) => m.slot === s);
+      if (list.length === 0) return sum;
+      return sum + Math.round(list.reduce((acc, m) => acc + m.kcal, 0) / list.length);
+    }, 0);
+  }, [draft.prescribedMeals]);
 
   const activeDay = useMemo(
     () =>
@@ -108,18 +161,46 @@ export function CoachPlanDetailView({
     [draft.weeklySchedule, selectedDayIdx]
   );
 
-  const catalogFiltered = useMemo(() => {
-    const q = exerciseSearch.trim().toLowerCase();
-    return EXERCISE_CATALOG.filter((ex) => {
-      const matchesCat = pickerMuscle === 'All' || ex.category === pickerMuscle;
-      const matchesSearch =
-        !q ||
-        ex.name.toLowerCase().includes(q) ||
-        ex.subMuscle.toLowerCase().includes(q) ||
-        ex.equipment.toLowerCase().includes(q);
-      return matchesCat && matchesSearch;
-    });
-  }, [pickerMuscle, exerciseSearch]);
+  const coveredBodyMuscles = useMemo(
+    () => getCoveredBodyMuscles(activeDay?.exercises ?? []),
+    [activeDay?.exercises]
+  );
+
+  const activeDayExerciseNames = useMemo(
+    () => new Set((activeDay?.exercises ?? []).map((e) => e.name.toLowerCase())),
+    [activeDay?.exercises]
+  );
+
+  const totalWeeklyExercises = useMemo(
+    () => draft.weeklySchedule.reduce((s, d) => s + d.exercises.length, 0),
+    [draft.weeklySchedule]
+  );
+
+  const overviewMuscleSummary = useMemo(() => {
+    const allEx = draft.weeklySchedule.flatMap((d) => d.exercises);
+    return formatMuscleBreakdown(allEx);
+  }, [draft.weeklySchedule]);
+
+  const catalogFiltered = useMemo(
+    () =>
+      filterCatalogByBodyMuscles(
+        EXERCISE_CATALOG,
+        exerciseSearch.trim() ? [] : selectedMuscles,
+        equipmentFilter,
+        exerciseSearch
+      ),
+    [selectedMuscles, equipmentFilter, exerciseSearch]
+  );
+
+  const suggestedBodyLifts = useMemo(
+    () =>
+      suggestExercisesForBodyMuscles(
+        selectedMuscles,
+        (activeDay?.exercises ?? []).map((e) => e.name),
+        equipmentFilter
+      ),
+    [selectedMuscles, activeDay?.exercises, equipmentFilter]
+  );
 
   const filteredClients = useMemo(() => {
     const q = clientSearch.trim().toLowerCase();
@@ -137,36 +218,114 @@ export function CoachPlanDetailView({
     [clients, draft.assignedClientIds]
   );
 
+  const planKind = useMemo<'workout' | 'meal' | 'combined'>(
+    () => classifyPlanKind(draft),
+    [draft]
+  );
+
+  const filteredRecipes = useMemo(() => {
+    const q = recipeSearch.trim().toLowerCase();
+    return recipes.filter((r) => {
+      const matchesCat =
+        recipeCategoryFilter === 'all' || r.category === recipeCategoryFilter;
+      const matchesQuery =
+        !q ||
+        r.name.toLowerCase().includes(q) ||
+        r.ingredientsSummary.toLowerCase().includes(q) ||
+        r.coachNote.toLowerCase().includes(q);
+      return matchesCat && matchesQuery;
+    });
+  }, [recipes, recipeSearch, recipeCategoryFilter]);
+
+  const recipeCounts = useMemo(
+    () => ({
+      all: recipes.length,
+      breakfast: recipes.filter((r) => r.category === 'breakfast').length,
+      'lunch-dinner': recipes.filter((r) => r.category === 'lunch-dinner').length,
+      snack: recipes.filter((r) => r.category === 'snack').length,
+    }),
+    [recipes]
+  );
+
   const persistDraft = (next: CoachPlanTemplate, toastMsg?: string) => {
     setDraft(next);
     onUpdatePlan(next);
     if (toastMsg) onShowToast(toastMsg);
   };
 
+  const openMealForm = (meal?: CoachPrescribedMeal, slot?: MealSlot) => {
+    setRecipeSearch('');
+    setRecipeCategoryFilter('all');
+    if (meal) {
+      setEditingMealId(meal.id);
+      setShowCustomMealForm(true);
+      setNewMealSlot(meal.slot);
+      setNewMealTitle(meal.title);
+      setNewMealItems(meal.itemsSummary);
+      setNewMealKcal(String(meal.kcal));
+      setNewMealProtein(String(meal.protein));
+      setNewMealCarbs(String(meal.carbs));
+      setNewMealFat(String(meal.fat));
+      setNewMealTip(meal.coachTip ?? '');
+    } else {
+      setEditingMealId(null);
+      setShowCustomMealForm(false);
+      setNewMealSlot(slot ?? 'lunch');
+      setNewMealTitle('');
+      setNewMealItems('');
+      setNewMealKcal('480');
+      setNewMealProtein('40');
+      setNewMealCarbs('45');
+      setNewMealFat('14');
+      setNewMealTip('');
+    }
+    setScreen('add-meal');
+  };
+
   const handleSaveNutritionProtocol = (e: React.FormEvent) => {
     e.preventDefault();
     persistDraft(draft, `Saved nutrition targets for ${draft.name}`);
-    setScreen('overview');
+    setScreen(planKind === 'meal' ? 'meals' : 'overview');
   };
 
   const handleAddMeal = (e: React.FormEvent) => {
     e.preventDefault();
     const title = newMealTitle.trim();
     if (!title) return;
-    const meal: CoachPrescribedMeal = {
-      id: `pm-${Date.now()}`,
-      slot: newMealSlot,
-      title,
-      itemsSummary: newMealItems.trim() || 'Balanced whole-food portion',
-      kcal: Math.max(50, Number(newMealKcal) || 400),
-      protein: Math.max(0, Number(newMealProtein) || 30),
-      carbs: Math.max(0, Number(newMealCarbs) || 40),
-      fat: Math.max(0, Number(newMealFat) || 12),
-      fibre: 6,
-      coachTip: newMealTip.trim() || undefined,
-    };
-    const next = { ...draft, prescribedMeals: [...draft.prescribedMeals, meal] };
-    persistDraft(next, `Added ${title} to ${draft.name}`);
+    if (editingMealId) {
+      const updatedMeals = draft.prescribedMeals.map((m) =>
+        m.id === editingMealId
+          ? {
+              ...m,
+              slot: newMealSlot,
+              title,
+              itemsSummary: newMealItems.trim() || 'Balanced whole-food portion',
+              kcal: Math.max(50, Number(newMealKcal) || 400),
+              protein: Math.max(0, Number(newMealProtein) || 30),
+              carbs: Math.max(0, Number(newMealCarbs) || 40),
+              fat: Math.max(0, Number(newMealFat) || 12),
+              coachTip: newMealTip.trim() || undefined,
+            }
+          : m
+      );
+      persistDraft({ ...draft, prescribedMeals: updatedMeals }, `Updated ${title}`);
+    } else {
+      const meal: CoachPrescribedMeal = {
+        id: `pm-${Date.now()}`,
+        slot: newMealSlot,
+        title,
+        itemsSummary: newMealItems.trim() || 'Balanced whole-food portion',
+        kcal: Math.max(50, Number(newMealKcal) || 400),
+        protein: Math.max(0, Number(newMealProtein) || 30),
+        carbs: Math.max(0, Number(newMealCarbs) || 40),
+        fat: Math.max(0, Number(newMealFat) || 12),
+        fibre: 6,
+        coachTip: newMealTip.trim() || undefined,
+      };
+      const next = { ...draft, prescribedMeals: [...draft.prescribedMeals, meal] };
+      persistDraft(next, `Added ${title} to ${draft.name}`);
+    }
+    setEditingMealId(null);
     setNewMealTitle('');
     setNewMealItems('');
     setNewMealTip('');
@@ -194,9 +353,21 @@ export function CoachPlanDetailView({
     persistDraft(next);
   };
 
-  const handleAddExercise = (item: (typeof EXERCISE_CATALOG)[number]) => {
+  const handleToggleExerciseFromCatalog = (item: (typeof EXERCISE_CATALOG)[number]) => {
+    const alreadyIn = activeDayExerciseNames.has(item.name.toLowerCase());
+    if (alreadyIn) {
+      updateDaySchedule((day) => ({
+        ...day,
+        exercises: day.exercises.filter(
+          (e) => e.name.toLowerCase() !== item.name.toLowerCase()
+        ),
+      }));
+      onShowToast(`Removed ${item.name}`);
+      return;
+    }
+
     const ex: WorkoutPlanExercise = {
-      id: `plan-ex-${Date.now()}`,
+      id: `plan-ex-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       name: item.name,
       muscleGroup: item.subMuscle,
       setsReps: item.defaultSetsReps,
@@ -208,8 +379,27 @@ export function CoachPlanDetailView({
       durationMin: day.durationMin > 0 ? day.durationMin : 45,
       exercises: [...day.exercises, ex],
     }));
-    setScreen('workouts');
     onShowToast(`Added ${item.name}`);
+  };
+
+  const handleAutoAddBodyLifts = () => {
+    if (suggestedBodyLifts.length === 0) return;
+    const addedItems: WorkoutPlanExercise[] = suggestedBodyLifts.map((item, idx) => ({
+      id: `plan-bm-${Date.now()}-${idx}`,
+      name: item.name,
+      muscleGroup: item.subMuscle,
+      setsReps: item.defaultSetsReps,
+    }));
+    updateDaySchedule((day) => ({
+      ...day,
+      isRest: false,
+      focus: day.isRest
+        ? selectedMuscles.map((id) => BODY_MUSCLE_META[id].label).slice(0, 2).join(' & ') || 'Strength Day'
+        : day.focus,
+      durationMin: day.durationMin > 0 ? day.durationMin : 45,
+      exercises: [...day.exercises, ...addedItems],
+    }));
+    onShowToast(`Added ${addedItems.length} ${addedItems.length === 1 ? 'lift' : 'lifts'}`);
   };
 
   // SCREEN: EDIT NUTRITION TARGETS
@@ -218,7 +408,7 @@ export function CoachPlanDetailView({
       <PlanShell
         title="Nutrition Targets"
         subtitle={draft.name}
-        onBack={() => setScreen('overview')}
+        onBack={() => setScreen(planKind === 'meal' ? 'meals' : 'overview')}
       >
         <form onSubmit={handleSaveNutritionProtocol} className="flex flex-col gap-4">
           <div className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-4">
@@ -365,17 +555,21 @@ export function CoachPlanDetailView({
     );
   }
 
-  // SCREEN: PRESCRIBED MEALS LIST
+  // SCREEN: PRESCRIBED MEALS LIST (GROUPED BY TIME SLOT WITH MULTIPLE OPTIONS)
   if (screen === 'meals') {
     return (
       <PlanShell
-        title="Prescribed Meal Plan"
-        subtitle={`${prescribedTotalKcal.toLocaleString()} kcal · ${draft.prescribedMeals.length} meals`}
-        onBack={() => setScreen('overview')}
+        title={planKind === 'meal' ? draft.name : 'Assigned Meal Picks'}
+        subtitle={
+          planKind === 'meal'
+            ? `${draft.kcal.toLocaleString()} kcal · ${draft.prescribedMeals.length} ${draft.prescribedMeals.length === 1 ? 'meal' : 'meals'}`
+            : `~${prescribedTotalKcal.toLocaleString()} kcal/day avg · ${draft.prescribedMeals.length} meals`
+        }
+        onBack={() => (planKind === 'meal' ? onBack() : setScreen('overview'))}
         rightSlot={
           <button
             type="button"
-            onClick={() => setScreen('add-meal')}
+            onClick={() => openMealForm(undefined, 'lunch')}
             className="inline-flex items-center gap-1 min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -384,219 +578,636 @@ export function CoachPlanDetailView({
         }
       >
         <div className="flex flex-col gap-3">
-          {draft.prescribedMeals.length === 0 ? (
-            <div className="rounded-3xl bg-surface border border-outline-variant/80 p-6 text-center flex flex-col items-center gap-3">
-              <p className="font-title text-sm font-semibold text-on-surface">
-                No prescribed meals yet
-              </p>
-              <p className="font-body text-xs text-on-surface-variant">
-                Add breakfast, lunch, snack, or dinner templates so your client knows exactly what to eat.
-              </p>
-              <button
-                type="button"
-                onClick={() => setScreen('add-meal')}
-                className="min-h-11 px-5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary"
-              >
-                + Add First Meal
-              </button>
-            </div>
-          ) : (
-            draft.prescribedMeals.map((meal) => {
-              const slotMeta = SLOT_OPTIONS.find((s) => s.slot === meal.slot) ?? SLOT_OPTIONS[1];
-              const SlotIcon = slotMeta.Icon;
-              return (
-                <div
-                  key={meal.id}
-                  className="rounded-3xl bg-surface border border-outline-variant/80 px-4 py-3.5 flex items-start justify-between gap-3"
-                >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <SlotIcon className="w-5 h-5 mt-0.5 shrink-0" />
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                        {slotMeta.label}
-                      </span>
-                      <span className="font-title text-sm font-semibold text-on-surface">
-                        {meal.title}
-                      </span>
-                      <span className="font-body text-xs text-on-surface-variant mt-0.5">
-                        {meal.itemsSummary}
-                      </span>
-                      {meal.coachTip && (
-                        <span className="font-body text-[11px] text-brand-green mt-1">
-                          Tip: {meal.coachTip}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <div className="text-right tabular-nums">
-                      <div className="font-mono text-xs font-bold text-on-surface">
-                        {meal.kcal} kcal
-                      </div>
-                      <div className="font-mono text-[11px] text-on-surface-variant">
-                        {meal.protein}P · {meal.carbs}C · {meal.fat}F
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveMeal(meal.id)}
-                      aria-label={`Remove ${meal.title}`}
-                      className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  </div>
+          {planKind === 'meal' && (
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col flex-1 min-w-0 gap-1">
+                  <label
+                    htmlFor="mp-detail-name"
+                    className="font-label text-[11px] font-semibold text-on-surface-variant"
+                  >
+                    Meal Plan Name
+                  </label>
+                  <input
+                    id="mp-detail-name"
+                    type="text"
+                    value={draft.name}
+                    onChange={(e) => persistDraft({ ...draft, name: e.target.value })}
+                    className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/80 font-title text-sm font-semibold text-on-surface outline-none focus:bg-surface focus:border-primary"
+                  />
                 </div>
-              );
-            })
+                <button
+                  type="button"
+                  onClick={() => setScreen('nutrition-targets')}
+                  className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container shrink-0 self-end whitespace-nowrap"
+                >
+                  Edit Macros
+                </button>
+              </div>
+
+              <div className="w-full h-2 rounded-full bg-surface-container-high overflow-hidden flex">
+                <div className="h-full bg-brand-green" style={{ width: `${macroPct.p}%` }} />
+                <div className="h-full bg-brand-coral" style={{ width: `${macroPct.c}%` }} />
+                <div className="h-full bg-brand-sky" style={{ width: `${macroPct.f}%` }} />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-xs font-label tabular-nums text-on-surface-variant">
+                <div className="flex items-center gap-3">
+                  <span className="font-semibold text-brand-green">{draft.protein}g P</span>
+                  <span className="font-semibold text-brand-coral">{draft.carbs}g C</span>
+                  <span className="font-semibold text-brand-blue">{draft.fat}g F</span>
+                </div>
+                <span className="font-mono font-semibold text-on-surface">
+                  {draft.kcal.toLocaleString()} kcal target
+                </span>
+              </div>
+            </section>
           )}
+
+          {planKind !== 'meal' && (
+            <div className="rounded-2xl bg-water-tint/60 border border-brand-sky/35 px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <span className="font-body text-xs text-on-surface">
+                Suggest 2–4 recipes per meal time so clients can pick what to eat and log in 1 tap.
+              </span>
+            </div>
+          )}
+
+          {SLOT_OPTIONS.map(({ slot, label, Icon }) => {
+            const slotMeals = draft.prescribedMeals.filter((m) => m.slot === slot);
+            return (
+              <section
+                key={slot}
+                className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Icon className="w-6 h-6 shrink-0" />
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-title text-[15px] font-semibold text-on-surface">
+                        {label}
+                      </span>
+                      <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                        {slotMeals.length > 0
+                          ? `${slotMeals.length} ${slotMeals.length === 1 ? 'meal' : 'meals'}`
+                          : 'No meals added yet'}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openMealForm(undefined, slot)}
+                    className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container inline-flex items-center gap-1 shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Add</span>
+                  </button>
+                </div>
+
+                {slotMeals.length > 0 && (
+                  <div className="flex flex-col gap-2 pt-2 border-t border-outline-variant/60">
+                    {slotMeals.map((meal) => (
+                      <div
+                        key={meal.id}
+                        className="rounded-2xl bg-surface-container-low px-3.5 py-2.5 flex items-start justify-between gap-2.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => openMealForm(meal)}
+                          className="flex flex-col min-w-0 flex-1 text-left"
+                        >
+                          <span className="font-title text-sm font-semibold text-on-surface truncate">
+                            {meal.title}
+                          </span>
+                          <span className="font-body text-xs text-on-surface-variant mt-0.5 line-clamp-2">
+                            {meal.itemsSummary}
+                          </span>
+                          {meal.coachTip && (
+                            <span className="font-body text-[11px] text-brand-green mt-1">
+                              Tip: {meal.coachTip}
+                            </span>
+                          )}
+                        </button>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <div className="text-right tabular-nums mr-1">
+                            <div className="font-mono text-xs font-bold text-on-surface">
+                              {meal.kcal} kcal
+                            </div>
+                            <div className="font-mono text-[11px] text-on-surface-variant">
+                              {meal.protein}P · {meal.carbs}C · {meal.fat}F
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openMealForm(meal)}
+                            aria-label={`Edit ${meal.title}`}
+                            className="w-9 h-9 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
+                          >
+                            <Pencil className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveMeal(meal.id)}
+                            aria-label={`Remove ${meal.title}`}
+                            className="w-9 h-9 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </div>
       </PlanShell>
     );
   }
 
-  // SCREEN: ADD PRESCRIBED MEAL
+  // SCREEN: ADD / EDIT PRESCRIBED MEAL (RECIPES-FIRST WHEN ADDING)
   if (screen === 'add-meal') {
-    return (
-      <PlanShell
-        title="Add Prescribed Meal"
-        subtitle={draft.name}
-        onBack={() => setScreen('meals')}
-      >
-        <form onSubmit={handleAddMeal} className="flex flex-col gap-4">
-          <div className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3.5">
-            <div className="flex flex-col gap-1.5">
-              <span className="font-label text-xs font-semibold text-on-surface-variant">
-                Meal Slot
-              </span>
+    const slotLabel =
+      SLOT_OPTIONS.find((s) => s.slot === newMealSlot)?.label ?? 'Meal';
+
+    const isRecipeAddedToSlot = (recipe: CoachRecipeItem) =>
+      draft.prescribedMeals.some(
+        (m) =>
+          m.slot === newMealSlot &&
+          m.title.trim().toLowerCase() === recipe.name.trim().toLowerCase()
+      );
+
+    const handleToggleRecipeForSlot = (recipe: CoachRecipeItem) => {
+      if (editingMealId) {
+        setNewMealTitle(recipe.name);
+        setNewMealItems(recipe.ingredientsSummary);
+        setNewMealKcal(String(recipe.kcal));
+        setNewMealProtein(String(recipe.protein));
+        setNewMealCarbs(String(recipe.carbs));
+        setNewMealFat(String(recipe.fat));
+        setNewMealTip(recipe.coachNote);
+        onShowToast(`Loaded “${recipe.name}”`);
+        return;
+      }
+
+      if (isRecipeAddedToSlot(recipe)) {
+        const nextMeals = draft.prescribedMeals.filter(
+          (m) =>
+            !(
+              m.slot === newMealSlot &&
+              m.title.trim().toLowerCase() === recipe.name.trim().toLowerCase()
+            )
+        );
+        persistDraft(
+          { ...draft, prescribedMeals: nextMeals },
+          `Removed ${recipe.name} from ${slotLabel}`
+        );
+        return;
+      }
+
+      const meal: CoachPrescribedMeal = {
+        id: `pm-${recipe.id}-${Date.now()}`,
+        slot: newMealSlot,
+        title: recipe.name,
+        itemsSummary: recipe.ingredientsSummary,
+        kcal: recipe.kcal,
+        protein: recipe.protein,
+        carbs: recipe.carbs,
+        fat: recipe.fat,
+        fibre: recipe.fibre,
+        coachTip: recipe.coachNote,
+      };
+      const next = { ...draft, prescribedMeals: [...draft.prescribedMeals, meal] };
+      persistDraft(next, `Added ${recipe.name} to ${slotLabel}`);
+    };
+
+    if (!editingMealId && !showCustomMealForm) {
+      return (
+        <PlanShell
+          title="Add Meal"
+          subtitle={`${slotLabel} · ${draft.name}`}
+          onBack={() => {
+            setEditingMealId(null);
+            setShowCustomMealForm(false);
+            setScreen('meals');
+          }}
+          rightSlot={
+            <button
+              type="button"
+              onClick={() => {
+                setShowCustomMealForm(false);
+                setScreen('meals');
+              }}
+              className="min-h-10 px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+            >
+              Done ({draft.prescribedMeals.length})
+            </button>
+          }
+        >
+          <div className="flex flex-col gap-3.5">
+            {/* Target Meal Slot Picker */}
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 p-3.5 flex flex-col gap-2 shadow-[0_1px_3px_rgba(20,22,25,0.04)]">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="font-label text-xs font-semibold text-on-surface-variant">
+                  Adding to Meal Slot
+                </span>
+                <span className="font-label text-[11px] text-on-surface-variant tabular-nums">
+                  {draft.prescribedMeals.filter((m) => m.slot === newMealSlot).length} selected in {slotLabel}
+                </span>
+              </div>
               <div className="grid grid-cols-4 gap-1.5">
                 {SLOT_OPTIONS.map((opt) => {
                   const active = newMealSlot === opt.slot;
+                  const slotCount = draft.prescribedMeals.filter((m) => m.slot === opt.slot).length;
                   return (
                     <button
                       key={opt.slot}
                       type="button"
                       onClick={() => setNewMealSlot(opt.slot)}
-                      className={`min-h-10 px-2 rounded-xl border font-label text-xs font-semibold transition-colors ${
+                      className={`min-h-11 px-2 py-1.5 rounded-2xl border font-label text-xs font-semibold flex flex-col items-center justify-center transition-colors ${
                         active
-                          ? 'bg-primary text-on-primary border-primary'
-                          : 'bg-surface-container-low border-outline-variant/70 text-on-surface'
+                          ? 'bg-primary text-on-primary border-primary shadow-xs'
+                          : 'bg-surface-container-low border-outline-variant/70 text-on-surface hover:bg-surface-container'
                       }`}
                     >
-                      {opt.label}
+                      <span>{opt.label}</span>
+                      <span
+                        className={`text-[10px] font-medium tabular-nums ${
+                          active ? 'text-on-primary/80' : 'text-on-surface-variant'
+                        }`}
+                      >
+                        {slotCount} {slotCount === 1 ? 'meal' : 'meals'}
+                      </span>
                     </button>
                   );
                 })}
               </div>
-            </div>
+            </section>
 
-            <div className="flex flex-col gap-1">
-              <label htmlFor="m-title" className="font-label text-xs font-semibold text-on-surface-variant">
-                Meal Name
-              </label>
-              <input
-                id="m-title"
-                type="text"
-                required
-                placeholder="e.g. Grilled Paneer & Quinoa Bowl"
-                value={newMealTitle}
-                onChange={(e) => setNewMealTitle(e.target.value)}
-                className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
-              />
-            </div>
+            {/* Coach Recipes Library Selector */}
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3 shadow-[0_1px_3px_rgba(20,22,25,0.04)]">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-xl bg-brand-green/10 border border-brand-green/25 flex items-center justify-center text-brand-green shrink-0">
+                    <BookOpen className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div className="flex flex-col">
+                    <h2 className="font-title text-sm font-semibold text-on-surface leading-tight">
+                      Coach Recipes
+                    </h2>
+                    <span className="font-label text-[11px] text-on-surface-variant">
+                      Tap recipes to add to {slotLabel}
+                    </span>
+                  </div>
+                </div>
+                <span className="font-mono text-xs font-semibold text-on-surface-variant tabular-nums">
+                  {filteredRecipes.length}
+                </span>
+              </div>
 
-            <div className="flex flex-col gap-1">
-              <label htmlFor="m-items" className="font-label text-xs font-semibold text-on-surface-variant">
-                Portion &amp; Ingredients
-              </label>
-              <input
-                id="m-items"
-                type="text"
-                placeholder="e.g. 150g paneer, 120g cooked quinoa, cucumber salad"
-                value={newMealItems}
-                onChange={(e) => setNewMealItems(e.target.value)}
-                className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
-              />
-            </div>
+              <div className="relative flex items-center">
+                <Search
+                  className="w-4 h-4 text-on-surface-variant absolute left-3.5 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={recipeSearch}
+                  onChange={(e) => setRecipeSearch(e.target.value)}
+                  placeholder="Search recipes or ingredients..."
+                  aria-label="Search coach recipes"
+                  className={`w-full min-h-11 pl-10 ${recipeSearch ? 'pr-10' : 'pr-4'} rounded-full bg-surface-container-low border border-outline-variant/80 text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:bg-surface focus:border-primary outline-none`}
+                />
+                {recipeSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setRecipeSearch('')}
+                    aria-label="Clear recipe search"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-1"
+                  >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="flex flex-col gap-1">
-                <label htmlFor="m-kcal" className="font-label text-[11px] text-on-surface-variant">
-                  kcal
-                </label>
-                <input
-                  id="m-kcal"
-                  type="number"
-                  inputMode="numeric"
-                  value={newMealKcal}
-                  onChange={(e) => setNewMealKcal(e.target.value)}
-                  className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
-                />
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {(
+                  [
+                    { id: 'all', label: `All (${recipeCounts.all})` },
+                    { id: 'breakfast', label: `Breakfast (${recipeCounts.breakfast})` },
+                    { id: 'lunch-dinner', label: `Mains (${recipeCounts['lunch-dinner']})` },
+                    { id: 'snack', label: `Snacks (${recipeCounts.snack})` },
+                  ] as const
+                ).map((tab) => {
+                  const active = recipeCategoryFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setRecipeCategoryFilter(tab.id)}
+                      className={`min-h-8 px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                        active
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
               </div>
-              <div className="flex flex-col gap-1">
-                <label htmlFor="m-p" className="font-label text-[11px] text-on-surface-variant">
-                  Protein
-                </label>
-                <input
-                  id="m-p"
-                  type="number"
-                  inputMode="numeric"
-                  value={newMealProtein}
-                  onChange={(e) => setNewMealProtein(e.target.value)}
-                  className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label htmlFor="m-c" className="font-label text-[11px] text-on-surface-variant">
-                  Carbs
-                </label>
-                <input
-                  id="m-c"
-                  type="number"
-                  inputMode="numeric"
-                  value={newMealCarbs}
-                  onChange={(e) => setNewMealCarbs(e.target.value)}
-                  className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label htmlFor="m-f" className="font-label text-[11px] text-on-surface-variant">
-                  Fat
-                </label>
-                <input
-                  id="m-f"
-                  type="number"
-                  inputMode="numeric"
-                  value={newMealFat}
-                  onChange={(e) => setNewMealFat(e.target.value)}
-                  className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
-                />
-              </div>
-            </div>
 
-            <div className="flex flex-col gap-1">
-              <label htmlFor="m-tip" className="font-label text-xs font-semibold text-on-surface-variant">
-                Coach Swap / Prep Tip (optional)
-              </label>
-              <input
-                id="m-tip"
-                type="text"
-                placeholder="e.g. Swap paneer for 140g chicken breast if preferred"
-                value={newMealTip}
-                onChange={(e) => setNewMealTip(e.target.value)}
-                className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
-              />
-            </div>
+              <div className="flex flex-col gap-2">
+                {filteredRecipes.length === 0 ? (
+                  <div className="rounded-2xl bg-surface-container-low p-5 text-center flex flex-col items-center gap-2.5">
+                    <span className="font-body text-xs text-on-surface-variant">
+                      {recipes.length === 0
+                        ? 'No saved recipes in your Coach Recipes library yet.'
+                        : 'No recipes match your search.'}
+                    </span>
+                    {recipes.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRecipeSearch('');
+                          setRecipeCategoryFilter('all');
+                        }}
+                        className="min-h-8 px-3.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface"
+                      >
+                        Reset filters
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  filteredRecipes.map((recipe) => {
+                    const added = isRecipeAddedToSlot(recipe);
+                    const RecipeIcon =
+                      recipe.category === 'breakfast'
+                        ? BreakfastIcon
+                        : recipe.category === 'snack'
+                        ? SnacksIcon
+                        : LunchIcon;
+                    return (
+                      <button
+                        key={recipe.id}
+                        type="button"
+                        onClick={() => handleToggleRecipeForSlot(recipe)}
+                        className={`w-full rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-3 text-left transition-all ${
+                          added
+                            ? 'bg-surface-container-low border-primary/60'
+                            : 'bg-surface-container-low/50 border-outline-variant/75 hover:bg-surface-container-low'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="w-10 h-10 rounded-xl bg-surface border border-outline-variant/70 flex items-center justify-center shrink-0">
+                            <RecipeIcon className="w-5 h-5 text-primary" />
+                          </div>
+                          <div className="flex flex-col min-w-0 flex-1">
+                            <span className="font-title text-sm font-semibold text-on-surface truncate">
+                              {recipe.name}
+                            </span>
+                            <span className="font-body text-[11px] text-on-surface-variant truncate">
+                              {recipe.ingredientsSummary}
+                            </span>
+                            <div className="flex items-center gap-2 text-[11px] font-mono text-on-surface-variant tabular-nums mt-0.5">
+                              <span className="font-semibold text-on-surface">{recipe.kcal} kcal</span>
+                              <span className="text-brand-green font-semibold">{recipe.protein}P</span>
+                              <span className="text-brand-coral font-semibold">{recipe.carbs}C</span>
+                              <span className="text-brand-blue font-semibold">{recipe.fat}F</span>
+                              <span className="inline-flex items-center gap-0.5 text-on-surface-variant">
+                                <Clock className="w-3 h-3" aria-hidden="true" />
+                                {recipe.prepMinutes}m
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <span
+                          className={`inline-flex items-center gap-1 min-h-8 px-2.5 rounded-full font-label text-[11px] font-semibold shrink-0 ${
+                            added
+                              ? 'bg-primary text-on-primary'
+                              : 'bg-surface border border-outline-variant text-on-surface'
+                          }`}
+                        >
+                          {added ? (
+                            <>
+                              <Check className="w-3 h-3" aria-hidden="true" />
+                              <span>Added</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="w-3 h-3" aria-hidden="true" />
+                              <span>Add</span>
+                            </>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </section>
+
+            <button
+              type="button"
+              onClick={() => setShowCustomMealForm(true)}
+              className="w-full min-h-11 rounded-2xl border border-dashed border-outline-variant bg-surface px-4 py-2.5 font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Or Add Custom Meal Manually</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowCustomMealForm(false);
+                setScreen('meals');
+              }}
+              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all"
+            >
+              Done ({draft.prescribedMeals.length}{' '}
+              {draft.prescribedMeals.length === 1 ? 'meal' : 'meals'})
+            </button>
           </div>
+        </PlanShell>
+      );
+    }
 
-          <button
-            type="submit"
-            className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all"
-          >
-            Add Meal to Plan
-          </button>
-        </form>
+    return (
+      <PlanShell
+        title={editingMealId ? 'Edit Meal' : 'Custom Meal'}
+        subtitle={draft.name}
+        onBack={() => {
+          if (!editingMealId && showCustomMealForm) {
+            setShowCustomMealForm(false);
+            return;
+          }
+          setEditingMealId(null);
+          setShowCustomMealForm(false);
+          setScreen('meals');
+        }}
+      >
+        <div className="flex flex-col gap-4">
+          {editingMealId && recipes.length > 0 && (
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-title text-sm font-semibold text-on-surface">
+                  Swap with Coach Recipe
+                </span>
+                <span className="font-label text-[11px] text-on-surface-variant">
+                  Loads into editor
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {recipes.map((recipe) => (
+                  <button
+                    key={recipe.id}
+                    type="button"
+                    onClick={() => handleToggleRecipeForSlot(recipe)}
+                    className="min-h-9 px-3 py-1.5 rounded-full bg-water-tint border border-brand-sky/40 font-label text-xs font-semibold text-brand-blue-dark hover:bg-brand-sky/20 shrink-0 whitespace-nowrap"
+                  >
+                    {recipe.name} · {recipe.kcal} kcal
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <form onSubmit={handleAddMeal} className="flex flex-col gap-4">
+            <div className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3.5">
+              <div className="flex flex-col gap-1.5">
+                <span className="font-label text-xs font-semibold text-on-surface-variant">
+                  Meal Slot
+                </span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {SLOT_OPTIONS.map((opt) => {
+                    const active = newMealSlot === opt.slot;
+                    return (
+                      <button
+                        key={opt.slot}
+                        type="button"
+                        onClick={() => setNewMealSlot(opt.slot)}
+                        className={`min-h-10 px-2 rounded-xl border font-label text-xs font-semibold transition-colors ${
+                          active
+                            ? 'bg-primary text-on-primary border-primary'
+                            : 'bg-surface-container-low border-outline-variant/70 text-on-surface'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="m-title" className="font-label text-xs font-semibold text-on-surface-variant">
+                  Meal Name
+                </label>
+                <input
+                  id="m-title"
+                  type="text"
+                  required
+                  placeholder="e.g. Grilled Paneer & Quinoa Bowl"
+                  value={newMealTitle}
+                  onChange={(e) => setNewMealTitle(e.target.value)}
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="m-items" className="font-label text-xs font-semibold text-on-surface-variant">
+                  Portion &amp; Ingredients
+                </label>
+                <input
+                  id="m-items"
+                  type="text"
+                  placeholder="e.g. 150g paneer, 120g cooked quinoa, cucumber salad"
+                  value={newMealItems}
+                  onChange={(e) => setNewMealItems(e.target.value)}
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="m-kcal" className="font-label text-[11px] text-on-surface-variant">
+                    kcal
+                  </label>
+                  <input
+                    id="m-kcal"
+                    type="number"
+                    inputMode="numeric"
+                    value={newMealKcal}
+                    onChange={(e) => setNewMealKcal(e.target.value)}
+                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="m-p" className="font-label text-[11px] text-on-surface-variant">
+                    Protein
+                  </label>
+                  <input
+                    id="m-p"
+                    type="number"
+                    inputMode="numeric"
+                    value={newMealProtein}
+                    onChange={(e) => setNewMealProtein(e.target.value)}
+                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="m-c" className="font-label text-[11px] text-on-surface-variant">
+                    Carbs
+                  </label>
+                  <input
+                    id="m-c"
+                    type="number"
+                    inputMode="numeric"
+                    value={newMealCarbs}
+                    onChange={(e) => setNewMealCarbs(e.target.value)}
+                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="m-f" className="font-label text-[11px] text-on-surface-variant">
+                    Fat
+                  </label>
+                  <input
+                    id="m-f"
+                    type="number"
+                    inputMode="numeric"
+                    value={newMealFat}
+                    onChange={(e) => setNewMealFat(e.target.value)}
+                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="m-tip" className="font-label text-xs font-semibold text-on-surface-variant">
+                  Coach Swap / Prep Tip (optional)
+                </label>
+                <input
+                  id="m-tip"
+                  type="text"
+                  placeholder="e.g. Swap paneer for 140g chicken breast if preferred"
+                  value={newMealTip}
+                  onChange={(e) => setNewMealTip(e.target.value)}
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all"
+            >
+              {editingMealId ? 'Save Meal Changes' : 'Add Meal to Plan'}
+            </button>
+          </form>
+        </div>
       </PlanShell>
     );
   }
@@ -605,21 +1216,66 @@ export function CoachPlanDetailView({
   if (screen === 'workouts') {
     return (
       <PlanShell
-        title="Weekly Workout Split"
-        subtitle={`${draft.daysPerWeek} days/wk · ${draft.equipment}`}
-        onBack={() => setScreen('overview')}
-        rightSlot={
-          <button
-            type="button"
-            onClick={() => setScreen('add-exercise')}
-            className="inline-flex items-center gap-1 min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Add Exercise</span>
-          </button>
-        }
+        title={planKind === 'workout' ? draft.name || 'Workout Plan' : 'Weekly Workout Split'}
+        subtitle={`${draft.daysPerWeek} days/wk · ${totalWeeklyExercises} exercises · ${draft.equipment}`}
+        onBack={() => (planKind === 'workout' ? onBack() : setScreen('overview'))}
       >
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3.5">
+          {planKind === 'workout' && (
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="wp-detail-name"
+                  className="font-label text-[11px] font-semibold text-on-surface-variant"
+                >
+                  Workout Plan Name
+                </label>
+                <input
+                  id="wp-detail-name"
+                  type="text"
+                  value={draft.name}
+                  onChange={(e) => persistDraft({ ...draft, name: e.target.value })}
+                  className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/80 font-title text-sm font-semibold text-on-surface outline-none focus:bg-surface focus:border-primary"
+                />
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {WORKOUT_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => persistDraft({ ...draft, category: cat })}
+                    className={`min-h-8 px-3 rounded-full font-label text-[11px] font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                      draft.category === cat
+                        ? 'bg-primary text-on-primary'
+                        : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {WORKOUT_EQUIPMENT.map((eq) => (
+                  <button
+                    key={eq}
+                    type="button"
+                    onClick={() => persistDraft({ ...draft, equipment: eq })}
+                    className={`min-h-8 px-3 rounded-full font-label text-[11px] font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                      draft.equipment === eq
+                        ? 'bg-primary text-on-primary'
+                        : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    {eq}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Unified Mon–Sun Day Rail */}
           <div className="grid grid-cols-7 gap-1">
             {WEEKDAY_ORDER.map((dayIdx) => {
               const dayObj = draft.weeklySchedule.find((d) => d.dayIndex === dayIdx);
@@ -631,10 +1287,11 @@ export function CoachPlanDetailView({
                   onClick={() => {
                     setSelectedDayIdx(dayIdx);
                     setEditingExId(null);
+                    setSelectedMuscles(focusToBodyMuscles(dayObj?.focus ?? ''));
                   }}
                   className={`min-h-12 rounded-2xl border flex flex-col items-center justify-center gap-0.5 transition-colors ${
                     active
-                      ? 'bg-primary text-on-primary border-primary'
+                      ? 'bg-primary text-on-primary border-primary shadow-sm'
                       : 'bg-surface border-outline-variant/80 text-on-surface hover:bg-surface-container-low'
                   }`}
                 >
@@ -647,7 +1304,7 @@ export function CoachPlanDetailView({
                         ? 'text-on-primary/80'
                         : dayObj?.isRest
                         ? 'text-on-surface-variant'
-                        : 'text-primary'
+                        : 'text-brand-blue-dark'
                     }`}
                   >
                     {dayObj?.isRest ? 'Rest' : `${dayObj?.exercises.length ?? 0} ex`}
@@ -658,7 +1315,8 @@ export function CoachPlanDetailView({
           </div>
 
           {activeDay && (
-            <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3">
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3.5">
+              {/* Day Header */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex-1 min-w-0">
                   <input
@@ -671,7 +1329,7 @@ export function CoachPlanDetailView({
                     className="w-full bg-transparent font-title text-base font-semibold text-on-surface outline-none border-b border-transparent focus:border-primary"
                   />
                   <span className="font-body text-xs text-on-surface-variant tabular-nums">
-                    {activeDay.dayName} · {activeDay.isRest ? 'Recovery day' : `${activeDay.durationMin} min`}
+                    {activeDay.dayName} · {activeDay.isRest ? 'Recovery day' : `${activeDay.durationMin} min · ${activeDay.exercises.length} exercises`}
                   </span>
                 </div>
                 <button
@@ -691,48 +1349,71 @@ export function CoachPlanDetailView({
               </div>
 
               {activeDay.isRest ? (
-                <div className="rounded-2xl bg-surface-container-low p-5 text-center flex flex-col items-center gap-2">
+                <div className="rounded-2xl bg-surface-container-low p-5 text-center flex flex-col items-center gap-2.5">
                   <p className="font-body text-xs text-on-surface-variant">
                     Scheduled as an active recovery &amp; step goal day.
                   </p>
                   <button
                     type="button"
-                    onClick={() => setScreen('add-exercise')}
+                    onClick={() => {
+                      setExerciseSearch('');
+                      setSelectedMuscles(focusToBodyMuscles(activeDay.focus));
+                      setScreen('add-exercise');
+                    }}
                     className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
                   >
-                    + Add Exercise Anyway
+                    Add Exercise to {activeDay.dayShort}
                   </button>
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">
+                  {coveredBodyMuscles.length > 0 && (
+                    <div className="flex items-center gap-1.5 flex-wrap pb-1">
+                      <span className="font-label text-[11px] text-on-surface-variant">
+                        Muscles hit:
+                      </span>
+                      {coveredBodyMuscles.map((id) => (
+                        <span
+                          key={id}
+                          className="px-2 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/25 font-label text-[10px] font-semibold text-brand-green"
+                        >
+                          {BODY_MUSCLE_META[id].label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                   {activeDay.exercises.length === 0 ? (
-                    <p className="rounded-2xl bg-surface-container-low p-4 text-center text-xs text-on-surface-variant">
-                      No exercises added for {activeDay.dayName} yet.
-                    </p>
+                    <div className="rounded-2xl bg-surface-container-low p-4 text-center flex flex-col items-center gap-2">
+                      <p className="text-xs text-on-surface-variant">
+                        No exercises added for {activeDay.dayName} yet.
+                      </p>
+                    </div>
                   ) : (
                     activeDay.exercises.map((ex) => (
                       <div
                         key={ex.id}
-                        className="rounded-2xl bg-surface-container-low px-3.5 py-3 flex items-center justify-between gap-2"
+                        className="rounded-2xl bg-surface-container-low px-3.5 py-3 flex flex-col gap-2"
                       >
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-title text-sm font-semibold text-on-surface truncate">
-                            {ex.name}
-                          </span>
-                          <span className="font-body text-xs text-on-surface-variant">
-                            {ex.muscleGroup}
-                          </span>
-                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-title text-sm font-semibold text-on-surface truncate">
+                              {ex.name}
+                            </span>
+                            <span className="font-body text-xs text-on-surface-variant">
+                              {ex.muscleGroup}
+                            </span>
+                          </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {editingExId === ex.id ? (
-                            <div className="flex items-center gap-1">
-                              <input
-                                type="text"
-                                value={editingSetsReps}
-                                onChange={(e) => setEditingSetsReps(e.target.value)}
-                                className="w-20 min-h-9 px-2 rounded-lg bg-surface border border-outline-variant font-mono text-xs"
-                              />
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {editingExId === ex.id ? (
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="text"
+                                  value={editingSetsReps}
+                                  onChange={(e) => setEditingSetsReps(e.target.value)}
+                                  className="w-20 min-h-9 px-2 rounded-lg bg-surface border border-outline-variant font-mono text-xs"
+                                />
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -781,17 +1462,49 @@ export function CoachPlanDetailView({
                             >
                               <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
+                          </div>
                         </div>
+
+                        {editingExId === ex.id && (
+                          <div className="pt-2 border-t border-outline-variant/60 flex items-center gap-1.5 flex-wrap">
+                            {['3 × 8', '3 × 10', '3 × 12', '4 × 8', '4 × 10', '4 × 12', '3 × 15'].map((preset) => (
+                              <button
+                                key={preset}
+                                type="button"
+                                onClick={() => {
+                                  updateDaySchedule((day) => ({
+                                    ...day,
+                                    exercises: day.exercises.map((item) =>
+                                      item.id === ex.id ? { ...item, setsReps: preset } : item
+                                    ),
+                                  }));
+                                  setEditingExId(null);
+                                }}
+                                className={`min-h-8 px-2.5 py-1 rounded-full font-mono text-xs font-semibold tabular-nums ${
+                                  ex.setsReps === preset
+                                    ? 'bg-primary text-on-primary'
+                                    : 'bg-surface border border-outline-variant/80 text-on-surface'
+                                }`}
+                              >
+                                {preset}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ))
                   )}
 
                   <button
                     type="button"
-                    onClick={() => setScreen('add-exercise')}
-                    className="min-h-11 rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/50 px-3 py-2 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-surface-container-low mt-1"
+                    onClick={() => {
+                      setExerciseSearch('');
+                      setSelectedMuscles(focusToBodyMuscles(activeDay.focus));
+                      setScreen('add-exercise');
+                    }}
+                    className="min-h-11 rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/60 px-3 py-2 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-surface-container mt-1 transition-colors"
                   >
-                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <Plus className="w-4 h-4 text-primary" aria-hidden="true" />
                     <span>Add Exercise to {activeDay.dayShort}</span>
                   </button>
                 </div>
@@ -803,97 +1516,157 @@ export function CoachPlanDetailView({
     );
   }
 
-  // SCREEN: ADD EXERCISE LIBRARY PAGE
+  // SCREEN: DEDICATED ADD EXERCISE PAGE
   if (screen === 'add-exercise') {
     return (
       <PlanShell
         title="Add Exercise"
-        subtitle={`For ${activeDay?.dayName ?? 'Workout Day'}`}
+        subtitle={activeDay ? `${activeDay.dayName} · ${activeDay.focus}` : draft.name}
         onBack={() => setScreen('workouts')}
+        rightSlot={
+          <button
+            type="button"
+            onClick={() => setScreen('workouts')}
+            className="min-h-10 px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+          >
+            Done ({activeDay?.exercises.length ?? 0})
+          </button>
+        }
       >
-        <div className="flex flex-col gap-3">
-          <div className="relative flex items-center">
-            <Search
-              className="w-4 h-4 text-on-surface-variant absolute left-3.5 pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={exerciseSearch}
-              onChange={(e) => setExerciseSearch(e.target.value)}
-              placeholder="Search exercises, muscle, equipment..."
-              aria-label="Search exercises"
-              className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface border border-outline-variant/80 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none"
-            />
-            {exerciseSearch && (
-              <button
-                type="button"
-                onClick={() => setExerciseSearch('')}
-                aria-label="Clear exercise search"
-                className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-1"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+        <div className="flex flex-col gap-3.5">
+          <WorkoutBodyMap
+            selectedMuscles={selectedMuscles}
+            onToggleMuscle={(id) => {
+              setExerciseSearch('');
+              setSelectedMuscles((prev) =>
+                prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]
+              );
+            }}
+            onReset={() => setSelectedMuscles([])}
+            coveredMuscles={coveredBodyMuscles}
+            onAutoAddSelected={handleAutoAddBodyLifts}
+            autoAddCount={suggestedBodyLifts.length}
+          />
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-            {(['All', ...MUSCLE_CATEGORIES] as const).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setPickerMuscle(cat)}
-                className={`min-h-9 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  pickerMuscle === cat
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface border border-outline-variant/80 text-on-surface-variant'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-col gap-2">
-            {catalogFiltered.length === 0 ? (
-              <div className="rounded-2xl bg-surface border border-outline-variant/80 p-5 text-center flex flex-col items-center gap-2">
-                <span className="font-body text-xs text-on-surface-variant">
-                  No matching exercises for &ldquo;{exerciseSearch}&rdquo;
-                </span>
+          <div className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3 shadow-[0_1px_3px_rgba(20,22,25,0.04)]">
+            <div className="relative flex items-center">
+              <Search
+                className="w-4 h-4 text-on-surface-variant absolute left-3.5 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={exerciseSearch}
+                onChange={(e) => setExerciseSearch(e.target.value)}
+                placeholder="Search exercises, muscle, equipment..."
+                aria-label="Search exercises"
+                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface-container-low border border-outline-variant/80 text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:bg-surface focus:border-primary outline-none"
+              />
+              {exerciseSearch && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setExerciseSearch('');
-                    setPickerMuscle('All');
-                  }}
-                  className="min-h-9 px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface"
+                  onClick={() => setExerciseSearch('')}
+                  aria-label="Clear exercise search"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-1"
                 >
-                  Reset filter
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
-              </div>
-            ) : (
-              catalogFiltered.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleAddExercise(item)}
-                  className="w-full rounded-2xl bg-surface border border-outline-variant/80 px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container-low active:scale-[0.99] transition-all"
-                >
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-title text-sm font-semibold text-on-surface truncate">
-                      {item.name}
-                    </span>
-                    <span className="font-body text-xs text-on-surface-variant truncate">
-                      {item.subMuscle} · {item.equipment}
-                    </span>
-                  </div>
-                  <span className="font-mono text-xs font-semibold text-primary shrink-0">
-                    + {item.defaultSetsReps}
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {EQUIPMENT_FILTERS.map((eq) => {
+                const active = equipmentFilter === eq;
+                return (
+                  <button
+                    key={eq}
+                    type="button"
+                    onClick={() => setEquipmentFilter(eq)}
+                    className={`min-h-8 px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                      active
+                        ? 'bg-primary text-on-primary'
+                        : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    {eq}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              {catalogFiltered.length === 0 ? (
+                <div className="rounded-2xl bg-surface-container-low p-4 text-center flex flex-col items-center gap-2">
+                  <span className="font-body text-xs text-on-surface-variant">
+                    No matching exercises found.
                   </span>
-                </button>
-              ))
-            )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExerciseSearch('');
+                      setEquipmentFilter('All');
+                      setSelectedMuscles([]);
+                    }}
+                    className="min-h-8 px-3.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface"
+                  >
+                    Reset filters
+                  </button>
+                </div>
+              ) : (
+                catalogFiltered.map((item) => {
+                  const isAdded = activeDayExerciseNames.has(item.name.toLowerCase());
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleToggleExerciseFromCatalog(item)}
+                      className={`w-full rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-all ${
+                        isAdded
+                          ? 'bg-surface-container-low border-primary/60'
+                          : 'bg-surface-container-low/50 border-outline-variant/70 hover:bg-surface-container-low'
+                      }`}
+                    >
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-title text-sm font-semibold text-on-surface truncate">
+                          {item.name}
+                        </span>
+                        <span className="font-body text-[11px] text-on-surface-variant truncate">
+                          {item.subMuscle} · {item.equipment} · {item.defaultSetsReps}
+                        </span>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 min-h-8 px-2.5 rounded-full font-label text-[11px] font-semibold shrink-0 ${
+                          isAdded
+                            ? 'bg-primary text-on-primary'
+                            : 'bg-surface border border-outline-variant text-on-surface'
+                        }`}
+                      >
+                        {isAdded ? (
+                          <>
+                            <Check className="w-3 h-3" aria-hidden="true" />
+                            <span>Added</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="w-3 h-3" aria-hidden="true" />
+                            <span>Add</span>
+                          </>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setScreen('workouts')}
+            className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all"
+          >
+            Done ({activeDay?.exercises.length ?? 0} exercises)
+          </button>
         </div>
       </PlanShell>
     );
@@ -901,15 +1674,28 @@ export function CoachPlanDetailView({
 
   // SCREEN: ASSIGN CLIENTS PAGE
   if (screen === 'clients') {
+    const assignSubtitle =
+      planKind === 'workout'
+        ? `${draft.daysPerWeek}-day split · ${draft.equipment}`
+        : planKind === 'meal'
+        ? `${draft.kcal.toLocaleString()} kcal · ${draft.prescribedMeals.length} meal picks`
+        : `${draft.kcal.toLocaleString()} kcal · ${draft.daysPerWeek}-day split`;
+    const assignHelperText =
+      planKind === 'workout'
+        ? "Assigning immediately updates the client's weekly workout split."
+        : planKind === 'meal'
+        ? "Assigning immediately updates the client's daily nutrition targets and meal picks."
+        : "Assigning immediately updates the client's daily nutrition targets, meal picks, and training split.";
+
     return (
       <PlanShell
         title="Assign & Sync Plan"
-        subtitle={`${draft.kcal} kcal · ${draft.daysPerWeek}-day split`}
+        subtitle={assignSubtitle}
         onBack={() => setScreen('overview')}
       >
         <div className="flex flex-col gap-3">
           <p className="font-body text-xs text-on-surface-variant px-0.5">
-            Assigning immediately updates the client&apos;s daily nutrition targets and training split.
+            {assignHelperText}
           </p>
 
           {clients.length > 4 && (
@@ -998,194 +1784,222 @@ export function CoachPlanDetailView({
     );
   }
 
-  // SCREEN: PLAN OVERVIEW (Native tappable summary cards — no website tab bars)
+  // SCREEN: PLAN OVERVIEW
+  const hasMeals = draft.prescribedMeals.length > 0;
+
+  const workoutOverviewCard = (
+    <button
+      key="workout-card"
+      type="button"
+      onClick={() => setScreen('workouts')}
+      className="w-full rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 text-left flex flex-col gap-3 hover:bg-surface-container-low/50 active:scale-[0.995] transition-all"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span className="w-9 h-9 rounded-xl bg-brand-coral/15 border border-brand-coral/35 flex items-center justify-center text-brand-coral shrink-0">
+            <Dumbbell className="w-4 h-4" aria-hidden="true" />
+          </span>
+          <div className="flex flex-col">
+            <span className="font-title text-[16px] font-semibold text-on-surface">
+              7-Day Workout Split
+            </span>
+            <span className="font-body text-xs text-on-surface-variant tabular-nums">
+              {draft.daysPerWeek} training days · {totalWeeklyExercises} exercises · {draft.equipment}
+            </span>
+          </div>
+        </div>
+        <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+      </div>
+
+      {overviewMuscleSummary && (
+        <span className="font-body text-xs text-on-surface-variant truncate">
+          Focus: {overviewMuscleSummary}
+        </span>
+      )}
+
+      <div className="grid grid-cols-7 gap-1 pt-0.5">
+        {WEEKDAY_ORDER.map((dayIdx) => {
+          const dayObj = draft.weeklySchedule.find((d) => d.dayIndex === dayIdx);
+          return (
+            <div
+              key={dayIdx}
+              className={`rounded-xl py-1.5 px-1 text-center ${
+                dayObj?.isRest
+                  ? 'bg-surface-container-low text-on-surface-variant'
+                  : 'bg-primary text-on-primary'
+              }`}
+            >
+              <div className="font-label text-[10px] font-semibold">
+                {dayObj?.dayShort ?? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dayIdx]}
+              </div>
+              <div className="text-[9px] font-medium">
+                {dayObj?.isRest ? 'Rest' : `${dayObj?.exercises.length ?? 0} ex`}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </button>
+  );
+
+  const nutritionOverviewCard = (
+    <button
+      key="nutrition-card"
+      type="button"
+      onClick={() => setScreen('nutrition-targets')}
+      className="w-full rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 text-left flex flex-col gap-3 hover:bg-surface-container-low/50 active:scale-[0.995] transition-all"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span className="w-9 h-9 rounded-xl bg-surface-container-low border border-outline-variant flex items-center justify-center text-primary shrink-0">
+            <Utensils className="w-4 h-4" aria-hidden="true" />
+          </span>
+          <div className="flex flex-col">
+            <span className="font-title text-[16px] font-semibold text-on-surface">
+              Daily Nutrition Targets
+            </span>
+            <span className="font-body text-xs text-on-surface-variant tabular-nums">
+              {draft.kcal.toLocaleString()} kcal · {(draft.waterGoalMl / 1000).toFixed(1)} L water · {draft.fibre}g fibre
+            </span>
+          </div>
+        </div>
+        <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+      </div>
+
+      <div className="w-full h-2 rounded-full bg-surface-container-high overflow-hidden flex">
+        <div className="h-full bg-brand-green" style={{ width: `${macroPct.p}%` }} />
+        <div className="h-full bg-brand-coral" style={{ width: `${macroPct.c}%` }} />
+        <div className="h-full bg-brand-sky" style={{ width: `${macroPct.f}%` }} />
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 tabular-nums">
+        <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
+          <span className="font-mono text-sm font-semibold text-on-surface">
+            {draft.protein}g
+          </span>
+          <span className="font-label text-[11px] text-brand-green font-medium">
+            Protein ({macroPct.p}%)
+          </span>
+        </div>
+        <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
+          <span className="font-mono text-sm font-semibold text-on-surface">
+            {draft.carbs}g
+          </span>
+          <span className="font-label text-[11px] text-brand-coral font-medium">
+            Carbs ({macroPct.c}%)
+          </span>
+        </div>
+        <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
+          <span className="font-mono text-sm font-semibold text-on-surface">
+            {draft.fat}g
+          </span>
+          <span className="font-label text-[11px] text-brand-blue font-medium">
+            Fat ({macroPct.f}%)
+          </span>
+        </div>
+      </div>
+    </button>
+  );
+
+  const prescribedMealsOverviewCard = (
+    <button
+      key="meals-card"
+      type="button"
+      onClick={() => (hasMeals ? setScreen('meals') : openMealForm(undefined, 'lunch'))}
+      className="w-full rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 text-left flex flex-col gap-3 hover:bg-surface-container-low/50 active:scale-[0.995] transition-all"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span className="w-9 h-9 rounded-xl bg-water-tint border border-brand-sky/45 flex items-center justify-center text-brand-blue shrink-0">
+            <Droplets className="w-4 h-4" aria-hidden="true" />
+          </span>
+          <div className="flex flex-col">
+            <span className="font-title text-[16px] font-semibold text-on-surface">
+              {hasMeals ? 'Assigned Meal Picks' : 'Add Meal Picks (Optional)'}
+            </span>
+            <span className="font-body text-xs text-on-surface-variant tabular-nums">
+              {hasMeals
+                ? `${draft.prescribedMeals.length} suggested meals · ~${prescribedTotalKcal.toLocaleString()} kcal/day avg`
+                : 'Suggest multiple meals per time slot so clients can choose'}
+            </span>
+          </div>
+        </div>
+        <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+      </div>
+
+      {hasMeals && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1 border-t border-outline-variant/60">
+          {SLOT_OPTIONS.map(({ slot, label }) => {
+            const count = draft.prescribedMeals.filter((m) => m.slot === slot).length;
+            return (
+              <div
+                key={slot}
+                className="rounded-xl bg-surface-container-low px-2.5 py-1.5 flex items-center justify-between gap-1 text-xs"
+              >
+                <span className="font-medium text-on-surface truncate">{label}</span>
+                <span className="font-mono text-[11px] font-semibold text-brand-blue-dark tabular-nums shrink-0">
+                  {count} {count === 1 ? 'meal' : 'meals'}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </button>
+  );
+
+  const clientsOverviewCard = (
+    <button
+      key="clients-card"
+      type="button"
+      onClick={() => setScreen('clients')}
+      className="w-full rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 text-left flex items-center justify-between gap-3 hover:bg-surface-container-low/50 active:scale-[0.995] transition-all"
+    >
+      <div className="flex items-center gap-2.5 min-w-0">
+        <span className="w-9 h-9 rounded-xl bg-[#F0F1F4] border border-outline-variant/80 flex items-center justify-center text-primary shrink-0">
+          <Users className="w-4 h-4" aria-hidden="true" />
+        </span>
+        <div className="flex flex-col min-w-0">
+          <span className="font-title text-[16px] font-semibold text-on-surface">
+            Assigned Clients ({assignedClientsList.length})
+          </span>
+          <span className="font-body text-xs text-on-surface-variant truncate">
+            {assignedClientsList.length > 0
+              ? assignedClientsList.map((c) => c.name.split(' ')[0]).join(', ')
+              : 'Tap to assign this plan to a client'}
+          </span>
+        </div>
+      </div>
+      <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+    </button>
+  );
+
   return (
     <PlanShell
       title={draft.name}
-      subtitle={`${draft.category} · ${draft.split}`}
+      subtitle={
+        planKind === 'meal'
+          ? `${draft.category} · ${draft.kcal.toLocaleString()} kcal`
+          : `${draft.category} · ${draft.split}`
+      }
       onBack={onBack}
       rightSlot={
-        <button
-          type="button"
-          onClick={() => setScreen('clients')}
-          className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
-        >
-          Assign ({draft.assignedClientIds.length})
-        </button>
+        planKind === 'combined' ? (
+          <button
+            type="button"
+            onClick={() => setScreen('clients')}
+            className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+          >
+            Assign ({draft.assignedClientIds.length})
+          </button>
+        ) : undefined
       }
     >
       <div className="flex flex-col gap-3.5">
-        {/* Tappable Card 1: Daily Nutrition Targets */}
-        <button
-          type="button"
-          onClick={() => setScreen('nutrition-targets')}
-          className="w-full rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 text-left flex flex-col gap-3 hover:bg-surface-container-low/50 active:scale-[0.995] transition-all"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-xl bg-surface-container-low border border-outline-variant flex items-center justify-center text-primary shrink-0">
-                <Utensils className="w-4 h-4" aria-hidden="true" />
-              </span>
-              <div className="flex flex-col">
-                <span className="font-title text-[16px] font-semibold text-on-surface">
-                  Daily Nutrition Targets
-                </span>
-                <span className="font-body text-xs text-on-surface-variant tabular-nums">
-                  {draft.kcal.toLocaleString()} kcal · {(draft.waterGoalMl / 1000).toFixed(1)} L water · {draft.fibre}g fibre
-                </span>
-              </div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
-          </div>
-
-          <div className="w-full h-2 rounded-full bg-surface-container-high overflow-hidden flex">
-            <div className="h-full bg-brand-green" style={{ width: `${macroPct.p}%` }} />
-            <div className="h-full bg-brand-coral" style={{ width: `${macroPct.c}%` }} />
-            <div className="h-full bg-brand-sky" style={{ width: `${macroPct.f}%` }} />
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 tabular-nums">
-            <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
-              <span className="font-mono text-sm font-semibold text-on-surface">
-                {draft.protein}g
-              </span>
-              <span className="font-label text-[11px] text-brand-green font-medium">
-                Protein ({macroPct.p}%)
-              </span>
-            </div>
-            <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
-              <span className="font-mono text-sm font-semibold text-on-surface">
-                {draft.carbs}g
-              </span>
-              <span className="font-label text-[11px] text-brand-coral font-medium">
-                Carbs ({macroPct.c}%)
-              </span>
-            </div>
-            <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
-              <span className="font-mono text-sm font-semibold text-on-surface">
-                {draft.fat}g
-              </span>
-              <span className="font-label text-[11px] text-brand-blue font-medium">
-                Fat ({macroPct.f}%)
-              </span>
-            </div>
-          </div>
-        </button>
-
-        {/* Tappable Card 2: Prescribed Sample Meals */}
-        <button
-          type="button"
-          onClick={() => setScreen('meals')}
-          className="w-full rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 text-left flex flex-col gap-3 hover:bg-surface-container-low/50 active:scale-[0.995] transition-all"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-xl bg-water-tint border border-brand-sky/45 flex items-center justify-center text-brand-blue shrink-0">
-                <Droplets className="w-4 h-4" aria-hidden="true" />
-              </span>
-              <div className="flex flex-col">
-                <span className="font-title text-[16px] font-semibold text-on-surface">
-                  Prescribed Sample Meals
-                </span>
-                <span className="font-body text-xs text-on-surface-variant tabular-nums">
-                  {draft.prescribedMeals.length} meals · {prescribedTotalKcal.toLocaleString()} kcal total
-                </span>
-              </div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
-          </div>
-
-          {draft.prescribedMeals.length > 0 && (
-            <div className="flex flex-col gap-1.5 pt-1 border-t border-outline-variant/60">
-              {draft.prescribedMeals.slice(0, 3).map((m) => (
-                <div key={m.id} className="flex items-center justify-between text-xs gap-2">
-                  <span className="font-medium text-on-surface truncate">
-                    {m.title}
-                  </span>
-                  <span className="font-mono text-on-surface-variant shrink-0 tabular-nums">
-                    {m.kcal} kcal
-                  </span>
-                </div>
-              ))}
-              {draft.prescribedMeals.length > 3 && (
-                <span className="font-label text-[11px] font-semibold text-primary">
-                  +{draft.prescribedMeals.length - 3} more meals · Tap to edit
-                </span>
-              )}
-            </div>
-          )}
-        </button>
-
-        {/* Tappable Card 3: Weekly Workout Split */}
-        <button
-          type="button"
-          onClick={() => setScreen('workouts')}
-          className="w-full rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 text-left flex flex-col gap-3 hover:bg-surface-container-low/50 active:scale-[0.995] transition-all"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-xl bg-brand-coral/15 border border-brand-coral/35 flex items-center justify-center text-brand-coral shrink-0">
-                <Dumbbell className="w-4 h-4" aria-hidden="true" />
-              </span>
-              <div className="flex flex-col">
-                <span className="font-title text-[16px] font-semibold text-on-surface">
-                  7-Day Workout Split
-                </span>
-                <span className="font-body text-xs text-on-surface-variant">
-                  {draft.daysPerWeek} training days · {draft.equipment}
-                </span>
-              </div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
-          </div>
-
-          <div className="grid grid-cols-7 gap-1 pt-1">
-            {WEEKDAY_ORDER.map((dayIdx) => {
-              const dayObj = draft.weeklySchedule.find((d) => d.dayIndex === dayIdx);
-              return (
-                <div
-                  key={dayIdx}
-                  className={`rounded-xl py-1.5 px-1 text-center ${
-                    dayObj?.isRest
-                      ? 'bg-surface-container-low text-on-surface-variant'
-                      : 'bg-primary text-on-primary'
-                  }`}
-                >
-                  <div className="font-label text-[10px] font-semibold">
-                    {dayObj?.dayShort ?? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dayIdx]}
-                  </div>
-                  <div className="text-[9px] font-medium">
-                    {dayObj?.isRest ? 'Rest' : `${dayObj?.exercises.length ?? 0} ex`}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </button>
-
-        {/* Tappable Card 4: Assigned Clients */}
-        <button
-          type="button"
-          onClick={() => setScreen('clients')}
-          className="w-full rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 text-left flex items-center justify-between gap-3 hover:bg-surface-container-low/50 active:scale-[0.995] transition-all"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-[#F0F1F4] border border-outline-variant/80 flex items-center justify-center text-primary shrink-0">
-              <Users className="w-4 h-4" aria-hidden="true" />
-            </span>
-            <div className="flex flex-col min-w-0">
-              <span className="font-title text-[16px] font-semibold text-on-surface">
-                Assigned Clients ({assignedClientsList.length})
-              </span>
-              <span className="font-body text-xs text-on-surface-variant truncate">
-                {assignedClientsList.length > 0
-                  ? assignedClientsList.map((c) => c.name.split(' ')[0]).join(', ')
-                  : 'Tap to assign this plan to a client'}
-              </span>
-            </div>
-          </div>
-          <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
-        </button>
+        {planKind !== 'workout' && nutritionOverviewCard}
+        {planKind !== 'workout' && prescribedMealsOverviewCard}
+        {planKind !== 'meal' && workoutOverviewCard}
+        {planKind === 'combined' && clientsOverviewCard}
       </div>
     </PlanShell>
   );

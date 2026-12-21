@@ -5,8 +5,10 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ExternalLink,
   Heart,
   Mic,
+  Play,
   Plus,
   PlusCircle,
   QrCode,
@@ -18,6 +20,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { normalizeExternalHttpUrl } from '../utils/recipeMedia';
 import { QuickAddView } from '../components/QuickAddView';
 import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
 import {
@@ -152,6 +155,15 @@ function getSlotTitle(slot: MealSlot): string {
   return label === 'Snacks' ? 'Snack' : label;
 }
 
+function inferRecipeSlot(recipe: TrainerRecipe): MealSlot {
+  if (recipe.slot) return recipe.slot;
+  const lower = recipe.tag.toLowerCase();
+  if (lower.includes('breakfast') || lower.includes('morning')) return 'breakfast';
+  if (lower.includes('dinner')) return 'dinner';
+  if (lower.includes('snack')) return 'snack';
+  return 'lunch';
+}
+
 function getNutritionHighlight(item: {
   kcal: number;
   p: number;
@@ -276,6 +288,7 @@ export function AddFoodPage() {
   const [slot, setSlot] = useState<MealSlot | null>(mealModalSlot ?? 'breakfast');
   const [mealMenuOpen, setMealMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<FoodLibraryTab>(mealModalTab);
+  const [trainerSlotFilter, setTrainerSlotFilter] = useState<'all' | MealSlot>('all');
   const [query, setQuery] = useState('');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
 
@@ -559,16 +572,25 @@ export function AddFoodPage() {
     );
   }, [savedMeals, query]);
 
+  const slotCoachSuggestions = useMemo(() => {
+    if (!trainerConnected || !slot) return [];
+    return trainerRecipes.filter((r) => inferRecipeSlot(r) === slot);
+  }, [trainerConnected, trainerRecipes, slot]);
+
   const filteredTrainerRecipes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return trainerRecipes;
-    return trainerRecipes.filter(
-      (r) =>
+    return trainerRecipes.filter((r) => {
+      if (trainerSlotFilter !== 'all' && inferRecipeSlot(r) !== trainerSlotFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         r.name.toLowerCase().includes(q) ||
         r.tag.toLowerCase().includes(q) ||
         r.coachNote.toLowerCase().includes(q)
-    );
-  }, [trainerRecipes, query]);
+      );
+    });
+  }, [trainerRecipes, trainerSlotFilter, query]);
 
   const filteredFavoriteFoods = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -1310,10 +1332,50 @@ export function AddFoodPage() {
                           </div>
                         </section>
 
+                        {/* Slot Filter Pills */}
+                        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                          <button
+                            type="button"
+                            onClick={() => setTrainerSlotFilter('all')}
+                            className={`min-h-8 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                              trainerSlotFilter === 'all'
+                                ? 'bg-primary text-on-primary'
+                                : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
+                            }`}
+                          >
+                            All ({trainerRecipes.length})
+                          </button>
+                          {SLOT_OPTIONS.map((opt) => {
+                            const count = trainerRecipes.filter(
+                              (r) => inferRecipeSlot(r) === opt.slot
+                            ).length;
+                            if (count === 0) return null;
+                            const active = trainerSlotFilter === opt.slot;
+                            return (
+                              <button
+                                key={opt.slot}
+                                type="button"
+                                onClick={() => setTrainerSlotFilter(opt.slot)}
+                                className={`min-h-8 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                                  active
+                                    ? 'bg-primary text-on-primary'
+                                    : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
+                                }`}
+                              >
+                                {opt.label} ({count})
+                              </button>
+                            );
+                          })}
+                        </div>
+
                         {/* Section Header */}
                         <div className="flex items-baseline justify-between gap-2">
                           <h1 className="font-title text-[15px] font-semibold text-on-surface">
-                            {query.trim() ? 'Results' : activeLibraryMeta.sectionTitle}
+                            {query.trim()
+                              ? 'Results'
+                              : trainerSlotFilter === 'all'
+                              ? activeLibraryMeta.sectionTitle
+                              : `${getSlotLabel(trainerSlotFilter)} · Choose 1`}
                           </h1>
                           <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
                             {filteredTrainerRecipes.length}{' '}
@@ -1330,12 +1392,13 @@ export function AddFoodPage() {
                           <div className="flex flex-col gap-2">
                             {filteredTrainerRecipes.map((recipe) => {
                               const isJustAdded = justLoggedId === recipe.id;
+                              const safeYoutubeUrl = normalizeExternalHttpUrl(recipe.youtubeUrl);
                               return (
                                 <article
                                   key={recipe.id}
                                   className="rounded-[20px] bg-surface border border-outline-variant p-4 flex flex-col gap-2 transition-all"
                                 >
-                                  <div className="flex items-start justify-between gap-2">
+                                  <div className="flex items-start justify-between gap-2.5">
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -1350,19 +1413,33 @@ export function AddFoodPage() {
                                           fibre: recipe.fibre,
                                           verified: true,
                                           brand: 'Trainer recipe',
+                                          imageUrl: recipe.imageUrl,
+                                          ingredientsSummary: recipe.ingredientsSummary,
+                                          prepSteps: recipe.prepSteps,
+                                          youtubeUrl: recipe.youtubeUrl,
                                         })
                                       }
-                                      className="flex flex-col gap-0.5 min-w-0 flex-1 text-left rounded-xl hover:opacity-80 active:scale-[0.99] transition-all duration-100"
+                                      className="flex items-start gap-3 min-w-0 flex-1 text-left rounded-xl hover:opacity-85 active:scale-[0.99] transition-all duration-100"
                                     >
-                                      <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wide">
-                                        {recipe.tag}
-                                      </span>
-                                      <h2 className="font-title text-[15px] font-semibold text-on-surface">
-                                        {recipe.name}
-                                      </h2>
-                                      <p className="font-body text-sm text-on-surface-variant">
-                                        {recipe.coachNote}
-                                      </p>
+                                      {recipe.imageUrl && (
+                                        <img
+                                          src={recipe.imageUrl}
+                                          alt={recipe.name}
+                                          referrerPolicy="no-referrer"
+                                          className="w-16 h-16 rounded-2xl object-cover border border-outline-variant/80 shrink-0"
+                                        />
+                                      )}
+                                      <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                                        <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wide">
+                                          {recipe.tag}
+                                        </span>
+                                        <h2 className="font-title text-[15px] font-semibold text-on-surface truncate">
+                                          {recipe.name}
+                                        </h2>
+                                        <p className="font-body text-xs sm:text-sm text-on-surface-variant line-clamp-2">
+                                          {recipe.coachNote}
+                                        </p>
+                                      </div>
                                     </button>
                                     <button
                                       type="button"
@@ -1381,6 +1458,19 @@ export function AddFoodPage() {
                                       )}
                                     </button>
                                   </div>
+
+                                  {safeYoutubeUrl && (
+                                    <a
+                                      href={safeYoutubeUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline w-fit"
+                                    >
+                                      <Play className="w-3.5 h-3.5 text-brand-coral fill-current" aria-hidden="true" />
+                                      <span>Watch recipe video</span>
+                                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                                    </a>
+                                  )}
 
                                   <div className="pt-1.5 border-t border-outline-variant flex items-center justify-between gap-2">
                                     <span className="font-mono text-sm font-semibold text-on-surface tabular-nums">
@@ -1695,6 +1785,92 @@ export function AddFoodPage() {
                         </div>
                       </div>
                     )}
+                  </section>
+                )}
+
+                {/* Coach Suggested Picks for Active Slot */}
+                {trainerConnected && slot && slotCoachSuggestions.length > 0 && !query.trim() && (
+                  <section
+                    aria-label={`Coach picks for ${activeSlotLabel}`}
+                    className="rounded-2xl bg-surface border border-outline-variant p-3.5 flex flex-col gap-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Sparkles className="w-4 h-4 text-brand-green shrink-0" aria-hidden="true" />
+                        <span className="font-title text-sm font-semibold text-on-surface truncate">
+                          Coach picks for {activeSlotLabel}
+                        </span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface-variant shrink-0">
+                        Choose 1 · {slotCoachSuggestions.length}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      {slotCoachSuggestions.map((recipe) => {
+                        const isJustAdded = justLoggedId === `slot-opt-${recipe.id}`;
+                        return (
+                          <div
+                            key={recipe.id}
+                            className="rounded-xl bg-surface-container-low/75 border border-outline-variant/80 px-3 py-2 flex items-center justify-between gap-2"
+                          >
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openFoodDetail({
+                                  id: recipe.id,
+                                  name: recipe.name,
+                                  serving: recipe.serving,
+                                  kcal: recipe.kcal,
+                                  protein: recipe.protein,
+                                  carbs: recipe.carbs,
+                                  fat: recipe.fat,
+                                  fibre: recipe.fibre,
+                                  verified: true,
+                                  brand: `Coach · ${activeSlotLabel}`,
+                                })
+                              }
+                              className="flex flex-col min-w-0 flex-1 text-left"
+                            >
+                              <span className="font-title text-sm font-semibold text-on-surface truncate">
+                                {recipe.name}
+                              </span>
+                              <span className="font-label text-[11px] text-on-surface-variant tabular-nums truncate mt-0.5">
+                                {recipe.kcal} kcal · {recipe.protein}g P · {recipe.carbs}g C · {recipe.fat}g F
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                attemptLog({
+                                  feedbackId: `slot-opt-${recipe.id}`,
+                                  itemsSummary: recipe.name,
+                                  serving: recipe.serving,
+                                  kcal: recipe.kcal,
+                                  protein: recipe.protein,
+                                  carbs: recipe.carbs,
+                                  fat: recipe.fat,
+                                  fibre: recipe.fibre,
+                                })
+                              }
+                              aria-label={`Log ${recipe.name}`}
+                              className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                                isJustAdded
+                                  ? 'bg-primary text-brand-lime'
+                                  : 'bg-primary text-on-primary hover:bg-secondary'
+                              }`}
+                            >
+                              {isJustAdded ? (
+                                <Check className="w-4 h-4" aria-hidden="true" />
+                              ) : (
+                                <Plus className="w-4 h-4" aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </section>
                 )}
 

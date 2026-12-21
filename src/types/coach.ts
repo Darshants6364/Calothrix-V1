@@ -122,6 +122,8 @@ export interface CoachRecipeItem {
   ingredientsSummary: string;
   prepSteps?: string[];
   coachNote: string;
+  imageUrl?: string;
+  youtubeUrl?: string;
   kcal: number;
   protein: number;
   carbs: number;
@@ -131,6 +133,21 @@ export interface CoachRecipeItem {
   publishedToClients?: boolean;
   publishedAtISO?: string;
   accentTone: 'lime' | 'coral' | 'sky' | 'green';
+}
+
+export interface CoachAIRecipeResponse {
+  name: string;
+  category: CoachRecipeCategory;
+  prepMinutes: number;
+  serving: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+  ingredients: string[];
+  prepSteps: string[];
+  coachNote: string;
 }
 
 export interface CoachAIClientAnalysis {

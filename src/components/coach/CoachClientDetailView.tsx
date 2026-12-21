@@ -22,13 +22,21 @@ import type {
   CoachAIClientAnalysis,
   CoachClient,
   CoachPrescribedMeal,
+  CoachRecipeItem,
 } from '../../types/coach';
 import { analyzeClientWithAI, chatWithCoachAI } from '../../services/coachAiService';
 import {
   EXERCISE_CATALOG,
-  MUSCLE_CATEGORIES,
-  type MuscleCategory,
 } from '../workout/exerciseCatalog';
+import {
+  BODY_MUSCLE_META,
+  WorkoutBodyMap,
+  filterCatalogByBodyMuscles,
+  focusToBodyMuscles,
+  getCoveredBodyMuscles,
+  suggestExercisesForBodyMuscles,
+  type BodyMuscleId,
+} from './WorkoutBodyMap';
 import { BreakfastIcon, DinnerIcon, LunchIcon, SnacksIcon } from '../Icons';
 import { MacroConcentricRings } from './CoachCharts';
 import { CoachClientProgressView } from './CoachClientProgressView';
@@ -69,6 +77,7 @@ const AVATAR_TONE_CLASSES: Record<CoachClient['avatarTone'], string> = {
 interface CoachClientDetailViewProps {
   client: CoachClient;
   coachName: string;
+  coachRecipes?: CoachRecipeItem[];
   initialScreen?: ClientPageScreen;
   onBack: () => void;
   onMarkReviewed: (clientId: string) => void;
@@ -105,6 +114,7 @@ interface CoachClientDetailViewProps {
 export function CoachClientDetailView({
   client,
   coachName,
+  coachRecipes = [],
   initialScreen = 'overview',
   onBack,
   onMarkReviewed,
@@ -130,7 +140,7 @@ export function CoachClientDetailView({
   const [messageDraft, setMessageDraft] = useState('');
 
   // Workout exercise picker & inline edit state
-  const [pickerMuscle, setPickerMuscle] = useState<'All' | MuscleCategory>('All');
+  const [selectedMuscles, setSelectedMuscles] = useState<BodyMuscleId[]>([]);
   const [pickerSearch, setPickerSearch] = useState('');
   const [customExName, setCustomExName] = useState('');
   const [editingExId, setEditingExId] = useState<string | null>(null);
@@ -235,9 +245,24 @@ export function CoachClientDetailView({
       ? client.planName.split('·').slice(1).join('·').trim()
       : `${trainingDays.length}-Day Split`;
 
+    const prescribedList = client.prescribedMeals ?? [];
+    const slotCounts = (
+      [
+        ['breakfast', 'Breakfast'],
+        ['lunch', 'Lunch'],
+        ['snack', 'Snack'],
+        ['dinner', 'Dinner'],
+      ] as const
+    )
+      .map(([slot, label]) => {
+        const count = prescribedList.filter((m) => m.slot === slot).length;
+        return count > 0 ? `${label} (${count})` : null;
+      })
+      .filter((item): item is string => Boolean(item));
+
     const assignedSlotsText =
-      client.prescribedMeals && client.prescribedMeals.length > 0
-        ? client.prescribedMeals.map((m) => m.title.split(' ')[0]).slice(0, 4).join(' · ')
+      slotCounts.length > 0
+        ? slotCounts.join(' · ')
         : client.mealsPerDay === 5
         ? 'Breakfast · Snack · Lunch · Snack · Dinner'
         : client.mealsPerDay === 3
@@ -285,18 +310,31 @@ export function CoachClientDetailView({
     [client.weeklySchedule, selectedSplitDayIdx]
   );
 
-  const catalogFiltered = useMemo(() => {
-    const q = pickerSearch.trim().toLowerCase();
-    return EXERCISE_CATALOG.filter((ex) => {
-      const matchesCat = pickerMuscle === 'All' || ex.category === pickerMuscle;
-      const matchesQuery =
-        !q ||
-        ex.name.toLowerCase().includes(q) ||
-        ex.subMuscle.toLowerCase().includes(q) ||
-        ex.equipment.toLowerCase().includes(q);
-      return matchesCat && matchesQuery;
-    });
-  }, [pickerMuscle, pickerSearch]);
+  const coveredBodyMuscles = useMemo(
+    () => getCoveredBodyMuscles(activeSplitDay?.exercises ?? []),
+    [activeSplitDay?.exercises]
+  );
+
+  const catalogFiltered = useMemo(
+    () =>
+      filterCatalogByBodyMuscles(
+        EXERCISE_CATALOG,
+        pickerSearch.trim() ? [] : selectedMuscles,
+        'All',
+        pickerSearch
+      ),
+    [selectedMuscles, pickerSearch]
+  );
+
+  const suggestedBodyLifts = useMemo(
+    () =>
+      suggestExercisesForBodyMuscles(
+        selectedMuscles,
+        (activeSplitDay?.exercises ?? []).map((e) => e.name),
+        'All'
+      ),
+    [selectedMuscles, activeSplitDay?.exercises]
+  );
 
   const completedSessions7d = useMemo(
     () =>
@@ -388,6 +426,27 @@ export function CoachClientDetailView({
     onShowToast(`Added ${item.name}`);
   };
 
+  const handleAutoAddBodyLifts = () => {
+    if (suggestedBodyLifts.length === 0) return;
+    const items: WorkoutPlanExercise[] = suggestedBodyLifts.map((item, idx) => ({
+      id: `coach-bm-${Date.now()}-${idx}`,
+      name: item.name,
+      muscleGroup: item.subMuscle,
+      setsReps: item.defaultSetsReps,
+    }));
+    updateActiveSplitDay((day) => ({
+      ...day,
+      isRest: false,
+      focus: day.isRest
+        ? selectedMuscles.map((id) => BODY_MUSCLE_META[id].label).slice(0, 2).join(' & ') || 'Strength'
+        : day.focus,
+      durationMin: day.durationMin > 0 ? day.durationMin : 45,
+      exercises: [...day.exercises, ...items],
+    }));
+    setScreen('workouts');
+    onShowToast(`Added ${items.length} ${items.length === 1 ? 'lift' : 'lifts'} to ${activeSplitDay?.dayShort}`);
+  };
+
   const handleSendDirectMessage = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = messageDraft.trim();
@@ -464,6 +523,7 @@ export function CoachClientDetailView({
     return (
       <CoachEditNutritionPlanView
         client={client}
+        coachRecipes={coachRecipes}
         onBack={() => setScreen('overview')}
         onSave={(updates) => {
           onSaveNutritionPlan(client.id, updates);
@@ -746,37 +806,43 @@ export function CoachClientDetailView({
                   <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
                 </button>
 
-                <div
-                  className={`grid gap-1.5 pt-2.5 border-t border-outline-variant/60 ${
-                    overviewStats.splitTiles.length === 3
-                      ? 'grid-cols-3'
-                      : overviewStats.splitTiles.length >= 5
-                      ? 'grid-cols-3 sm:grid-cols-6'
-                      : 'grid-cols-4'
-                  }`}
-                >
-                  {overviewStats.splitTiles.map((tile) => (
-                    <button
-                      key={tile.key}
-                      type="button"
-                      onClick={() => {
-                        setSelectedSplitDayIdx(tile.dayIndex);
-                        setScreen('workouts');
-                      }}
-                      className={`min-h-10 inline-flex flex-col items-center justify-center py-1.5 px-2 rounded-xl font-label transition-colors active:scale-95 ${
-                        tile.done
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
-                      }`}
-                    >
-                      <span className="text-[10px] opacity-75 leading-none">{tile.dayShort}</span>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold truncate max-w-full mt-0.5">
-                        <span className="truncate">{tile.label}</span>
-                        {tile.done && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                {overviewStats.splitTiles.length > 0 && (
+                  <div
+                    className={`grid gap-1.5 pt-2.5 border-t border-outline-variant/60 ${
+                      overviewStats.splitTiles.length === 1
+                        ? 'grid-cols-1'
+                        : overviewStats.splitTiles.length === 2
+                        ? 'grid-cols-2'
+                        : overviewStats.splitTiles.length === 3
+                        ? 'grid-cols-3'
+                        : overviewStats.splitTiles.length >= 5
+                        ? 'grid-cols-3 sm:grid-cols-6'
+                        : 'grid-cols-4'
+                    }`}
+                  >
+                    {overviewStats.splitTiles.map((tile) => (
+                      <button
+                        key={tile.key}
+                        type="button"
+                        onClick={() => {
+                          setSelectedSplitDayIdx(tile.dayIndex);
+                          setScreen('workouts');
+                        }}
+                        className={`min-h-10 inline-flex flex-col items-center justify-center py-1.5 px-2 rounded-xl font-label transition-colors active:scale-95 ${
+                          tile.done
+                            ? 'bg-primary text-on-primary'
+                            : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
+                        }`}
+                      >
+                        <span className="text-[10px] opacity-75 leading-none">{tile.dayShort}</span>
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold truncate max-w-full mt-0.5">
+                          <span className="truncate">{tile.label}</span>
+                          {tile.done && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </section>
             </div>
 
@@ -1014,6 +1080,7 @@ export function CoachClientDetailView({
               {MEAL_SLOT_META.map(({ slot, label, Icon }) => {
                 const slotMeals = selectedDay.meals.filter((m) => m.slot === slot);
                 const slotKcal = slotMeals.reduce((s, m) => s + m.kcal, 0);
+                const slotOptions = (client.prescribedMeals ?? []).filter((m) => m.slot === slot);
                 return (
                   <div
                     key={slot}
@@ -1054,6 +1121,36 @@ export function CoachClientDetailView({
                         </div>
                       </div>
                     ))}
+
+                    {slotOptions.length > 0 && (
+                      <div className="pt-2 border-t border-outline-variant/60 flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-label text-[11px] font-semibold text-brand-blue-dark">
+                            Coach picks for client ({slotOptions.length} · choose 1)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setScreen('edit-nutrition')}
+                            className="font-label text-[11px] font-semibold text-on-surface-variant hover:text-on-surface"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {slotOptions.map((opt) => (
+                            <span
+                              key={opt.id}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-water-tint/70 border border-brand-sky/35 font-label text-[11px] text-on-surface"
+                            >
+                              <span className="truncate max-w-[180px] font-medium">{opt.title}</span>
+                              <span className="font-mono text-[10px] text-on-surface-variant tabular-nums">
+                                {opt.kcal}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -1292,11 +1389,15 @@ export function CoachClientDetailView({
 
                       <button
                         type="button"
-                        onClick={() => setScreen('add-exercise')}
-                        className="min-h-10 rounded-xl border border-dashed border-outline-variant bg-surface px-3 py-2 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-surface-container-low"
+                        onClick={() => {
+                          setPickerSearch('');
+                          setSelectedMuscles(focusToBodyMuscles(activeSplitDay.focus));
+                          setScreen('add-exercise');
+                        }}
+                        className="min-h-10 rounded-xl border border-dashed border-brand-blue/45 bg-water-tint/40 px-3 py-2 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-water-tint/75"
                       >
-                        <Plus className="w-4 h-4" aria-hidden="true" />
-                        <span>Add Exercise</span>
+                        <Sparkles className="w-4 h-4 text-brand-blue-dark" aria-hidden="true" />
+                        <span>Add Exercise via Body Map</span>
                       </button>
                     </div>
                   )}
@@ -1428,6 +1529,20 @@ export function CoachClientDetailView({
           </header>
 
           <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3">
+            <WorkoutBodyMap
+              selectedMuscles={selectedMuscles}
+              onToggleMuscle={(id) => {
+                setPickerSearch('');
+                setSelectedMuscles((prev) =>
+                  prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]
+                );
+              }}
+              onReset={() => setSelectedMuscles([])}
+              coveredMuscles={coveredBodyMuscles}
+              onAutoAddSelected={handleAutoAddBodyLifts}
+              autoAddCount={suggestedBodyLifts.length}
+            />
+
             <div className="relative flex items-center">
               <Search
                 className="w-[18px] h-[18px] text-on-surface-variant absolute left-3.5 pointer-events-none"
@@ -1453,32 +1568,19 @@ export function CoachClientDetailView({
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-              {(['All', ...MUSCLE_CATEGORIES] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setPickerMuscle(cat)}
-                  className={`min-h-9 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 ${
-                    pickerMuscle === cat
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface border border-outline-variant/80 text-on-surface-variant'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 const trimmed = customExName.trim();
                 if (!trimmed) return;
+                const firstMuscleLabel =
+                  selectedMuscles.length > 0
+                    ? BODY_MUSCLE_META[selectedMuscles[0]].label
+                    : 'Custom';
                 const newEx: WorkoutPlanExercise = {
                   id: `coach-ex-${Date.now()}`,
                   name: trimmed,
-                  muscleGroup: pickerMuscle === 'All' ? 'Custom' : pickerMuscle,
+                  muscleGroup: firstMuscleLabel,
                   setsReps: '3 × 10',
                 };
                 updateActiveSplitDay((day) => ({

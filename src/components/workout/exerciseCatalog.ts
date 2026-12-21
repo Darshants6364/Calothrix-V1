@@ -25,6 +25,10 @@ export type SplitPillOption =
   | 'Upper'
   | 'Lower'
   | 'Full body'
+  | 'Chest'
+  | 'Back'
+  | 'Shoulders'
+  | 'Arms'
   | 'Custom';
 
 export interface CatalogExercise {
@@ -64,6 +68,10 @@ export const SPLIT_PILL_OPTIONS: SplitPillOption[] = [
   'Upper',
   'Lower',
   'Full body',
+  'Chest',
+  'Back',
+  'Shoulders',
+  'Arms',
   'Custom',
 ];
 
@@ -90,12 +98,15 @@ export const EXERCISE_CATALOG: CatalogExercise[] = [
   { id: 'cat-bk-7', name: 'Chest-supported dumbbell row', shortName: 'DB chest row', category: 'Back', subMuscle: 'Mid back', equipment: 'Dumbbell', defaultSetsReps: '3 × 12' },
   { id: 'cat-bk-8', name: 'Inverted rows', shortName: 'Inverted rows', category: 'Back', subMuscle: 'Back', equipment: 'Bodyweight', defaultSetsReps: '4 × 10' },
   { id: 'cat-bk-9', name: 'Dumbbell pullover', shortName: 'DB pullover', category: 'Back', subMuscle: 'Lats', equipment: 'Dumbbell', defaultSetsReps: '3 × 12' },
+  { id: 'cat-bk-10', name: 'Barbell shrugs', shortName: 'Barbell shrugs', category: 'Back', subMuscle: 'Traps', equipment: 'Barbell', defaultSetsReps: '4 × 12' },
+  { id: 'cat-bk-11', name: 'Dumbbell shrugs', shortName: 'DB shrugs', category: 'Back', subMuscle: 'Traps', equipment: 'Dumbbell', defaultSetsReps: '3 × 15' },
+  { id: 'cat-bk-12', name: 'Back extension', shortName: 'Back extension', category: 'Back', subMuscle: 'Lower back', equipment: 'Bodyweight', defaultSetsReps: '3 × 15' },
 
   // Shoulders
   { id: 'cat-sh-1', name: 'Overhead press', shortName: 'Overhead press', category: 'Shoulders', subMuscle: 'Shoulders', equipment: 'Barbell', defaultSetsReps: '3 × 10' },
   { id: 'cat-sh-2', name: 'Lateral raise', shortName: 'Lateral raise', category: 'Shoulders', subMuscle: 'Side delts', equipment: 'Dumbbell', defaultSetsReps: '3 × 12' },
   { id: 'cat-sh-3', name: 'Seated dumbbell shoulder press', shortName: 'DB OHP', category: 'Shoulders', subMuscle: 'Front delts', equipment: 'Dumbbell', defaultSetsReps: '3 × 10' },
-  { id: 'cat-sh-4', name: 'Face pulls', shortName: 'Face pulls', category: 'Shoulders', subMuscle: 'Rear delts', equipment: 'Cable', defaultSetsReps: '3 × 15' },
+  { id: 'cat-sh-4', name: 'Face pulls', shortName: 'Face pulls', category: 'Shoulders', subMuscle: 'Rear delts · Traps', equipment: 'Cable', defaultSetsReps: '3 × 15' },
   { id: 'cat-sh-5', name: 'Cable lateral raise', shortName: 'Cable lateral', category: 'Shoulders', subMuscle: 'Side delts', equipment: 'Cable', defaultSetsReps: '3 × 14' },
   { id: 'cat-sh-6', name: 'Machine shoulder press', shortName: 'Machine OHP', category: 'Shoulders', subMuscle: 'Shoulders', equipment: 'Machine', defaultSetsReps: '3 × 10' },
   { id: 'cat-sh-7', name: 'Arnold press', shortName: 'Arnold press', category: 'Shoulders', subMuscle: 'Shoulders', equipment: 'Dumbbell', defaultSetsReps: '3 × 10' },
@@ -105,10 +116,12 @@ export const EXERCISE_CATALOG: CatalogExercise[] = [
   // Biceps
   { id: 'cat-bi-1', name: 'Incline dumbbell curl', shortName: 'Incline curl', category: 'Biceps', subMuscle: 'Biceps', equipment: 'Dumbbell', defaultSetsReps: '3 × 12' },
   { id: 'cat-bi-2', name: 'Barbell bicep curl', shortName: 'Barbell curl', category: 'Biceps', subMuscle: 'Biceps', equipment: 'Barbell', defaultSetsReps: '3 × 10' },
-  { id: 'cat-bi-3', name: 'Hammer curl', shortName: 'Hammer curl', category: 'Biceps', subMuscle: 'Brachialis', equipment: 'Dumbbell', defaultSetsReps: '3 × 12' },
+  { id: 'cat-bi-3', name: 'Hammer curl', shortName: 'Hammer curl', category: 'Biceps', subMuscle: 'Brachialis · Forearms', equipment: 'Dumbbell', defaultSetsReps: '3 × 12' },
   { id: 'cat-bi-4', name: 'Cable rope curl', shortName: 'Cable curl', category: 'Biceps', subMuscle: 'Biceps', equipment: 'Cable', defaultSetsReps: '3 × 12' },
   { id: 'cat-bi-5', name: 'Preacher curl machine', shortName: 'Preacher curl', category: 'Biceps', subMuscle: 'Biceps', equipment: 'Machine', defaultSetsReps: '3 × 12' },
   { id: 'cat-bi-6', name: 'Chin-ups', shortName: 'Chin-ups', category: 'Biceps', subMuscle: 'Biceps', equipment: 'Bodyweight', defaultSetsReps: '4 × 8' },
+  { id: 'cat-bi-7', name: 'Farmer’s carry', shortName: 'Farmer carry', category: 'Biceps', subMuscle: 'Forearms · Traps', equipment: 'Dumbbell', defaultSetsReps: '3 × 40m' },
+  { id: 'cat-bi-8', name: 'Reverse barbell curl', shortName: 'Reverse curl', category: 'Biceps', subMuscle: 'Forearms', equipment: 'Barbell', defaultSetsReps: '3 × 12' },
 
   // Triceps
   { id: 'cat-tr-1', name: 'Triceps pushdown', shortName: 'Pushdown', category: 'Triceps', subMuscle: 'Triceps', equipment: 'Cable', defaultSetsReps: '3 × 12' },
@@ -121,13 +134,14 @@ export const EXERCISE_CATALOG: CatalogExercise[] = [
   // Legs
   { id: 'cat-lg-1', name: 'Back squat', shortName: 'Back squat', category: 'Legs', subMuscle: 'Quads · Glutes', equipment: 'Barbell', defaultSetsReps: '4 × 8' },
   { id: 'cat-lg-2', name: 'Romanian deadlift', shortName: 'RDL', category: 'Legs', subMuscle: 'Hamstrings', equipment: 'Barbell', defaultSetsReps: '3 × 10' },
-  { id: 'cat-lg-3', name: 'Deadlift', shortName: 'Deadlift', category: 'Legs', subMuscle: 'Posterior chain', equipment: 'Barbell', defaultSetsReps: '3 × 5' },
+  { id: 'cat-lg-3', name: 'Deadlift', shortName: 'Deadlift', category: 'Legs', subMuscle: 'Posterior chain · Lower back', equipment: 'Barbell', defaultSetsReps: '3 × 5' },
   { id: 'cat-lg-4', name: 'Leg press', shortName: 'Leg press', category: 'Legs', subMuscle: 'Quads', equipment: 'Machine', defaultSetsReps: '3 × 12' },
   { id: 'cat-lg-5', name: 'Seated leg curl', shortName: 'Leg curl', category: 'Legs', subMuscle: 'Hamstrings', equipment: 'Machine', defaultSetsReps: '3 × 12' },
   { id: 'cat-lg-6', name: 'Bulgarian split squat', shortName: 'Split squat', category: 'Legs', subMuscle: 'Quads · Glutes', equipment: 'Dumbbell', defaultSetsReps: '3 × 10' },
   { id: 'cat-lg-7', name: 'Dumbbell goblet squat', shortName: 'Goblet squat', category: 'Legs', subMuscle: 'Quads', equipment: 'Dumbbell', defaultSetsReps: '4 × 10' },
   { id: 'cat-lg-8', name: 'Dumbbell Romanian deadlift', shortName: 'DB RDL', category: 'Legs', subMuscle: 'Hamstrings', equipment: 'Dumbbell', defaultSetsReps: '4 × 10' },
   { id: 'cat-lg-9', name: 'Standing calf raise', shortName: 'Calf raise', category: 'Legs', subMuscle: 'Calves', equipment: 'Machine', defaultSetsReps: '4 × 15' },
+  { id: 'cat-lg-12', name: 'Seated calf raise', shortName: 'Seated calf', category: 'Legs', subMuscle: 'Calves', equipment: 'Machine', defaultSetsReps: '4 × 15' },
   { id: 'cat-lg-10', name: 'Walking lunges', shortName: 'Lunges', category: 'Legs', subMuscle: 'Quads', equipment: 'Bodyweight', defaultSetsReps: '3 × 12' },
   { id: 'cat-lg-11', name: 'Bodyweight squats', shortName: 'BW squats', category: 'Legs', subMuscle: 'Quads', equipment: 'Bodyweight', defaultSetsReps: '4 × 15' },
 
@@ -192,6 +206,30 @@ export const SUGGESTED_EXERCISES_BY_SPLIT: Record<
     { name: 'Romanian deadlift', muscle: 'Hamstrings', setsReps: '3 × 10' },
     { name: 'Plank hold', muscle: 'Core', setsReps: '3 × 45s' },
   ],
+  Chest: [
+    { name: 'Barbell bench press', muscle: 'Chest', setsReps: '4 × 8' },
+    { name: 'Incline dumbbell press', muscle: 'Upper chest', setsReps: '4 × 10' },
+    { name: 'Cable fly', muscle: 'Chest', setsReps: '3 × 12' },
+    { name: 'Chest dips', muscle: 'Lower chest', setsReps: '3 × 12' },
+  ],
+  Back: [
+    { name: 'Weighted pull-ups', muscle: 'Back', setsReps: '4 × 8' },
+    { name: 'Barbell bent-over row', muscle: 'Mid back', setsReps: '4 × 8' },
+    { name: 'Lat pulldown', muscle: 'Lats', setsReps: '3 × 10' },
+    { name: 'Seated cable row', muscle: 'Mid back', setsReps: '3 × 12' },
+  ],
+  Shoulders: [
+    { name: 'Overhead press', muscle: 'Shoulders', setsReps: '4 × 8' },
+    { name: 'Lateral raise', muscle: 'Side delts', setsReps: '4 × 15' },
+    { name: 'Face pulls', muscle: 'Rear delts', setsReps: '3 × 15' },
+    { name: 'Dumbbell shrugs', muscle: 'Traps', setsReps: '3 × 15' },
+  ],
+  Arms: [
+    { name: 'Barbell bicep curl', muscle: 'Biceps', setsReps: '4 × 10' },
+    { name: 'Incline dumbbell curl', muscle: 'Biceps', setsReps: '3 × 12' },
+    { name: 'Skullcrushers', muscle: 'Triceps', setsReps: '4 × 10' },
+    { name: 'Triceps pushdown', muscle: 'Triceps', setsReps: '3 × 12' },
+  ],
   Custom: [
     { name: 'Barbell bench press', muscle: 'Chest', setsReps: '4 × 8' },
     { name: 'Lat pulldown', muscle: 'Lats', setsReps: '3 × 10' },
@@ -209,6 +247,10 @@ export function resolveSplitPill(focus: string): SplitPillOption {
   if (lower.includes('upper')) return 'Upper';
   if (lower.includes('lower')) return 'Lower';
   if (lower.includes('full')) return 'Full body';
+  if (lower.includes('chest')) return 'Chest';
+  if (lower.includes('back')) return 'Back';
+  if (lower.includes('shoulder') || lower.includes('delt')) return 'Shoulders';
+  if (lower.includes('arm') || lower.includes('bicep') || lower.includes('tricep')) return 'Arms';
   return 'Custom';
 }
 

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { CoachClientDetailView } from '../components/coach/CoachClientDetailView';
 import { CoachCreateMealPlanView } from '../components/coach/CoachCreateMealPlanView';
+import { CoachCreateProgramView } from '../components/coach/CoachCreateProgramView';
 import {
   CoachCreateRecipeView,
   type PublishRecipePayload,
@@ -29,6 +30,8 @@ import {
 } from '../components/coach/CoachPlansTabView';
 import { CoachProfileTabView } from '../components/coach/CoachProfileTabView';
 import { CoachQuickActionSheet } from '../components/coach/CoachQuickActionSheet';
+import { CoachRecipeDetailView } from '../components/coach/CoachRecipeDetailView';
+import { matchSeedRecipeImage } from '../utils/recipeMedia';
 import { CalothrixLogo } from '../components/Icons';
 import { useCalothrix } from '../context/CalothrixContext';
 import {
@@ -128,6 +131,7 @@ export function CoachDashboardPage() {
     coachInfo,
     updateCoachInfo,
     addTrainerRecipe,
+    syncPrescribedMealsToClient,
     showToast,
     signOut,
     todayDate,
@@ -157,9 +161,11 @@ export function CoachDashboardPage() {
     'overview' | 'messages' | 'progress'
   >('overview');
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
   const [planBuilderMode, setPlanBuilderMode] = useState<
-    'workout' | 'meal' | 'recipe' | 'ai' | 'manual' | null
+    'workout' | 'meal' | 'program' | 'recipe' | 'ai' | 'manual' | null
   >(null);
+  const [editingRecipe, setEditingRecipe] = useState<CoachRecipeItem | null>(null);
   const [quickSheetOpen, setQuickSheetOpen] = useState(false);
   const [invitePageOpen, setInvitePageOpen] = useState(false);
   const [lastReviewedUndo, setLastReviewedUndo] = useState<{
@@ -176,6 +182,13 @@ export function CoachDashboardPage() {
     const seedRecipes = createInitialCoachRecipes();
     const seedById = new Map(seedClients.map((c) => [c.id, c]));
 
+    const replaceHypertrophyTerm = (text?: string): string =>
+      typeof text === 'string'
+        ? text
+            .replace(/\bHypertrophy\b/g, 'Muscle Gain')
+            .replace(/\bhypertrophy\b/g, 'muscle gain')
+        : '';
+
     try {
       const raw = window.localStorage.getItem(COACH_STORAGE_KEY);
       if (raw) {
@@ -187,24 +200,45 @@ export function CoachDashboardPage() {
         ) {
           const mergedRoster = parsed.rosterClients.map((c) => {
             const seed = seedById.get(c.id);
-            if (!seed) return c;
+            const combined = !seed
+              ? c
+              : {
+                  ...seed,
+                  ...c,
+                  avatarUrl: c.avatarUrl ?? seed.avatarUrl,
+                  weekLabel: c.weekLabel ?? seed.weekLabel,
+                  totalWeeks: c.totalWeeks ?? seed.totalWeeks,
+                  streakDays: c.streakDays ?? seed.streakDays,
+                  startWeightKg: c.startWeightKg ?? seed.startWeightKg,
+                  mealsPerDay: c.mealsPerDay ?? seed.mealsPerDay,
+                  prescribedMeals:
+                    c.prescribedMeals && c.prescribedMeals.length > 0
+                      ? c.prescribedMeals
+                      : seed.prescribedMeals,
+                  progressPhotos:
+                    c.progressPhotos && c.progressPhotos.length > 0
+                      ? c.progressPhotos
+                      : seed.progressPhotos,
+                };
             return {
-              ...seed,
-              ...c,
-              avatarUrl: c.avatarUrl ?? seed.avatarUrl,
-              weekLabel: c.weekLabel ?? seed.weekLabel,
-              totalWeeks: c.totalWeeks ?? seed.totalWeeks,
-              streakDays: c.streakDays ?? seed.streakDays,
-              startWeightKg: c.startWeightKg ?? seed.startWeightKg,
-              mealsPerDay: c.mealsPerDay ?? seed.mealsPerDay,
-              prescribedMeals:
-                c.prescribedMeals && c.prescribedMeals.length > 0
-                  ? c.prescribedMeals
-                  : seed.prescribedMeals,
-              progressPhotos:
-                c.progressPhotos && c.progressPhotos.length > 0
-                  ? c.progressPhotos
-                  : seed.progressPhotos,
+              ...combined,
+              planName: replaceHypertrophyTerm(combined.planName),
+              coachNote: replaceHypertrophyTerm(combined.coachNote),
+              weeklySchedule: combined.weeklySchedule.map((d) => ({
+                ...d,
+                focus: replaceHypertrophyTerm(d.focus),
+              })),
+              days7: combined.days7.map((d) =>
+                d.workout
+                  ? {
+                      ...d,
+                      workout: {
+                        ...d.workout,
+                        focusHeadline: replaceHypertrophyTerm(d.workout.focusHeadline),
+                      },
+                    }
+                  : d
+              ),
             };
           });
 
@@ -213,13 +247,50 @@ export function CoachDashboardPage() {
             Boolean(userProfile.email) &&
             parsed.lastCoachEmail === userProfile.email;
 
+          const hasStandaloneWorkouts = parsed.plans.some((p) => p.id.startsWith('plan-w-'));
+          const hasStandaloneMeals = parsed.plans.some((p) => p.id.startsWith('p-mp-'));
+          const extraSeedPlans = seedPlans.filter(
+            (sp) =>
+              (!hasStandaloneWorkouts && sp.id.startsWith('plan-w-')) ||
+              (!hasStandaloneMeals && sp.id.startsWith('p-mp-'))
+          );
+          const mergedPlansRaw =
+            extraSeedPlans.length > 0 ? [...parsed.plans, ...extraSeedPlans] : parsed.plans;
+          const mergedPlans = mergedPlansRaw.map((p) => ({
+            ...p,
+            name: replaceHypertrophyTerm(p.name),
+            category: replaceHypertrophyTerm(p.category),
+            split: replaceHypertrophyTerm(p.split),
+            dietaryNotes: replaceHypertrophyTerm(p.dietaryNotes),
+            weeklySchedule: p.weeklySchedule.map((d) => ({
+              ...d,
+              focus: replaceHypertrophyTerm(d.focus),
+            })),
+          }));
+
+          const seedRecipeById = new Map(seedRecipes.map((r) => [r.id, r]));
+          const hydratedRecipes =
+            Array.isArray(parsed.recipes) && parsed.recipes.length > 0
+              ? parsed.recipes.map((r) => {
+                  const seedMatch = seedRecipeById.get(r.id);
+                  return {
+                    ...r,
+                    imageUrl:
+                      r.imageUrl ??
+                      seedMatch?.imageUrl ??
+                      matchSeedRecipeImage(`${r.id} ${r.name}`, r.category),
+                    prepSteps:
+                      r.prepSteps && r.prepSteps.length > 0
+                        ? r.prepSteps
+                        : seedMatch?.prepSteps,
+                  };
+                })
+              : seedRecipes;
+
           return {
-            plans: parsed.plans,
+            plans: mergedPlans,
             rosterClients: mergedRoster,
-            recipes:
-              Array.isArray(parsed.recipes) && parsed.recipes.length > 0
-                ? parsed.recipes
-                : seedRecipes,
+            recipes: hydratedRecipes,
             welcomeDismissed: isSameCoach ? Boolean(parsed.welcomeDismissed) : false,
             lastCoachEmail: userProfile.email || parsed.lastCoachEmail,
             liveClientComments: parsed.liveClientComments ?? {},
@@ -383,6 +454,11 @@ export function CoachDashboardPage() {
     [workspace.plans, selectedPlanId]
   );
 
+  const selectedRecipe = useMemo(
+    () => workspace.recipes.find((r) => r.id === selectedRecipeId) ?? null,
+    [workspace.recipes, selectedRecipeId]
+  );
+
   const handleOpenClient = (
     clientId: string,
     screen: 'overview' | 'messages' | 'progress' = 'overview'
@@ -490,7 +566,10 @@ export function CoachDashboardPage() {
     const existingSplitSuffix = targetClient?.planName.includes('·')
       ? targetClient.planName.split('·').slice(1).join('·').trim()
       : 'Custom Split';
-    const nextCompositeName = `${updates.planName} · ${existingSplitSuffix}`;
+    const cleanNutriName = updates.planName.includes('·')
+      ? updates.planName.split('·')[0].trim()
+      : updates.planName.trim();
+    const nextCompositeName = `${cleanNutriName || 'Custom Nutrition Plan'} · ${existingSplitSuffix}`;
 
     if (clientId === 'c-live-user') {
       updateGoals({
@@ -508,6 +587,7 @@ export function CoachDashboardPage() {
         liveClientMealsPerDay: updates.mealsPerDay,
         liveClientPrescribedMeals: updates.prescribedMeals,
       }));
+      syncPrescribedMealsToClient(updates.prescribedMeals);
       showToast('Saved & synced nutrition plan to client app');
       return;
     }
@@ -549,7 +629,10 @@ export function CoachDashboardPage() {
     const existingNutriPrefix = targetClient?.planName.includes('·')
       ? targetClient.planName.split('·')[0].trim()
       : 'Nutrition Plan';
-    const nextCompositeName = `${existingNutriPrefix} · ${updates.planName}`;
+    const cleanSplitName = updates.planName.includes('·')
+      ? updates.planName.split('·').slice(1).join('·').trim()
+      : updates.planName.trim();
+    const nextCompositeName = `${existingNutriPrefix} · ${cleanSplitName || 'Custom Split'}`;
 
     if (clientId === 'c-live-user') {
       const lower = updates.planName.toLowerCase();
@@ -715,54 +798,112 @@ export function CoachDashboardPage() {
       ...d,
       exercises: d.exercises.map((e) => ({ ...e })),
     }));
+    const hasWorkouts = clonedSchedule.some((d) => !d.isRest && d.exercises.length > 0);
+    const hasMeals = plan.prescribedMeals.length > 0;
+
+    const isWorkoutOnly =
+      !plan.id.startsWith('p-prog-') &&
+      !plan.id.startsWith('p-mp-') &&
+      !hasMeals &&
+      hasWorkouts;
+    const isMealOnly = plan.id.startsWith('p-mp-') || (!hasWorkouts && hasMeals && !plan.id.startsWith('p-prog-'));
+    const shouldSyncMeals = !isWorkoutOnly && (!plan.id.startsWith('p-prog-') || hasMeals);
+
+    const targetClient = allClients.find((c) => c.id === clientId);
+    const existingNutriPrefix = targetClient?.planName.includes('·')
+      ? targetClient.planName.split('·')[0].trim()
+      : targetClient?.planName || 'Custom Nutrition Plan';
+    const existingSplitSuffix = targetClient?.planName.includes('·')
+      ? targetClient.planName.split('·').slice(1).join('·').trim()
+      : `${Math.max(1, plan.daysPerWeek)}-Day Split`;
 
     if (clientId === 'c-live-user') {
-      updateGoals({
-        kcal: plan.kcal,
-        protein: plan.protein,
-        carbs: plan.carbs,
-        fat: plan.fat,
-        fibre: plan.fibre,
-        waterGoalMl: plan.waterGoalMl,
-      });
-      saveWorkoutPlan({
-        id: `wp-${plan.id}-${Date.now()}`,
-        level: 'Intermediate',
-        goal: 'Build muscle',
-        split: 'AI Hybrid Split',
-        equipment: plan.equipment,
-        daysPerWeek: plan.daysPerWeek,
-        sessionMinutes: 45,
-        days: clonedSchedule,
-        updatedAtISO: new Date().toISOString(),
-      });
+      if (!isWorkoutOnly) {
+        updateGoals({
+          kcal: plan.kcal,
+          protein: plan.protein,
+          carbs: plan.carbs,
+          fat: plan.fat,
+          fibre: plan.fibre,
+          waterGoalMl: plan.waterGoalMl,
+        });
+        if (shouldSyncMeals) {
+          syncPrescribedMealsToClient(plan.prescribedMeals);
+        }
+      }
+      if (!isMealOnly && hasWorkouts) {
+        const lowerSplit = (plan.split || '').toLowerCase();
+        const resolvedSplit = lowerSplit.includes('push')
+          ? 'Push / Pull / Legs'
+          : lowerSplit.includes('upper')
+          ? 'Upper / Lower'
+          : lowerSplit.includes('full')
+          ? 'Full body'
+          : lowerSplit.includes('muscle') ||
+            lowerSplit.includes('bro') ||
+            lowerSplit.includes('bodypart')
+          ? 'One muscle a day'
+          : 'AI Hybrid Split';
+
+        saveWorkoutPlan({
+          id: `wp-${plan.id}-${Date.now()}`,
+          level: 'Intermediate',
+          goal: 'Build muscle',
+          split: resolvedSplit,
+          equipment: plan.equipment,
+          daysPerWeek: plan.daysPerWeek,
+          sessionMinutes: 45,
+          days: clonedSchedule,
+          updatedAtISO: new Date().toISOString(),
+        });
+      }
       setWorkspace((prev) => ({
         ...prev,
-        liveClientPlanName: `${plan.name} · ${plan.split}`,
-        liveClientPrescribedMeals: plan.prescribedMeals,
+        liveClientPlanName: isWorkoutOnly
+          ? `${existingNutriPrefix} · ${plan.split}`
+          : isMealOnly || !hasWorkouts
+          ? `${plan.name} · ${existingSplitSuffix}`
+          : `${plan.name} · ${plan.split}`,
+        ...(shouldSyncMeals ? { liveClientPrescribedMeals: plan.prescribedMeals } : {}),
       }));
     } else {
       setWorkspace((prev) => ({
         ...prev,
-        rosterClients: prev.rosterClients.map((c) =>
-          c.id === clientId
-            ? {
-                ...c,
-                planId: plan.id,
-                planName: `${plan.name} · ${plan.split}`,
-                kcalTarget: plan.kcal,
-                proteinTarget: plan.protein,
-                carbsTarget: plan.carbs,
-                fatTarget: plan.fat,
-                fibreTarget: plan.fibre,
-                waterTargetMl: plan.waterGoalMl,
-                prescribedMeals: plan.prescribedMeals,
-                weeklySchedule: clonedSchedule,
-                status: c.status === 'review' ? 'ontrack' : c.status,
-                statusLabel: c.status === 'review' ? 'On Track' : c.statusLabel,
-              }
-            : c
-        ),
+        rosterClients: prev.rosterClients.map((c) => {
+          if (c.id !== clientId) return c;
+          const clientNutriPrefix = c.planName.includes('·')
+            ? c.planName.split('·')[0].trim()
+            : c.planName || 'Custom Nutrition Plan';
+          const clientSplitSuffix = c.planName.includes('·')
+            ? c.planName.split('·').slice(1).join('·').trim()
+            : `${Math.max(1, c.weeklySchedule.filter((d) => !d.isRest).length)}-Day Split`;
+
+          return {
+            ...c,
+            planId: plan.id,
+            planName: isWorkoutOnly
+              ? `${clientNutriPrefix} · ${plan.split}`
+              : isMealOnly || !hasWorkouts
+              ? `${plan.name} · ${clientSplitSuffix}`
+              : `${plan.name} · ${plan.split}`,
+            ...(isWorkoutOnly
+              ? {}
+              : {
+                  kcalTarget: plan.kcal,
+                  proteinTarget: plan.protein,
+                  carbsTarget: plan.carbs,
+                  fatTarget: plan.fat,
+                  fibreTarget: plan.fibre,
+                  waterTargetMl: plan.waterGoalMl,
+                  ...(shouldSyncMeals ? { prescribedMeals: plan.prescribedMeals } : {}),
+                }),
+            ...(isMealOnly || !hasWorkouts
+              ? {}
+              : { weeklySchedule: clonedSchedule }),
+            status: c.status === 'review' ? 'ontrack' : c.status,
+            statusLabel: c.status === 'review' ? 'On Track' : c.statusLabel,
+          };
+        }),
       }));
     }
 
@@ -775,7 +916,7 @@ export function CoachDashboardPage() {
       ),
     }));
 
-    const clientName = allClients.find((c) => c.id === clientId)?.name ?? 'client';
+    const clientName = targetClient?.name ?? 'client';
     showToast(`Assigned ${plan.name} to ${clientName}`);
   };
 
@@ -800,7 +941,7 @@ export function CoachDashboardPage() {
 
   const handleSaveNewPlan = (
     newPlan: CoachPlanTemplate,
-    assignClientId?: string,
+    assignClientIds?: string | string[],
     targetSubView?: CoachPlansSubView
   ) => {
     setWorkspace((prev) => {
@@ -812,9 +953,12 @@ export function CoachDashboardPage() {
           : [newPlan, ...prev.plans],
       };
     });
-    if (assignClientId) {
-      handleAssignPlanToClient(newPlan, assignClientId);
-    }
+    const idsToAssign = Array.isArray(assignClientIds)
+      ? assignClientIds
+      : assignClientIds
+      ? [assignClientIds]
+      : [];
+    idsToAssign.forEach((cid) => handleAssignPlanToClient(newPlan, cid));
     setPlanBuilderMode(null);
     setActiveTab('plans');
     if (targetSubView) {
@@ -827,20 +971,83 @@ export function CoachDashboardPage() {
     showToast(`Saved ${newPlan.name}`);
   };
 
+  const syncRecipeToClientLibrary = (
+    recipeInput: Omit<CoachRecipeItem, 'id' | 'assignedClientIds'>
+  ) => {
+    const inferredSlot: MealSlot =
+      recipeInput.category === 'breakfast'
+        ? 'breakfast'
+        : recipeInput.category === 'snack'
+        ? 'snack'
+        : 'lunch';
+    const tagPrefix =
+      recipeInput.category === 'breakfast'
+        ? 'Breakfast'
+        : recipeInput.category === 'snack'
+        ? 'Snacks'
+        : 'Lunch';
+    addTrainerRecipe({
+      slot: inferredSlot,
+      tag: `${tagPrefix} · Coach Recipe`,
+      name: recipeInput.name,
+      coachNote: `Coach note: ${recipeInput.coachNote}`,
+      serving: recipeInput.serving,
+      imageUrl: recipeInput.imageUrl,
+      ingredientsSummary: recipeInput.ingredientsSummary,
+      prepSteps: recipeInput.prepSteps,
+      youtubeUrl: recipeInput.youtubeUrl,
+      kcal: recipeInput.kcal,
+      protein: recipeInput.protein,
+      carbs: recipeInput.carbs,
+      fat: recipeInput.fat,
+      fibre: recipeInput.fibre,
+    });
+  };
+
+  const handleUpdateCoachRecipe = (updated: CoachRecipeItem) => {
+    setWorkspace((prev) => ({
+      ...prev,
+      recipes: (prev.recipes ?? []).map((r) => (r.id === updated.id ? updated : r)),
+    }));
+    if (updated.publishedToClients !== false) {
+      syncRecipeToClientLibrary(updated);
+    }
+  };
+
   const handlePublishCoachRecipe = ({
+    recipeId,
     recipe: recipeInput,
     publishToClients,
-    assignClientId,
-    assignSlot,
   }: PublishRecipePayload) => {
+    if (recipeId) {
+      setWorkspace((prev) => ({
+        ...prev,
+        recipes: (prev.recipes ?? []).map((r) =>
+          r.id === recipeId
+            ? {
+                ...r,
+                ...recipeInput,
+              }
+            : r
+        ),
+      }));
+      if (publishToClients) {
+        syncRecipeToClientLibrary(recipeInput);
+      }
+      setEditingRecipe(null);
+      setPlanBuilderMode(null);
+      setActiveTab('plans');
+      setPlansSubView('coach-recipes');
+      setSelectedPlanId(null);
+      setSelectedRecipeId(recipeId);
+      showToast(`Saved “${recipeInput.name}”`);
+      return;
+    }
+
     const newRecipe: CoachRecipeItem = {
       ...recipeInput,
       id: `cr-${Date.now()}`,
-      assignedClientIds: assignClientId
-        ? [assignClientId]
-        : publishToClients
-        ? ['c-live-user']
-        : [],
+      assignedClientIds: [],
     };
     setWorkspace((prev) => ({
       ...prev,
@@ -848,103 +1055,16 @@ export function CoachDashboardPage() {
     }));
 
     if (publishToClients) {
-      const tagPrefix =
-        recipeInput.category === 'breakfast'
-          ? 'Breakfast'
-          : recipeInput.category === 'snack'
-          ? 'Snacks'
-          : 'Lunch';
-      addTrainerRecipe({
-        tag: `${tagPrefix} · Coach Recipe`,
-        name: recipeInput.name,
-        coachNote: `Coach note: ${recipeInput.coachNote}`,
-        serving: recipeInput.serving,
-        kcal: recipeInput.kcal,
-        protein: recipeInput.protein,
-        carbs: recipeInput.carbs,
-        fat: recipeInput.fat,
-        fibre: recipeInput.fibre,
-      });
+      syncRecipeToClientLibrary(recipeInput);
     }
 
-    if (assignClientId && assignSlot) {
-      handleAssignRecipeToClient(newRecipe, assignClientId, assignSlot);
-    }
-
+    setEditingRecipe(null);
     setPlanBuilderMode(null);
     setActiveTab('plans');
     setPlansSubView('coach-recipes');
     setSelectedPlanId(null);
-    showToast(
-      publishToClients
-        ? `Published “${recipeInput.name}” to Coach Recipes`
-        : `Saved “${recipeInput.name}” to Coach Recipes`
-    );
-  };
-
-  const handleAssignRecipeToClient = (
-    recipe: CoachRecipeItem,
-    clientId: string,
-    slot: MealSlot
-  ) => {
-    const prescribedItem: CoachPrescribedMeal = {
-      id: `pm-${recipe.id}-${Date.now()}`,
-      slot,
-      title: recipe.name,
-      itemsSummary: recipe.ingredientsSummary,
-      kcal: recipe.kcal,
-      protein: recipe.protein,
-      carbs: recipe.carbs,
-      fat: recipe.fat,
-      fibre: recipe.fibre,
-      coachTip: recipe.coachNote,
-    };
-
-    if (clientId === 'c-live-user') {
-      setWorkspace((prev) => ({
-        ...prev,
-        liveClientPrescribedMeals: [
-          prescribedItem,
-          ...(prev.liveClientPrescribedMeals ?? liveUserClient.prescribedMeals ?? []),
-        ],
-      }));
-      const slotLabel = slot.charAt(0).toUpperCase() + slot.slice(1);
-      addTrainerRecipe({
-        tag: `${slotLabel} · Assigned`,
-        name: recipe.name,
-        coachNote: `Coach note: ${recipe.coachNote}`,
-        serving: recipe.serving,
-        kcal: recipe.kcal,
-        protein: recipe.protein,
-        carbs: recipe.carbs,
-        fat: recipe.fat,
-        fibre: recipe.fibre,
-      });
-    } else {
-      setWorkspace((prev) => ({
-        ...prev,
-        rosterClients: prev.rosterClients.map((c) =>
-          c.id === clientId
-            ? {
-                ...c,
-                prescribedMeals: [prescribedItem, ...(c.prescribedMeals ?? [])],
-              }
-            : c
-        ),
-      }));
-    }
-
-    setWorkspace((prev) => ({
-      ...prev,
-      recipes: (prev.recipes ?? []).map((r) =>
-        r.id === recipe.id && !r.assignedClientIds.includes(clientId)
-          ? { ...r, assignedClientIds: [...r.assignedClientIds, clientId] }
-          : r
-      ),
-    }));
-
-    const targetName = allClients.find((c) => c.id === clientId)?.name ?? 'client';
-    showToast(`Assigned “${recipe.name}” to ${targetName}`);
+    setSelectedRecipeId(newRecipe.id);
+    showToast(`Saved “${recipeInput.name}” to Coach Recipes`);
   };
 
   const handleResetCoachSampleData = () => {
@@ -1000,6 +1120,9 @@ export function CoachDashboardPage() {
         <CoachSidebar
           activeTab="plans"
           setActiveTab={(tab) => {
+            setEditingRecipe(null);
+            setSelectedRecipeId(null);
+            setSelectedPlanId(null);
             setPlanBuilderMode(null);
             setActiveTab(tab);
           }}
@@ -1032,16 +1155,27 @@ export function CoachDashboardPage() {
         ) : planBuilderMode === 'meal' ? (
           <CoachCreateMealPlanView
             clients={allClients}
+            recipes={workspace.recipes}
             onBack={() => setPlanBuilderMode(null)}
             onSaveMealPlan={(plan, assignId) =>
               handleSaveNewPlan(plan, assignId, 'meal-plans')
             }
             onShowToast={showToast}
           />
+        ) : planBuilderMode === 'program' ? (
+          <CoachCreateProgramView
+            existingPlans={workspace.plans}
+            clients={allClients}
+            onBack={() => setPlanBuilderMode(null)}
+            onSaveProgram={(plan, clientIds) => handleSaveNewPlan(plan, clientIds)}
+            onShowToast={showToast}
+          />
         ) : planBuilderMode === 'recipe' ? (
           <CoachCreateRecipeView
-            clients={allClients}
+            key={editingRecipe?.id ?? 'new-recipe'}
+            initialRecipe={editingRecipe}
             onBack={() => {
+              setEditingRecipe(null);
               setPlanBuilderMode(null);
               setActiveTab('plans');
               setPlansSubView('coach-recipes');
@@ -1059,12 +1193,19 @@ export function CoachDashboardPage() {
         )}
         <CoachQuickActionSheet
           open={quickSheetOpen}
-          inviteCode={inviteCode}
           onClose={() => setQuickSheetOpen(false)}
           onBuildPlanAI={() => setPlanBuilderMode('meal')}
           onBuildPlanManual={() => setPlanBuilderMode('workout')}
-          onCreateRecipe={() => setPlanBuilderMode('recipe')}
+          onCreateRecipe={() => {
+            setEditingRecipe(null);
+            setSelectedRecipeId(null);
+            setPlanBuilderMode('recipe');
+          }}
+          onCreateProgram={() => setPlanBuilderMode('program')}
           onOpenPlans={() => {
+            setEditingRecipe(null);
+            setSelectedPlanId(null);
+            setSelectedRecipeId(null);
             setPlanBuilderMode(null);
             setActiveTab('plans');
             setPlansSubView('hub');
@@ -1100,6 +1241,7 @@ export function CoachDashboardPage() {
           key={`${selectedClient.id}-${selectedClientInitialScreen}`}
           client={selectedClient}
           coachName={coachDisplayName}
+          coachRecipes={workspace.recipes ?? []}
           initialScreen={selectedClientInitialScreen}
           onBack={() => {
             setSelectedClientId(null);
@@ -1125,6 +1267,7 @@ export function CoachDashboardPage() {
           activeTab={activeTab}
           setActiveTab={(tab) => {
             setSelectedPlanId(null);
+            setSelectedRecipeId(null);
             setActiveTab(tab);
           }}
           reviewCount={rosterMetrics.review}
@@ -1136,11 +1279,48 @@ export function CoachDashboardPage() {
           }}
         />
         <CoachPlanDetailView
+          key={selectedPlan.id}
           plan={selectedPlan}
           clients={allClients}
+          recipes={workspace.recipes}
           onBack={() => setSelectedPlanId(null)}
           onUpdatePlan={handleUpdatePlan}
           onAssignPlanToClient={handleAssignPlanToClient}
+          onShowToast={showToast}
+        />
+      </div>
+    );
+  }
+
+  if (selectedRecipe && activeTab === 'plans') {
+    return (
+      <div className="lg:pl-64">
+        <CoachSidebar
+          activeTab={activeTab}
+          setActiveTab={(tab) => {
+            setSelectedRecipeId(null);
+            setActiveTab(tab);
+          }}
+          reviewCount={rosterMetrics.review}
+          inviteCode={inviteCode}
+          onOpenInvite={handleOpenInvitePage}
+          onQuickNewPlan={() => {
+            setSelectedRecipeId(null);
+            setQuickSheetOpen(true);
+          }}
+        />
+        <CoachRecipeDetailView
+          key={selectedRecipe.id}
+          recipe={selectedRecipe}
+          onBack={() => {
+            setSelectedRecipeId(null);
+            setPlansSubView('coach-recipes');
+          }}
+          onEdit={(target) => {
+            setEditingRecipe(target);
+            setPlanBuilderMode('recipe');
+          }}
+          onUpdateRecipe={handleUpdateCoachRecipe}
           onShowToast={showToast}
         />
       </div>
@@ -1154,6 +1334,8 @@ export function CoachDashboardPage() {
       <CoachSidebar
         activeTab={activeTab}
         setActiveTab={(tab) => {
+          setSelectedPlanId(null);
+          setSelectedRecipeId(null);
           setActiveTab(tab);
           if (tab === 'plans') setPlansSubView('hub');
         }}
@@ -1350,7 +1532,7 @@ export function CoachDashboardPage() {
                   className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
                 >
                   <UserPlus className="w-4 h-4" aria-hidden="true" />
-                  <span>Add</span>
+                  <span>Invite</span>
                 </button>
               </div>
 
@@ -1716,9 +1898,16 @@ export function CoachDashboardPage() {
             recipes={workspace.recipes}
             clients={allClients}
             onSelectPlan={(planId) => setSelectedPlanId(planId)}
+            onSelectRecipe={(recipeId) => setSelectedRecipeId(recipeId)}
             onCreatePlan={(mode) => setPlanBuilderMode(mode)}
-            onCreateRecipe={() => setPlanBuilderMode('recipe')}
-            onAssignRecipeToClient={handleAssignRecipeToClient}
+            onCreateRecipe={() => {
+              setEditingRecipe(null);
+              setPlanBuilderMode('recipe');
+            }}
+            onEditRecipe={(recipe) => {
+              setEditingRecipe(recipe);
+              setPlanBuilderMode('recipe');
+            }}
           />
         )}
 
@@ -1749,6 +1938,8 @@ export function CoachDashboardPage() {
           activeTab={activeTab}
           reviewCount={rosterMetrics.review}
           onSelectTab={(tab) => {
+            setSelectedPlanId(null);
+            setSelectedRecipeId(null);
             setActiveTab(tab);
             if (tab === 'plans') setPlansSubView('hub');
           }}
@@ -1759,12 +1950,18 @@ export function CoachDashboardPage() {
       {/* Coach + Quick Action Sheet */}
       <CoachQuickActionSheet
         open={quickSheetOpen}
-        inviteCode={inviteCode}
         onClose={() => setQuickSheetOpen(false)}
         onBuildPlanAI={() => setPlanBuilderMode('meal')}
         onBuildPlanManual={() => setPlanBuilderMode('workout')}
-        onCreateRecipe={() => setPlanBuilderMode('recipe')}
+        onCreateRecipe={() => {
+          setEditingRecipe(null);
+          setSelectedRecipeId(null);
+          setPlanBuilderMode('recipe');
+        }}
+        onCreateProgram={() => setPlanBuilderMode('program')}
         onOpenPlans={() => {
+          setSelectedPlanId(null);
+          setSelectedRecipeId(null);
           setActiveTab('plans');
           setPlansSubView('hub');
         }}

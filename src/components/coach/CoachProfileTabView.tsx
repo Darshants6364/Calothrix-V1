@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Award,
   Check,
@@ -13,7 +13,7 @@ import {
 import type { CoachProfileInfo } from '../../context/CalothrixContext';
 
 const SPECIALTY_OPTIONS = [
-  'Strength & Hypertrophy',
+  'Strength & Muscle Gain',
   'Fat Loss & Nutrition',
   'Athletic Conditioning',
   'Mobility & Recovery',
@@ -63,13 +63,18 @@ export function CoachProfileTabView({
 }: CoachProfileTabViewProps) {
   const [certModalOpen, setCertModalOpen] = useState(false);
   const [specModalOpen, setSpecModalOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [avatarUrl]);
 
   const [certIssuer, setCertIssuer] = useState(coachInfo.certIssuer ?? 'NASM-CPT');
   const [certLicense, setCertLicense] = useState(coachInfo.certLicense ?? 'CPT-904812');
   const [selectedSpecs, setSelectedSpecs] = useState<string[]>(
     coachInfo.specialties.length > 0
       ? coachInfo.specialties
-      : ['Strength & Hypertrophy', 'Fat Loss & Nutrition']
+      : ['Strength & Muscle Gain', 'Fat Loss & Nutrition']
   );
   const [selectedVolume, setSelectedVolume] = useState(
     coachInfo.clientVolume || 'Growing roster'
@@ -87,7 +92,7 @@ export function CoachProfileTabView({
     setSelectedSpecs(
       coachInfo.specialties.length > 0
         ? coachInfo.specialties
-        : ['Strength & Hypertrophy', 'Fat Loss & Nutrition']
+        : ['Strength & Muscle Gain', 'Fat Loss & Nutrition']
     );
     setSelectedVolume(coachInfo.clientVolume || 'Growing roster');
     setSpecModalOpen(true);
@@ -130,11 +135,15 @@ export function CoachProfileTabView({
       {/* Coach Identity Card */}
       <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-14 h-14 rounded-2xl bg-primary text-on-primary font-title text-lg font-bold flex items-center justify-center shrink-0 overflow-hidden border border-primary">
-            {avatarUrl && avatarUrl.startsWith('data:') ? (
+          <div className="w-14 h-14 rounded-2xl bg-primary text-on-primary font-title text-lg font-bold flex items-center justify-center shrink-0 overflow-hidden border border-outline-variant">
+            {avatarUrl &&
+            !avatarFailed &&
+            (avatarUrl.startsWith('data:') || avatarUrl.startsWith('http')) ? (
               <img
                 src={avatarUrl}
                 alt={coachDisplayName}
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarFailed(true)}
                 className="w-full h-full object-cover"
               />
             ) : (
@@ -156,8 +165,8 @@ export function CoachProfileTabView({
           </div>
         </div>
 
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-green text-on-primary font-label text-[11px] font-semibold shrink-0">
-          <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-brand-green shrink-0">
+          <ShieldCheck className="w-4 h-4" aria-hidden="true" />
           <span>{coachInfo.certIssuer ? 'Verified' : 'Coach'}</span>
         </span>
       </section>

@@ -289,7 +289,7 @@ export function CoachPlanBuilderPage({
               {
                 dayIndex: 4,
                 isRest: false,
-                focus: 'Upper Hypertrophy',
+                focus: 'Upper Muscle Gain',
                 durationMin: 45,
                 exercises: [
                   { name: 'Incline dumbbell press', muscleGroup: 'Chest', setsReps: '3 × 10' },

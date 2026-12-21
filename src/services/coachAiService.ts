@@ -1,8 +1,10 @@
 import type {
   CoachAIClientAnalysis,
   CoachAIGeneratedPlan,
+  CoachAIRecipeResponse,
   CoachAIWorkoutResponse,
   CoachClient,
+  CoachRecipeCategory,
 } from '../types/coach';
 import type { WorkoutPlanDay } from '../types/calothrix';
 
@@ -149,4 +151,23 @@ export async function generateOrRefineWorkoutWithAI(params: {
     })),
     clientSummary: params.client ? summarizeClientForAI(params.client) : undefined,
   });
+}
+
+export async function generateOrAssistRecipeWithAI(params: {
+  mode: 'full' | 'ingredients-and-prep' | 'ingredients' | 'prep';
+  prompt?: string;
+  name?: string;
+  category?: CoachRecipeCategory;
+  serving?: string;
+  prepMinutes?: number;
+  protein?: number;
+  carbs?: number;
+  fat?: number;
+  fibre?: number;
+  kcal?: number;
+  ingredients?: string[];
+  prepSteps?: string[];
+  coachNote?: string;
+}): Promise<CoachAIRecipeResponse> {
+  return postJson<CoachAIRecipeResponse>('/api/coach/recipe-ai', params);
 }

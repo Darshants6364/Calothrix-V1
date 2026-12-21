@@ -141,7 +141,7 @@ export function CoachInviteClientsView({
           <div className="lg:col-span-6 flex flex-col gap-4">
             <section
               aria-label="Invite code and direct link"
-              className="rounded-3xl bg-primary text-on-primary p-5 flex flex-col gap-4 shadow-[0_6px_20px_rgba(20,22,25,0.12)]"
+              className="rounded-3xl bg-surface border border-outline-variant/80 p-5 flex flex-col gap-4 shadow-[0_1px_3px_rgba(20,22,25,0.04)]"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -149,47 +149,49 @@ export function CoachInviteClientsView({
                     <img
                       src={avatarUrl}
                       alt={coachDisplayName}
+                      referrerPolicy="no-referrer"
                       onError={() => setAvatarFailed(true)}
-                      className="w-11 h-11 rounded-full object-cover shrink-0 border border-white/20"
+                      className="w-11 h-11 rounded-full object-cover shrink-0 border border-outline-variant/80"
                     />
                   ) : (
-                    <span className="w-11 h-11 rounded-full bg-white/15 border border-white/20 text-on-primary font-title text-sm font-bold flex items-center justify-center shrink-0">
+                    <span className="w-11 h-11 rounded-full bg-primary text-on-primary font-title text-sm font-bold flex items-center justify-center shrink-0">
                       {coachInitials}
                     </span>
                   )}
                   <div className="flex flex-col min-w-0">
-                    <span className="font-title text-[15px] font-semibold text-on-primary truncate">
+                    <span className="font-title text-[15px] font-semibold text-on-surface truncate">
                       {coachDisplayName}
                     </span>
-                    <span className="font-label text-[11px] font-medium text-white/75 truncate">
+                    <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
                       {specialty || 'Strength & Nutrition Coach'}
                     </span>
                   </div>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-white/15 text-on-primary font-label text-[11px] font-bold shrink-0">
-                  Active
+                <span className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-brand-green shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-green" aria-hidden="true" />
+                  <span>Active</span>
                 </span>
               </div>
 
               {/* Client Invite Code */}
-              <div className="rounded-2xl bg-secondary border border-white/10 p-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-2xl bg-surface-container-low border border-outline-variant/80 p-3.5 flex items-center justify-between gap-3">
                 <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-white/65">
+                  <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
                     Client Invite Code
                   </span>
-                  <span className="font-mono text-[20px] leading-6 font-bold tracking-wider text-on-primary tabular-nums truncate">
+                  <span className="font-mono text-[20px] leading-6 font-bold tracking-wider text-on-surface tabular-nums truncate">
                     {inviteCode}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={handleCopyCode}
-                  className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3.5 py-1.5 rounded-full bg-white/12 text-on-primary font-label text-xs font-semibold hover:bg-white/20 active:scale-95 transition-all"
+                  className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all"
                 >
                   {codeCopied ? (
                     <>
-                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Copied</span>
+                      <Check className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
+                      <span className="text-brand-green">Copied</span>
                     </>
                   ) : (
                     <>
@@ -201,23 +203,23 @@ export function CoachInviteClientsView({
               </div>
 
               {/* Direct Invite Link */}
-              <div className="rounded-2xl bg-secondary border border-white/10 p-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-2xl bg-surface-container-low border border-outline-variant/80 p-3.5 flex items-center justify-between gap-3">
                 <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                  <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-white/65">
+                  <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
                     Direct Invite Link
                   </span>
-                  <span className="font-mono text-xs font-semibold text-white/95 truncate">
+                  <span className="font-mono text-xs font-semibold text-on-surface truncate">
                     {inviteLink}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3.5 py-1.5 rounded-full bg-surface text-primary font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all"
+                  className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
                 >
                   {linkCopied ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Copied</span>
                     </>
                   ) : (

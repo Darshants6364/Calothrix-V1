@@ -13,10 +13,19 @@ import { analyzeClientWithAI } from '../../services/coachAiService';
 import type { WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
 import type { CoachClient } from '../../types/coach';
 import {
+  EQUIPMENT_FILTERS,
   EXERCISE_CATALOG,
-  MUSCLE_CATEGORIES,
-  type MuscleCategory,
+  type EquipmentFilter,
 } from '../workout/exerciseCatalog';
+import {
+  BODY_MUSCLE_META,
+  WorkoutBodyMap,
+  filterCatalogByBodyMuscles,
+  focusToBodyMuscles,
+  getCoveredBodyMuscles,
+  suggestExercisesForBodyMuscles,
+  type BodyMuscleId,
+} from './WorkoutBodyMap';
 
 interface EditableExercise {
   id: string;
@@ -27,6 +36,13 @@ interface EditableExercise {
   weightKg: number;
 }
 
+const QUICK_ADD_EXERCISES = [
+  { name: 'Cable Chest Fly', muscleGroup: 'Chest', sets: 3, reps: 12, weightKg: 15 },
+  { name: 'Lat Pulldown', muscleGroup: 'Back', sets: 4, reps: 10, weightKg: 55 },
+  { name: 'Bulgarian Split Squat', muscleGroup: 'Legs', sets: 3, reps: 10, weightKg: 20 },
+  { name: 'Rope Tricep Pushdown', muscleGroup: 'Arms', sets: 3, reps: 12, weightKg: 22.5 },
+] as const;
+
 interface EditableSplitDay {
   dayIndex: number;
   dayShort: string;
@@ -35,19 +51,6 @@ interface EditableSplitDay {
   focus: string;
   exercises: EditableExercise[];
 }
-
-const QUICK_ADD_EXERCISES: Array<{
-  name: string;
-  muscleGroup: string;
-  sets: number;
-  reps: number;
-  weightKg: number;
-}> = [
-  { name: 'Cable Chest Fly', muscleGroup: 'Chest', sets: 3, reps: 12, weightKg: 15 },
-  { name: 'Lat Pulldown', muscleGroup: 'Back', sets: 4, reps: 10, weightKg: 55 },
-  { name: 'Bulgarian Split Squat', muscleGroup: 'Legs', sets: 3, reps: 10, weightKg: 20 },
-  { name: 'Rope Triceps Pushdown', muscleGroup: 'Arms', sets: 3, reps: 12, weightKg: 22.5 },
-];
 
 function parseSetsReps(setsReps: string): { sets: number; reps: number } {
   const nums = setsReps.match(/\d+/g);
@@ -126,12 +129,17 @@ export function CoachEditWorkoutPlanView({
   });
   const [coachNote, setCoachNote] = useState(client.coachNote);
 
-  // Add Exercise modal
+  // Add Exercise modal state
   const [addExOpen, setAddExOpen] = useState(false);
-  const [pickerMuscle, setPickerMuscle] = useState<'All' | MuscleCategory>('All');
+  const [selectedMuscles, setSelectedMuscles] = useState<BodyMuscleId[]>(() => {
+    const firstActive = client.weeklySchedule.find((d) => !d.isRest);
+    return focusToBodyMuscles(firstActive?.focus ?? '');
+  });
+  const [equipmentFilter, setEquipmentFilter] = useState<EquipmentFilter>('All');
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [customExName, setCustomExName] = useState('');
   const [customExSets, setCustomExSets] = useState('3');
+  const [customExReps, setCustomExReps] = useState('10');
 
   // AI Adjust loading
   const [aiLoading, setAiLoading] = useState(false);
@@ -160,17 +168,101 @@ export function CoachEditWorkoutPlanView({
     return { totalSets, estMin };
   }, [activeDay]);
 
-  const catalogFiltered = useMemo(() => {
-    const q = exerciseSearch.trim().toLowerCase();
-    return EXERCISE_CATALOG.filter((ex) => {
-      const matchesCat = pickerMuscle === 'All' || ex.category === pickerMuscle;
-      const matchesQuery =
-        !q ||
-        ex.name.toLowerCase().includes(q) ||
-        ex.subMuscle.toLowerCase().includes(q);
-      return matchesCat && matchesQuery;
+  const coveredBodyMuscles = useMemo(
+    () => getCoveredBodyMuscles(activeDay.exercises),
+    [activeDay.exercises]
+  );
+
+  const activeDayExerciseNames = useMemo(
+    () => new Set(activeDay.exercises.map((e) => e.name.toLowerCase())),
+    [activeDay.exercises]
+  );
+
+  const catalogFiltered = useMemo(
+    () =>
+      filterCatalogByBodyMuscles(
+        EXERCISE_CATALOG,
+        exerciseSearch.trim() ? [] : selectedMuscles,
+        equipmentFilter,
+        exerciseSearch
+      ),
+    [selectedMuscles, equipmentFilter, exerciseSearch]
+  );
+
+  const suggestedBodyLifts = useMemo(
+    () =>
+      suggestExercisesForBodyMuscles(
+        selectedMuscles,
+        activeDay.exercises.map((e) => e.name),
+        equipmentFilter
+      ),
+    [selectedMuscles, activeDay.exercises, equipmentFilter]
+  );
+
+  const handleToggleBodyMuscle = (id: BodyMuscleId) => {
+    setExerciseSearch('');
+    setSelectedMuscles((prev) =>
+      prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]
+    );
+  };
+
+  const handleAutoAddBodyLifts = () => {
+    if (suggestedBodyLifts.length === 0) return;
+    const newItems = suggestedBodyLifts.map((item, idx) => {
+      const parsed = parseSetsReps(item.defaultSetsReps);
+      return {
+        id: `coach-bm-${Date.now()}-${idx}`,
+        name: item.name,
+        muscleGroup: item.subMuscle,
+        sets: parsed.sets,
+        reps: parsed.reps,
+        weightKg: defaultLoadForExercise(item.name),
+      };
     });
-  }, [pickerMuscle, exerciseSearch]);
+    setDays((prev) =>
+      prev.map((day) =>
+        day.dayIndex === activeDay.dayIndex
+          ? {
+              ...day,
+              isRest: false,
+              exercises: [...day.exercises, ...newItems],
+            }
+          : day
+      )
+    );
+    onShowToast(
+      `Added ${newItems.length} ${newItems.length === 1 ? 'lift' : 'lifts'} to ${activeDay.dayShort}`
+    );
+  };
+
+  const handleToggleCatalogLift = (item: (typeof EXERCISE_CATALOG)[number]) => {
+    const exists = activeDayExerciseNames.has(item.name.toLowerCase());
+    if (exists) {
+      setDays((prev) =>
+        prev.map((day) =>
+          day.dayIndex === activeDay.dayIndex
+            ? {
+                ...day,
+                exercises: day.exercises.filter(
+                  (e) => e.name.toLowerCase() !== item.name.toLowerCase()
+                ),
+              }
+            : day
+        )
+      );
+      onShowToast(`Removed ${item.name}`);
+      return;
+    }
+
+    const parsed = parseSetsReps(item.defaultSetsReps);
+    handleAddExercise({
+      name: item.name,
+      muscleGroup: item.subMuscle,
+      sets: parsed.sets,
+      reps: parsed.reps,
+      weightKg: defaultLoadForExercise(item.name),
+    });
+  };
 
   const handleSetDaysPerWeek = (targetCount: 3 | 4 | 5 | 6) => {
     const preferredOrder = [1, 2, 4, 5, 3, 6, 0];
@@ -271,7 +363,6 @@ export function CoachEditWorkoutPlanView({
           : day
       )
     );
-    setAddExOpen(false);
     onShowToast(`Added ${ex.name}`);
   };
 
@@ -283,10 +374,11 @@ export function CoachEditWorkoutPlanView({
       name,
       muscleGroup: 'Custom',
       sets: Math.max(1, Number(customExSets) || 3),
-      reps: 10,
+      reps: Math.max(1, Number(customExReps) || 10),
       weightKg: 20,
     });
     setCustomExName('');
+    setAddExOpen(false);
   };
 
   const handleAiAdjust = async () => {
@@ -351,12 +443,8 @@ export function CoachEditWorkoutPlanView({
       };
     });
 
-    const prefix = client.planName.includes('·')
-      ? `${client.planName.split('·')[0].trim()} · `
-      : '';
-
     onSave({
-      planName: `${prefix}${planName.trim() || `${activeDaysCount}-Day Split`}`,
+      planName: planName.trim() || `${activeDaysCount}-Day Split`,
       weeklySchedule,
       coachNote: coachNote.trim() || client.coachNote,
     });
@@ -472,7 +560,10 @@ export function CoachEditWorkoutPlanView({
                     type="button"
                     role="tab"
                     aria-selected={isSelected}
-                    onClick={() => setActiveDayIndex(day.dayIndex)}
+                    onClick={() => {
+                      setActiveDayIndex(day.dayIndex);
+                      setSelectedMuscles(focusToBodyMuscles(day.focus));
+                    }}
                     className={`flex-1 min-w-[74px] min-h-11 py-2 px-2.5 rounded-2xl flex flex-col items-center justify-center transition-colors ${
                       isSelected
                         ? 'bg-primary text-on-primary'
@@ -492,7 +583,7 @@ export function CoachEditWorkoutPlanView({
           </section>
 
           {/* Selected Day Exercises */}
-          <section aria-label="Day exercises" className="flex flex-col gap-2.5">
+          <section aria-label="Day exercises" className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex flex-col min-w-0 flex-1">
                 <input
@@ -513,7 +604,33 @@ export function CoachEditWorkoutPlanView({
                   Tap +/- to adjust sets, reps, or load
                 </span>
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setExerciseSearch('');
+                  setSelectedMuscles(focusToBodyMuscles(activeDay.focus));
+                  setAddExOpen(true);
+                }}
+                className="min-h-10 px-3.5 rounded-full bg-water-tint border border-brand-blue/40 text-brand-blue-dark font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-brand-sky/20 active:scale-95 transition-all shrink-0 whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>3D Body Map</span>
+              </button>
             </div>
+
+            {coveredBodyMuscles.length > 0 && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {coveredBodyMuscles.map((id) => (
+                  <span
+                    key={id}
+                    className="px-2.5 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/25 font-label text-[10px] font-semibold text-brand-green"
+                  >
+                    {BODY_MUSCLE_META[id].label}
+                  </span>
+                ))}
+              </div>
+            )}
 
             <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2">
               {activeDay.exercises.map((ex, exIdx) => (
@@ -613,7 +730,11 @@ export function CoachEditWorkoutPlanView({
 
             <button
               type="button"
-              onClick={() => setAddExOpen(true)}
+              onClick={() => {
+                setExerciseSearch('');
+                setSelectedMuscles(focusToBodyMuscles(activeDay.focus));
+                setAddExOpen(true);
+              }}
               className="w-full min-h-11 rounded-2xl border border-dashed border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors flex items-center justify-center gap-1.5"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
@@ -656,27 +777,28 @@ export function CoachEditWorkoutPlanView({
         </div>
       </div>
 
-      {/* Add Exercise Modal */}
+      {/* Add Exercise Bottom-Sheet Modal */}
       {addExOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-labelledby="ex-modal-title"
+          aria-label="Add exercise to workout day"
           className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setAddExOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 border-t sm:border border-outline-variant shadow-xl max-h-[85svh] overflow-y-auto"
+            className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3.5"
           >
-            <span
-              aria-hidden="true"
-              className="w-10 h-1 rounded-full bg-surface-container-highest mx-auto sm:hidden"
-            />
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="ex-modal-title" className="font-title text-lg font-semibold text-on-surface">
-                Add Exercise
-              </h2>
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-title text-lg font-semibold text-on-surface">
+                  Add Exercise
+                </h2>
+                <p className="font-label text-xs text-on-surface-variant">
+                  {activeDay.dayShort} · {activeDay.focus}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setAddExOpen(false)}
@@ -692,28 +814,40 @@ export function CoachEditWorkoutPlanView({
                 Quick Add
               </span>
               <div className="grid grid-cols-2 gap-2">
-                {QUICK_ADD_EXERCISES.map((item) => (
+                {QUICK_ADD_EXERCISES.map((qex) => (
                   <button
-                    key={item.name}
+                    key={qex.name}
                     type="button"
-                    onClick={() => handleAddExercise(item)}
-                    className="text-left p-2.5 rounded-2xl bg-surface-container-low border border-outline-variant/80 hover:bg-surface-container transition-colors"
+                    onClick={() => {
+                      handleAddExercise({ ...qex });
+                      setAddExOpen(false);
+                    }}
+                    className="text-left p-2.5 rounded-2xl bg-surface-container-low border border-outline-variant hover:bg-surface-container transition-colors"
                   >
                     <div className="font-label text-xs font-semibold text-on-surface truncate">
-                      {item.name}
+                      {qex.name}
                     </div>
-                    <div className="font-label text-[11px] text-on-surface-variant mt-0.5">
-                      {item.muscleGroup} · {item.sets} × {item.reps}
+                    <div className="font-label text-[11px] text-on-surface-variant">
+                      {qex.muscleGroup} · {qex.sets} × {qex.reps}
                     </div>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 pt-2 border-t border-outline-variant/70">
-              <span className="font-label text-xs font-medium text-on-surface-variant">
-                Browse Exercise Library
-              </span>
+            <WorkoutBodyMap
+              selectedMuscles={selectedMuscles}
+              onToggleMuscle={handleToggleBodyMuscle}
+              onReset={() => setSelectedMuscles([])}
+              coveredMuscles={coveredBodyMuscles}
+              onAutoAddSelected={() => {
+                handleAutoAddBodyLifts();
+                setAddExOpen(false);
+              }}
+              autoAddCount={suggestedBodyLifts.length}
+            />
+
+            <div className="flex flex-col gap-2">
               <div className="relative flex items-center">
                 <Search
                   className="w-4 h-4 text-on-surface-variant absolute left-3 pointer-events-none"
@@ -725,7 +859,7 @@ export function CoachEditWorkoutPlanView({
                   onChange={(e) => setExerciseSearch(e.target.value)}
                   placeholder="Search exercises..."
                   aria-label="Search exercise library"
-                  className="w-full min-h-10 pl-9 pr-9 rounded-full bg-surface-container-low border border-outline-variant text-xs text-on-surface outline-none focus:border-primary"
+                  className="w-full min-h-10 pl-9 pr-9 rounded-full bg-surface-container-low border border-outline-variant text-xs text-on-surface outline-none focus:bg-surface focus:border-primary"
                 />
                 {exerciseSearch && (
                   <button
@@ -738,51 +872,72 @@ export function CoachEditWorkoutPlanView({
                   </button>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                {(['All', ...MUSCLE_CATEGORIES] as const).map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setPickerMuscle(cat)}
-                    className={`min-h-8 px-3 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
-                      pickerMuscle === cat
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-low border border-outline-variant text-on-surface-variant'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
+
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {EQUIPMENT_FILTERS.map((eq) => {
+                  const active = equipmentFilter === eq;
+                  return (
+                    <button
+                      key={eq}
+                      type="button"
+                      onClick={() => setEquipmentFilter(eq)}
+                      className={`min-h-8 px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                        active
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
+                      }`}
+                    >
+                      {eq}
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="max-h-36 overflow-y-auto flex flex-col gap-1.5 pr-1">
+              <div className="max-h-56 overflow-y-auto flex flex-col gap-1.5 pr-1">
                 {catalogFiltered.length === 0 ? (
                   <div className="rounded-xl bg-surface-container-low p-3 text-center text-xs text-on-surface-variant">
                     No exercises match &ldquo;{exerciseSearch}&rdquo;.
                   </div>
                 ) : (
-                  catalogFiltered.slice(0, 12).map((item) => {
-                    const parsed = parseSetsReps(item.defaultSetsReps);
+                  catalogFiltered.slice(0, 18).map((item) => {
+                    const isAdded = activeDayExerciseNames.has(item.name.toLowerCase());
                     return (
                       <button
                         key={item.name}
                         type="button"
-                        onClick={() =>
-                          handleAddExercise({
-                            name: item.name,
-                            muscleGroup: item.subMuscle,
-                            sets: parsed.sets,
-                            reps: parsed.reps,
-                            weightKg: defaultLoadForExercise(item.name),
-                          })
-                        }
-                        className="w-full rounded-xl bg-surface-container-low border border-outline-variant/70 px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-surface-container transition-colors"
+                        onClick={() => handleToggleCatalogLift(item)}
+                        className={`w-full rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-all ${
+                          isAdded
+                            ? 'bg-water-tint/70 border-brand-blue/50'
+                            : 'bg-surface-container-low border-outline-variant/70 hover:bg-surface-container'
+                        }`}
                       >
-                        <span className="font-body text-xs font-semibold text-on-surface truncate">
-                          {item.name}
-                        </span>
-                        <span className="font-mono text-[11px] text-on-surface-variant shrink-0">
-                          {item.subMuscle} · {item.defaultSetsReps}
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-body text-xs font-semibold text-on-surface truncate">
+                            {item.name}
+                          </span>
+                          <span className="font-mono text-[11px] text-on-surface-variant truncate">
+                            {item.subMuscle} · {item.equipment} · {item.defaultSetsReps}
+                          </span>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1 min-h-8 px-2.5 rounded-full font-label text-[11px] font-semibold shrink-0 ${
+                            isAdded
+                              ? 'bg-brand-blue-dark text-white'
+                              : 'bg-surface border border-outline-variant text-on-surface'
+                          }`}
+                        >
+                          {isAdded ? (
+                            <>
+                              <Check className="w-3 h-3" aria-hidden="true" />
+                              <span>Added</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="w-3 h-3" aria-hidden="true" />
+                              <span>Add</span>
+                            </>
+                          )}
                         </span>
                       </button>
                     );
@@ -793,32 +948,57 @@ export function CoachEditWorkoutPlanView({
 
             <form
               onSubmit={handleCustomExerciseSubmit}
-              className="flex flex-col gap-2 pt-2 border-t border-outline-variant/70"
+              className="flex flex-col gap-2.5 pt-2.5 border-t border-outline-variant/70"
             >
               <span className="font-label text-xs font-medium text-on-surface-variant">
                 Or enter custom exercise
               </span>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={customExName}
-                  onChange={(e) => setCustomExName(e.target.value)}
-                  placeholder="e.g., Face Pulls"
-                  className="flex-1 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface outline-none focus:border-primary"
-                />
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  aria-label="Sets"
-                  value={customExSets}
-                  onChange={(e) => setCustomExSets(e.target.value)}
-                  className="w-16 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums outline-none focus:border-primary"
-                />
+              <input
+                type="text"
+                value={customExName}
+                onChange={(e) => setCustomExName(e.target.value)}
+                placeholder="e.g., Face Pulls"
+                className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-xs text-on-surface outline-none focus:border-primary"
+              />
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-1">
+                  <span className="font-label text-[11px] text-on-surface-variant mr-1">Sets:</span>
+                  {['2', '3', '4', '5'].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setCustomExSets(s)}
+                      className={`min-h-8 min-w-8 px-2 rounded-full font-mono text-xs font-semibold tabular-nums ${
+                        customExSets === s
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-surface-container-low border border-outline-variant text-on-surface'
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1">
+                  <span className="font-label text-[11px] text-on-surface-variant mr-1">Reps:</span>
+                  {['8', '10', '12', '15'].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setCustomExReps(r)}
+                      className={`min-h-8 min-w-8 px-2 rounded-full font-mono text-xs font-semibold tabular-nums ${
+                        customExReps === r
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-surface-container-low border border-outline-variant text-on-surface'
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
               </div>
               <button
                 type="submit"
-                className="w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary transition-colors"
+                className="w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors"
               >
                 Add to Day
               </button>

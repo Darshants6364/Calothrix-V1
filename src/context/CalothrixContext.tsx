@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { matchSeedRecipeImage, RECIPE_IMAGES } from '../utils/recipeMedia';
 import type {
   ActivityTab,
   AppPage,
@@ -149,34 +150,17 @@ const DEFAULT_TRAINER_PROFILE: TrainerProfile = {
 
 const DEFAULT_TRAINER_RECIPES: TrainerRecipe[] = [
   {
-    id: 'tr-1',
-    tag: 'Lunch · Post-Lift',
-    name: 'Peri-Peri Chicken & Sweet Potato',
-    coachNote: 'Coach note: High-glycogen recovery meal',
-    serving: '1 meal',
-    kcal: 540,
-    protein: 48,
-    carbs: 56,
-    fat: 12,
-    fibre: 7,
-  },
-  {
-    id: 'tr-2',
-    tag: 'Dinner · Omega-3',
-    name: 'Miso Glazed Salmon & Greens',
-    coachNote: 'Coach note: Light carb, anti-inflammatory',
-    serving: '1 meal',
-    kcal: 490,
-    protein: 42,
-    carbs: 24,
-    fat: 22,
-    fibre: 6,
-  },
-  {
-    id: 'tr-3',
-    tag: 'Breakfast · Quick',
+    id: 'tr-b-1',
+    slot: 'breakfast',
+    tag: 'Breakfast · High protein',
     name: 'Greek Yogurt & Chia Crunch Bowl',
-    coachNote: 'Coach note: 5-min morning protein base',
+    coachNote: '200g 0% Greek yogurt, berries, 10g chia seeds',
+    ingredientsSummary: '200g 0% Greek yogurt, mixed berries, 10g chia seeds & honey',
+    prepSteps: [
+      'Spoon chilled 0% Greek yogurt into a wide bowl.',
+      'Top with mixed berries and chia seeds.',
+    ],
+    imageUrl: RECIPE_IMAGES.yogurtBerry,
     serving: '1 bowl',
     kcal: 340,
     protein: 32,
@@ -185,16 +169,109 @@ const DEFAULT_TRAINER_RECIPES: TrainerRecipe[] = [
     fibre: 8,
   },
   {
+    id: 'tr-b-2',
+    slot: 'breakfast',
+    tag: 'Breakfast · Energy & protein',
+    name: 'Egg White & Oats Protein Bowl',
+    coachNote: '4 egg whites + 1 whole egg, 45g rolled oats, berries',
+    ingredientsSummary: '4 egg whites, 1 whole egg, 45g rolled oats, berries',
+    imageUrl: RECIPE_IMAGES.bananaOat,
+    serving: '1 bowl',
+    kcal: 390,
+    protein: 34,
+    carbs: 42,
+    fat: 9,
+    fibre: 7,
+  },
+  {
+    id: 'tr-b-3',
+    slot: 'breakfast',
+    tag: 'Breakfast · Savory protein',
+    name: 'Paneer Bhurji & Multigrain Toast',
+    coachNote: '130g low-fat paneer scramble, 2 multigrain toast, herbs',
+    ingredientsSummary: '130g low-fat paneer crumble, 2 multigrain toast, herbs',
+    imageUrl: RECIPE_IMAGES.avocadoEgg,
+    serving: '1 plate',
+    kcal: 430,
+    protein: 29,
+    carbs: 38,
+    fat: 16,
+    fibre: 6,
+  },
+  {
+    id: 'tr-1',
+    slot: 'lunch',
+    tag: 'Lunch · High protein',
+    name: 'Peri-Peri Chicken & Sweet Potato',
+    coachNote: '170g grilled chicken breast, 160g baked sweet potato, greens',
+    ingredientsSummary: '170g grilled peri-peri chicken, 160g baked sweet potato & greens',
+    imageUrl: RECIPE_IMAGES.chickenBowl,
+    serving: '1 meal',
+    kcal: 540,
+    protein: 48,
+    carbs: 56,
+    fat: 12,
+    fibre: 7,
+  },
+  {
+    id: 'tr-l-2',
+    slot: 'lunch',
+    tag: 'Lunch · Balanced bowl',
+    name: 'Mediterranean Chicken Quinoa Bowl',
+    coachNote: '160g grilled chicken, 140g cooked quinoa, cucumber, feta',
+    ingredientsSummary: '160g grilled chicken, 140g quinoa, cucumber & greens',
+    imageUrl: RECIPE_IMAGES.chickenBowl,
+    serving: '1 bowl',
+    kcal: 560,
+    protein: 46,
+    carbs: 54,
+    fat: 15,
+    fibre: 8,
+  },
+  {
     id: 'tr-4',
-    tag: 'Snacks · Pre-Workout',
+    slot: 'snack',
+    tag: 'Snack · Light & crisp',
     name: 'Turkey & Avocado Rice Cakes',
-    coachNote: 'Coach note: Easy digestion 45 min pre-lift',
+    coachNote: '110g sliced turkey, 2 rice cakes, 1/4 avocado',
+    ingredientsSummary: '110g smoked turkey, 2 rice cakes, 1/4 avocado',
+    imageUrl: RECIPE_IMAGES.avocadoEgg,
     serving: '1 serving',
     kcal: 265,
     protein: 24,
     carbs: 22,
     fat: 8,
     fibre: 4,
+  },
+  {
+    id: 'tr-s-2',
+    slot: 'snack',
+    tag: 'Snack · Fast protein',
+    name: 'Whey Isolate & Banana Shake',
+    coachNote: '1 scoop whey isolate, 1 medium banana, cold water',
+    ingredientsSummary: '1 scoop whey isolate, 1 medium banana, cold water',
+    imageUrl: RECIPE_IMAGES.bananaOat,
+    serving: '1 shake',
+    kcal: 235,
+    protein: 27,
+    carbs: 28,
+    fat: 2,
+    fibre: 3,
+  },
+  {
+    id: 'tr-2',
+    slot: 'dinner',
+    tag: 'Dinner · Omega-rich',
+    name: 'Miso Glazed Salmon & Greens',
+    coachNote: '160g roasted salmon, sautéed bok choy, steamed broccoli',
+    ingredientsSummary: '160g roasted Atlantic salmon, broccolini & steamed greens',
+    imageUrl: RECIPE_IMAGES.salmonGreens,
+    serving: '1 meal',
+    kcal: 490,
+    protein: 42,
+    carbs: 24,
+    fat: 22,
+    fibre: 6,
   },
 ];
 
@@ -822,13 +899,46 @@ function rollStoreToToday(
   };
 }
 
+function normalizeLegacyTerms(state: CalothrixStoreState): CalothrixStoreState {
+  const swap = (s: string) =>
+    s.replace(/\bHypertrophy\b/g, 'Muscle Gain').replace(/\bhypertrophy\b/g, 'muscle gain');
+
+  return {
+    ...state,
+    coachInfo: state.coachInfo
+      ? {
+          ...state.coachInfo,
+          specialties: state.coachInfo.specialties.map(swap),
+        }
+      : state.coachInfo,
+    trainerRecipes: (state.trainerRecipes ?? DEFAULT_TRAINER_RECIPES).map((tr) => ({
+      ...tr,
+      imageUrl:
+        tr.imageUrl ??
+        matchSeedRecipeImage(
+          `${tr.id} ${tr.name}`,
+          tr.slot === 'breakfast' ? 'breakfast' : tr.slot === 'snack' ? 'snack' : 'lunch-dinner'
+        ),
+    })),
+    workoutPlan: state.workoutPlan
+      ? {
+          ...state.workoutPlan,
+          days: state.workoutPlan.days.map((d) => ({
+            ...d,
+            focus: swap(d.focus),
+          })),
+        }
+      : state.workoutPlan,
+  };
+}
+
 function loadStoredState(): CalothrixStoreState {
   const today = getLocalTodayDate();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return buildInitialState(today);
     const parsed = JSON.parse(raw) as Partial<CalothrixStoreState>;
-    return rollStoreToToday(parsed, today);
+    return normalizeLegacyTerms(rollStoreToToday(parsed, today));
   } catch {
     return buildInitialState(today);
   }
@@ -892,7 +1002,10 @@ interface CalothrixContextValue {
     fat: number;
     fibre: number;
   };
-  logMeal: (meal: Omit<MealEntry, 'id'>, options?: { silent?: boolean }) => string;
+  logMeal: (
+    meal: Omit<MealEntry, 'id'>,
+    options?: { silent?: boolean; dateISO?: string }
+  ) => string;
   removeMeal: (mealId: string) => void;
   repeatPreviousDaySlot: (slot: MealSlot) => void;
   clearMealSlot: (slot: MealSlot) => void;
@@ -913,6 +1026,20 @@ interface CalothrixContextValue {
   connectTrainer: (inviteCode?: string) => void;
   disconnectTrainer: () => void;
   addTrainerRecipe: (recipe: Omit<TrainerRecipe, 'id'>) => void;
+  syncPrescribedMealsToClient: (
+    meals: Array<{
+      id: string;
+      slot: MealSlot;
+      title: string;
+      itemsSummary: string;
+      kcal: number;
+      protein: number;
+      carbs: number;
+      fat: number;
+      fibre: number;
+      coachTip?: string;
+    }>
+  ) => void;
   favoriteFoods: FavoriteFood[];
   toggleFavoriteFood: (food: Omit<FavoriteFood, 'id'>) => void;
   removeFavoriteFood: (id: string) => void;
@@ -1282,14 +1409,14 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
   const logMeal = (
     meal: Omit<MealEntry, 'id'>,
-    options?: { silent?: boolean }
+    options?: { silent?: boolean; dateISO?: string }
   ): string => {
     const newEntry: MealEntry = {
       ...meal,
       id: `meal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     };
     setStore((prev) => {
-      const targetISO = prev.selectedDateISO ?? todayISO;
+      const targetISO = options?.dateISO ?? prev.selectedDateISO ?? todayISO;
       const existing = prev.mealsByDate?.[targetISO] ?? [];
       const updated = [...existing, newEntry];
       return {
@@ -1563,15 +1690,79 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addTrainerRecipe = (recipe: Omit<TrainerRecipe, 'id'>) => {
-    const newItem: TrainerRecipe = {
-      ...recipe,
-      id: `tr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    };
+    setStore((prev) => {
+      const current = prev.trainerRecipes ?? DEFAULT_TRAINER_RECIPES;
+      const existingIdx = current.findIndex(
+        (r) => r.name.trim().toLowerCase() === recipe.name.trim().toLowerCase()
+      );
+      if (existingIdx >= 0) {
+        const updated = current.map((r, i) =>
+          i === existingIdx ? { ...r, ...recipe } : r
+        );
+        return {
+          ...prev,
+          trainerConnected: true,
+          trainerProfile: prev.trainerProfile ?? DEFAULT_TRAINER_PROFILE,
+          trainerRecipes: updated,
+        };
+      }
+      const newItem: TrainerRecipe = {
+        ...recipe,
+        id: `tr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      };
+      return {
+        ...prev,
+        trainerConnected: true,
+        trainerProfile: prev.trainerProfile ?? DEFAULT_TRAINER_PROFILE,
+        trainerRecipes: [newItem, ...current],
+      };
+    });
+  };
+
+  const syncPrescribedMealsToClient = (
+    meals: Array<{
+      id: string;
+      slot: MealSlot;
+      title: string;
+      itemsSummary: string;
+      kcal: number;
+      protein: number;
+      carbs: number;
+      fat: number;
+      fibre: number;
+      coachTip?: string;
+    }>
+  ) => {
+    const nextRecipes: TrainerRecipe[] = meals.map((m, idx) => {
+      const slotName = m.slot.charAt(0).toUpperCase() + m.slot.slice(1);
+      const proteinRatio = (m.protein * 4) / Math.max(1, m.kcal);
+      const macroFocus =
+        m.protein >= 28 || proteinRatio >= 0.28
+          ? 'High protein'
+          : m.kcal <= 290
+          ? 'Light & crisp'
+          : m.carbs >= 45
+          ? 'Energy & protein'
+          : 'Balanced meal';
+      return {
+        id: m.id || `tr-${m.slot}-${idx + 1}-${Date.now()}`,
+        slot: m.slot,
+        tag: `${slotName} · ${macroFocus}`,
+        name: m.title,
+        coachNote: m.coachTip ? `${m.itemsSummary} · ${m.coachTip}` : m.itemsSummary,
+        serving: '1 meal',
+        kcal: m.kcal,
+        protein: m.protein,
+        carbs: m.carbs,
+        fat: m.fat,
+        fibre: m.fibre,
+      };
+    });
     setStore((prev) => ({
       ...prev,
       trainerConnected: true,
       trainerProfile: prev.trainerProfile ?? DEFAULT_TRAINER_PROFILE,
-      trainerRecipes: [newItem, ...(prev.trainerRecipes ?? DEFAULT_TRAINER_RECIPES)],
+      trainerRecipes: nextRecipes,
     }));
   };
 
@@ -1880,7 +2071,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const accountRole: 'client' | 'coach' = store.accountRole ?? 'client';
   const coachInfo: CoachProfileInfo = store.coachInfo ?? {
     inviteCode: 'COACH-AR26',
-    specialties: ['Strength & Hypertrophy', 'Fat Loss & Nutrition'],
+    specialties: ['Strength & Muscle Gain', 'Fat Loss & Nutrition'],
     clientVolume: 'Growing roster',
   };
 
@@ -1890,7 +2081,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       coachInfo: {
         ...(prev.coachInfo ?? {
           inviteCode: 'COACH-AR26',
-          specialties: ['Strength & Hypertrophy', 'Fat Loss & Nutrition'],
+          specialties: ['Strength & Muscle Gain', 'Fat Loss & Nutrition'],
           clientVolume: 'Growing roster',
         }),
         ...patch,
@@ -1960,7 +2151,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
               inviteCode: options?.coachInfo?.inviteCode ?? prev.coachInfo?.inviteCode ?? 'COACH-AR26',
               specialties:
                 options?.coachInfo?.specialties ??
-                prev.coachInfo?.specialties ?? ['Strength & Hypertrophy', 'Fat Loss & Nutrition'],
+                prev.coachInfo?.specialties ?? ['Strength & Muscle Gain', 'Fat Loss & Nutrition'],
               clientVolume:
                 options?.coachInfo?.clientVolume ?? prev.coachInfo?.clientVolume ?? 'Growing roster',
               certIssuer: options?.coachInfo?.certIssuer ?? prev.coachInfo?.certIssuer,
@@ -2080,6 +2271,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     connectTrainer,
     disconnectTrainer,
     addTrainerRecipe,
+    syncPrescribedMealsToClient,
     favoriteFoods,
     toggleFavoriteFood,
     removeFavoriteFood,

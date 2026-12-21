@@ -129,10 +129,15 @@ export interface TrainerProfile {
 
 export interface TrainerRecipe {
   id: string;
+  slot?: MealSlot;
   tag: string;
   name: string;
   coachNote: string;
   serving: string;
+  imageUrl?: string;
+  ingredientsSummary?: string;
+  prepSteps?: string[];
+  youtubeUrl?: string;
   kcal: number;
   protein: number;
   carbs: number;
