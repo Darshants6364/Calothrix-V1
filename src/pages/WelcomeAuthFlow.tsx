@@ -388,9 +388,9 @@ export function WelcomeAuthFlow() {
   // Default Starting View: Welcome (Calothrix — Welcome)
   return (
     <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
-      <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between py-8 sm:py-10">
+      <div className="min-h-[100svh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between py-6 sm:py-8">
         {/* Top Brand Header */}
-        <header className="flex flex-col items-center gap-1 px-5 pt-2">
+        <header className="flex flex-col items-center gap-1.5 px-5 pt-2 pb-1">
           <span className="font-label text-sm font-semibold text-on-surface-variant">
             Welcome to
           </span>
@@ -402,7 +402,7 @@ export function WelcomeAuthFlow() {
         </header>
 
         {/* Horizontal Peek Carousel */}
-        <div className="flex flex-col gap-5 my-4">
+        <div className="flex flex-col gap-5 mt-6 mb-4">
           <div
             ref={carouselRef}
             onScroll={handleCarouselScroll}
@@ -411,7 +411,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 1: Lifestyle Photo + Protein 7-Day Overlay */}
             <article
               data-slide="0"
-              className="snap-center shrink-0 w-[min(305px,calc(78vw_-_1px))] h-[min(395px,calc(46svh_-_1px))] min-h-[289px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(292px,75vw)] h-[min(378px,44svh)] min-h-[276px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/gym_duo_taking_rest_7a667cec.jpeg"
@@ -460,7 +460,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 2: Actual Home Screen Preview */}
             <article
               data-slide="1"
-              className="snap-center shrink-0 w-[min(305px,calc(78vw_-_1px))] h-[min(395px,calc(46svh_-_1px))] min-h-[289px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)] flex items-end justify-center pt-5 px-6"
+              className="snap-center shrink-0 w-[min(292px,75vw)] h-[min(378px,44svh)] min-h-[276px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)] flex items-end justify-center pt-5 px-6"
             >
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
@@ -482,7 +482,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 3: AI Photo Food Scanning */}
             <article
               data-slide="2"
-              className="snap-center shrink-0 w-[min(305px,calc(78vw_-_1px))] h-[min(395px,calc(46svh_-_1px))] min-h-[289px] rounded-3xl overflow-hidden relative bg-primary border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(292px,75vw)] h-[min(378px,44svh)] min-h-[276px] rounded-3xl overflow-hidden relative bg-primary border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
@@ -500,9 +500,9 @@ export function WelcomeAuthFlow() {
               </div>
 
               {/* Bottom Detection Summary */}
-              <div className="absolute bottom-4 left-4 right-4 rounded-2xl bg-surface/95 backdrop-blur-md p-3 border border-outline-variant flex items-center justify-between gap-2">
-                <div>
-                  <div className="font-title text-[15px] font-semibold text-on-surface">
+              <div className="absolute bottom-3.5 left-3.5 right-3.5 rounded-2xl bg-surface/95 backdrop-blur-md p-3 border border-outline-variant flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-title text-[15px] font-semibold text-on-surface truncate">
                     Grilled Salmon Bowl
                   </div>
                   <div className="font-label text-[11px] font-medium text-on-surface-variant">
@@ -518,7 +518,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 4: Trainer Connect Feature Photo */}
             <article
               data-slide="3"
-              className="snap-center shrink-0 w-[min(305px,calc(78vw_-_1px))] h-[min(395px,calc(46svh_-_1px))] min-h-[289px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(292px,75vw)] h-[min(378px,44svh)] min-h-[276px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_4_coach_connected_523f7016.jpeg"
@@ -526,12 +526,12 @@ export function WelcomeAuthFlow() {
                 className="w-full h-full object-cover object-top"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-primary/70 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 rounded-2xl bg-surface/95 backdrop-blur-md p-3.5 border border-outline-variant flex items-center justify-between gap-2">
-                <div>
-                  <div className="font-title text-[15px] font-semibold text-on-surface">
+              <div className="absolute bottom-3.5 left-3.5 right-3.5 rounded-2xl bg-surface/95 backdrop-blur-md p-3.5 border border-outline-variant flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-title text-[15px] font-semibold text-on-surface truncate">
                     Coach Connected
                   </div>
-                  <div className="font-label text-[11px] font-medium text-on-surface-variant">
+                  <div className="font-label text-[11px] font-medium text-on-surface-variant truncate">
                     Personal plans &amp; daily check-ins
                   </div>
                 </div>
