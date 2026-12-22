@@ -1,0 +1,341 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Certifications</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'tint-green': '#E8F5EC',
+            'tint-green-fg': '#15803D',
+            'tint-sky': '#EAF5FE',
+            'tint-sky-fg': '#2B8FD4',
+            'surface-page': '#F4F6F9',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'secondary': '#2D3038',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F3F4F6',
+            'surface-container': '#EDEEF2',
+            'surface-container-high': '#E2E4E9',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline-variant': '#E5E7EB',
+            'scrim': '#141619',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '14px',
+            'lg': '20px',
+            'xl': '26px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'title-lg': ['18px', { lineHeight: '24px', fontWeight: '700' }],
+            'title-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-page text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface-page text-on-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-20 bg-surface-page px-page-margin pt-gutter-md pb-gutter-sm grid grid-cols-3 items-center">
+      <div class="justify-self-start">
+        <a href="TrainerProfileV2.html" aria-label="Back to profile" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+      </div>
+      <h1 data-design-text-token="title-lg" class="justify-self-center font-headline text-title-lg text-on-surface whitespace-nowrap">Certifications</h1>
+      <div class="justify-self-end">
+        <span id="cert-toast" data-design-text-token="label-sm" class="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm opacity-0 transition-opacity pointer-events-none">Uploaded</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-sm pb-8 flex flex-col justify-between gap-5">
+
+      <div class="flex flex-col gap-3">
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+          View your verified certificates or upload a new credential to display on your coach profile.
+        </p>
+
+        <!-- Credential Cards -->
+        <section id="cert-list" aria-label="Verified credentials" class="flex flex-col gap-3">
+          <article class="rounded-lg bg-surface p-4 shadow-[0_4px_16px_rgba(17,24,39,0.05)] border border-outline-variant/70 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-10 h-10 rounded-full bg-tint-green text-tint-green-fg flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">verified</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">NASM Certified Personal Trainer</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">National Academy of Sports Medicine</span>
+                </div>
+              </div>
+              <span data-design-text-token="label-sm" class="px-2.5 py-0.5 rounded-full bg-tint-green text-tint-green-fg font-label text-label-sm font-semibold shrink-0">Verified</span>
+            </div>
+            <div class="rounded-md bg-surface-container-low border border-outline-variant/60 px-3 py-2 flex items-center justify-between gap-2">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">NASM-884120 · Valid 2028</span>
+              <button type="button" data-cert-title="NASM Certified Personal Trainer" data-cert-issuer="National Academy of Sports Medicine" data-cert-id="NASM-884120" data-cert-valid="Valid thru 2028" class="view-cert-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-label-sm font-semibold hover:bg-surface-container transition-colors shrink-0">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">visibility</span>
+                <span>View</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="rounded-lg bg-surface p-4 shadow-[0_4px_16px_rgba(17,24,39,0.05)] border border-outline-variant/70 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-10 h-10 rounded-full bg-tint-sky text-tint-sky-fg flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">nutrition</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Precision Nutrition Level 1</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Precision Nutrition</span>
+                </div>
+              </div>
+              <span data-design-text-token="label-sm" class="px-2.5 py-0.5 rounded-full bg-tint-green text-tint-green-fg font-label text-label-sm font-semibold shrink-0">Verified</span>
+            </div>
+            <div class="rounded-md bg-surface-container-low border border-outline-variant/60 px-3 py-2 flex items-center justify-between gap-2">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">PN1-40921 · Active</span>
+              <button type="button" data-cert-title="Precision Nutrition Level 1" data-cert-issuer="Precision Nutrition" data-cert-id="PN1-40921" data-cert-valid="Active" class="view-cert-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-label-sm font-semibold hover:bg-surface-container transition-colors shrink-0">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">visibility</span>
+                <span>View</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="rounded-lg bg-surface p-4 shadow-[0_4px_16px_rgba(17,24,39,0.05)] border border-outline-variant/70 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-10 h-10 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">medical_services</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">CPR / AED Certified</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">American Red Cross</span>
+                </div>
+              </div>
+              <span data-design-text-token="label-sm" class="px-2.5 py-0.5 rounded-full bg-tint-green text-tint-green-fg font-label text-label-sm font-semibold shrink-0">Verified</span>
+            </div>
+            <div class="rounded-md bg-surface-container-low border border-outline-variant/60 px-3 py-2 flex items-center justify-between gap-2">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">ARC-229104 · Valid 2027</span>
+              <button type="button" data-cert-title="CPR / AED Certified" data-cert-issuer="American Red Cross" data-cert-id="ARC-229104" data-cert-valid="Valid thru 2027" class="view-cert-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-label-sm font-semibold hover:bg-surface-container transition-colors shrink-0">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">visibility</span>
+                <span>View</span>
+              </button>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <!-- Upload Certificate CTA -->
+      <button id="open-upload-btn" type="button" class="w-full min-h-12 px-5 rounded-full bg-primary text-on-primary font-label text-label-lg flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(30,32,37,0.18)] hover:bg-secondary transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">upload_file</span>
+        <span data-design-text-token="label-lg">Upload Certificate</span>
+      </button>
+
+    </main>
+
+    <!-- View Certificate Preview Modal -->
+    <div id="view-modal" role="dialog" aria-modal="true" aria-labelledby="view-modal-title" class="hidden fixed inset-0 z-30 bg-scrim/45 flex items-center justify-center p-5">
+      <div class="w-full max-w-sm rounded-xl bg-surface p-5 flex flex-col gap-4 border border-outline-variant shadow-[0_16px_40px_rgba(17,24,39,0.18)]">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="view-modal-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Certificate</h2>
+          <button id="close-view-btn" type="button" aria-label="Close" class="w-8 h-8 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Certificate Visual Document Preview -->
+        <div class="rounded-lg bg-surface-container-low border border-outline-variant p-5 flex flex-col items-center text-center gap-3">
+          <span class="w-12 h-12 rounded-full bg-tint-green text-tint-green-fg flex items-center justify-center">
+            <span class="material-symbols-outlined text-[26px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">workspace_premium</span>
+          </span>
+          <div class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Official Credential</span>
+            <span id="preview-title" data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">NASM Certified Personal Trainer</span>
+            <span id="preview-issuer" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">National Academy of Sports Medicine</span>
+          </div>
+          <div class="w-full h-px bg-outline-variant my-1"></div>
+          <div class="w-full flex items-center justify-between text-left">
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-on-surface-variant">Issued To</span>
+              <span class="font-label text-label-md text-on-surface">Alex Rivera</span>
+            </div>
+            <div class="flex flex-col text-right">
+              <span class="font-label text-label-sm text-on-surface-variant">Credential ID</span>
+              <span id="preview-id" class="font-mono text-mono-sm text-on-surface">NASM-884120</span>
+            </div>
+          </div>
+        </div>
+
+        <span id="preview-valid" data-design-text-token="label-sm" class="font-label text-label-sm text-tint-green-fg text-center font-semibold">Valid thru 2028 · Verified by Calothrix</span>
+      </div>
+    </div>
+
+    <!-- Upload Certificate Bottom Sheet -->
+    <div id="upload-modal" role="dialog" aria-modal="true" aria-labelledby="upload-modal-title" class="hidden fixed inset-0 z-30 bg-scrim/45 flex items-end justify-center">
+      <div class="w-full max-w-md rounded-t-xl bg-surface px-gutter-lg pt-gutter-md pb-gutter-xl flex flex-col gap-4 border-t border-outline-variant shadow-[0_-12px_36px_rgba(20,22,25,0.14)]">
+        <div class="flex items-center justify-between">
+          <h2 id="upload-modal-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Upload Certificate</h2>
+          <button id="close-upload-btn" type="button" aria-label="Close" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <div class="flex flex-col gap-1">
+            <label for="new-cert-title" class="font-label text-label-md text-on-surface-variant">Certificate Name</label>
+            <input id="new-cert-title" type="text" placeholder="e.g., CSCS Strength &amp; Conditioning" class="w-full px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="flex flex-col gap-1">
+              <label for="new-cert-issuer" class="font-label text-label-md text-on-surface-variant">Issuing Body</label>
+              <input id="new-cert-issuer" type="text" placeholder="e.g., NSCA" class="w-full px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="new-cert-id" class="font-label text-label-md text-on-surface-variant">Credential ID</label>
+              <input id="new-cert-id" type="text" placeholder="e.g., NSCA-9921" class="w-full px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+            </div>
+          </div>
+
+          <label class="cursor-pointer rounded-lg border border-dashed border-outline-variant bg-surface-container-low p-4 flex flex-col items-center gap-1.5 text-center hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[24px] text-on-surface-variant" aria-hidden="true">cloud_upload</span>
+            <span id="upload-file-label" class="font-label text-label-md text-on-surface">Tap to select PDF or Photo</span>
+            <span class="font-label text-label-sm text-on-surface-variant">Max 10 MB · PDF, JPG, PNG</span>
+            <input id="cert-file-input" type="file" accept=".pdf,image/*" class="hidden">
+          </label>
+        </div>
+
+        <button id="submit-cert-btn" type="button" class="w-full min-h-12 px-5 rounded-full bg-primary text-on-primary font-label text-label-lg flex items-center justify-center gap-2 hover:bg-secondary transition-colors">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">check</span>
+          <span>Save &amp; Submit</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const viewModal = document.getElementById('view-modal');
+      const uploadModal = document.getElementById('upload-modal');
+      const toastEl = document.getElementById('cert-toast');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0');
+        clearTimeout(toastEl._t);
+        toastEl._t = setTimeout(() => toastEl.classList.add('opacity-0'), 1600);
+      }
+
+      function bindViewButtons() {
+        document.querySelectorAll('.view-cert-btn').forEach((btn) => {
+          btn.onclick = () => {
+            document.getElementById('preview-title').textContent = btn.getAttribute('data-cert-title');
+            document.getElementById('preview-issuer').textContent = btn.getAttribute('data-cert-issuer');
+            document.getElementById('preview-id').textContent = btn.getAttribute('data-cert-id');
+            document.getElementById('preview-valid').textContent = `${btn.getAttribute('data-cert-valid')} · Verified by Calothrix`;
+            viewModal.classList.remove('hidden');
+          };
+        });
+      }
+      bindViewButtons();
+
+      document.getElementById('close-view-btn').addEventListener('click', () => viewModal.classList.add('hidden'));
+      viewModal.addEventListener('click', (e) => { if (e.target === viewModal) viewModal.classList.add('hidden'); });
+
+      document.getElementById('open-upload-btn').addEventListener('click', () => uploadModal.classList.remove('hidden'));
+      document.getElementById('close-upload-btn').addEventListener('click', () => uploadModal.classList.add('hidden'));
+      uploadModal.addEventListener('click', (e) => { if (e.target === uploadModal) uploadModal.classList.add('hidden'); });
+
+      const fileInput = document.getElementById('cert-file-input');
+      const fileLabel = document.getElementById('upload-file-label');
+      fileInput.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        fileLabel.textContent = f ? f.name : 'Tap to select PDF or Photo';
+      });
+
+      document.getElementById('submit-cert-btn').addEventListener('click', () => {
+        const title = document.getElementById('new-cert-title').value.trim() || 'CSCS Strength & Conditioning';
+        const issuer = document.getElementById('new-cert-issuer').value.trim() || 'NSCA';
+        const cid = document.getElementById('new-cert-id').value.trim() || 'NSCA-9921';
+
+        const card = document.createElement('article');
+        card.className = 'rounded-lg bg-surface p-4 shadow-[0_4px_16px_rgba(17,24,39,0.05)] border border-outline-variant/70 flex flex-col gap-3';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-10 h-10 rounded-full bg-tint-sky text-tint-sky-fg flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">workspace_premium</span>
+              </span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-on-surface">${title}</span>
+                <span class="font-label text-label-sm text-on-surface-variant">${issuer}</span>
+              </div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant font-label text-label-sm font-semibold shrink-0">Pending</span>
+          </div>
+          <div class="rounded-md bg-surface-container-low border border-outline-variant/60 px-3 py-2 flex items-center justify-between gap-2">
+            <span class="font-mono text-mono-sm text-on-surface">${cid} · Uploaded</span>
+            <button type="button" data-cert-title="${title}" data-cert-issuer="${issuer}" data-cert-id="${cid}" data-cert-valid="Pending review" class="view-cert-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-label-sm font-semibold hover:bg-surface-container transition-colors shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">visibility</span>
+              <span>View</span>
+            </button>
+          </div>
+        `;
+        document.getElementById('cert-list').appendChild(card);
+        bindViewButtons();
+        uploadModal.classList.add('hidden');
+        showToast('Uploaded');
+      });
+    })();
+  </script>
+
+
+</body></html>

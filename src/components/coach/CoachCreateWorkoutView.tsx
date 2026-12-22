@@ -37,6 +37,11 @@ import {
   suggestExercisesForBodyMuscles,
   type BodyMuscleId,
 } from './WorkoutBodyMap';
+import {
+  WORKOUT_GOAL_OPTIONS,
+  WorkoutPlanSetupCard,
+  type WorkoutGoalOption,
+} from './WorkoutPlanSetupCard';
 import { generateOrRefineWorkoutWithAI } from '../../services/coachAiService';
 import type { WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
 import type { CoachClient, CoachPlanTemplate } from '../../types/coach';
@@ -53,14 +58,6 @@ interface CoachCreateWorkoutViewProps {
 
 type BuilderStep = 'overview' | 'browse-exercises' | 'plan-ready';
 
-const GOAL_OPTIONS = ['Muscle Gain', 'Strength', 'Fat Loss', 'Athletic'] as const;
-const DAYS_OPTIONS = [3, 4, 5, 6] as const;
-const EQUIPMENT_OPTIONS: Array<'Full gym' | 'Dumbbells only' | 'Bodyweight'> = [
-  'Full gym',
-  'Dumbbells only',
-  'Bodyweight',
-];
-const DURATION_OPTIONS = [30, 45, 60, 75] as const;
 const SETS_REPS_PRESETS = ['3 × 8', '3 × 10', '3 × 12', '4 × 8', '4 × 10', '4 × 12', '3 × 15'];
 
 // Mon -> Sun display order with Calothrix Sun=0..Sat=6 dayIndex
@@ -127,7 +124,7 @@ export function CoachCreateWorkoutView({
   // Plan Metadata
   const [planName, setPlanName] = useState('4-Day Muscle Gain Plan');
   const [hasEditedPlanName, setHasEditedPlanName] = useState(false);
-  const [goal, setGoal] = useState<(typeof GOAL_OPTIONS)[number]>('Muscle Gain');
+  const [goal, setGoal] = useState<WorkoutGoalOption>(WORKOUT_GOAL_OPTIONS[0]);
   const [daysPerWeek, setDaysPerWeek] = useState<number>(4);
   const [equipment, setEquipment] = useState<'Full gym' | 'Dumbbells only' | 'Bodyweight'>(
     'Full gym'
@@ -868,7 +865,7 @@ export function CoachCreateWorkoutView({
 
           <main className="flex-1 px-5 lg:px-8 pt-4 pb-28 flex flex-col gap-3.5">
             {/* Mon-Sun Quick Day Switcher right inside the Library */}
-            <div className="grid grid-cols-7 gap-1" aria-label="Switch workout day">
+            <div className="grid grid-cols-7 gap-1 min-w-0" aria-label="Switch workout day">
               {orderedDays.map((dayObj) => {
                 const active = activeDay.dayIndex === dayObj.dayIndex;
                 const isRest = dayObj.isRest || dayObj.exercises.length === 0;
@@ -877,17 +874,17 @@ export function CoachCreateWorkoutView({
                     key={dayObj.dayIndex}
                     type="button"
                     onClick={() => handleSelectDay(dayObj)}
-                    className={`min-h-12 rounded-2xl border flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                    className={`min-w-0 w-full min-h-10 sm:min-h-11 px-0.5 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-colors ${
                       active
                         ? 'bg-primary text-on-primary border-primary shadow-sm'
                         : 'bg-surface border-outline-variant/80 text-on-surface hover:bg-surface-container-low'
                     }`}
                   >
-                    <span className="font-label text-[11px] font-semibold">
+                    <span className="font-label text-[10px] sm:text-[11px] leading-tight font-semibold whitespace-nowrap">
                       {dayObj.dayShort}
                     </span>
                     <span
-                      className={`text-[9px] font-medium ${
+                      className={`text-[9px] leading-tight font-medium whitespace-nowrap ${
                         active
                           ? 'text-on-primary/80'
                           : isRest
@@ -1274,126 +1271,35 @@ export function CoachCreateWorkoutView({
             </section>
           )}
 
-          {/* Plan Setup Card (Compact 1-Line Controls: Plan Name, Goal, Days/Week, Equipment, Session Duration) */}
-          <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 sm:p-4 flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="nw-title" className="font-label text-xs font-semibold text-on-surface-variant">
-                Plan Name
-              </label>
-              <input
-                id="nw-title"
-                type="text"
-                value={planName}
-                onChange={(e) => {
-                  setHasEditedPlanName(true);
-                  setPlanName(e.target.value);
-                }}
-                placeholder="e.g. Custom Push / Pull / Legs"
-                className="min-h-10 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm font-medium text-on-surface outline-none focus:bg-surface focus:border-primary"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <span className="font-label text-xs font-semibold text-on-surface-variant">
-                Goal
-              </span>
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                {GOAL_OPTIONS.map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    onClick={() => {
-                      setGoal(g);
-                      if (!hasEditedPlanName) {
-                        setPlanName(`${daysPerWeek}-Day ${g} Plan`);
-                      }
-                    }}
-                    className={`min-h-8 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                      goal === g
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'
-                    }`}
-                  >
-                    {g}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 pt-0.5">
-              <span className="font-label text-xs font-semibold text-on-surface-variant">
-                Days / Week
-              </span>
-              <div className="flex items-center gap-1.5">
-                {DAYS_OPTIONS.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => handleChangeDaysPerWeek(d)}
-                    className={`w-9 h-9 rounded-full font-mono text-xs font-semibold tabular-nums transition-colors ${
-                      daysPerWeek === d
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'
-                    }`}
-                  >
-                    {d}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <span className="font-label text-xs font-semibold text-on-surface-variant">
-                Equipment
-              </span>
-              <div className="grid grid-cols-3 gap-1.5">
-                {EQUIPMENT_OPTIONS.map((eq) => (
-                  <button
-                    key={eq}
-                    type="button"
-                    onClick={() => setEquipment(eq)}
-                    className={`min-h-9 px-2 rounded-xl font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap truncate transition-colors ${
-                      equipment === eq
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'
-                    }`}
-                  >
-                    {eq}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <span className="font-label text-xs font-semibold text-on-surface-variant">
-                Session Duration
-              </span>
-              <div className="grid grid-cols-4 gap-1.5">
-                {DURATION_OPTIONS.map((mins) => (
-                  <button
-                    key={mins}
-                    type="button"
-                    onClick={() => {
-                      setSessionMinutes(mins);
-                      setWeekDays((prev) =>
-                        prev.map((wd) => (wd.isRest ? wd : { ...wd, durationMin: mins }))
-                      );
-                    }}
-                    className={`min-h-9 px-1.5 rounded-xl font-mono text-[11px] sm:text-xs font-semibold tabular-nums whitespace-nowrap transition-colors ${
-                      sessionMinutes === mins
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'
-                    }`}
-                  >
-                    {mins} min
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
+          <WorkoutPlanSetupCard
+            idPrefix="nw"
+            planName={planName}
+            onPlanNameChange={(value) => {
+              setHasEditedPlanName(true);
+              setPlanName(value);
+            }}
+            goal={goal}
+            onGoalChange={(g) => {
+              setGoal(g);
+              if (!hasEditedPlanName) {
+                setPlanName(`${daysPerWeek}-Day ${g} Plan`);
+              }
+            }}
+            daysPerWeek={daysPerWeek}
+            onDaysPerWeekChange={handleChangeDaysPerWeek}
+            equipment={equipment}
+            onEquipmentChange={setEquipment}
+            sessionMinutes={sessionMinutes}
+            onSessionMinutesChange={(mins) => {
+              setSessionMinutes(mins);
+              setWeekDays((prev) =>
+                prev.map((wd) => (wd.isRest ? wd : { ...wd, durationMin: mins }))
+              );
+            }}
+          />
 
           {/* Unified Mon–Sun Day Rail at Top */}
-          <div className="grid grid-cols-7 gap-1" aria-label="Select workout day">
+          <div className="grid grid-cols-7 gap-1 min-w-0" aria-label="Select workout day">
             {orderedDays.map((dayObj) => {
               const active = activeDay.dayIndex === dayObj.dayIndex;
               const isRest = dayObj.isRest || dayObj.exercises.length === 0;
@@ -1403,7 +1309,7 @@ export function CoachCreateWorkoutView({
                   key={dayObj.dayIndex}
                   type="button"
                   onClick={() => handleSelectDay(dayObj)}
-                  className={`relative min-h-12 rounded-2xl border flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                  className={`relative min-w-0 w-full min-h-10 sm:min-h-11 px-0.5 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-colors ${
                     active
                       ? 'bg-primary text-on-primary border-primary shadow-sm'
                       : 'bg-surface border-outline-variant/80 text-on-surface hover:bg-surface-container-low'
@@ -1411,15 +1317,15 @@ export function CoachCreateWorkoutView({
                 >
                   {isAiUpdated && (
                     <span
-                      className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-brand-sky"
+                      className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-brand-sky"
                       aria-label="Updated by AI"
                     />
                   )}
-                  <span className="font-label text-[11px] font-semibold">
+                  <span className="font-label text-[10px] sm:text-[11px] leading-tight font-semibold whitespace-nowrap">
                     {dayObj.dayShort}
                   </span>
                   <span
-                    className={`text-[9px] font-medium ${
+                    className={`text-[9px] leading-tight font-medium whitespace-nowrap ${
                       active
                         ? 'text-on-primary/80'
                         : isRest
@@ -1631,24 +1537,14 @@ export function CoachCreateWorkoutView({
                   );
                 })}
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={openBrowsePage}
-                    className="sm:col-span-2 min-h-11 rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/60 px-3 py-2 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-surface-container transition-colors"
-                  >
-                    <Plus className="w-4 h-4 text-primary" aria-hidden="true" />
-                    <span>Add Exercise to {activeDay.dayShort}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCustomModalOpen(true)}
-                    className="min-h-11 rounded-2xl border border-outline-variant bg-surface px-3 py-2 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-surface-container-low transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Custom</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={openBrowsePage}
+                  className="w-full min-h-11 rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/60 px-3 py-2 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-surface-container transition-colors mt-1"
+                >
+                  <Plus className="w-4 h-4 text-primary" aria-hidden="true" />
+                  <span>Add Exercise to {activeDay.dayShort}</span>
+                </button>
               </div>
             )}
           </section>

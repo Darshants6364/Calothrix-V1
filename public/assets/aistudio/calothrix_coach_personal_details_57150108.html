@@ -1,0 +1,179 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Coach Personal Details</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'tint-green': '#E8F5EC',
+            'tint-green-fg': '#15803D',
+            'tint-sky': '#EAF5FE',
+            'tint-sky-fg': '#2B8FD4',
+            'surface-page': '#F4F6F9',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'secondary': '#2D3038',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F3F4F6',
+            'surface-container': '#EDEEF2',
+            'surface-container-high': '#E2E4E9',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline-variant': '#E5E7EB',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '14px',
+            'lg': '20px',
+            'xl': '26px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+          },
+          fontSize: {
+            'title-lg': ['18px', { lineHeight: '24px', fontWeight: '700' }],
+            'title-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-page text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface-page text-on-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-20 bg-surface-page px-page-margin pt-gutter-md pb-gutter-sm grid grid-cols-3 items-center">
+      <div class="justify-self-start">
+        <a href="TrainerProfileV2.html" aria-label="Back to profile" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+      </div>
+      <h1 data-design-text-token="title-lg" class="justify-self-center font-headline text-title-lg text-on-surface whitespace-nowrap">Personal Details</h1>
+      <div class="justify-self-end">
+        <span id="save-toast" data-design-text-token="label-sm" class="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm opacity-0 transition-opacity pointer-events-none">Saved</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-sm pb-8 flex flex-col justify-between gap-5">
+
+      <div class="flex flex-col gap-4">
+        <!-- Profile Photo Card -->
+        <section aria-label="Coach photo" class="rounded-xl bg-surface p-4 shadow-[0_8px_28px_rgba(17,24,39,0.06)] border border-outline-variant/70 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <img id="coach-avatar-preview" src="images/image_1.png" alt="Alex Rivera" class="w-16 h-16 rounded-full object-cover border border-outline-variant/60">
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Profile Photo</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Shown on invite pass &amp; reviews</span>
+            </div>
+          </div>
+          <label class="cursor-pointer shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">photo_camera</span>
+            <span>Change</span>
+            <input id="avatar-upload" type="file" accept="image/*" class="hidden">
+          </label>
+        </section>
+
+        <!-- Coach Details Form -->
+        <section aria-label="Personal information" class="rounded-lg bg-surface p-4 shadow-[0_4px_16px_rgba(17,24,39,0.05)] border border-outline-variant/70 flex flex-col gap-3.5">
+          <div class="flex flex-col gap-1">
+            <label for="coach-name" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Full Name</label>
+            <input id="coach-name" type="text" value="Alex Rivera" class="w-full px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="coach-title" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Coaching Title</label>
+            <input id="coach-title" type="text" value="Strength &amp; Nutrition Coach" class="w-full px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="flex flex-col gap-1">
+              <label for="coach-exp" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Experience</label>
+              <input id="coach-exp" type="text" value="4 years" class="w-full px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="coach-city" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Location</label>
+              <input id="coach-city" type="text" value="San Francisco, CA" class="w-full px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="coach-email" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Email</label>
+            <input id="coach-email" type="email" value="alex.rivera@calothrix.app" class="w-full px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="coach-phone" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Phone</label>
+            <input id="coach-phone" type="tel" value="+1 (415) 890-2341" class="w-full px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+          </div>
+        </section>
+      </div>
+
+      <!-- Save Details CTA -->
+      <button id="save-details-btn" type="button" class="w-full min-h-12 px-5 rounded-full bg-primary text-on-primary font-label text-label-lg flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(30,32,37,0.18)] hover:bg-secondary transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span>
+        <span data-design-text-token="label-lg">Save Details</span>
+      </button>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('save-toast');
+      document.getElementById('save-details-btn').addEventListener('click', () => {
+        toastEl.classList.remove('opacity-0');
+        clearTimeout(toastEl._t);
+        toastEl._t = setTimeout(() => toastEl.classList.add('opacity-0'), 1600);
+      });
+
+      const avatarInput = document.getElementById('avatar-upload');
+      const avatarPreview = document.getElementById('coach-avatar-preview');
+      avatarInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+          avatarPreview.src = URL.createObjectURL(file);
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

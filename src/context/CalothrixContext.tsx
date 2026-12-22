@@ -36,6 +36,17 @@ export interface DayStreakInfo {
   kcal: number;
 }
 
+export interface CoachCertification {
+  id: string;
+  title: string;
+  issuer: string;
+  credentialId: string;
+  validity: string;
+  status: 'Verified' | 'Pending';
+  icon?: 'verified' | 'nutrition' | 'medical' | 'award';
+  fileName?: string;
+}
+
 export interface CoachProfileInfo {
   inviteCode: string;
   specialties: string[];
@@ -43,6 +54,12 @@ export interface CoachProfileInfo {
   certIssuer?: string;
   certLicense?: string;
   certFileName?: string;
+  title?: string;
+  experience?: string;
+  location?: string;
+  phone?: string;
+  bio?: string;
+  certifications?: CoachCertification[];
 }
 
 interface CalothrixStoreState {

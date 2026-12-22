@@ -53,6 +53,12 @@ import {
   suggestExercisesForBodyMuscles,
   type BodyMuscleId,
 } from './WorkoutBodyMap';
+import {
+  WorkoutPlanSetupCard,
+  applyDaysPerWeekNonDestructive,
+  inferSessionDuration,
+  inferWorkoutGoal,
+} from './WorkoutPlanSetupCard';
 import { BreakfastIcon, DinnerIcon, LunchIcon, SnacksIcon } from '../Icons';
 
 type PlanScreen =
@@ -73,12 +79,6 @@ const SLOT_OPTIONS: Array<{ slot: MealSlot; label: string; Icon: typeof Breakfas
 ];
 
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
-const WORKOUT_CATEGORIES = ['Muscle Gain', 'Strength', 'Fat Loss', 'Athletic'] as const;
-const WORKOUT_EQUIPMENT: Array<'Full gym' | 'Dumbbells only' | 'Bodyweight'> = [
-  'Full gym',
-  'Dumbbells only',
-  'Bodyweight',
-];
 
 function classifyPlanKind(p: CoachPlanTemplate): 'workout' | 'meal' | 'combined' {
   const hasMeals = p.prescribedMeals.length > 0;
@@ -1641,62 +1641,39 @@ export function CoachPlanDetailView({
         onBack={() => (planKind === 'workout' ? onBack() : setScreen('overview'))}
       >
         <div className="flex flex-col gap-3.5">
-          {planKind === 'workout' && (
-            <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3">
-              <div className="flex flex-col gap-1">
-                <label
-                  htmlFor="wp-detail-name"
-                  className="font-label text-[11px] font-semibold text-on-surface-variant"
-                >
-                  Workout Plan Name
-                </label>
-                <input
-                  id="wp-detail-name"
-                  type="text"
-                  value={draft.name}
-                  onChange={(e) => persistDraft({ ...draft, name: e.target.value })}
-                  className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/80 font-title text-sm font-semibold text-on-surface outline-none focus:bg-surface focus:border-primary"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                {WORKOUT_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => persistDraft({ ...draft, category: cat })}
-                    className={`min-h-8 px-3 rounded-full font-label text-[11px] font-semibold shrink-0 whitespace-nowrap transition-colors ${
-                      draft.category === cat
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                {WORKOUT_EQUIPMENT.map((eq) => (
-                  <button
-                    key={eq}
-                    type="button"
-                    onClick={() => persistDraft({ ...draft, equipment: eq })}
-                    className={`min-h-8 px-3 rounded-full font-label text-[11px] font-semibold shrink-0 whitespace-nowrap transition-colors ${
-                      draft.equipment === eq
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
-                    }`}
-                  >
-                    {eq}
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
+          <WorkoutPlanSetupCard
+            idPrefix="wp-detail"
+            planName={draft.name}
+            onPlanNameChange={(value) => persistDraft({ ...draft, name: value })}
+            goal={inferWorkoutGoal(draft.category)}
+            onGoalChange={(g) => persistDraft({ ...draft, category: g })}
+            daysPerWeek={draft.weeklySchedule.filter((d) => !d.isRest && d.exercises.length > 0).length}
+            onDaysPerWeekChange={(count) => {
+              const duration = inferSessionDuration(draft.weeklySchedule);
+              const nextSchedule = applyDaysPerWeekNonDestructive(
+                draft.weeklySchedule,
+                count,
+                duration
+              );
+              persistDraft({
+                ...draft,
+                daysPerWeek: nextSchedule.filter((d) => !d.isRest && d.exercises.length > 0).length,
+                weeklySchedule: nextSchedule,
+              });
+            }}
+            equipment={draft.equipment}
+            onEquipmentChange={(eq) => persistDraft({ ...draft, equipment: eq })}
+            sessionMinutes={inferSessionDuration(draft.weeklySchedule)}
+            onSessionMinutesChange={(mins) => {
+              const nextSchedule = draft.weeklySchedule.map((d) =>
+                d.isRest ? d : { ...d, durationMin: mins }
+              );
+              persistDraft({ ...draft, weeklySchedule: nextSchedule });
+            }}
+          />
 
           {/* Unified Mon–Sun Day Rail */}
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-7 gap-1 min-w-0">
             {WEEKDAY_ORDER.map((dayIdx) => {
               const dayObj = draft.weeklySchedule.find((d) => d.dayIndex === dayIdx);
               const active = selectedDayIdx === dayIdx;
@@ -1709,17 +1686,17 @@ export function CoachPlanDetailView({
                     setEditingExId(null);
                     setSelectedMuscles(focusToBodyMuscles(dayObj?.focus ?? ''));
                   }}
-                  className={`min-h-12 rounded-2xl border flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                  className={`min-w-0 w-full min-h-10 sm:min-h-11 px-0.5 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-colors ${
                     active
                       ? 'bg-primary text-on-primary border-primary shadow-sm'
                       : 'bg-surface border-outline-variant/80 text-on-surface hover:bg-surface-container-low'
                   }`}
                 >
-                  <span className="font-label text-[11px] font-semibold">
+                  <span className="font-label text-[10px] sm:text-[11px] leading-tight font-semibold whitespace-nowrap">
                     {dayObj?.dayShort ?? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dayIdx]}
                   </span>
                   <span
-                    className={`text-[9px] font-medium ${
+                    className={`text-[9px] leading-tight font-medium whitespace-nowrap ${
                       active
                         ? 'text-on-primary/80'
                         : dayObj?.isRest
@@ -2237,22 +2214,22 @@ export function CoachPlanDetailView({
         </span>
       )}
 
-      <div className="grid grid-cols-7 gap-1 pt-0.5">
+      <div className="grid grid-cols-7 gap-1 pt-0.5 min-w-0">
         {WEEKDAY_ORDER.map((dayIdx) => {
           const dayObj = draft.weeklySchedule.find((d) => d.dayIndex === dayIdx);
           return (
             <div
               key={dayIdx}
-              className={`rounded-xl py-1.5 px-1 text-center ${
+              className={`min-w-0 rounded-xl py-1 px-0.5 text-center overflow-hidden ${
                 dayObj?.isRest
                   ? 'bg-surface-container-low text-on-surface-variant'
                   : 'bg-primary text-on-primary'
               }`}
             >
-              <div className="font-label text-[10px] font-semibold">
+              <div className="font-label text-[10px] leading-tight font-semibold whitespace-nowrap">
                 {dayObj?.dayShort ?? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dayIdx]}
               </div>
-              <div className="text-[9px] font-medium">
+              <div className="text-[9px] leading-tight font-medium whitespace-nowrap">
                 {dayObj?.isRest ? 'Rest' : `${dayObj?.exercises.length ?? 0} ex`}
               </div>
             </div>

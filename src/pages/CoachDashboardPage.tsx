@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Plus,
+  QrCode,
   Search,
   TrendingUp,
   User,
@@ -27,7 +28,10 @@ import {
   CoachPlansTabView,
   type CoachPlansSubView,
 } from '../components/coach/CoachPlansTabView';
-import { CoachProfileTabView } from '../components/coach/CoachProfileTabView';
+import {
+  CoachProfileTabView,
+  type CoachProfileSubView,
+} from '../components/coach/CoachProfileTabView';
 import { CoachQuickActionSheet } from '../components/coach/CoachQuickActionSheet';
 import { CoachRecipeDetailView } from '../components/coach/CoachRecipeDetailView';
 import {
@@ -164,6 +168,7 @@ function ClientAvatar({
 export function CoachDashboardPage() {
   const {
     userProfile,
+    updateUserProfile,
     coachInfo,
     updateCoachInfo,
     addTrainerRecipe,
@@ -187,6 +192,7 @@ export function CoachDashboardPage() {
 
   const [activeTab, setActiveTab] = useState<CoachTab>('clients');
   const [plansSubView, setPlansSubView] = useState<CoachPlansSubView>('hub');
+  const [profileSubView, setProfileSubView] = useState<CoachProfileSubView>('hub');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<ClientFilter>('all');
   const [chipCopied, setChipCopied] = useState(false);
@@ -204,6 +210,7 @@ export function CoachDashboardPage() {
   const [editingRecipe, setEditingRecipe] = useState<CoachRecipeItem | null>(null);
   const [quickSheetOpen, setQuickSheetOpen] = useState(false);
   const [invitePageOpen, setInvitePageOpen] = useState(false);
+  const [inviteStartInQr, setInviteStartInQr] = useState(false);
   const [lastReviewedUndo, setLastReviewedUndo] = useState<{
     clientId: string;
     name: string;
@@ -534,6 +541,16 @@ export function CoachDashboardPage() {
     setPlanBuilderMode(null);
     setSelectedClientId(null);
     setSelectedPlanId(null);
+    setInviteStartInQr(false);
+    setInvitePageOpen(true);
+  };
+
+  const handleOpenInviteQrPage = () => {
+    setQuickSheetOpen(false);
+    setPlanBuilderMode(null);
+    setSelectedClientId(null);
+    setSelectedPlanId(null);
+    setInviteStartInQr(true);
     setInvitePageOpen(true);
   };
 
@@ -1184,22 +1201,6 @@ export function CoachDashboardPage() {
     showToast(`Saved “${recipeInput.name}” to Coach Recipes`);
   };
 
-  const handleResetCoachSampleData = () => {
-    const seedPlans = createInitialPlans(todayDate);
-    const seedClients = createInitialClients(todayDate, seedPlans);
-    const seedRecipes = createInitialCoachRecipes();
-    setWorkspace({
-      plans: seedPlans,
-      rosterClients: seedClients,
-      recipes: seedRecipes,
-      welcomeDismissed: false,
-      lastCoachEmail: userProfile.email || 'coach@calothrix.app',
-      liveClientComments: {},
-    });
-    setPlansSubView('hub');
-    showToast('Restored sample coach workspace');
-  };
-
   if (invitePageOpen) {
     return (
       <div className="lg:pl-64">
@@ -1223,7 +1224,11 @@ export function CoachDashboardPage() {
           specialty={coachInfo.specialties[0] ?? 'Strength & Nutrition Coach'}
           avatarUrl={userProfile.avatarUrl}
           inviteCode={inviteCode}
-          onBack={() => setInvitePageOpen(false)}
+          initialShowQr={inviteStartInQr}
+          onBack={() => {
+            setInvitePageOpen(false);
+            setInviteStartInQr(false);
+          }}
           onShowToast={showToast}
         />
       </div>
@@ -1446,6 +1451,8 @@ export function CoachDashboardPage() {
   }
 
   const isPlansSubPage = activeTab === 'plans' && plansSubView !== 'hub';
+  const isProfileSubPage = activeTab === 'profile' && profileSubView !== 'hub';
+  const hideChromeForSubPage = isPlansSubPage || isProfileSubPage;
 
   return (
     <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col lg:pl-64 overflow-x-clip">
@@ -1456,6 +1463,7 @@ export function CoachDashboardPage() {
           setSelectedRecipeId(null);
           setActiveTab(tab);
           if (tab === 'plans') setPlansSubView('hub');
+          if (tab === 'profile') setProfileSubView('hub');
         }}
         reviewCount={rosterMetrics.review}
         inviteCode={inviteCode}
@@ -1464,8 +1472,8 @@ export function CoachDashboardPage() {
       />
 
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
-        {/* Sticky App Header (hidden when Plans sub-pages render their own contextual back header) */}
-        {!isPlansSubPage && (
+        {/* Sticky App Header (hidden when Plans or Profile sub-pages render their own contextual back header) */}
+        {!hideChromeForSubPage && (
           <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
             <div className="flex items-center gap-2.5 min-w-0">
               <CalothrixLogo className="w-8 h-8 shrink-0 lg:hidden" />
@@ -1496,6 +1504,18 @@ export function CoachDashboardPage() {
                 </h1>
               </div>
             </div>
+
+            {activeTab === 'profile' && (
+              <button
+                type="button"
+                onClick={handleOpenInviteQrPage}
+                aria-label="Open coach QR code"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.05)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+              >
+                <QrCode className="w-4 h-4" aria-hidden="true" />
+                <span>QR Pass</span>
+              </button>
+            )}
           </header>
         )}
 
@@ -1984,11 +2004,17 @@ export function CoachDashboardPage() {
             inviteCode={inviteCode}
             clientCount={allClients.length}
             coachInfo={coachInfo}
+            subView={profileSubView}
+            onSubViewChange={setProfileSubView}
+            onUpdateUserProfile={updateUserProfile}
             onUpdateCoachInfo={updateCoachInfo}
+            onNavigateToClients={() => {
+              setProfileSubView('hub');
+              setActiveTab('clients');
+            }}
             onCopyCode={handleCopyCode}
             onOpenInvite={handleOpenInvitePage}
             codeCopied={chipCopied}
-            onResetSampleData={handleResetCoachSampleData}
             onSignOut={signOut}
             onShowToast={showToast}
           />
@@ -1996,7 +2022,7 @@ export function CoachDashboardPage() {
       </div>
 
       {/* Floating 5-Slot Bottom Coach Navigation (+ Button at the End in Slot 5) */}
-      {!isPlansSubPage && (
+      {!hideChromeForSubPage && (
         <CoachBottomNav
           activeTab={activeTab}
           reviewCount={rosterMetrics.review}
@@ -2005,6 +2031,7 @@ export function CoachDashboardPage() {
             setSelectedRecipeId(null);
             setActiveTab(tab);
             if (tab === 'plans') setPlansSubView('hub');
+            if (tab === 'profile') setProfileSubView('hub');
           }}
           onQuickCreate={() => setQuickSheetOpen(true)}
         />
