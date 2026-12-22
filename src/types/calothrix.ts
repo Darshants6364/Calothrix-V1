@@ -9,7 +9,8 @@ export type AppPage =
   | 'log-weight'
   | 'weight'
   | 'water'
-  | 'profile';
+  | 'profile'
+  | 'trainer';
 
 export type ProgressTab = 'overview' | 'calories' | 'macros' | 'workouts' | 'weight' | 'photos';
 export type NutritionTab = 'all' | 'protein' | 'carbs' | 'fat' | 'fibre';

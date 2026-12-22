@@ -249,16 +249,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Mid chest · Barbell · Compound',
     category: 'Chest',
     male: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrC26TGrv79BWXnR0H8xLr1ZGoP0tErJH6MRIayiVG9Zzi3pCQNBuorTNH4ag9XIEsQ69xFAseKn_b6V5TktX5nye9iz4VLLplxva-vcNQ_nZWF1L_ACsLF99WnwZ1Iqi13SfSizNvPaKSSOmyuV-10rGaj1MgK-lRfhkg-Oz9PCNsBYORr7_-vVQrhfLeZVlpZcLEf2jnJq3eFm2vJwXm0SjXHS4LBV1_06dqnKDtWXR0XdIFeUVb-DWnXalnfBZkqVzlY',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrBVyR9sFU1xBLl533TdQY_fboXcNgxlHPUp8j2Vgbi-2lGKgGcOp5nAIxZQUxMco9swRogVuI8Pt_3bxWzZxJqcqYTKQY08NWpdLRSvfXowQmgbmIid-ej1ilJmeQ2Wo9P_rWkQgHU4hGvOjak2l5OFDU_910WFaW7kSRMD0UiuemNWJtfia0B10dq4EjuD42fDGHSgXs3feccuDjPcq__bSBbHr_C_7dZp3k6VghyG_9cUSdeuuVkPqYD6FxOohJAC1w',
+      start: '/assets/workouts/barbell_bench_press_male_1.jpeg',
+      pull: '/assets/workouts/barbell_bench_press_male_2.jpeg',
     },
     female: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrC4L_BxFJMPgD-PJo3IGueRJezZkU7raMO_Ad-P6UawN-m-bnimah81Bhutq4oIOBziIDMj0sRPJ1J8nRHvFKochZeeEMBcO3ac7yZG4knFa-q_MaLL5j4T6SssK3d6GI5tI5gG3DCJ2NGFcfKxRqNtNYTZrAZ-2mJ27iKdHEWNu8qzpiijTa6rqA6LFGEKN2-ekQF8ErHv0bNpz7Ks9HOqomjs5AF5iMoVRrZfvai2y_POXjh8hRFeGl-Bo_ps79iKnfIz2g',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrAL1s2gDI6b-jF9Zc4b--2RH3VVQ2OhxuI6VRYy5V-NNYwwcG-cCq8TU1pcvA5GBTFNuegCMIEet9GpRuQFaJ4YrifSOm_BMRje5Y81UgZiHQxCzirnNQ5KN4DUtZyRBMVTodO2irGnDDic-Cp5jc4pauT_ILTBOO-PnqdyVoQkz-dPKV9rL40EhhdnQ9JyjVQCpcp_wKUuZjm5WcgDcxSkzTojfNCYGqRiIjzVl5dr8tE2fPAZwuUEsytNIKBLKipDlrNP',
+      start: '/assets/workouts/barbell_bench_press_female_1.jpeg',
+      pull: '/assets/workouts/barbell_bench_press_female_2.jpeg',
     },
     phase1: 'Phase 1 · Lockout & Brace',
     phase2: 'Phase 2 · Lower to Chest',
@@ -291,19 +287,15 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Upper chest · Dumbbell · Compound',
     category: 'Chest',
     male: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrD0UGTzZt9UBvLlFHd9Un8EvQZZ2Y-TykHNdetSou95vDzbzrybmtPJUKiWqR3DYxkOyqAu3jPS-wJxogEeC7yyEBN1HyW0ZWCr_UB08hJSlj0dZHOyKIPWigRe-EZTFsZvh-5j_6gfg0EfsopAUGtS3JJRAqFOo0KArQRmjVAgqEWQylasdq36wjlxgAlQaHcAh-a6C-oyAN3sGCqytBE1DcQ4gpHTfDfh2MkJ7Uz7z4hXVVmdDe7QeeSXuS-j1Q',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrAgJLmTJDPKLACrqEEgAWOQDrLyd4wdI5armK5XxDgFktXKvmO6iFEYhtpMSJH2cXFaHGMkCltkzC1Gdo1ADCMZmdkFs-oeGE7VksKQ5HdQBAHV61Ql4FUMbpjshOBr8pYR4Dc0RzkqQ_c_sIvlw4Z543fzU-7j8TXh3yvZPJ1O4RS9ORbA203WFgGB4qc7BjQlZtPcFTztColiUKrCTkuo02I90gDiDKeMVxVzfoldH7w17lrhRrtFgLkAz7ARpw',
+      start: '/assets/workouts/incline_dumbbell_press_male_1.jpeg',
+      pull: '/assets/workouts/incline_dumbbell_press_male_2.jpeg',
     },
     female: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrBhLRwyCfTD59cWQfztxli-ulS1laCJf9Y-NEes4cgqUpL84VehkZYfltOIOdceBH3MaDNds7kvbnVQ6jForpBOxnTYN-f2i_DyF4ZJESKvvAG-4MgBpBME9FeDqsBU18AjYO8PTdrpBb_ThhP8Wu5eJYnRXrIuBNwfUIkNN4WVy0fXgKYbJVuHfsOAFtdSBbYU_5-4LdAx6Z60Ugvf8wkn9ACimWf4dHaq4srJ7LRwV5syf47_bwNXno7ngw27suTY5A',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrAds8gyBaSUo_9puC5RW22XC9WnpRQnAXcpfBJ8TmuncUbtCN47hIEhcB6tHIvceF98sL6QSgGJh7AwIO9xrd4BbTRcVvrI7CE7vz1h8OjTmWy3brDSIsG1v-u0dJuC9GS1DIGiQnp3hjqNx9zdRx6Qqr5Kn2NmJLR7QZuf-PwnoEHMPsYU_EXM5GupyFTqdz1pVL-dnzGtcaS1oczuTOMiPyCwHxOQeeIr2J5NVxxc6P2mtPBvRREVPfliuwnFIN8K',
+      start: '/assets/workouts/incline_dumbbell_press_female_1.jpeg',
+      pull: '/assets/workouts/incline_dumbbell_press_female_2.jpeg',
     },
-    phase1: 'Phase 1 · Set at Shoulders',
-    phase2: 'Phase 2 · Press Overhead',
+    phase1: 'Phase 1 · Top Lockout',
+    phase2: 'Phase 2 · Lower to Upper Chest',
     muscles: ['Upper Chest', 'Front Delts', 'Triceps'],
     equipment: 'Dumbbell',
     target: '3 × 10',
@@ -312,61 +304,95 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     steps: [
       {
         title: 'Set 30° bench angle',
-        body: 'Rest back firmly on a 30° incline bench with feet planted and dumbbells held just outside your upper chest.',
-      },
-      {
-        title: 'Press in slight arc',
-        body: 'Drive the dumbbells upward until arms are extended over your upper chest without clanking the weights together.',
+        body: 'Rest back firmly on a 30° incline bench with feet planted and press the dumbbells evenly over your upper chest.',
       },
       {
         title: 'Lower with deep stretch',
-        body: 'Descend for 2 seconds until your elbows reach just below bench level.',
+        body: 'Descend for 2 seconds until your elbows reach just below bench level beside your upper chest.',
+      },
+      {
+        title: 'Press in slight arc',
+        body: 'Drive the dumbbells upward until arms are extended cleanly over your upper chest without clanking weights.',
       },
     ],
     cueDo: 'Keep your chest lifted toward the ceiling to emphasize upper pec fibers.',
     cueDont: 'Avoid setting the bench too steep (over 45°), which shifts load onto front delts.',
   },
-  'cable fly': {
-    key: 'cable fly',
-    title: 'Cable fly',
-    shortLabel: 'Cable fly',
-    subtitle: 'Inner chest · Cable · Isolation',
+  'high cable fly': {
+    key: 'high cable fly',
+    title: 'High cable fly',
+    shortLabel: 'High cable fly',
+    subtitle: 'Lower chest · Cable · Isolation',
     category: 'Chest',
     male: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrBlOpExPHeOz_XQM0QqfT12PESBTV1q8Z38Pmq60Tp554vojaqJY4_nlbyCT_j2XCbHmPamLG2AsSNI9gx0t02XUeNC-7qZW8torwog_E3EAVsMTCriAfhRZuCRbAsk-zo8ulIq61c4gFv6L00pxoH41n0081x7hr3LXw2V2__qGVixciv-nX6Qxlq1u32eBTXsi7_gzcP73M4A8ol3I3cR6dbkpn0XDAdWY_quWPl-ZeHuKBN1akL5',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrCaV90ODz3aKouTzrh44GKOx-BigYqf0cBhvNA_Qi6AbWrTih2rvLJ3Nv5iOKC4e3XRV9Y2qokQuM_7Ut-E78p_kyL9qwL8uQ5aCX8WvROxRk9tI1MwyP2EMhzzapp1MOuQDmbzLHuutzxqvj47SpgV3IqD114c3hVomfSd9BQOzhDcPoOvF-Kq1gtjfMI4DM8iHSxgYkCpHGe8pS7l1cuMyKpZXmNmhNsxIqrQ96x4-kKa8ND7MMM8',
+      start: '/assets/workouts/high_cable_fly_male_1.jpeg',
+      pull: '/assets/workouts/high_cable_fly_male_2.jpeg',
     },
     female: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrAAhIxbUPsPMQe8-OZytvISSlkmYpCgBF70uyS979enobxOMI0d8m-P57zvHZmk_5MTXAnrkyJlcrHAueeT1G33LoNbp33eKU0h-ZQwS-DHotkmhnRmwCsEPU7XOrL0lXnZ8gmpGAb405MuH0ap4upwqEdEP7DZRaMPW3VsyEPm5_gYwtTf8dYjCjbZQOL9Z4P_mC069OGZq4d7wli4kv0gy5oTzlEVjq_TDfqA12cf5-RXuVVu3fyHu5iV',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrDmu0nxfTJ-oed7xsKrtKa1KFJE9L3SL3ao8iihyN7OCAH8AkUAndR-kbwQzpRHg-vLRTGVP0K9HjkzXrI4Mf_gnUzu1V8hFlaqCg_zn8_vP8ut8S53WlOBUEqn6-YQd0SUnTjenDp6vStflk-E39O26mVYQvXJh-XLJYgFwOmSUGkyCG67oaedL9-daGj-cwNGPtIDpEP_lUWsgVmQ5Znj4qbb4fxJ9Yl86Bi2bqob3PrnNIoETd2iRw',
+      start: '/assets/workouts/high_cable_fly_female_1.jpeg',
+      pull: '/assets/workouts/high_cable_fly_female_2.jpeg',
     },
     phase1: 'Phase 1 · Wide Stretch',
-    phase2: 'Phase 2 · Squeeze Center',
-    muscles: ['Mid Chest', 'Inner Chest', 'Front Delts'],
+    phase2: 'Phase 2 · Squeeze Downward',
+    muscles: ['Lower Chest', 'Mid Chest', 'Front Delts'],
     equipment: 'Cable',
     target: '3 × 12',
     level: 'Beginner',
     movementVisual: 'fly',
     steps: [
       {
-        title: 'Stagger stance',
-        body: 'Step slightly forward with a staggered stance, torso leaned ~15°, holding handles wide with a soft elbow bend.',
+        title: 'Set pulleys high & stagger stance',
+        body: 'Set both cable pulleys above head height, step forward into a staggered stance, and hold handles wide with soft elbows.',
       },
       {
-        title: 'Sweep arms inward',
-        body: 'Hug your arms forward and inward until your hands meet in front of your lower chest, squeezing your pecs hard.',
+        title: 'Sweep down and inward',
+        body: 'Drive your arms downward and inward in a wide arc until your hands meet in front of your lower chest and waist.',
       },
       {
-        title: 'Open slowly',
-        body: 'Resist the cables back to chest level until you feel a clean stretch without bending elbows further.',
+        title: 'Open smoothly',
+        body: 'Resist the cables back up and wide until you feel a deep stretch across your lower pecs without bending elbows further.',
       },
     ],
-    cueDo: 'Maintain the exact same soft elbow angle through the entire arc like hugging a large barrel.',
-    cueDont: 'Avoid turning the fly into a press by bending and straightening your elbows.',
+    cueDo: 'Keep your chest proud and maintain a fixed soft elbow bend throughout the downward sweep.',
+    cueDont: 'Avoid pressing straight forward or letting your shoulders round forward at the bottom.',
+  },
+  'low cable fly': {
+    key: 'low cable fly',
+    title: 'Low cable fly',
+    shortLabel: 'Low cable fly',
+    subtitle: 'Upper chest · Cable · Isolation',
+    category: 'Chest',
+    male: {
+      start: '/assets/workouts/low_cable_fly_male_1.jpeg',
+      pull: '/assets/workouts/low_cable_fly_male_2.jpeg',
+    },
+    female: {
+      start: '/assets/workouts/low_cable_fly_female_1.jpeg',
+      pull: '/assets/workouts/low_cable_fly_female_2.jpeg',
+    },
+    phase1: 'Phase 1 · Low Stretch',
+    phase2: 'Phase 2 · Scoop Upward',
+    muscles: ['Upper Chest', 'Inner Chest', 'Front Delts'],
+    equipment: 'Cable',
+    target: '3 × 12',
+    level: 'Beginner',
+    movementVisual: 'fly',
+    steps: [
+      {
+        title: 'Set pulleys low & brace',
+        body: 'Set both pulleys to the lowest setting, step forward slightly, and hold the handles near hip height with palms facing forward.',
+      },
+      {
+        title: 'Scoop up to chest level',
+        body: 'Arc both arms upward and inward until your hands meet in front of your upper chest and collarbone, squeezing your upper pecs.',
+      },
+      {
+        title: 'Control back down',
+        body: 'Lower the handles back along the same wide path until you reach a full upper-chest stretch.',
+      },
+    ],
+    cueDo: 'Lead slightly with your pinkies at the top to maximize upper-chest contraction.',
+    cueDont: 'Avoid shrugging your traps or swinging your torso backward to lift heavier weight.',
   },
   'pec deck': {
     key: 'pec deck',
@@ -375,19 +401,15 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Chest · Machine · Isolation',
     category: 'Chest',
     male: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrDJDOqBKYs9qDsLjImn6-30YKIC90XxyFMtzpytETqkPdsOzsQ1oPJcYKBfwdB9pvWb-GpLuLxVfopvJ2At5d5o5DUqZn8_wMSTZrXTppoZBp9gPLE1CHFdraMr4jrLbEaToFyKfvD5nXQ7QQpXLb7-4bdJyAvdfzj8b7Pc361Pl7dZ_g2MZ-y8aC_SPCGqm63pqIIk_ffFfORb51WPbShoedggbJ7mCR8rDPzsFL1MZv2kemI6CNJx',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrB7l69-TCIL2093y0DW8xqP3Cx03aZPEpe-KYJEb6yiMvndo5AZ9wTR8SDaZzh0eSqrIgVKQcYfOFtgd3PwaToLwSKTrhp3ha4Wyqf2HtVIW0fgFvKcb2Tcg1T3xzm2zAPYxmemcDxljM6SqaiEhbU3wHv2wW9F0Z40_cpxo-TdLmCEy2Qh2rsfX07FvR7HLFe7lYb82H5mBFtO0iMHf05F9Iq8ynN2F03nyIK9sRX0WZg1rhcSzg',
+      start: '/assets/workouts/pec_deck_male_1.jpeg',
+      pull: '/assets/workouts/pec_deck_male_2.jpeg',
     },
     female: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrAqX8XAgsoknaUB9UFQMa-gH-GAo6PUi2zzWUe7VJdvHMJ8ZMW61VYl5N62v2lDUIiEip1C8FVfuHAZ1fUbJWHtmzNz5jQZA2BcP5y9UoVrQ2McNVdmJ3gXjhSqEFHJcY8z9W3W4ngLUq0B5POwZpTUQETIS6SlU9-Ghzly8H_7GHxrt2Dcpaf8qyY94m7IAg5-EAJcwa9Dp9sV57StGFg9_9PSHy14xcnXJpS5bTIDMYXkXIp4C1HsMcQ',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrBDLq-2Gf4B2PCrcJlJQ30imdXX0VfdZmshZLuPEufh42Uc_cDhMkAEzqzibtYj1TGoyXSq0ggplcQ7BTQGbcgFCuTWxVkFOF2cd_V1-hoTHAhMePzthTrl7iq6u2Q2nIohsoxaiOPCZw8wae9ii3qWzYZ3A7fcAZG1mu4cVsnKzdIGAhCrVkHJQmmL6mAQlwDoQ1pDf61wF1QR9gdY74hEvsaCBVledsnV6WBVTfs4U4glLKmInP99rw',
+      start: '/assets/workouts/pec_deck_female_1.jpeg',
+      pull: '/assets/workouts/pec_deck_female_2.jpeg',
     },
     phase1: 'Phase 1 · Open Stretch',
-    phase2: 'Phase 2 · Bring Together',
+    phase2: 'Phase 2 · Squeeze Center',
     muscles: ['Mid Chest', 'Inner Chest'],
     equipment: 'Machine',
     target: '3 × 12',
@@ -417,16 +439,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Upper chest · Barbell · Compound',
     category: 'Chest',
     male: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrDtsKTWxqx0pqtNjx6lCfQE03zdwacHjoY4vEVyrRNKKm8g_23Bmk79XWHfj0AG7TFx5xeKyCYll9xnjS1emA3xxIURDniHQ0ppU4ffdv_hjlwujKsorznnGFaWs7B22dPnoAsdw9fSxMREdkSOKkW5Rcj1wNcMGJd5nYnYn4sDxefwEJGDFnvWJ_snmfysCgCjcmQrxer39lYX9Epj1Nfqmr783s8P_KPyd0-HVG3YFIODf6ld_FSo2H2C--GeuFkliTEFbDc5WT2x5g',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrAmOR-ZzJwUubeZhW7LtChA3qWUZFlJ20QVH21m3ONFg4lJjmA3KYPXnJFxygMfl1EK8dINWgqrjAXYiR90D_XzCG20cW7SLXzF54Tygh5uDdjfgkUBrQrmRbFOSt6VC102OnI-JnwfxHItyFbtYkOpM1IJJLtBWGGzxUWXdpFEhexq1QqREfmEXmzaQ6ePLqAEz7f-Q6fQuqqP81tK3Elr9Efn4q94Lsln7ifXW2LeEsjoxphOCtpJbu3Dkmn-DO5jiyPRwhPxPVDOEA',
+      start: '/assets/workouts/incline_barbell_bench_press_male_1.jpeg',
+      pull: '/assets/workouts/incline_barbell_bench_press_male_2.jpeg',
     },
     female: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrDMcJJrl9l5GTjTIQDuA7xo27kYXmvp3N3l68_JEIucR0WBrfTsTUbeklSNt41ZSGPfGh2Y76fx3_26lWdpu90ZzHqROcuLJVn-kTDfNbymZMM_k3qWUPy2-2ORexWvunhr0SdjuTf9bWPIaZ4xCJtCfgTfbphWrbKY8IZz8HPdMWIFq5y_rSg3iwewAxbWA3XJlJKYTbQSK9i2oGJUIm65ONrOQLA7siryRX_uV4MTVB637b-2K0q0G2gQ6Rit4s0kNIXiU_wSFkFVdWhUAA',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrB57p8zvlTohUgkzC5e2vIEh8hxl6ZCjJYp4HEXSjHWPMV1k1kdNm6gUAgnGN50V26ZJCbhpIJRjC8sL0X_O9O95557Q3Plx86sy0HcNf_vMscGY35HC1A3GcZqVqYt1vsIxuALg3sDNg-vbVnRLBCiDzhgQdYh7xlQ1mJfU-MIG44bNbY2172lzA4K-Lca_QEdVQbRUXb4m2emv6wPMjmNjipYgAsMBi5mf-iwFY-r9ZDYdZ_H6eZsDAZBW8wrZpWjdywWq1og8rmF-0o',
+      start: '/assets/workouts/incline_barbell_bench_press_female_1.jpeg',
+      pull: '/assets/workouts/incline_barbell_bench_press_female_2.jpeg',
     },
     phase1: 'Phase 1 · Unrack & Brace',
     phase2: 'Phase 2 · Lower to Upper Chest',
@@ -459,19 +477,15 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Mid chest · Dumbbell · Compound',
     category: 'Chest',
     male: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrDqcOsVhGhape623QjsFv2PgloG1QpFrXc-KZ8LEpmlw6LDTwqHmkimpIrwiMoYNpEUswHBcbnQyBne003X6u8993JKuKxymMCY02uR0CTkvCs8Ygu2Zk5GLQQLAZ5Oabqq2X7xXyIqCfUH4z0zxOVG6DoJLorEjEWd70Li1ywm2M0obeIHqajlimoHP1hFyhSD-DLN6XKIJX2ujMPTQf4hS0-aIfLjM-Uwzku1imr8rB5CeeeW2Snvyv-NPDw',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrAvWu9IIyVa5c19EmxlqpIQ7JfxsGEmkIy9ddUwJg_dvA17FinW--mCKNH2tuQMwYCi6tGkMchVKRHCHPHm1lVLTtE-EOSLrQtn10woN7BfxpQU_MnxQh7cFvdEGd2oLWF6bA3QdNfKNe20PHvutQvGwfsGwlk8LMCy1NDlZ4tgveeG9g24rJU2lNeYYKZwcjevak9mc5rQSrppvLsgsUp_XEOgiuKDh29FCqUNJNUf0Nk2oVMLR7QLEzc9iA',
+      start: '/assets/workouts/flat_dumbbell_press_male_1.jpeg',
+      pull: '/assets/workouts/flat_dumbbell_press_male_2.jpeg',
     },
     female: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrBVPkzVqlKBDTCdwATBBPWyoiPriWpR-wpekfCcsJpQ8uFtkJwXuQslIOhvvBKkZKKLYlLppfHk6qQzCpFQf0QFzMg1nLnuUrU2NBUz4VnR-IfvGRr-tA3FbevPLBmgiOg9OYeupxSva5PrLeUH16rOC9auqlKJHADQwvZRl0TGY42VnZkosgf4Qgygu2rTc8ufb98mu9Q_klJY8GDi42UbbOWlA0QVQ-fO1h4veDUaBXGr9MSbisEA7654iceprw',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrDYeSnkeujwLdfpOQFvvVQIzNpRBn-4Y2jx5x8ONmRCFq26gBQDEo2tNjpU5mPqtuKD_yjWtuYUx79euW202Ocp-PWvR8DLtBywWA87YLE-ki7bVgoCoc_OVqc1D4dcaDwcUnl2q8luLaORHpgcEo3ECP-3tbUw-FAQZcXMHLu6NdpseBD7q4iZEGUE3FrtpzSL3OOjCO9xkCY7VbvfyD4zaLajTVoDZmmOUo93pIfmNhvVoxoCwbeTDv54oVs',
+      start: '/assets/workouts/flat_dumbbell_press_female_1.jpeg',
+      pull: '/assets/workouts/flat_dumbbell_press_female_2.jpeg',
     },
-    phase1: 'Phase 1 · Chest Level',
-    phase2: 'Phase 2 · Press to Lockout',
+    phase1: 'Phase 1 · Top Lockout',
+    phase2: 'Phase 2 · Lower to Chest',
     muscles: ['Mid Chest', 'Triceps', 'Front Delts'],
     equipment: 'Dumbbell',
     target: '3 × 10',
@@ -670,6 +684,13 @@ const ALIAS_KEYS: Record<string, string> = {
   'db bench': 'flat dumbbell press',
   'incline press': 'incline dumbbell press',
   'incline bench': 'incline barbell bench press',
+  'incline barbell press': 'incline barbell bench press',
+  'incline bench press': 'incline barbell bench press',
+  'incline bb press': 'incline barbell bench press',
+  'cable fly': 'high cable fly',
+  'high-to-low cable fly': 'high cable fly',
+  'low-to-high cable fly': 'low cable fly',
+  'pec deck machine fly': 'pec deck',
   'db fly': 'incline dumbbell fly',
   'db row': 'single-arm dumbbell row',
   'machine row': 'chest-supported machine row',
@@ -971,6 +992,11 @@ export function getAlternativeExercises(
     }
   });
 
+  const hasLocalPhoto = (entry: ExerciseGuideEntry) =>
+    Boolean(entry.male?.start.startsWith('/assets/workouts/') || entry.female?.start.startsWith('/assets/workouts/'));
+
+  sameCategoryWithMedia.sort((a, b) => Number(hasLocalPhoto(b)) - Number(hasLocalPhoto(a)));
+
   const combined = [...sameCategoryWithMedia, ...sameCategoryFallback, ...otherWithMedia].slice(
     0,
     limit
@@ -995,7 +1021,8 @@ export const FEATURED_SWITCHER_EXERCISES: Array<{ name: string; label: string }>
   { name: 'Face pulls', label: 'Face pulls' },
   { name: 'Barbell bench press', label: 'Bench press' },
   { name: 'Incline dumbbell press', label: 'Incline DB press' },
-  { name: 'Cable fly', label: 'Cable fly' },
+  { name: 'High cable fly', label: 'High cable fly' },
+  { name: 'Low cable fly', label: 'Low cable fly' },
   { name: 'Pec deck', label: 'Pec deck' },
   { name: 'Incline barbell bench press', label: 'Incline BB press' },
   { name: 'Flat dumbbell press', label: 'Flat DB press' },

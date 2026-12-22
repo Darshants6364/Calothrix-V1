@@ -387,7 +387,7 @@ export function createInitialPlans(todayDate: Date): CoachPlanTemplate[] {
             exercises: [
               { name: 'Overhead press', muscleGroup: 'Shoulders', setsReps: '3 × 10' },
               { name: 'Chest-supported dumbbell row', muscleGroup: 'Mid back', setsReps: '3 × 12' },
-              { name: 'Cable fly', muscleGroup: 'Chest', setsReps: '3 × 12' },
+              { name: 'High cable fly', muscleGroup: 'Chest', setsReps: '3 × 12' },
               { name: 'Hammer curl', muscleGroup: 'Brachialis', setsReps: '3 × 12' },
             ],
           },
@@ -496,7 +496,7 @@ export function createInitialPlans(todayDate: Date): CoachPlanTemplate[] {
             exercises: [
               { name: 'Flat dumbbell press', muscleGroup: 'Chest', setsReps: '4 × 10' },
               { name: 'Seated dumbbell shoulder press', muscleGroup: 'Front delts', setsReps: '3 × 10' },
-              { name: 'Cable fly', muscleGroup: 'Chest', setsReps: '3 × 12' },
+              { name: 'High cable fly', muscleGroup: 'Chest', setsReps: '3 × 12' },
               { name: 'Overhead rope extension', muscleGroup: 'Long head', setsReps: '3 × 12' },
             ],
           },
@@ -822,7 +822,7 @@ export function createInitialPlans(todayDate: Date): CoachPlanTemplate[] {
             durationMin: 50,
             exercises: [
               { name: 'Flat dumbbell press', muscleGroup: 'Chest', setsReps: '4 × 10' },
-              { name: 'Cable fly', muscleGroup: 'Chest', setsReps: '3 × 12' },
+              { name: 'High cable fly', muscleGroup: 'Chest', setsReps: '3 × 12' },
               { name: 'Seated dumbbell shoulder press', muscleGroup: 'Front delts', setsReps: '3 × 10' },
               { name: 'Lateral raise', muscleGroup: 'Side delts', setsReps: '3 × 15' },
               { name: 'Overhead rope extension', muscleGroup: 'Long head', setsReps: '3 × 12' },
@@ -959,7 +959,7 @@ export function createInitialPlans(todayDate: Date): CoachPlanTemplate[] {
             exercises: [
               { name: 'Barbell bench press', muscleGroup: 'Chest', setsReps: '4 × 8' },
               { name: 'Incline dumbbell press', muscleGroup: 'Upper chest', setsReps: '4 × 10' },
-              { name: 'Cable fly', muscleGroup: 'Chest', setsReps: '3 × 12' },
+              { name: 'High cable fly', muscleGroup: 'Chest', setsReps: '3 × 12' },
               { name: 'Chest dips', muscleGroup: 'Lower chest', setsReps: '3 × 12' },
             ],
           },

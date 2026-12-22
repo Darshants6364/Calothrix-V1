@@ -51,8 +51,8 @@ export function TodayPage() {
     trainerConnected,
     trainerProfile,
     trainerRecipes,
+    trainerWorkoutPlan,
     connectTrainer,
-    openMealLogger,
     todayTrainerOpen,
     setTodayTrainerOpen,
   } = useCalothrix();
@@ -819,12 +819,7 @@ export function TodayPage() {
             type="button"
             onClick={() => {
               if (trainerConnected) {
-                openMealLogger({
-                  title: 'Trainer recipes',
-                  slot: 'breakfast',
-                  mode: 'log-food',
-                  tab: 2,
-                });
+                navigateTo('trainer');
               } else {
                 setTodayTrainerOpen(true);
                 window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -849,7 +844,9 @@ export function TodayPage() {
                 </span>
                 <span className="font-body text-xs text-on-surface-variant truncate mt-0.5">
                   {trainerConnected
-                    ? `${trainerProfile.program} · ${trainerRecipes.length} ${trainerRecipes.length === 1 ? 'recipe' : 'recipes'}`
+                    ? `${trainerProfile.program} · ${
+                        trainerWorkoutPlan.days.filter((d) => !d.isRest && d.exercises.length > 0).length
+                      } workouts · ${trainerRecipes.length} ${trainerRecipes.length === 1 ? 'recipe' : 'recipes'}`
                     : 'Enter your coach code for custom meals & plans'}
                 </span>
               </div>

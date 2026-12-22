@@ -18,6 +18,7 @@ import { NutritionPage } from './pages/NutritionPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ProgressPage } from './pages/ProgressPage';
 import { TodayPage } from './pages/TodayPage';
+import { TrainerHubPage } from './pages/TrainerHubPage';
 import { WaterPage } from './pages/WaterPage';
 import { WeightPage } from './pages/WeightPage';
 import { WelcomeAuthFlow } from './pages/WelcomeAuthFlow';
@@ -102,6 +103,8 @@ function AppShell() {
         return <WaterPage />;
       case 'profile':
         return <ProfilePage />;
+      case 'trainer':
+        return <TrainerHubPage />;
       case 'today':
       default:
         return <TodayPage />;

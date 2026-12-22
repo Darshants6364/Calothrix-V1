@@ -75,6 +75,8 @@ interface CalothrixStoreState {
   trainerConnected?: boolean;
   trainerProfile?: TrainerProfile;
   trainerRecipes?: TrainerRecipe[];
+  trainerWorkoutPlan?: WorkoutPlan | null;
+  trainerWorkoutNote?: string;
   favoriteFoods?: FavoriteFood[];
   waterDays: WaterDay[];
   weightEntries: WeightEntry[];
@@ -294,6 +296,115 @@ const DEFAULT_TRAINER_RECIPES: TrainerRecipe[] = [
     fibre: 6,
   },
 ];
+
+const DEFAULT_TRAINER_WORKOUT_NOTE =
+  'Focus on controlled 2-second eccentrics, 90s rest on compounds, and leaving 1–2 reps in reserve.';
+
+const DEFAULT_TRAINER_WORKOUT_PLAN: WorkoutPlan = {
+  id: 'wp-trainer-lean-cut',
+  level: 'Intermediate',
+  goal: 'Lose fat',
+  split: 'Push / Pull / Legs',
+  equipment: 'Full gym',
+  daysPerWeek: 5,
+  sessionMinutes: 45,
+  updatedAtISO: '2026-12-01T08:00:00.000Z',
+  days: [
+    {
+      dayIndex: 0,
+      dayShort: 'Sun',
+      dayName: 'Sunday',
+      isRest: true,
+      focus: 'Active recovery & walk',
+      durationMin: 0,
+      exercises: [],
+    },
+    {
+      dayIndex: 1,
+      dayShort: 'Mon',
+      dayName: 'Monday',
+      isRest: false,
+      focus: 'Push · Chest & Shoulders',
+      durationMin: 48,
+      exercises: [
+        { id: 'tw-1-1', name: 'Barbell bench press', muscleGroup: 'Chest', setsReps: '4 × 8', weightKg: 80 },
+        { id: 'tw-1-2', name: 'Incline barbell bench press', muscleGroup: 'Chest', setsReps: '3 × 8', weightKg: 65 },
+        { id: 'tw-1-3', name: 'Overhead press', muscleGroup: 'Shoulders', setsReps: '3 × 10', weightKg: 45 },
+        { id: 'tw-1-4', name: 'Cable lateral raise', muscleGroup: 'Shoulders', setsReps: '3 × 14', weightKg: 10 },
+        { id: 'tw-1-5', name: 'Triceps pushdown', muscleGroup: 'Triceps', setsReps: '3 × 12', weightKg: 25 },
+      ],
+    },
+    {
+      dayIndex: 2,
+      dayShort: 'Tue',
+      dayName: 'Tuesday',
+      isRest: false,
+      focus: 'Pull · Back & Biceps',
+      durationMin: 46,
+      exercises: [
+        { id: 'tw-2-1', name: 'Weighted pull-ups', muscleGroup: 'Back', setsReps: '4 × 8' },
+        { id: 'tw-2-2', name: 'Barbell bent-over row', muscleGroup: 'Back', setsReps: '4 × 8', weightKg: 70 },
+        { id: 'tw-2-3', name: 'Seated cable row', muscleGroup: 'Back', setsReps: '3 × 12', weightKg: 55 },
+        { id: 'tw-2-4', name: 'Face pulls', muscleGroup: 'Shoulders', setsReps: '3 × 15', weightKg: 20 },
+        { id: 'tw-2-5', name: 'Incline dumbbell curl', muscleGroup: 'Biceps', setsReps: '3 × 12', weightKg: 14 },
+      ],
+    },
+    {
+      dayIndex: 3,
+      dayShort: 'Wed',
+      dayName: 'Wednesday',
+      isRest: false,
+      focus: 'Legs & Core',
+      durationMin: 50,
+      exercises: [
+        { id: 'tw-3-1', name: 'Back squat', muscleGroup: 'Legs', setsReps: '4 × 8', weightKg: 100 },
+        { id: 'tw-3-2', name: 'Romanian deadlift', muscleGroup: 'Legs', setsReps: '3 × 10', weightKg: 90 },
+        { id: 'tw-3-3', name: 'Bulgarian split squat', muscleGroup: 'Legs', setsReps: '3 × 10', weightKg: 20 },
+        { id: 'tw-3-4', name: 'Standing calf raise', muscleGroup: 'Legs', setsReps: '4 × 15', weightKg: 60 },
+        { id: 'tw-3-5', name: 'Hanging leg raise', muscleGroup: 'Core', setsReps: '3 × 12' },
+      ],
+    },
+    {
+      dayIndex: 4,
+      dayShort: 'Thu',
+      dayName: 'Thursday',
+      isRest: false,
+      focus: 'Upper Body · Lean Hypertrophy',
+      durationMin: 45,
+      exercises: [
+        { id: 'tw-4-1', name: 'Incline barbell bench press', muscleGroup: 'Chest', setsReps: '4 × 8', weightKg: 65 },
+        { id: 'tw-4-2', name: 'Lat pulldown', muscleGroup: 'Back', setsReps: '3 × 10', weightKg: 60 },
+        { id: 'tw-4-3', name: 'Seated dumbbell shoulder press', muscleGroup: 'Shoulders', setsReps: '3 × 10', weightKg: 22 },
+        { id: 'tw-4-4', name: 'High cable fly', muscleGroup: 'Chest', setsReps: '3 × 12', weightKg: 15 },
+        { id: 'tw-4-5', name: 'Hammer curl', muscleGroup: 'Biceps', setsReps: '3 × 12', weightKg: 16 },
+      ],
+    },
+    {
+      dayIndex: 5,
+      dayShort: 'Fri',
+      dayName: 'Friday',
+      isRest: false,
+      focus: 'Lower Body & Conditioning',
+      durationMin: 44,
+      exercises: [
+        { id: 'tw-5-1', name: 'Deadlift', muscleGroup: 'Legs', setsReps: '3 × 5', weightKg: 130 },
+        { id: 'tw-5-2', name: 'Leg press', muscleGroup: 'Legs', setsReps: '3 × 12', weightKg: 160 },
+        { id: 'tw-5-3', name: 'Seated leg curl', muscleGroup: 'Legs', setsReps: '3 × 12', weightKg: 45 },
+        { id: 'tw-5-4', name: 'Hip thrust', muscleGroup: 'Glutes', setsReps: '3 × 10', weightKg: 100 },
+        { id: 'tw-5-5', name: 'Cable crunch', muscleGroup: 'Core', setsReps: '3 × 15', weightKg: 35 },
+      ],
+    },
+    {
+      dayIndex: 6,
+      dayShort: 'Sat',
+      dayName: 'Saturday',
+      isRest: true,
+      focus: 'Rest & Steps Target',
+      durationMin: 0,
+      exercises: [],
+    },
+  ],
+};
 
 const DEFAULT_FAVORITE_FOODS: FavoriteFood[] = [
   {
@@ -799,6 +910,8 @@ function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreSta
     trainerConnected: true,
     trainerProfile: DEFAULT_TRAINER_PROFILE,
     trainerRecipes: DEFAULT_TRAINER_RECIPES,
+    trainerWorkoutPlan: DEFAULT_TRAINER_WORKOUT_PLAN,
+    trainerWorkoutNote: DEFAULT_TRAINER_WORKOUT_NOTE,
     favoriteFoods: DEFAULT_FAVORITE_FOODS,
     waterDays,
     weightEntries: buildSeedWeightEntries(today),
@@ -993,6 +1106,8 @@ function rollStoreToToday(
     trainerConnected: parsed.trainerConnected ?? seed.trainerConnected,
     trainerProfile: parsed.trainerProfile ?? seed.trainerProfile,
     trainerRecipes: parsed.trainerRecipes ?? seed.trainerRecipes,
+    trainerWorkoutPlan: parsed.trainerWorkoutPlan ?? seed.trainerWorkoutPlan,
+    trainerWorkoutNote: parsed.trainerWorkoutNote ?? seed.trainerWorkoutNote,
     favoriteFoods: parsed.favoriteFoods ?? seed.favoriteFoods,
     userProfile: (() => {
       const merged = { ...DEFAULT_USER_PROFILE, ...(parsed.userProfile || {}) };
@@ -1134,8 +1249,11 @@ interface CalothrixContextValue {
   trainerConnected: boolean;
   trainerProfile: TrainerProfile;
   trainerRecipes: TrainerRecipe[];
+  trainerWorkoutPlan: WorkoutPlan;
+  trainerWorkoutNote: string;
   connectTrainer: (inviteCode?: string) => void;
   disconnectTrainer: () => void;
+  syncTrainerWorkoutPlan: (plan: WorkoutPlan, coachNote?: string) => void;
   addTrainerRecipe: (recipe: Omit<TrainerRecipe, 'id'>) => void;
   syncPrescribedMealsToClient: (
     meals: Array<{
@@ -1800,6 +1918,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const trainerConnected = store.trainerConnected ?? true;
   const trainerProfile = store.trainerProfile ?? DEFAULT_TRAINER_PROFILE;
   const trainerRecipes = store.trainerRecipes ?? DEFAULT_TRAINER_RECIPES;
+  const trainerWorkoutPlan = store.trainerWorkoutPlan ?? DEFAULT_TRAINER_WORKOUT_PLAN;
+  const trainerWorkoutNote = store.trainerWorkoutNote ?? DEFAULT_TRAINER_WORKOUT_NOTE;
   const favoriteFoods = store.favoriteFoods ?? DEFAULT_FAVORITE_FOODS;
 
   const connectTrainer = (inviteCode?: string) => {
@@ -1812,6 +1932,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         prev.trainerRecipes && prev.trainerRecipes.length > 0
           ? prev.trainerRecipes
           : DEFAULT_TRAINER_RECIPES,
+      trainerWorkoutPlan: prev.trainerWorkoutPlan ?? DEFAULT_TRAINER_WORKOUT_PLAN,
+      trainerWorkoutNote: prev.trainerWorkoutNote ?? DEFAULT_TRAINER_WORKOUT_NOTE,
     }));
     showToast(
       normalized
@@ -1826,6 +1948,17 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       trainerConnected: false,
     }));
     showToast('Disconnected from trainer');
+  };
+
+  const syncTrainerWorkoutPlan = (plan: WorkoutPlan, coachNote?: string) => {
+    setStore((prev) => ({
+      ...prev,
+      trainerConnected: true,
+      trainerProfile: prev.trainerProfile ?? DEFAULT_TRAINER_PROFILE,
+      trainerWorkoutPlan: plan,
+      trainerWorkoutNote:
+        coachNote !== undefined ? coachNote : prev.trainerWorkoutNote ?? DEFAULT_TRAINER_WORKOUT_NOTE,
+    }));
   };
 
   const addTrainerRecipe = (recipe: Omit<TrainerRecipe, 'id'>) => {
@@ -2611,8 +2744,11 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     trainerConnected,
     trainerProfile,
     trainerRecipes,
+    trainerWorkoutPlan,
+    trainerWorkoutNote,
     connectTrainer,
     disconnectTrainer,
+    syncTrainerWorkoutPlan,
     addTrainerRecipe,
     syncPrescribedMealsToClient,
     favoriteFoods,

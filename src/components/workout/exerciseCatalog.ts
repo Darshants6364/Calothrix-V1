@@ -79,7 +79,8 @@ export const EXERCISE_CATALOG: CatalogExercise[] = [
   // Chest
   { id: 'cat-ch-1', name: 'Barbell bench press', shortName: 'Bench press', category: 'Chest', subMuscle: 'Chest', equipment: 'Barbell', defaultSetsReps: '4 × 8' },
   { id: 'cat-ch-2', name: 'Incline dumbbell press', shortName: 'Incline press', category: 'Chest', subMuscle: 'Upper chest', equipment: 'Dumbbell', defaultSetsReps: '3 × 10' },
-  { id: 'cat-ch-3', name: 'Cable fly', shortName: 'Cable fly', category: 'Chest', subMuscle: 'Chest', equipment: 'Cable', defaultSetsReps: '3 × 12' },
+  { id: 'cat-ch-3a', name: 'High cable fly', shortName: 'High cable fly', category: 'Chest', subMuscle: 'Lower chest', equipment: 'Cable', defaultSetsReps: '3 × 12' },
+  { id: 'cat-ch-3b', name: 'Low cable fly', shortName: 'Low cable fly', category: 'Chest', subMuscle: 'Upper chest', equipment: 'Cable', defaultSetsReps: '3 × 12' },
   { id: 'cat-ch-4', name: 'Pec deck', shortName: 'Pec deck', category: 'Chest', subMuscle: 'Chest', equipment: 'Machine', defaultSetsReps: '3 × 12' },
   { id: 'cat-ch-5', name: 'Incline barbell bench press', shortName: 'Incline bench', category: 'Chest', subMuscle: 'Upper chest', equipment: 'Barbell', defaultSetsReps: '4 × 8' },
   { id: 'cat-ch-6', name: 'Flat dumbbell press', shortName: 'DB bench', category: 'Chest', subMuscle: 'Chest', equipment: 'Dumbbell', defaultSetsReps: '3 × 10' },
@@ -209,7 +210,8 @@ export const SUGGESTED_EXERCISES_BY_SPLIT: Record<
   Chest: [
     { name: 'Barbell bench press', muscle: 'Chest', setsReps: '4 × 8' },
     { name: 'Incline dumbbell press', muscle: 'Upper chest', setsReps: '4 × 10' },
-    { name: 'Cable fly', muscle: 'Chest', setsReps: '3 × 12' },
+    { name: 'High cable fly', muscle: 'Lower chest', setsReps: '3 × 12' },
+    { name: 'Low cable fly', muscle: 'Upper chest', setsReps: '3 × 12' },
     { name: 'Chest dips', muscle: 'Lower chest', setsReps: '3 × 12' },
   ],
   Back: [

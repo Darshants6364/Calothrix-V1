@@ -51,7 +51,7 @@ import {
   createInitialCoachRecipes,
   createInitialPlans,
 } from '../data/coachSeedData';
-import type { MealSlot, WorkoutPlanDay } from '../types/calothrix';
+import type { MealSlot, WorkoutPlan, WorkoutPlanDay } from '../types/calothrix';
 import type {
   CoachClient,
   CoachClientRequest,
@@ -442,6 +442,7 @@ export function CoachDashboardPage() {
     updateCoachInfo,
     addTrainerRecipe,
     syncPrescribedMealsToClient,
+    syncTrainerWorkoutPlan,
     showToast,
     signOut,
     todayDate,
@@ -970,14 +971,18 @@ export function CoachDashboardPage() {
         days: updates.weeklySchedule,
         updatedAtISO: new Date().toISOString(),
       };
-      saveWorkoutPlan({
+      const nextPlan: WorkoutPlan = {
         ...basePlan,
         split: inferredSplit,
-        daysPerWeek: updates.weeklySchedule.filter((d) => !d.isRest && d.exercises.length > 0).length || updates.weeklySchedule.filter((d) => !d.isRest).length,
+        daysPerWeek:
+          updates.weeklySchedule.filter((d) => !d.isRest && d.exercises.length > 0).length ||
+          updates.weeklySchedule.filter((d) => !d.isRest).length,
         sessionMinutes: inferredDuration,
         days: updates.weeklySchedule,
         updatedAtISO: new Date().toISOString(),
-      });
+      };
+      saveWorkoutPlan(nextPlan);
+      syncTrainerWorkoutPlan(nextPlan, updates.coachNote);
       setWorkspace((prev) => ({
         ...prev,
         liveClientCoachNote: updates.coachNote,
@@ -1042,13 +1047,17 @@ export function CoachDashboardPage() {
         days: schedule,
         updatedAtISO: new Date().toISOString(),
       };
-      saveWorkoutPlan({
+      const nextPlan: WorkoutPlan = {
         ...basePlan,
-        daysPerWeek: schedule.filter((d) => !d.isRest && d.exercises.length > 0).length || schedule.filter((d) => !d.isRest).length,
+        daysPerWeek:
+          schedule.filter((d) => !d.isRest && d.exercises.length > 0).length ||
+          schedule.filter((d) => !d.isRest).length,
         sessionMinutes: inferredDuration,
         days: schedule,
         updatedAtISO: new Date().toISOString(),
-      });
+      };
+      saveWorkoutPlan(nextPlan);
+      syncTrainerWorkoutPlan(nextPlan);
       showToast('Synced workout schedule to client app');
       return;
     }

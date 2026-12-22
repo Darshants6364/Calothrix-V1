@@ -187,7 +187,8 @@ const EXERCISE_LIBRARY: Record<
     chest: [
       { name: 'Barbell bench press', setsReps: '4 × 8', muscleGroup: 'Chest' },
       { name: 'Incline dumbbell press', setsReps: '3 × 10', muscleGroup: 'Upper chest' },
-      { name: 'Cable fly', setsReps: '3 × 12', muscleGroup: 'Chest' },
+      { name: 'High cable fly', setsReps: '3 × 12', muscleGroup: 'Lower chest' },
+      { name: 'Low cable fly', setsReps: '3 × 12', muscleGroup: 'Upper chest' },
       { name: 'Pec deck', setsReps: '3 × 12', muscleGroup: 'Chest' },
       { name: 'Chest dips', setsReps: '3 × 12', muscleGroup: 'Lower chest' },
     ],

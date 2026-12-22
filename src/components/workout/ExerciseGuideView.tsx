@@ -275,11 +275,11 @@ export function ExerciseGuideView({
 
   useEffect(() => {
     if (!playing) return;
-    const timer = window.setInterval(() => {
+    const timer = window.setTimeout(() => {
       setPhase((prev) => (prev === 0 ? 1 : 0));
     }, 1200);
-    return () => window.clearInterval(timer);
-  }, [playing]);
+    return () => window.clearTimeout(timer);
+  }, [playing, phase]);
 
   const handleSelectExercise = (
     name: string,
@@ -314,6 +314,18 @@ export function ExerciseGuideView({
     !failedUrls[activeMedia!.pull];
 
   const isPull = phase === 1;
+  const phase2ShortLabel =
+    guide.movementVisual === 'press' || guide.movementVisual === 'squat'
+      ? 'Lower'
+      : guide.movementVisual === 'hinge'
+      ? 'Hinge'
+      : guide.movementVisual === 'fly' ||
+        guide.movementVisual === 'curl' ||
+        guide.movementVisual === 'extension'
+      ? 'Squeeze'
+      : guide.movementVisual === 'raise' || guide.movementVisual === 'core'
+      ? 'Peak'
+      : 'Pull';
 
   return (
     <div
@@ -346,10 +358,10 @@ export function ExerciseGuideView({
             onClick={handleToggleBookmark}
             aria-label={isSaved ? 'Remove saved exercise' : 'Save exercise'}
             aria-pressed={isSaved}
-            className={`w-10 h-10 rounded-full border bg-surface flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all shrink-0 ${
+            className={`w-10 h-10 rounded-full border flex items-center justify-center active:scale-95 transition-all shrink-0 ${
               isSaved
-                ? 'border-brand-green/40 bg-brand-green-soft text-brand-green'
-                : 'border-outline-variant text-on-surface'
+                ? 'border-brand-green/40 bg-brand-green-soft text-brand-green hover:bg-brand-green-soft/80'
+                : 'border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
             }`}
           >
             <Bookmark
@@ -502,7 +514,7 @@ export function ExerciseGuideView({
                     />
                   </div>
                   <span className="font-label text-[11px] font-semibold text-on-surface shrink-0">
-                    {isPull ? 'Pull' : 'Start'}
+                    {isPull ? phase2ShortLabel : 'Start'}
                   </span>
                 </div>
               </section>
