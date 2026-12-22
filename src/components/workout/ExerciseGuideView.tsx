@@ -1,16 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertCircle,
   ArrowLeft,
   Bookmark,
-  CheckCircle2,
   ChevronRight,
   Dumbbell,
   Pause,
   Play,
 } from 'lucide-react';
 import {
-  FEATURED_SWITCHER_EXERCISES,
   getAlternativeExercises,
   resolveExerciseGuide,
   type ExerciseMovementVisual,
@@ -235,7 +232,7 @@ export function ExerciseGuideView({
   initialExerciseName,
   setsRepsOverride,
   muscleGroupOverride,
-  dayExercises,
+  dayExercises: _dayExercises,
   contextLabel,
   onBack,
   onShowToast,
@@ -275,48 +272,6 @@ export function ExerciseGuideView({
     () => getAlternativeExercises(guide.title, 3),
     [guide.title]
   );
-
-  const switcherPills = useMemo(() => {
-    const seen = new Set<string>();
-    const items: Array<{
-      name: string;
-      label: string;
-      setsReps?: string;
-      muscleGroup?: string;
-    }> = [];
-
-    // 1) Active exercise always first if not in dayExercises
-    const addPill = (item: {
-      name: string;
-      label?: string;
-      setsReps?: string;
-      muscleGroup?: string;
-    }) => {
-      const resolved = resolveExerciseGuide(item.name);
-      const norm = resolved.title.toLowerCase();
-      if (seen.has(norm)) return;
-      seen.add(norm);
-      items.push({
-        name: resolved.title,
-        label: item.label || resolved.shortLabel,
-        setsReps: item.setsReps,
-        muscleGroup: item.muscleGroup,
-      });
-    };
-
-    if (dayExercises && dayExercises.length > 0) {
-      dayExercises.forEach((ex) => addPill(ex));
-    }
-
-    addPill({
-      name: initialExerciseName,
-      setsReps: setsRepsOverride,
-      muscleGroup: muscleGroupOverride,
-    });
-
-    FEATURED_SWITCHER_EXERCISES.forEach((f) => addPill(f));
-    return items;
-  }, [dayExercises, initialExerciseName, setsRepsOverride, muscleGroupOverride]);
 
   useEffect(() => {
     if (!playing) return;
@@ -406,37 +361,6 @@ export function ExerciseGuideView({
         </header>
 
         <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-5">
-          {/* Quick Exercise Switcher */}
-          <div
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-5 lg:-mx-8 px-5 lg:px-8 pb-0.5"
-            role="navigation"
-            aria-label="Switch exercise"
-          >
-            {switcherPills.map((pill) => {
-              const active =
-                pill.name.toLowerCase() === guide.title.toLowerCase();
-              return (
-                <button
-                  key={pill.name}
-                  type="button"
-                  onClick={() =>
-                    handleSelectExercise(pill.name, {
-                      setsReps: pill.setsReps,
-                      muscleGroup: pill.muscleGroup,
-                    })
-                  }
-                  className={`px-3 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors ${
-                    active
-                      ? 'bg-primary text-on-primary'
-                      : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
-                  }`}
-                >
-                  {pill.label}
-                </button>
-              );
-            })}
-          </div>
-
           {/* Main 2-col Desktop / 1-col Mobile Content Grid */}
           <div className="flex flex-col lg:grid lg:grid-cols-12 gap-5 lg:gap-7 items-start">
             {/* Left Column: Demonstration Player & Timeline */}
@@ -630,31 +554,8 @@ export function ExerciseGuideView({
               </section>
             </div>
 
-            {/* Right Column: Coaching Cues & Alternative Exercises */}
+            {/* Right Column: Alternative Exercises */}
             <div className="w-full lg:col-span-6 flex flex-col gap-5">
-              {/* Do / Avoid Form Cues */}
-              <section aria-label="Form cues" className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="rounded-2xl border border-brand-green/25 bg-brand-green-soft/60 p-3.5 flex flex-col gap-1.5">
-                  <div className="flex items-center gap-1.5 text-brand-green">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span className="font-label text-xs font-semibold">Coach cue</span>
-                  </div>
-                  <p className="font-body text-[13px] leading-[18px] text-on-surface">
-                    {guide.cueDo}
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-brand-coral/25 bg-brand-coral/5 p-3.5 flex flex-col gap-1.5">
-                  <div className="flex items-center gap-1.5 text-brand-coral">
-                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span className="font-label text-xs font-semibold">Avoid</span>
-                  </div>
-                  <p className="font-body text-[13px] leading-[18px] text-on-surface">
-                    {guide.cueDont}
-                  </p>
-                </div>
-              </section>
-
               {/* Alternative Exercises */}
               <section aria-label="Alternative exercises" className="flex flex-col gap-2.5">
                 <div className="flex items-baseline justify-between gap-2">

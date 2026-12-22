@@ -2057,7 +2057,7 @@ export function CoachDashboardPage() {
         {activeTab === 'checkins' && (
           <main
             className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-5 ${
-              allClients.filter((c) => c.status === 'review').length === 0
+              allClients.length === 0
                 ? 'pb-0'
                 : 'pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10'
             }`}
@@ -2242,7 +2242,7 @@ export function CoachDashboardPage() {
 
             <section
               className={`flex flex-col gap-2.5 ${
-                allClients.filter((c) => c.status === 'review').length === 0 ? 'flex-1' : ''
+                allClients.length === 0 ? 'flex-1' : ''
               }`}
             >
               <div className="flex items-center justify-between">
@@ -2254,23 +2254,25 @@ export function CoachDashboardPage() {
                 </span>
               </div>
 
-              {allClients.filter((c) => c.status === 'review').length === 0 ? (
+              {allClients.length === 0 ? (
                 <CoachEmptyState
                   variant="sheet"
                   kind="clients"
-                  title={
-                    allClients.length === 0
-                      ? 'No client check-ins yet.'
-                      : 'All check-ins reviewed.'
-                  }
-                  description={
-                    allClients.length === 0
-                      ? 'Check-ins from your active clients will appear here once they join.'
-                      : 'Every active client is currently on track.'
-                  }
-                  primaryActionLabel={allClients.length === 0 ? 'Invite Clients' : undefined}
-                  onPrimaryAction={allClients.length === 0 ? handleOpenInvitePage : undefined}
+                  title="No client check-ins yet."
+                  description="Check-ins from your active clients will appear here once they join."
+                  primaryActionLabel="Invite Clients"
+                  onPrimaryAction={handleOpenInvitePage}
                 />
+              ) : allClients.filter((c) => c.status === 'review').length === 0 ? (
+                <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4">
+                  <CoachEmptyState
+                    compact
+                    variant="inset"
+                    kind="clients"
+                    title="All check-ins reviewed."
+                    description="Every active client is currently on track."
+                  />
+                </div>
               ) : (
                 <div className="flex flex-col gap-2.5">
                   {allClients
@@ -2377,56 +2379,58 @@ export function CoachDashboardPage() {
             </section>
 
             {/* Recent Progress & PR Feed */}
-            <section className="flex flex-col gap-2.5">
-              <div className="flex items-center justify-between">
-                <h2 className="font-title text-[15px] font-semibold text-on-surface">
-                  Recent Progress &amp; PRs
-                </h2>
-                <span className="font-label text-xs text-on-surface-variant">
-                  Last 7 days
-                </span>
-              </div>
+            {allClients.length > 0 && (
+              <section className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-title text-[15px] font-semibold text-on-surface">
+                    Recent Progress &amp; PRs
+                  </h2>
+                  <span className="font-label text-xs text-on-surface-variant">
+                    Last 7 days
+                  </span>
+                </div>
 
-              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2">
-                {allClients.map((client) => {
-                  const workouts7d = client.days7.filter((d) => Boolean(d.workout)).length;
-                  const pr = client.trackedPrs[0];
-                  const firstW = client.weightHistory7d[0]?.weightKg ?? client.currentWeightKg;
-                  const wDelta = Number((client.currentWeightKg - firstW).toFixed(1));
-                  return (
-                    <button
-                      key={client.id}
-                      type="button"
-                      onClick={() => handleOpenClient(client.id, 'progress')}
-                      className="w-full rounded-2xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 transition-all"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <ClientAvatar client={client} sizeClass="w-10 h-10 text-xs" />
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-title text-sm font-semibold text-on-surface truncate">
-                            {client.name}
-                          </span>
-                          <span className="font-label text-xs text-on-surface-variant tabular-nums truncate">
-                            {workouts7d} workouts ·{' '}
-                            {pr
-                              ? `${pr.name} (${pr.bestText})`
-                              : `${client.currentWeightKg.toFixed(1)} kg (${wDelta > 0 ? '+' : ''}${wDelta.toFixed(1)} kg)`}
-                          </span>
+                <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2">
+                  {allClients.map((client) => {
+                    const workouts7d = client.days7.filter((d) => Boolean(d.workout)).length;
+                    const pr = client.trackedPrs[0];
+                    const firstW = client.weightHistory7d[0]?.weightKg ?? client.currentWeightKg;
+                    const wDelta = Number((client.currentWeightKg - firstW).toFixed(1));
+                    return (
+                      <button
+                        key={client.id}
+                        type="button"
+                        onClick={() => handleOpenClient(client.id, 'progress')}
+                        className="w-full rounded-2xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 transition-all"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <ClientAvatar client={client} sizeClass="w-10 h-10 text-xs" />
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-title text-sm font-semibold text-on-surface truncate">
+                              {client.name}
+                            </span>
+                            <span className="font-label text-xs text-on-surface-variant tabular-nums truncate">
+                              {workouts7d} workouts ·{' '}
+                              {pr
+                                ? `${pr.name} (${pr.bestText})`
+                                : `${client.currentWeightKg.toFixed(1)} kg (${wDelta > 0 ? '+' : ''}${wDelta.toFixed(1)} kg)`}
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {pr && (
-                          <span className="font-label text-[11px] font-bold text-primary">
-                            PR
-                          </span>
-                        )}
-                        <ChevronRight className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {pr && (
+                            <span className="font-label text-[11px] font-bold text-primary">
+                              PR
+                            </span>
+                          )}
+                          <ChevronRight className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
           </main>
         )}
 
