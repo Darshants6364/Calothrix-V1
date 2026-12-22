@@ -214,6 +214,7 @@ export function CoachPersonalDetailsView({
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     if (file.size > 4 * 1024 * 1024) {
       onShowToast('Choose an image under 4 MB');
@@ -221,9 +222,32 @@ export function CoachPersonalDetailsView({
     }
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPreviewAvatar(reader.result);
-      }
+      if (typeof reader.result !== 'string') return;
+      const rawDataUrl = reader.result;
+      // Downscale uploaded avatar so localStorage stays well under quota
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 320;
+        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const w = Math.max(1, Math.round((img.naturalWidth || maxSide) * scale));
+        const h = Math.max(1, Math.round((img.naturalHeight || maxSide) * scale));
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, w, h);
+            setPreviewAvatar(canvas.toDataURL('image/jpeg', 0.84));
+            return;
+          }
+        } catch {
+          // Fall back to original data URL if canvas resize fails
+        }
+        setPreviewAvatar(rawDataUrl);
+      };
+      img.onerror = () => setPreviewAvatar(rawDataUrl);
+      img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
   };
@@ -1041,7 +1065,16 @@ export function CoachCertificationsView({
                 <input
                   type="file"
                   accept=".pdf,image/*"
-                  onChange={(e) => setSelectedFileName(e.target.files?.[0]?.name || '')}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    if (file.size > 10 * 1024 * 1024) {
+                      onShowToast('Choose a file under 10 MB');
+                      return;
+                    }
+                    setSelectedFileName(file.name);
+                  }}
                   className="hidden"
                 />
               </label>

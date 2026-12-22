@@ -144,8 +144,7 @@ const DEFAULT_USER_PROFILE: UserProfile = {
   height: '178 cm',
   activityLevel: 'Active (4–5x / wk)',
   plan: 'Calothrix Pro',
-  avatarUrl:
-    'https://lh3.googleusercontent.com/aida/ALJJyrDEDTRN9ObfOAZdCBaZep5f7ZUVhnZn-WgvMIoc7J3PbBUWyMlRTRRbjocZQEkjIUISPWSitF5r0zzJHopKH4eBIkpnQl6qG_6ScG016edG41YWyiuvJy27epc8ZSTcw23yA1z_riPj8ZiaD1UD3iJt8UI13L7a-m5Od_ZiUBxB8M8ZAdp8kQ_59oufFq9fQsSElCG7alkqQg-mohYEimIeMpxkB8c1e4brBQzJqibhsdRZIiNpop4',
+  avatarUrl: '',
   units: 'metric',
   energyUnit: 'kcal',
   appearance: 'Light',
@@ -908,7 +907,13 @@ function rollStoreToToday(
     trainerProfile: parsed.trainerProfile ?? seed.trainerProfile,
     trainerRecipes: parsed.trainerRecipes ?? seed.trainerRecipes,
     favoriteFoods: parsed.favoriteFoods ?? seed.favoriteFoods,
-    userProfile: { ...DEFAULT_USER_PROFILE, ...(parsed.userProfile || {}) },
+    userProfile: (() => {
+      const merged = { ...DEFAULT_USER_PROFILE, ...(parsed.userProfile || {}) };
+      if (merged.avatarUrl && merged.avatarUrl.includes('lh3.googleusercontent.com/aida/')) {
+        merged.avatarUrl = '';
+      }
+      return merged;
+    })(),
     goals: { ...seed.goals, ...(parsed.goals || {}) },
     authCompleted: parsed.authCompleted ?? false,
     accountRole: parsed.accountRole ?? 'client',

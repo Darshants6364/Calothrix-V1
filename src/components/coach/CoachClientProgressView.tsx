@@ -14,6 +14,7 @@ type WeightRangeKey = '7d' | '30d' | '90d';
 interface CoachClientProgressViewProps {
   client: CoachClient;
   coachName: string;
+  coachAvatarUrl?: string;
   onBack: () => void;
   onOpenWorkoutLog: () => void;
   onMarkReviewed: (clientId: string) => void;
@@ -24,6 +25,7 @@ interface CoachClientProgressViewProps {
 export function CoachClientProgressView({
   client,
   coachName,
+  coachAvatarUrl,
   onBack,
   onOpenWorkoutLog,
   onMarkReviewed,
@@ -32,6 +34,7 @@ export function CoachClientProgressView({
 }: CoachClientProgressViewProps) {
   const [range, setRange] = useState<WeightRangeKey>('7d');
   const [shareOpen, setShareOpen] = useState(false);
+  const [failedPhotoIds, setFailedPhotoIds] = useState<Record<string, boolean>>({});
 
   const stats = useMemo(() => {
     const startKg =
@@ -435,12 +438,21 @@ export function CoachClientProgressView({
                       key={photo.id}
                       className="rounded-2xl bg-surface-container-low border border-outline-variant/80 overflow-hidden flex flex-col"
                     >
-                      <img
-                        src={photo.imageUrl}
-                        alt={`${client.name} ${photo.label}`}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-36 object-cover"
-                      />
+                      {failedPhotoIds[photo.id] ? (
+                        <div className="w-full h-36 flex items-center justify-center bg-surface-container font-headline text-2xl font-bold text-on-surface-variant">
+                          {client.initials}
+                        </div>
+                      ) : (
+                        <img
+                          src={photo.imageUrl}
+                          alt={`${client.name} ${photo.label}`}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedPhotoIds((prev) => ({ ...prev, [photo.id]: true }))
+                          }
+                          className="w-full h-36 object-cover"
+                        />
+                      )}
                       <div className="px-2.5 py-2 flex items-center justify-between">
                         <span className="font-label text-xs font-semibold text-on-surface">
                           {photo.label}
@@ -688,6 +700,7 @@ export function CoachClientProgressView({
         open={shareOpen}
         client={client}
         coachName={coachName}
+        coachAvatarUrl={coachAvatarUrl}
         onClose={() => setShareOpen(false)}
         onShowToast={onShowToast}
       />
