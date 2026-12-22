@@ -5,7 +5,7 @@ import { TrainerOnboardingFlow } from '../components/TrainerOnboardingFlow';
 import { useCalothrix } from '../context/CalothrixContext';
 
 const SLIDE_TITLES = [
-  "Ready for some wins? Start tracking, it's easy!",
+  'Fuel your training and hit your daily protein',
   'Your daily nutrition and streaks at a glance',
   'Snap any meal for instant AI macro tracking',
   'Connect with your trainer for real guidance',
