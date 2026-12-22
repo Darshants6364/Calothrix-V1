@@ -1392,7 +1392,7 @@ export function CoachClientDetailView({
                 </span>
               </div>
 
-              <div className="grid grid-cols-7 gap-1">
+              <div className="grid grid-cols-7 gap-1 min-w-0">
                 {WEEKDAY_ORDER.map((dayIdx) => {
                   const dayObj = client.weeklySchedule.find((d) => d.dayIndex === dayIdx);
                   const active = selectedSplitDayIdx === dayIdx;
@@ -1401,17 +1401,17 @@ export function CoachClientDetailView({
                       key={dayIdx}
                       type="button"
                       onClick={() => setSelectedSplitDayIdx(dayIdx)}
-                      className={`min-h-11 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                      className={`min-w-0 w-full min-h-10 sm:min-h-11 px-0.5 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-colors ${
                         active
                           ? 'bg-primary text-on-primary border-primary'
                           : 'bg-surface-container-low border-outline-variant/70 text-on-surface hover:bg-surface-container'
                       }`}
                     >
-                      <span className="font-label text-[11px] font-semibold">
+                      <span className="font-label text-[10px] sm:text-[11px] leading-tight font-semibold whitespace-nowrap">
                         {dayObj?.dayShort ?? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dayIdx]}
                       </span>
                       <span
-                        className={`text-[9px] font-medium ${
+                        className={`text-[9px] leading-tight font-medium whitespace-nowrap ${
                           active
                             ? 'text-on-primary/80'
                             : dayObj?.isRest

@@ -1,32 +1,35 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  Award,
+  BadgeCheck,
   Check,
   ChevronRight,
   Copy,
-  Dumbbell,
+  IdCard,
   LogOut,
-  RotateCcw,
-  ShieldCheck,
-  X,
+  Share,
+  SlidersHorizontal,
+  Star,
 } from 'lucide-react';
 import type { CoachProfileInfo } from '../../context/CalothrixContext';
+import type { UserProfile } from '../../types/calothrix';
+import {
+  CoachCertificationsView,
+  CoachClientReviewsView,
+  CoachPersonalDetailsView,
+  CoachSpecialtiesView,
+  DEFAULT_COACH_TITLE,
+  formatCompactCertSummary,
+  formatCompactSpecialtiesSummary,
+  formatShortExperience,
+  getEffectiveCertifications,
+} from './CoachProfileSubViews';
 
-const SPECIALTY_OPTIONS = [
-  'Strength & Muscle Gain',
-  'Fat Loss & Nutrition',
-  'Athletic Conditioning',
-  'Mobility & Recovery',
-  'Contest & Physique Prep',
-  'Plant-Based Coaching',
-];
-
-const CLIENT_VOLUME_OPTIONS = [
-  '1–5 clients',
-  '6–15 clients',
-  '16–30 clients',
-  'Growing roster',
-];
+export type CoachProfileSubView =
+  | 'hub'
+  | 'personal-details'
+  | 'reviews'
+  | 'certifications'
+  | 'specialties';
 
 interface CoachProfileTabViewProps {
   coachDisplayName: string;
@@ -36,11 +39,14 @@ interface CoachProfileTabViewProps {
   inviteCode: string;
   clientCount: number;
   coachInfo: CoachProfileInfo;
+  subView?: CoachProfileSubView;
+  onSubViewChange?: (view: CoachProfileSubView) => void;
+  onUpdateUserProfile?: (patch: Partial<UserProfile>) => void;
   onUpdateCoachInfo: (patch: Partial<CoachProfileInfo>) => void;
+  onNavigateToClients?: () => void;
   onCopyCode: () => void;
   onOpenInvite: () => void;
   codeCopied: boolean;
-  onResetSampleData: () => void;
   onSignOut: () => void;
   onShowToast: (msg: string) => void;
 }
@@ -53,177 +59,234 @@ export function CoachProfileTabView({
   inviteCode,
   clientCount,
   coachInfo,
+  subView,
+  onSubViewChange,
+  onUpdateUserProfile,
   onUpdateCoachInfo,
+  onNavigateToClients,
   onCopyCode,
   onOpenInvite,
   codeCopied,
-  onResetSampleData,
   onSignOut,
   onShowToast,
 }: CoachProfileTabViewProps) {
-  const [certModalOpen, setCertModalOpen] = useState(false);
-  const [specModalOpen, setSpecModalOpen] = useState(false);
+  const [internalSubView, setInternalSubView] = useState<CoachProfileSubView>('hub');
   const [avatarFailed, setAvatarFailed] = useState(false);
+
+  const activeSubView = subView ?? internalSubView;
+  const setActiveSubView = (next: CoachProfileSubView) => {
+    if (onSubViewChange) {
+      onSubViewChange(next);
+    } else {
+      setInternalSubView(next);
+    }
+  };
 
   useEffect(() => {
     setAvatarFailed(false);
   }, [avatarUrl]);
 
-  const [certIssuer, setCertIssuer] = useState(coachInfo.certIssuer ?? 'NASM-CPT');
-  const [certLicense, setCertLicense] = useState(coachInfo.certLicense ?? 'CPT-904812');
-  const [selectedSpecs, setSelectedSpecs] = useState<string[]>(
-    coachInfo.specialties.length > 0
-      ? coachInfo.specialties
-      : ['Strength & Muscle Gain', 'Fat Loss & Nutrition']
-  );
-  const [selectedVolume, setSelectedVolume] = useState(
-    coachInfo.clientVolume || 'Growing roster'
-  );
-
-  const primarySpecialty = coachInfo.specialties[0] ?? 'Nutrition & Strength';
-
-  const openCertModal = () => {
-    setCertIssuer(coachInfo.certIssuer ?? '');
-    setCertLicense(coachInfo.certLicense ?? '');
-    setCertModalOpen(true);
-  };
-
-  const openSpecModal = () => {
-    setSelectedSpecs(
-      coachInfo.specialties.length > 0
-        ? coachInfo.specialties
-        : ['Strength & Muscle Gain', 'Fat Loss & Nutrition']
+  if (activeSubView === 'personal-details') {
+    return (
+      <CoachPersonalDetailsView
+        coachDisplayName={coachDisplayName}
+        coachInitials={coachInitials}
+        avatarUrl={avatarUrl}
+        email={email}
+        coachInfo={coachInfo}
+        onUpdateUserProfile={onUpdateUserProfile}
+        onUpdateCoachInfo={onUpdateCoachInfo}
+        onBack={() => setActiveSubView('hub')}
+        onShowToast={onShowToast}
+      />
     );
-    setSelectedVolume(coachInfo.clientVolume || 'Growing roster');
-    setSpecModalOpen(true);
-  };
+  }
 
-  const handleSaveCert = (e: React.FormEvent) => {
-    e.preventDefault();
-    onUpdateCoachInfo({
-      certIssuer: certIssuer.trim() || undefined,
-      certLicense: certLicense.trim() || undefined,
-    });
-    setCertModalOpen(false);
-    onShowToast('Updated coach certifications');
-  };
+  if (activeSubView === 'reviews') {
+    return (
+      <CoachClientReviewsView
+        coachDisplayName={coachDisplayName}
+        onBack={() => setActiveSubView('hub')}
+      />
+    );
+  }
 
-  const toggleSpecialty = (item: string) => {
-    setSelectedSpecs((prev) => {
-      if (prev.includes(item)) {
-        return prev.length > 1 ? prev.filter((s) => s !== item) : prev;
-      }
-      if (prev.length >= 3) {
-        return [...prev.slice(1), item];
-      }
-      return [...prev, item];
-    });
-  };
+  if (activeSubView === 'certifications') {
+    return (
+      <CoachCertificationsView
+        coachDisplayName={coachDisplayName}
+        coachInfo={coachInfo}
+        onUpdateCoachInfo={onUpdateCoachInfo}
+        onBack={() => setActiveSubView('hub')}
+        onShowToast={onShowToast}
+      />
+    );
+  }
 
-  const handleSaveSpecialties = (e: React.FormEvent) => {
-    e.preventDefault();
-    onUpdateCoachInfo({
-      specialties: selectedSpecs,
-      clientVolume: selectedVolume,
-    });
-    setSpecModalOpen(false);
-    onShowToast('Updated coaching specialties');
-  };
+  if (activeSubView === 'specialties') {
+    return (
+      <CoachSpecialtiesView
+        coachInfo={coachInfo}
+        onUpdateCoachInfo={onUpdateCoachInfo}
+        onBack={() => setActiveSubView('hub')}
+        onShowToast={onShowToast}
+      />
+    );
+  }
+
+  const coachingTitle = coachInfo.title || DEFAULT_COACH_TITLE;
+  const shortExp = formatShortExperience(coachInfo.experience);
+  const certs = getEffectiveCertifications(coachInfo);
+  const certsSubtitle = formatCompactCertSummary(certs);
+  const specsSubtitle = formatCompactSpecialtiesSummary(coachInfo.specialties);
+
+  const showImageAvatar =
+    Boolean(avatarUrl) &&
+    !avatarFailed &&
+    (avatarUrl!.startsWith('data:') ||
+      avatarUrl!.startsWith('http') ||
+      avatarUrl!.startsWith('blob:'));
 
   return (
-    <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
-      {/* Coach Identity Card */}
-      <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-14 h-14 rounded-2xl bg-primary text-on-primary font-title text-lg font-bold flex items-center justify-center shrink-0 overflow-hidden border border-outline-variant">
-            {avatarUrl &&
-            !avatarFailed &&
-            (avatarUrl.startsWith('data:') || avatarUrl.startsWith('http')) ? (
-              <img
-                src={avatarUrl}
-                alt={coachDisplayName}
-                referrerPolicy="no-referrer"
-                onError={() => setAvatarFailed(true)}
-                className="w-full h-full object-cover"
+    <main className="flex-1 px-5 lg:px-8 pt-3 pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
+      {/* Elevated Coach Identity & Stats Card */}
+      <section
+        aria-label="Coach identity"
+        className="rounded-[26px] bg-surface p-4 shadow-[0_8px_28px_rgba(17,24,39,0.06)] border border-outline-variant/70 flex flex-col gap-4"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="relative shrink-0">
+              <div className="w-14 h-14 rounded-full overflow-hidden border border-outline-variant/60 bg-primary text-on-primary font-headline text-base font-bold flex items-center justify-center">
+                {showImageAvatar ? (
+                  <img
+                    src={avatarUrl}
+                    alt={coachDisplayName}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarFailed(true)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  coachInitials
+                )}
+              </div>
+              <span
+                className="w-3.5 h-3.5 rounded-full bg-[#15803D] ring-2 ring-surface absolute bottom-0 right-0"
+                aria-hidden="true"
               />
-            ) : (
-              coachInitials
-            )}
-          </div>
-          <div className="flex flex-col min-w-0">
-            <span className="font-title text-[17px] font-semibold text-on-surface leading-tight truncate">
-              {coachDisplayName}
-            </span>
-            <span className="font-label text-xs text-on-surface-variant truncate mt-0.5">
-              {primarySpecialty} · {clientCount} clients
-            </span>
-            {email && (
-              <span className="font-label text-[11px] text-on-surface-variant/80 truncate mt-0.5">
-                {email}
+            </div>
+
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="font-headline text-[18px] leading-6 font-bold text-on-surface truncate">
+                  {coachDisplayName}
+                </span>
+                <BadgeCheck
+                  className="w-[18px] h-[18px] text-[#2B8FD4] fill-[#EAF5FE] shrink-0"
+                  aria-label="Verified coach"
+                />
+              </div>
+              <span className="font-label text-[12px] leading-4 font-semibold text-on-surface-variant truncate">
+                {coachingTitle}
               </span>
-            )}
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setActiveSubView('personal-details')}
+            className="px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container transition-colors shrink-0"
+          >
+            Edit
+          </button>
         </div>
 
-        <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-brand-green shrink-0">
-          <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-          <span>{coachInfo.certIssuer ? 'Verified' : 'Coach'}</span>
-        </span>
+        {/* 3-Column Coach Metrics Strip */}
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={onNavigateToClients}
+            className="rounded-[14px] bg-surface-container-low border border-outline-variant/60 py-2.5 px-2 flex flex-col items-center text-center hover:bg-surface-container transition-colors"
+          >
+            <span className="font-headline text-[18px] leading-6 font-bold text-on-surface tabular-nums">
+              {clientCount}
+            </span>
+            <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant">
+              Clients
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSubView('reviews')}
+            className="rounded-[14px] bg-surface-container-low border border-outline-variant/60 py-2.5 px-2 flex flex-col items-center text-center hover:bg-surface-container transition-colors"
+          >
+            <span className="inline-flex items-center gap-1">
+              <Star
+                className="w-[15px] h-[15px] text-amber-500 fill-amber-500"
+                aria-hidden="true"
+              />
+              <span className="font-headline text-[18px] leading-6 font-bold text-on-surface tabular-nums">
+                4.9
+              </span>
+            </span>
+            <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant">
+              28 Reviews
+            </span>
+          </button>
+
+          <div className="rounded-[14px] bg-surface-container-low border border-outline-variant/60 py-2.5 px-2 flex flex-col items-center text-center">
+            <span className="font-headline text-[18px] leading-6 font-bold text-on-surface tabular-nums truncate max-w-full">
+              {shortExp}
+            </span>
+            <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant">
+              Experience
+            </span>
+          </div>
+        </div>
       </section>
 
       {/* Client Invite Code Card */}
-      <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <h2 className="font-title text-[16px] font-semibold text-on-surface">
-              Client Invite Code
+      <section
+        aria-label="Client invite code"
+        className="rounded-[20px] bg-surface p-4 shadow-[0_4px_16px_rgba(17,24,39,0.05)] border border-outline-variant/70 flex flex-col gap-3"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col min-w-0">
+            <h2 className="font-title text-[15px] leading-5 font-semibold text-on-surface">
+              Invite New Clients
             </h2>
-            <p className="font-body text-xs text-on-surface-variant">
-              Tap code or share via WhatsApp, link &amp; QR
-            </p>
+            <span className="font-body text-[12px] leading-4 text-on-surface-variant">
+              Share code or link to connect
+            </span>
           </div>
           <button
             type="button"
             onClick={onOpenInvite}
-            className="inline-flex items-center gap-1 min-h-8 px-2.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary text-on-primary font-label text-[12px] font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
           >
-            <span>Share &amp; QR</span>
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <Share className="w-[15px] h-[15px]" aria-hidden="true" />
+            <span>Share</span>
           </button>
         </div>
 
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={onOpenInvite}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onOpenInvite();
-            }
-          }}
-          aria-label={`Open invite clients page for code ${inviteCode}`}
-          className="rounded-2xl bg-surface-container-low border border-outline-variant px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container/70 transition-colors"
-        >
-          <span className="font-mono text-sm font-semibold text-on-surface tracking-wide tabular-nums">
+        <div className="flex items-center justify-between gap-3 rounded-[14px] bg-surface-container-low border border-outline-variant/60 px-3.5 py-2.5">
+          <span className="font-mono text-[15px] leading-5 font-bold text-on-surface tracking-wider">
             {inviteCode}
           </span>
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onCopyCode();
-            }}
-            className="inline-flex items-center gap-1.5 min-h-9 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
+            onClick={onCopyCode}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container active:scale-95 transition-all shrink-0"
           >
             {codeCopied ? (
               <>
-                <Check className="w-3.5 h-3.5 text-on-primary" aria-hidden="true" />
+                <Check className="w-[15px] h-[15px] text-[#15803D]" aria-hidden="true" />
                 <span>Copied</span>
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                <Copy className="w-[15px] h-[15px]" aria-hidden="true" />
                 <span>Copy</span>
               </>
             )}
@@ -231,268 +294,111 @@ export function CoachProfileTabView({
         </div>
       </section>
 
-      {/* Settings List Card */}
+      {/* Inside Pages & Settings List */}
       <section
-        aria-label="Coach account settings"
-        className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] divide-y divide-outline-variant/70 overflow-hidden"
+        aria-label="Coach settings and reviews"
+        className="rounded-[20px] bg-surface shadow-[0_4px_16px_rgba(17,24,39,0.05)] border border-outline-variant/70 divide-y divide-outline-variant/70 overflow-hidden"
       >
         <button
           type="button"
-          onClick={openCertModal}
-          className="w-full min-h-[60px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/70 active:bg-surface-container-low transition-colors"
+          onClick={() => setActiveSubView('personal-details')}
+          className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low transition-colors"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface shrink-0">
-              <Award className="w-4 h-4" aria-hidden="true" />
+            <span className="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface shrink-0">
+              <IdCard className="w-[19px] h-[19px]" aria-hidden="true" />
             </span>
             <div className="flex flex-col min-w-0">
-              <span className="font-title text-[15px] font-semibold text-on-surface">
+              <span className="font-title text-[15px] leading-5 font-semibold text-on-surface">
+                Personal Details
+              </span>
+              <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant truncate">
+                Name, photo, bio &amp; contact info
+              </span>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubView('reviews')}
+          className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 shrink-0">
+              <Star className="w-[19px] h-[19px] fill-amber-500 text-amber-500" aria-hidden="true" />
+            </span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-title text-[15px] leading-5 font-semibold text-on-surface">
+                Client Reviews
+              </span>
+              <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant truncate">
+                4.9 average · 28 verified reviews
+              </span>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubView('certifications')}
+          className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-full bg-[#E8F5EC] flex items-center justify-center text-[#15803D] shrink-0">
+              <BadgeCheck className="w-[19px] h-[19px]" aria-hidden="true" />
+            </span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-title text-[15px] leading-5 font-semibold text-on-surface">
                 Certifications
               </span>
-              <span className="font-label text-xs text-on-surface-variant truncate">
-                {coachInfo.certIssuer
-                  ? `${coachInfo.certIssuer}${
-                      coachInfo.certLicense ? ` · ${coachInfo.certLicense}` : ''
-                    }`
-                  : 'Add credential & license ID'}
+              <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant truncate">
+                {certsSubtitle}
               </span>
             </div>
           </div>
-          <ChevronRight
-            className="w-4 h-4 text-on-surface-variant shrink-0"
-            aria-hidden="true"
-          />
+          <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
         </button>
 
         <button
           type="button"
-          onClick={openSpecModal}
-          className="w-full min-h-[60px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/70 active:bg-surface-container-low transition-colors"
+          onClick={() => setActiveSubView('specialties')}
+          className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low transition-colors"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface shrink-0">
-              <Dumbbell className="w-4 h-4" aria-hidden="true" />
+            <span className="w-9 h-9 rounded-full bg-[#EAF5FE] flex items-center justify-center text-[#2B8FD4] shrink-0">
+              <SlidersHorizontal className="w-[19px] h-[19px]" aria-hidden="true" />
             </span>
             <div className="flex flex-col min-w-0">
-              <span className="font-title text-[15px] font-semibold text-on-surface">
+              <span className="font-title text-[15px] leading-5 font-semibold text-on-surface">
                 Coaching Specialties
               </span>
-              <span className="font-label text-xs text-on-surface-variant truncate">
-                {coachInfo.specialties.join(' · ')} · {coachInfo.clientVolume}
+              <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant truncate">
+                {specsSubtitle}
               </span>
             </div>
           </div>
-          <ChevronRight
-            className="w-4 h-4 text-on-surface-variant shrink-0"
-            aria-hidden="true"
-          />
-        </button>
-
-        <button
-          type="button"
-          onClick={onResetSampleData}
-          className="w-full min-h-[60px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/70 active:bg-surface-container-low transition-colors"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface shrink-0">
-              <RotateCcw className="w-4 h-4" aria-hidden="true" />
-            </span>
-            <div className="flex flex-col min-w-0">
-              <span className="font-title text-[15px] font-semibold text-on-surface">
-                Reset Sample Data
-              </span>
-              <span className="font-label text-xs text-on-surface-variant truncate">
-                Restore starter clients, plans, and coach recipes
-              </span>
-            </div>
-          </div>
-          <ChevronRight
-            className="w-4 h-4 text-on-surface-variant shrink-0"
-            aria-hidden="true"
-          />
+          <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
         </button>
 
         <button
           type="button"
           onClick={onSignOut}
-          className="w-full min-h-[60px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-brand-coral/5 active:bg-brand-coral/10 transition-colors"
+          className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-brand-coral/5 active:bg-brand-coral/10 transition-colors"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-brand-coral/12 flex items-center justify-center text-brand-coral shrink-0">
-              <LogOut className="w-4 h-4" aria-hidden="true" />
+            <span className="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-brand-coral shrink-0">
+              <LogOut className="w-[19px] h-[19px]" aria-hidden="true" />
             </span>
-            <span className="font-title text-[15px] font-semibold text-brand-coral">
+            <span className="font-title text-[15px] leading-5 font-semibold text-brand-coral">
               Sign Out
             </span>
           </div>
-          <ChevronRight
-            className="w-4 h-4 text-brand-coral/70 shrink-0"
-            aria-hidden="true"
-          />
+          <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
         </button>
       </section>
-
-      {/* Certifications Modal */}
-      {certModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Edit certifications"
-          className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setCertModalOpen(false)}
-        >
-          <form
-            onSubmit={handleSaveCert}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border-t sm:border border-outline-variant px-5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3.5"
-          >
-            <span
-              aria-hidden="true"
-              className="w-10 h-1 rounded-full bg-surface-container-highest mx-auto sm:hidden"
-            />
-            <div className="flex items-center justify-between">
-              <h2 className="font-title text-lg font-semibold text-on-surface">
-                Certifications
-              </h2>
-              <button
-                type="button"
-                onClick={() => setCertModalOpen(false)}
-                aria-label="Close"
-                className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label htmlFor="cp-issuer" className="font-label text-xs font-semibold text-on-surface">
-                Issuing Organization
-              </label>
-              <input
-                id="cp-issuer"
-                type="text"
-                placeholder="e.g. NASM-CPT, ACE, ISSN-SNS"
-                value={certIssuer}
-                onChange={(e) => setCertIssuer(e.target.value)}
-                className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label htmlFor="cp-license" className="font-label text-xs font-semibold text-on-surface">
-                License / Credential Number
-              </label>
-              <input
-                id="cp-license"
-                type="text"
-                placeholder="e.g. CPT-904812"
-                value={certLicense}
-                onChange={(e) => setCertLicense(e.target.value)}
-                className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
-              />
-            </div>
-
-            {coachInfo.certFileName && (
-              <p className="font-label text-xs text-on-surface-variant bg-surface-container-low rounded-xl px-3 py-2">
-                Uploaded file: {coachInfo.certFileName}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary transition-colors"
-            >
-              Save Certification
-            </button>
-          </form>
-        </div>
-      )}
-
-      {/* Coaching Specialties Modal */}
-      {specModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Edit coaching specialties"
-          className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setSpecModalOpen(false)}
-        >
-          <form
-            onSubmit={handleSaveSpecialties}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border-t sm:border border-outline-variant px-5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3.5"
-          >
-            <span
-              aria-hidden="true"
-              className="w-10 h-1 rounded-full bg-surface-container-highest mx-auto sm:hidden"
-            />
-            <div className="flex items-center justify-between">
-              <h2 className="font-title text-lg font-semibold text-on-surface">
-                Coaching Specialties
-              </h2>
-              <button
-                type="button"
-                onClick={() => setSpecModalOpen(false)}
-                aria-label="Close"
-                className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <span className="font-label text-xs font-semibold text-on-surface-variant">
-                Select up to 3 specialties
-              </span>
-              <div className="grid grid-cols-1 gap-2">
-                {SPECIALTY_OPTIONS.map((item) => {
-                  const active = selectedSpecs.includes(item);
-                  return (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => toggleSpecialty(item)}
-                      className={`min-h-11 px-3.5 py-2 rounded-2xl border flex items-center justify-between text-left transition-colors ${
-                        active
-                          ? 'bg-primary text-on-primary border-primary'
-                          : 'bg-surface-container-low text-on-surface border-outline-variant hover:bg-surface-container'
-                      }`}
-                    >
-                      <span className="font-label text-xs font-semibold">{item}</span>
-                      {active && <Check className="w-4 h-4 text-on-primary" aria-hidden="true" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="cp-vol" className="font-label text-xs font-semibold text-on-surface-variant">
-                Active Client Tier
-              </label>
-              <select
-                id="cp-vol"
-                value={selectedVolume}
-                onChange={(e) => setSelectedVolume(e.target.value)}
-                className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none"
-              >
-                {CLIENT_VOLUME_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary transition-colors"
-            >
-              Save Specialties
-            </button>
-          </form>
-        </div>
-      )}
     </main>
   );
 }

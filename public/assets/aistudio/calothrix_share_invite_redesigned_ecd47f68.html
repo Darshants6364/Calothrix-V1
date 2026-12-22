@@ -1,0 +1,299 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Share Invite (Redesigned)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'tint-green': '#E8F5EC',
+            'tint-green-fg': '#15803D',
+            'tint-sky': '#EAF5FE',
+            'tint-sky-fg': '#2B8FD4',
+            'surface-page': '#F4F6F9',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'secondary': '#2D3038',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F3F4F6',
+            'surface-container': '#EDEEF2',
+            'surface-container-high': '#E2E4E9',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline-variant': '#E5E7EB',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '14px',
+            'lg': '20px',
+            'xl': '26px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+            'title-lg': ['18px', { lineHeight: '24px', fontWeight: '700' }],
+            'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+            'mono-md': ['15px', { lineHeight: '20px', fontWeight: '700' }],
+            'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-page text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface-page text-on-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-20 bg-surface-page px-page-margin pt-gutter-md pb-gutter-sm grid grid-cols-3 items-center">
+      <div class="justify-self-start">
+        <a href="TrainerProfile.html" aria-label="Back to profile" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+      </div>
+      <h1 data-design-text-token="title-lg" class="justify-self-center font-headline text-title-lg text-on-surface whitespace-nowrap">Invite Clients</h1>
+      <div class="justify-self-end">
+        <span id="share-toast" data-design-text-token="label-sm" class="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm opacity-0 transition-opacity pointer-events-none">Copied</span>
+      </div>
+    </header>
+
+    <!-- Main Content (Fits cleanly in single mobile viewport) -->
+    <main class="flex-1 px-page-margin pt-gutter-sm pb-6 flex flex-col justify-between gap-4">
+
+      <div class="flex flex-col gap-4">
+        <!-- Value Prop Subtitle -->
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-center px-2">
+          Share your code or link so clients can connect and receive your workout &amp; meal plans.
+        </p>
+
+        <!-- Elevated Coach Pass Card -->
+        <section aria-label="Coach invite pass" class="rounded-xl bg-surface p-4 shadow-[0_8px_28px_rgba(17,24,39,0.06)] border border-outline-variant/70 flex flex-col gap-4">
+
+          <!-- Coach Identity + QR Mode Toggle -->
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="relative shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrB9tOE7qACrpfZiAen2V2_JC72Nau-afoN48y53QKSQiczh3XjbnWyhwkw4uP9qMhR0NUckb_DevmDAnXb2V7aVs2KQmSB16n5usFrDI3Bf8tQLTzxYcZbQQJQuBzwN2roOyxzqBwbowgODyk9KJ8694mzrrbLbKxOXhtARJ_1zOqcYX1-MzbJmcOhXrhZPfPhLplSAVIpckz8vc3t5_KzdpfOn2ETj3Zs8eJTzHoaXEws2zfhjrrVSIuWvlLMb" alt="Alex Rivera" class="w-12 h-12 rounded-full object-cover border border-outline-variant/60">
+                <span class="w-3 h-3 rounded-full bg-tint-green-fg ring-2 ring-surface absolute bottom-0 right-0" aria-hidden="true"></span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface truncate">Alex Rivera</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant truncate">Strength &amp; Nutrition Coach</span>
+                <div class="inline-flex items-center gap-1 mt-0.5">
+                  <span class="material-symbols-outlined text-[13px] text-amber-500" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm font-semibold text-on-surface">4.9</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">(28 client reviews)</span>
+                </div>
+              </div>
+            </div>
+
+            <a href="TrainerShareQR.html" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container transition-colors">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">qr_code_2</span>
+              <span data-design-text-token="label-md">QR Code</span>
+            </a>
+          </div>
+
+          <div class="h-px bg-outline-variant/70"></div>
+
+          <!-- Code & Direct Link -->
+          <div id="pass-code-view" class="flex flex-col gap-3">
+            <!-- Coach Code -->
+            <div class="rounded-lg bg-surface-container-low border border-outline-variant/60 px-4 py-3 flex items-center justify-between gap-3">
+              <div class="flex flex-col gap-0.5">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Coach Code</span>
+                <span id="invite-code-value" class="font-mono text-[20px] leading-6 font-bold text-on-surface tracking-wider">COACH-AR26</span>
+              </div>
+              <button id="copy-code-btn" type="button" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-label-md shadow-xs hover:bg-surface-container transition-colors">
+                <span id="copy-code-icon" class="material-symbols-outlined text-[15px]" aria-hidden="true">content_copy</span>
+                <span id="copy-code-label" data-design-text-token="label-md">Copy</span>
+              </button>
+            </div>
+
+            <!-- Direct Link -->
+            <div class="rounded-lg bg-surface-container-low border border-outline-variant/60 px-4 py-2.5 flex items-center justify-between gap-3">
+              <div class="flex flex-col min-w-0 flex-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Direct Invite Link</span>
+                <span id="invite-link-value" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface truncate">calothrix.app/join/COACH-AR26</span>
+              </div>
+              <button id="copy-link-btn" type="button" aria-label="Copy invite link" class="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container transition-colors">
+                <span id="copy-link-icon" class="material-symbols-outlined text-[17px]" aria-hidden="true">link</span>
+              </button>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- Compact Personal Note Card -->
+        <section aria-label="Invite message" class="rounded-lg bg-surface p-4 shadow-[0_4px_16px_rgba(17,24,39,0.05)] border border-outline-variant/70 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">edit_note</span>
+              <span data-design-text-token="label-lg" class="font-title text-label-lg text-on-surface">Personal Note</span>
+            </div>
+            <button id="toggle-edit-msg-btn" type="button" class="font-label text-label-md text-tint-sky-fg hover:underline">Edit</button>
+          </div>
+          <p id="invite-message-preview" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+            Hey! Join me on Calothrix so I can send your workout and meal plans. Use code COACH-AR26.
+          </p>
+          <textarea id="invite-message" rows="3" class="hidden w-full p-3 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none">Hey! Join me on Calothrix so I can send your workout and meal plans. Tap https://calothrix.app/join/COACH-AR26 or enter code COACH-AR26.</textarea>
+        </section>
+      </div>
+
+      <!-- Bottom Action Dock (Single Primary CTA + 3 Distinct Quick-Send Channels) -->
+      <section aria-label="Share actions" class="flex flex-col gap-3 pt-2">
+        <div class="grid grid-cols-3 gap-2.5">
+          <a id="whatsapp-share-btn" href="https://wa.me/?text=Join%20me%20on%20Calothrix%20with%20code%20COACH-AR26%3A%20https%3A%2F%2Fcalothrix.app%2Fjoin%2FCOACH-AR26" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-3 px-2 flex flex-col items-center gap-1.5 hover:bg-surface-container-low transition-colors">
+            <span class="w-10 h-10 rounded-full bg-tint-green flex items-center justify-center text-tint-green-fg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chat</span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">WhatsApp</span>
+          </a>
+
+          <a id="sms-share-btn" href="sms:?body=Join%20me%20on%20Calothrix%20with%20code%20COACH-AR26%3A%20https%3A%2F%2Fcalothrix.app%2Fjoin%2FCOACH-AR26" class="rounded-lg bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-3 px-2 flex flex-col items-center gap-1.5 hover:bg-surface-container-low transition-colors">
+            <span class="w-10 h-10 rounded-full bg-tint-sky flex items-center justify-center text-tint-sky-fg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">sms</span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Messages</span>
+          </a>
+
+          <a id="email-share-btn" href="mailto:?subject=Join%20me%20on%20Calothrix&amp;body=Use%20my%20coach%20code%20COACH-AR26%20or%20open%20this%20link%3A%20https%3A%2F%2Fcalothrix.app%2Fjoin%2FCOACH-AR26" class="rounded-lg bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-3 px-2 flex flex-col items-center gap-1.5 hover:bg-surface-container-low transition-colors">
+            <span class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">mail</span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Email</span>
+          </a>
+        </div>
+
+        <button id="primary-share-btn" type="button" class="w-full min-h-12 px-5 rounded-full bg-primary text-on-primary font-label text-label-lg flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(30,32,37,0.18)] hover:bg-secondary transition-colors">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">ios_share</span>
+          <span data-design-text-token="label-lg">Share Invite</span>
+        </button>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const code = 'COACH-AR26';
+      const link = 'https://calothrix.app/join/COACH-AR26';
+      const msgInput = document.getElementById('invite-message');
+      const msgPreview = document.getElementById('invite-message-preview');
+      const toggleEditBtn = document.getElementById('toggle-edit-msg-btn');
+      const toastEl = document.getElementById('share-toast');
+      const waBtn = document.getElementById('whatsapp-share-btn');
+      const smsBtn = document.getElementById('sms-share-btn');
+      const emailBtn = document.getElementById('email-share-btn');
+
+      function showToast(text) {
+        toastEl.textContent = text;
+        toastEl.classList.remove('opacity-0');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.add('opacity-0'), 1600);
+      }
+
+      function copyText(text, statusMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+        showToast(statusMsg || 'Copied');
+      }
+
+      function syncShareLinks() {
+        const msg = msgInput.value.trim() || `Join me on Calothrix with code ${code}: ${link}`;
+        msgPreview.textContent = msg.replace(`Tap ${link} or enter`, 'Use').replace(link, 'calothrix.app/join/COACH-AR26');
+        const enc = encodeURIComponent(msg);
+        waBtn.href = `https://wa.me/?text=${enc}`;
+        smsBtn.href = `sms:?body=${enc}`;
+        emailBtn.href = `mailto:?subject=${encodeURIComponent('Join me on Calothrix')}&body=${enc}`;
+      }
+
+      msgInput.addEventListener('input', syncShareLinks);
+      syncShareLinks();
+
+      toggleEditBtn.addEventListener('click', () => {
+        const isEditing = !msgInput.classList.contains('hidden');
+        if (isEditing) {
+          msgInput.classList.add('hidden');
+          msgPreview.classList.remove('hidden');
+          toggleEditBtn.textContent = 'Edit';
+        } else {
+          msgPreview.classList.add('hidden');
+          msgInput.classList.remove('hidden');
+          msgInput.focus();
+          toggleEditBtn.textContent = 'Done';
+        }
+      });
+
+      document.getElementById('copy-code-btn').addEventListener('click', () => {
+        const icon = document.getElementById('copy-code-icon');
+        const label = document.getElementById('copy-code-label');
+        copyText(code, 'Code copied');
+        icon.textContent = 'check';
+        label.textContent = 'Copied';
+        setTimeout(() => {
+          icon.textContent = 'content_copy';
+          label.textContent = 'Copy';
+        }, 1500);
+      });
+
+      document.getElementById('copy-link-btn').addEventListener('click', () => {
+        const icon = document.getElementById('copy-link-icon');
+        copyText(link, 'Link copied');
+        icon.textContent = 'check';
+        setTimeout(() => {
+          icon.textContent = 'link';
+        }, 1500);
+      });
+
+      document.getElementById('primary-share-btn').addEventListener('click', () => {
+        const msg = msgInput.value.trim();
+        if (navigator.share) {
+          navigator.share({ title: 'Join me on Calothrix', text: msg, url: link }).catch(() => {});
+        } else {
+          copyText(msg, 'Invite copied');
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>
