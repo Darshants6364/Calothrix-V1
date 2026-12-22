@@ -161,7 +161,7 @@ export function TrainerOnboardingFlow() {
     if (parts.length === 1 && parts[0].length >= 2) {
       return `COACH-${parts[0].slice(0, 2)}26`;
     }
-    return 'COACH-AR26';
+    return 'COACH-26';
   }, [fullName]);
 
   const legalModal = legalDialog && (
@@ -217,8 +217,18 @@ export function TrainerOnboardingFlow() {
     </div>
   );
 
-  const finishTrainerAuth = (toastMsg: string, overrides?: { email?: string; name?: string }) => {
-    const emailCandidate = overrides?.email ?? (workEmail.trim() || 'coach@calothrix.app');
+  const finishTrainerLogin = (toastMsg: string, emailOverride?: string) => {
+    completeAuth({
+      isNewAccount: false,
+      email: emailOverride ?? 'coach@calothrix.app',
+      role: 'coach',
+      plan: 'Calothrix Coach',
+      toast: toastMsg,
+    });
+  };
+
+  const finishTrainerSignup = (toastMsg: string) => {
+    const emailCandidate = workEmail.trim() || 'new.coach@calothrix.app';
     let derivedFromEmail = '';
     if (!fullName.trim() && emailCandidate && emailCandidate !== 'coach@calothrix.app') {
       const localPart = emailCandidate.split('@')[0] ?? '';
@@ -228,12 +238,12 @@ export function TrainerOnboardingFlow() {
         .map((seg) => seg.charAt(0).toUpperCase() + seg.slice(1).toLowerCase())
         .join(' ');
     }
-    const resolvedName = overrides?.name ?? (fullName.trim() || derivedFromEmail || 'Alex Rivera');
-    const resolvedEmail = emailCandidate;
+    const resolvedName = fullName.trim() || derivedFromEmail || 'New Coach';
     completeAuth({
+      isNewAccount: true,
       name: resolvedName,
-      email: resolvedEmail,
-      avatarUrl: photoPreviewUrl || undefined,
+      email: emailCandidate,
+      avatarUrl: photoPreviewUrl || '',
       plan: 'Calothrix Coach',
       role: 'coach',
       coachInfo: {
@@ -263,7 +273,7 @@ export function TrainerOnboardingFlow() {
         return;
       }
       setLoginError('');
-      finishTrainerAuth('Welcome back, Coach!', { email: trimmedEmail });
+      finishTrainerLogin('Welcome back, Coach!', trimmedEmail);
     };
 
     return (
@@ -367,7 +377,7 @@ export function TrainerOnboardingFlow() {
             <div className="w-full flex flex-col gap-2.5">
               <button
                 type="button"
-                onClick={() => finishTrainerAuth('Signed in as Coach with Google')}
+                onClick={() => finishTrainerLogin('Signed in as Coach with Google')}
                 className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <GoogleIcon />
@@ -376,7 +386,7 @@ export function TrainerOnboardingFlow() {
 
               <button
                 type="button"
-                onClick={() => finishTrainerAuth('Signed in as Coach with Apple')}
+                onClick={() => finishTrainerLogin('Signed in as Coach with Apple')}
                 className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <AppleIcon />
@@ -1252,7 +1262,7 @@ export function TrainerOnboardingFlow() {
         <footer className="pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
-            onClick={() => finishTrainerAuth(`Coach workspace ready (${generatedInviteCode})`)}
+            onClick={() => finishTrainerSignup(`Coach workspace ready (${generatedInviteCode})`)}
             className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
           >
             Go to Coach Dashboard

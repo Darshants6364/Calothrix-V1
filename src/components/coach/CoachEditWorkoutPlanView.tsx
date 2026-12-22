@@ -37,6 +37,7 @@ import {
   suggestExercisesForBodyMuscles,
   type BodyMuscleId,
 } from './WorkoutBodyMap';
+import { CoachEmptyState } from './CoachEmptyState';
 import {
   WorkoutPlanSetupCard,
   applyDaysPerWeekNonDestructive,
@@ -200,6 +201,15 @@ export function CoachEditWorkoutPlanView({
     const t = window.setTimeout(() => setLastRemovedEx(null), 5000);
     return () => window.clearTimeout(t);
   }, [lastRemovedEx]);
+
+  useEffect(() => {
+    if (!customModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCustomModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [customModalOpen]);
 
   const orderedDays = useMemo(
     () =>
@@ -371,7 +381,7 @@ export function CoachEditWorkoutPlanView({
       ...activeDay,
       isRest: false,
       focus: 'Strength Day',
-      durationMin: 45,
+      durationMin: sessionMinutes,
       exercises: activeDay.exercises,
     });
     setSelectedMuscles([]);
@@ -403,7 +413,7 @@ export function CoachEditWorkoutPlanView({
       ...activeDay,
       isRest: false,
       focus: focusLabel || 'Custom',
-      durationMin: estimateDurationMin(nextExercises),
+      durationMin: activeDay.durationMin || sessionMinutes,
       exercises: nextExercises,
     });
     onShowToast(
@@ -424,7 +434,7 @@ export function CoachEditWorkoutPlanView({
         exercises: next,
         isRest: next.length === 0,
         focus: next.length === 0 ? 'Rest' : activeDay.focus,
-        durationMin: estimateDurationMin(next),
+        durationMin: next.length === 0 ? 0 : activeDay.durationMin || sessionMinutes,
       });
       onShowToast(`Removed ${ex.name}`);
       return;
@@ -443,7 +453,7 @@ export function CoachEditWorkoutPlanView({
       ...activeDay,
       isRest: false,
       focus: activeDay.isRest || activeDay.focus === 'Rest' ? ex.category : activeDay.focus,
-      durationMin: estimateDurationMin(nextExercises),
+      durationMin: activeDay.durationMin || sessionMinutes,
       exercises: nextExercises,
     });
     onShowToast(`Added ${ex.name} to ${activeDay.dayShort}`);
@@ -468,7 +478,7 @@ export function CoachEditWorkoutPlanView({
       ...activeDay,
       isRest: remaining.length === 0 ? true : activeDay.isRest,
       focus: remaining.length === 0 ? 'Rest' : activeDay.focus,
-      durationMin: estimateDurationMin(remaining),
+      durationMin: remaining.length === 0 ? 0 : activeDay.durationMin,
       exercises: remaining,
     });
   };
@@ -483,7 +493,7 @@ export function CoachEditWorkoutPlanView({
         ...targetDay,
         isRest: false,
         focus: targetDay.focus === 'Rest' ? 'Custom' : targetDay.focus,
-        durationMin: estimateDurationMin(next),
+        durationMin: targetDay.durationMin || sessionMinutes,
         exercises: next,
       });
     }
@@ -533,7 +543,7 @@ export function CoachEditWorkoutPlanView({
       ...activeDay,
       isRest: false,
       focus: activeDay.isRest || activeDay.focus === 'Rest' ? customMuscle : activeDay.focus,
-      durationMin: estimateDurationMin(nextExercises),
+      durationMin: activeDay.durationMin || sessionMinutes,
       exercises: nextExercises,
     });
     setCustomName('');
@@ -1307,21 +1317,23 @@ export function CoachEditWorkoutPlanView({
             </div>
 
             {activeIsRest ? (
-              <div className="rounded-2xl bg-surface-container-low p-5 text-center flex flex-col items-center gap-2.5">
-                <p className="font-body text-xs text-on-surface-variant">
-                  {activeDay.isRest
-                    ? 'Scheduled as an active recovery & step goal day.'
-                    : `No exercises added for ${activeDay.dayName} yet.`}
-                </p>
-                <button
-                  type="button"
-                  onClick={openBrowsePage}
-                  className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary active:scale-95 transition-all"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Add Exercise to {activeDay.dayShort}</span>
-                </button>
-              </div>
+              <CoachEmptyState
+                compact
+                variant="inset"
+                kind="workout"
+                title={
+                  activeDay.isRest
+                    ? `${activeDay.dayName} is a Rest Day.`
+                    : `Plan ${activeDay.dayName}'s session.`
+                }
+                description={
+                  activeDay.isRest
+                    ? 'Scheduled for active recovery and daily steps, or add exercises anytime.'
+                    : `Pick lifts from your exercise library to build ${activeDay.dayName}.`
+                }
+                primaryActionLabel={`Add Exercise to ${activeDay.dayShort}`}
+                onPrimaryAction={openBrowsePage}
+              />
             ) : (
               <div className="flex flex-col gap-2">
                 {coveredBodyMuscles.length > 0 && (

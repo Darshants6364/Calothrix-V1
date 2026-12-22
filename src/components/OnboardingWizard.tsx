@@ -287,6 +287,7 @@ export function OnboardingWizard() {
     const trainingDays = [0, 1, 2, 3, 4, 5, 6].map((idx) => idx > 0 && idx <= workoutsPerWeek);
 
     completeAuth({
+      isNewAccount: true,
       name: name.trim() || undefined,
       email: opts.email,
       gender: sex,

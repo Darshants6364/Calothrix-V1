@@ -22,6 +22,7 @@ import {
   type PublishRecipePayload,
 } from '../components/coach/CoachCreateRecipeView';
 import { CoachCreateWorkoutView } from '../components/coach/CoachCreateWorkoutView';
+import { CoachEmptyState } from '../components/coach/CoachEmptyState';
 import { CoachInviteClientsView } from '../components/coach/CoachInviteClientsView';
 import { CoachPlanBuilderPage } from '../components/coach/CoachPlanBuilderPage';
 import { CoachPlanDetailView } from '../components/coach/CoachPlanDetailView';
@@ -35,6 +36,7 @@ import {
 } from '../components/coach/CoachProfileTabView';
 import { CoachQuickActionSheet } from '../components/coach/CoachQuickActionSheet';
 import { CoachRecipeDetailView } from '../components/coach/CoachRecipeDetailView';
+import { inferSessionDuration } from '../components/coach/WorkoutPlanSetupCard';
 import {
   matchSeedRecipeImage,
   resolvePrescribedMealWithRecipe,
@@ -62,6 +64,7 @@ type CoachTab = 'clients' | 'plans' | 'checkins' | 'profile';
 type ClientFilter = 'all' | 'review' | 'ontrack' | 'rest';
 
 const COACH_STORAGE_KEY = 'calothrix_coach_workspace_v1';
+const COACH_WORKSPACES_BY_EMAIL_KEY = 'calothrix_coach_workspaces_by_email_v1';
 
 const AVATAR_TONE_CLASSES: Record<CoachClient['avatarTone'], string> = {
   lime: 'bg-[#F0F1F4] border-outline-variant/80 text-primary',
@@ -131,6 +134,7 @@ interface StoredCoachWorkspace {
   recipes: CoachRecipeItem[];
   welcomeDismissed?: boolean;
   lastCoachEmail?: string;
+  isEmptyNewCoach?: boolean;
   liveClientComments: Record<string, string>;
   liveClientCoachNote?: string;
   liveClientPlanName?: string;
@@ -139,6 +143,263 @@ interface StoredCoachWorkspace {
   liveClientPhotoRequested?: boolean;
   liveClientMessages?: CoachClient['messages'];
   liveClientReviewedDateISO?: string;
+}
+
+function replaceHypertrophyTerm(text?: string): string {
+  return typeof text === 'string'
+    ? text
+        .replace(/\bHypertrophy\b/g, 'Muscle Gain')
+        .replace(/\bhypertrophy\b/g, 'muscle gain')
+    : '';
+}
+
+function createEmptyCoachWorkspace(email: string): StoredCoachWorkspace {
+  return {
+    plans: [],
+    rosterClients: [],
+    clientRequests: [],
+    clientRequestsSeedVersion: 2,
+    recipes: [],
+    welcomeDismissed: false,
+    lastCoachEmail: email || 'new.coach@calothrix.app',
+    isEmptyNewCoach: true,
+    liveClientComments: {},
+  };
+}
+
+function loadWorkspaceForCoach(
+  email: string,
+  forceFresh: boolean,
+  todayDate: Date
+): StoredCoachWorkspace {
+  const resolvedEmail = (email || 'coach@calothrix.app').trim();
+  const normalizedEmail = resolvedEmail.toLowerCase();
+  const isDemoCoach = normalizedEmail === 'coach@calothrix.app';
+
+  if (forceFresh) {
+    return createEmptyCoachWorkspace(resolvedEmail);
+  }
+
+  const seedPlans = createInitialPlans(todayDate);
+  const seedClients = createInitialClients(todayDate, seedPlans);
+  const seedRequests = createInitialClientRequests();
+  const seedRecipes = createInitialCoachRecipes();
+  const seedById = new Map(seedClients.map((c) => [c.id, c]));
+
+  try {
+    let parsed: Partial<StoredCoachWorkspace> | null = null;
+    const rawByEmail = window.localStorage.getItem(COACH_WORKSPACES_BY_EMAIL_KEY);
+    if (rawByEmail) {
+      const map = JSON.parse(rawByEmail) as Record<string, Partial<StoredCoachWorkspace>>;
+      if (map[normalizedEmail]) {
+        parsed = map[normalizedEmail];
+      }
+    }
+
+    if (!parsed && isDemoCoach) {
+      const rawLegacy = window.localStorage.getItem(COACH_STORAGE_KEY);
+      if (rawLegacy) {
+        const candidate = JSON.parse(rawLegacy) as Partial<StoredCoachWorkspace>;
+        const candidateEmail = (candidate.lastCoachEmail || '').trim().toLowerCase();
+        if (!candidate.isEmptyNewCoach && (!candidateEmail || candidateEmail === 'coach@calothrix.app')) {
+          parsed = candidate;
+        }
+      }
+    }
+
+    if (parsed && Array.isArray(parsed.plans) && Array.isArray(parsed.rosterClients)) {
+      if (parsed.isEmptyNewCoach) {
+        const customRecipes = Array.isArray(parsed.recipes) ? parsed.recipes : [];
+        const hydrateCustomMeals = (meals: CoachPrescribedMeal[] | undefined) =>
+          (meals ?? []).map((m) => resolvePrescribedMealWithRecipe(m, customRecipes));
+
+        return {
+          plans: parsed.plans.map((p) => ({
+            ...p,
+            name: replaceHypertrophyTerm(p.name),
+            category: replaceHypertrophyTerm(p.category),
+            split: replaceHypertrophyTerm(p.split),
+            dietaryNotes: replaceHypertrophyTerm(p.dietaryNotes),
+            prescribedMeals: hydrateCustomMeals(p.prescribedMeals),
+            weeklySchedule: p.weeklySchedule.map((d) => ({
+              ...d,
+              focus: replaceHypertrophyTerm(d.focus),
+            })),
+          })),
+          rosterClients: parsed.rosterClients.map((c) => ({
+            ...c,
+            planName: replaceHypertrophyTerm(c.planName),
+            coachNote: replaceHypertrophyTerm(c.coachNote),
+            prescribedMeals: hydrateCustomMeals(c.prescribedMeals),
+          })),
+          clientRequests: Array.isArray(parsed.clientRequests) ? parsed.clientRequests : [],
+          clientRequestsSeedVersion: 2,
+          recipes: customRecipes,
+          welcomeDismissed: Boolean(parsed.welcomeDismissed),
+          lastCoachEmail: resolvedEmail,
+          isEmptyNewCoach: true,
+          liveClientComments: parsed.liveClientComments ?? {},
+          liveClientCoachNote: parsed.liveClientCoachNote,
+          liveClientPlanName: parsed.liveClientPlanName,
+          liveClientMealsPerDay: parsed.liveClientMealsPerDay,
+          liveClientPrescribedMeals: parsed.liveClientPrescribedMeals
+            ? hydrateCustomMeals(parsed.liveClientPrescribedMeals)
+            : undefined,
+          liveClientPhotoRequested: parsed.liveClientPhotoRequested,
+          liveClientMessages: parsed.liveClientMessages,
+          liveClientReviewedDateISO: parsed.liveClientReviewedDateISO,
+        };
+      }
+
+      if (parsed.plans.length > 0) {
+        const seedRecipeById = new Map(seedRecipes.map((r) => [r.id, r]));
+        const hydratedRecipes =
+          Array.isArray(parsed.recipes) && parsed.recipes.length > 0
+            ? parsed.recipes.map((r) => {
+                const seedMatch = seedRecipeById.get(r.id);
+                return {
+                  ...r,
+                  imageUrl:
+                    r.imageUrl !== undefined
+                      ? r.imageUrl
+                      : seedMatch?.imageUrl ??
+                        matchSeedRecipeImage(`${r.id} ${r.name}`),
+                  prepSteps:
+                    r.prepSteps && r.prepSteps.length > 0
+                      ? r.prepSteps
+                      : seedMatch?.prepSteps,
+                };
+              })
+            : seedRecipes;
+
+        const hydrateMeals = (meals: CoachPrescribedMeal[] | undefined) =>
+          (meals ?? []).map((m) => resolvePrescribedMealWithRecipe(m, hydratedRecipes));
+
+        const mergedRoster = parsed.rosterClients.map((c) => {
+          const seed = seedById.get(c.id);
+          const combined = !seed
+            ? c
+            : {
+                ...seed,
+                ...c,
+                avatarUrl: c.avatarUrl ?? seed.avatarUrl,
+                weekLabel: c.weekLabel ?? seed.weekLabel,
+                totalWeeks: c.totalWeeks ?? seed.totalWeeks,
+                streakDays: c.streakDays ?? seed.streakDays,
+                startWeightKg: c.startWeightKg ?? seed.startWeightKg,
+                mealsPerDay: c.mealsPerDay ?? seed.mealsPerDay,
+                prescribedMeals:
+                  c.prescribedMeals && c.prescribedMeals.length > 0
+                    ? c.prescribedMeals
+                    : seed.prescribedMeals,
+                progressPhotos:
+                  c.progressPhotos && c.progressPhotos.length > 0
+                    ? c.progressPhotos
+                    : seed.progressPhotos,
+              };
+          return {
+            ...combined,
+            planName: replaceHypertrophyTerm(combined.planName),
+            coachNote: replaceHypertrophyTerm(combined.coachNote),
+            prescribedMeals: hydrateMeals(combined.prescribedMeals),
+            weeklySchedule: combined.weeklySchedule.map((d) => ({
+              ...d,
+              focus: replaceHypertrophyTerm(d.focus),
+            })),
+            days7: combined.days7.map((d) =>
+              d.workout
+                ? {
+                    ...d,
+                    workout: {
+                      ...d.workout,
+                      focusHeadline: replaceHypertrophyTerm(d.workout.focusHeadline),
+                    },
+                  }
+                : d
+            ),
+          };
+        });
+
+        const isSameCoach =
+          Boolean(parsed.lastCoachEmail) &&
+          parsed.lastCoachEmail!.trim().toLowerCase() === normalizedEmail;
+
+        const hasStandaloneWorkouts = parsed.plans.some((p) => p.id.startsWith('plan-w-'));
+        const hasStandaloneMeals = parsed.plans.some((p) => p.id.startsWith('p-mp-'));
+        const extraSeedPlans = seedPlans.filter(
+          (sp) =>
+            (!hasStandaloneWorkouts && sp.id.startsWith('plan-w-')) ||
+            (!hasStandaloneMeals && sp.id.startsWith('p-mp-'))
+        );
+        const mergedPlansRaw =
+          extraSeedPlans.length > 0 ? [...parsed.plans, ...extraSeedPlans] : parsed.plans;
+        const mergedPlans = mergedPlansRaw.map((p) => ({
+          ...p,
+          name: replaceHypertrophyTerm(p.name),
+          category: replaceHypertrophyTerm(p.category),
+          split: replaceHypertrophyTerm(p.split),
+          dietaryNotes: replaceHypertrophyTerm(p.dietaryNotes),
+          prescribedMeals: hydrateMeals(p.prescribedMeals),
+          weeklySchedule: p.weeklySchedule.map((d) => ({
+            ...d,
+            focus: replaceHypertrophyTerm(d.focus),
+          })),
+        }));
+
+        return {
+          plans: mergedPlans,
+          rosterClients: mergedRoster,
+          clientRequests:
+            parsed.clientRequestsSeedVersion === 2 && Array.isArray(parsed.clientRequests)
+              ? parsed.clientRequests
+              : seedRequests,
+          clientRequestsSeedVersion: 2,
+          recipes: hydratedRecipes,
+          welcomeDismissed: isSameCoach ? Boolean(parsed.welcomeDismissed) : false,
+          lastCoachEmail: resolvedEmail,
+          isEmptyNewCoach: false,
+          liveClientComments: parsed.liveClientComments ?? {},
+          liveClientCoachNote: parsed.liveClientCoachNote,
+          liveClientPlanName: parsed.liveClientPlanName,
+          liveClientMealsPerDay: parsed.liveClientMealsPerDay,
+          liveClientPrescribedMeals: parsed.liveClientPrescribedMeals
+            ? hydrateMeals(parsed.liveClientPrescribedMeals)
+            : undefined,
+          liveClientPhotoRequested: parsed.liveClientPhotoRequested,
+          liveClientMessages: parsed.liveClientMessages,
+          liveClientReviewedDateISO: parsed.liveClientReviewedDateISO,
+        };
+      }
+    }
+  } catch {
+    // Fallback below
+  }
+
+  if (!isDemoCoach) {
+    return createEmptyCoachWorkspace(resolvedEmail);
+  }
+
+  return {
+    plans: seedPlans.map((p) => ({
+      ...p,
+      prescribedMeals: p.prescribedMeals.map((m) =>
+        resolvePrescribedMealWithRecipe(m, seedRecipes)
+      ),
+    })),
+    rosterClients: seedClients.map((c) => ({
+      ...c,
+      prescribedMeals: (c.prescribedMeals ?? []).map((m) =>
+        resolvePrescribedMealWithRecipe(m, seedRecipes)
+      ),
+    })),
+    clientRequests: seedRequests,
+    clientRequestsSeedVersion: 2,
+    recipes: seedRecipes,
+    welcomeDismissed: false,
+    lastCoachEmail: 'coach@calothrix.app',
+    isEmptyNewCoach: false,
+    liveClientComments: {},
+  };
 }
 
 function ClientAvatar({
@@ -176,12 +437,15 @@ export function CoachDashboardPage() {
     userProfile,
     updateUserProfile,
     coachInfo,
+    isNewCoachWorkspace,
+    clearNewCoachWorkspaceFlag,
     updateCoachInfo,
     addTrainerRecipe,
     syncPrescribedMealsToClient,
     showToast,
     signOut,
     todayDate,
+    todayISO,
     goals,
     updateGoals,
     mealsByDate,
@@ -202,6 +466,15 @@ export function CoachDashboardPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<ClientFilter>('all');
   const [chipCopied, setChipCopied] = useState(false);
+  const chipCopiedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (chipCopiedTimerRef.current) {
+        window.clearTimeout(chipCopiedTimerRef.current);
+      }
+    };
+  }, []);
 
   // Navigation sub-views
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
@@ -229,190 +502,55 @@ export function CoachDashboardPage() {
   const requestScrollRef = useRef<HTMLDivElement | null>(null);
 
   // Persisted coach workspace (roster + plans + recipes + live client notes)
-  const [workspace, setWorkspace] = useState<StoredCoachWorkspace>(() => {
-    const seedPlans = createInitialPlans(todayDate);
-    const seedClients = createInitialClients(todayDate, seedPlans);
-    const seedRequests = createInitialClientRequests();
-    const seedRecipes = createInitialCoachRecipes();
-    const seedById = new Map(seedClients.map((c) => [c.id, c]));
-
-    const replaceHypertrophyTerm = (text?: string): string =>
-      typeof text === 'string'
-        ? text
-            .replace(/\bHypertrophy\b/g, 'Muscle Gain')
-            .replace(/\bhypertrophy\b/g, 'muscle gain')
-        : '';
-
-    try {
-      const raw = window.localStorage.getItem(COACH_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<StoredCoachWorkspace>;
-        if (
-          Array.isArray(parsed.plans) &&
-          parsed.plans.length > 0 &&
-          Array.isArray(parsed.rosterClients)
-        ) {
-          const seedRecipeById = new Map(seedRecipes.map((r) => [r.id, r]));
-          const hydratedRecipes =
-            Array.isArray(parsed.recipes) && parsed.recipes.length > 0
-              ? parsed.recipes.map((r) => {
-                  const seedMatch = seedRecipeById.get(r.id);
-                  return {
-                    ...r,
-                    imageUrl:
-                      r.imageUrl ??
-                      seedMatch?.imageUrl ??
-                      matchSeedRecipeImage(`${r.id} ${r.name}`, r.category),
-                    prepSteps:
-                      r.prepSteps && r.prepSteps.length > 0
-                        ? r.prepSteps
-                        : seedMatch?.prepSteps,
-                  };
-                })
-              : seedRecipes;
-
-          const hydrateMeals = (meals: CoachPrescribedMeal[] | undefined) =>
-            (meals ?? []).map((m) => resolvePrescribedMealWithRecipe(m, hydratedRecipes));
-
-          const mergedRoster = parsed.rosterClients.map((c) => {
-            const seed = seedById.get(c.id);
-            const combined = !seed
-              ? c
-              : {
-                  ...seed,
-                  ...c,
-                  avatarUrl: c.avatarUrl ?? seed.avatarUrl,
-                  weekLabel: c.weekLabel ?? seed.weekLabel,
-                  totalWeeks: c.totalWeeks ?? seed.totalWeeks,
-                  streakDays: c.streakDays ?? seed.streakDays,
-                  startWeightKg: c.startWeightKg ?? seed.startWeightKg,
-                  mealsPerDay: c.mealsPerDay ?? seed.mealsPerDay,
-                  prescribedMeals:
-                    c.prescribedMeals && c.prescribedMeals.length > 0
-                      ? c.prescribedMeals
-                      : seed.prescribedMeals,
-                  progressPhotos:
-                    c.progressPhotos && c.progressPhotos.length > 0
-                      ? c.progressPhotos
-                      : seed.progressPhotos,
-                };
-            return {
-              ...combined,
-              planName: replaceHypertrophyTerm(combined.planName),
-              coachNote: replaceHypertrophyTerm(combined.coachNote),
-              prescribedMeals: hydrateMeals(combined.prescribedMeals),
-              weeklySchedule: combined.weeklySchedule.map((d) => ({
-                ...d,
-                focus: replaceHypertrophyTerm(d.focus),
-              })),
-              days7: combined.days7.map((d) =>
-                d.workout
-                  ? {
-                      ...d,
-                      workout: {
-                        ...d.workout,
-                        focusHeadline: replaceHypertrophyTerm(d.workout.focusHeadline),
-                      },
-                    }
-                  : d
-              ),
-            };
-          });
-
-          const isSameCoach =
-            Boolean(parsed.lastCoachEmail) &&
-            Boolean(userProfile.email) &&
-            parsed.lastCoachEmail === userProfile.email;
-
-          const hasStandaloneWorkouts = parsed.plans.some((p) => p.id.startsWith('plan-w-'));
-          const hasStandaloneMeals = parsed.plans.some((p) => p.id.startsWith('p-mp-'));
-          const extraSeedPlans = seedPlans.filter(
-            (sp) =>
-              (!hasStandaloneWorkouts && sp.id.startsWith('plan-w-')) ||
-              (!hasStandaloneMeals && sp.id.startsWith('p-mp-'))
-          );
-          const mergedPlansRaw =
-            extraSeedPlans.length > 0 ? [...parsed.plans, ...extraSeedPlans] : parsed.plans;
-          const mergedPlans = mergedPlansRaw.map((p) => ({
-            ...p,
-            name: replaceHypertrophyTerm(p.name),
-            category: replaceHypertrophyTerm(p.category),
-            split: replaceHypertrophyTerm(p.split),
-            dietaryNotes: replaceHypertrophyTerm(p.dietaryNotes),
-            prescribedMeals: hydrateMeals(p.prescribedMeals),
-            weeklySchedule: p.weeklySchedule.map((d) => ({
-              ...d,
-              focus: replaceHypertrophyTerm(d.focus),
-            })),
-          }));
-
-          return {
-            plans: mergedPlans,
-            rosterClients: mergedRoster,
-            clientRequests:
-              parsed.clientRequestsSeedVersion === 2 && Array.isArray(parsed.clientRequests)
-                ? parsed.clientRequests
-                : seedRequests,
-            clientRequestsSeedVersion: 2,
-            recipes: hydratedRecipes,
-            welcomeDismissed: isSameCoach ? Boolean(parsed.welcomeDismissed) : false,
-            lastCoachEmail: userProfile.email || parsed.lastCoachEmail,
-            liveClientComments: parsed.liveClientComments ?? {},
-            liveClientCoachNote: parsed.liveClientCoachNote,
-            liveClientPlanName: parsed.liveClientPlanName,
-            liveClientMealsPerDay: parsed.liveClientMealsPerDay,
-            liveClientPrescribedMeals: parsed.liveClientPrescribedMeals
-              ? hydrateMeals(parsed.liveClientPrescribedMeals)
-              : undefined,
-            liveClientPhotoRequested: parsed.liveClientPhotoRequested,
-            liveClientMessages: parsed.liveClientMessages,
-            liveClientReviewedDateISO: parsed.liveClientReviewedDateISO,
-          };
-        }
-      }
-    } catch {
-      // Fallback to fresh seed
-    }
-    return {
-      plans: seedPlans.map((p) => ({
-        ...p,
-        prescribedMeals: p.prescribedMeals.map((m) =>
-          resolvePrescribedMealWithRecipe(m, seedRecipes)
-        ),
-      })),
-      rosterClients: seedClients.map((c) => ({
-        ...c,
-        prescribedMeals: (c.prescribedMeals ?? []).map((m) =>
-          resolvePrescribedMealWithRecipe(m, seedRecipes)
-        ),
-      })),
-      clientRequests: seedRequests,
-      clientRequestsSeedVersion: 2,
-      recipes: seedRecipes,
-      welcomeDismissed: false,
-      lastCoachEmail: userProfile.email || 'coach@calothrix.app',
-      liveClientComments: {},
-    };
-  });
+  const [workspace, setWorkspace] = useState<StoredCoachWorkspace>(() =>
+    loadWorkspaceForCoach(userProfile.email || 'coach@calothrix.app', isNewCoachWorkspace, todayDate)
+  );
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(COACH_STORAGE_KEY, JSON.stringify(workspace));
+      const emailKey = (workspace.lastCoachEmail || userProfile.email || 'coach@calothrix.app')
+        .trim()
+        .toLowerCase();
+      if (emailKey) {
+        const rawMap = window.localStorage.getItem(COACH_WORKSPACES_BY_EMAIL_KEY);
+        const map = rawMap ? (JSON.parse(rawMap) as Record<string, StoredCoachWorkspace>) : {};
+        map[emailKey] = workspace;
+        window.localStorage.setItem(COACH_WORKSPACES_BY_EMAIL_KEY, JSON.stringify(map));
+      }
+      if (!workspace.isEmptyNewCoach) {
+        window.localStorage.setItem(COACH_STORAGE_KEY, JSON.stringify(workspace));
+      }
     } catch {
       // Ignore storage quota issues
     }
-  }, [workspace]);
+  }, [workspace, userProfile.email]);
 
   useEffect(() => {
-    const currentEmail = userProfile.email || 'coach@calothrix.app';
-    if (workspace.lastCoachEmail && workspace.lastCoachEmail !== currentEmail) {
-      setWorkspace((prev) => ({
-        ...prev,
-        welcomeDismissed: false,
-        lastCoachEmail: currentEmail,
-      }));
+    const currentEmail = (userProfile.email || 'coach@calothrix.app').trim();
+    const currentKey = currentEmail.toLowerCase();
+    const loadedKey = (workspace.lastCoachEmail || '').trim().toLowerCase();
+    if (isNewCoachWorkspace || (loadedKey && loadedKey !== currentKey)) {
+      setWorkspace(loadWorkspaceForCoach(currentEmail, isNewCoachWorkspace, todayDate));
+      setSelectedClientId(null);
+      setSelectedPlanId(null);
+      setSelectedRecipeId(null);
+      setPlanBuilderMode(null);
+      setPlansSubView('hub');
+      setProfileSubView('hub');
+      setActiveTab('clients');
+      setSearchQuery('');
+      setStatusFilter('all');
     }
-  }, [userProfile.email, workspace.lastCoachEmail]);
+    if (isNewCoachWorkspace) {
+      clearNewCoachWorkspaceFlag();
+    }
+  }, [
+    userProfile.email,
+    isNewCoachWorkspace,
+    workspace.lastCoachEmail,
+    todayDate,
+    clearNewCoachWorkspaceFlag,
+  ]);
 
   // Live synced client reflecting real entries made on the user side
   const liveUserClient = useMemo(() => {
@@ -431,7 +569,6 @@ export function CoachDashboardPage() {
       clientDisplayName: 'Arjun Mehta (App Client)',
       coachNote: workspace.liveClientCoachNote,
     });
-    const todayISO = todayDate.toISOString().slice(0, 10);
     const liveReviewedToday = workspace.liveClientReviewedDateISO === todayISO;
     return {
       ...built,
@@ -476,19 +613,26 @@ export function CoachDashboardPage() {
   ]);
 
   const allClients = useMemo(
-    () => [liveUserClient, ...workspace.rosterClients],
-    [liveUserClient, workspace.rosterClients]
+    () =>
+      workspace.isEmptyNewCoach
+        ? workspace.rosterClients
+        : [liveUserClient, ...workspace.rosterClients],
+    [liveUserClient, workspace.isEmptyNewCoach, workspace.rosterClients]
   );
 
-  const inviteCode = coachInfo.inviteCode || 'COACH-AR26';
-  const coachDisplayName = (userProfile.name || '').trim() || 'Alex Rivera';
+  const inviteCode =
+    coachInfo.inviteCode || (workspace.isEmptyNewCoach ? 'COACH-26' : 'COACH-AR26');
+  const coachDisplayName =
+    (userProfile.name || '').trim() || (workspace.isEmptyNewCoach ? 'Coach' : 'Alex Rivera');
   const greeting = getCoachGreeting();
 
   const coachInitials = useMemo(() => {
-    const parts = (userProfile.name || 'Alex Rivera').trim().split(/\s+/);
+    const baseName =
+      (userProfile.name || '').trim() || (workspace.isEmptyNewCoach ? 'Coach' : 'Alex Rivera');
+    const parts = baseName.split(/\s+/);
     if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    return (parts[0]?.slice(0, 2) || 'AR').toUpperCase();
-  }, [userProfile.name]);
+    return (parts[0]?.slice(0, 2) || 'CO').toUpperCase();
+  }, [userProfile.name, workspace.isEmptyNewCoach]);
 
   const rosterMetrics = useMemo(() => {
     const review = allClients.filter((c) => c.status === 'review').length;
@@ -499,7 +643,7 @@ export function CoachDashboardPage() {
         const logged = c.days7.filter((d) =>
           d.meals.some((m) => m.kcal > 0)
         ).length;
-        return sum + Math.round((logged / 7) * 100);
+        return sum + Math.round((logged / Math.max(1, c.days7.length)) * 100);
       }, 0) / Math.max(1, allClients.length)
     );
     return { all: allClients.length, review, rest, onTrack, avgAdherence };
@@ -588,7 +732,8 @@ export function CoachDashboardPage() {
     }
     setChipCopied(true);
     showToast(`Copied invite code ${inviteCode}`);
-    window.setTimeout(() => setChipCopied(false), 1500);
+    if (chipCopiedTimerRef.current) window.clearTimeout(chipCopiedTimerRef.current);
+    chipCopiedTimerRef.current = window.setTimeout(() => setChipCopied(false), 1500);
   };
 
   const handleOpenInvitePage = () => {
@@ -621,7 +766,6 @@ export function CoachDashboardPage() {
     });
 
     if (clientId === 'c-live-user') {
-      const todayISO = todayDate.toISOString().slice(0, 10);
       setWorkspace((prev) => ({
         ...prev,
         liveClientReviewedDateISO: todayISO,
@@ -814,21 +958,23 @@ export function CoachDashboardPage() {
         ? 'One muscle a day'
         : 'AI Hybrid Split';
 
+      const inferredDuration = inferSessionDuration(updates.weeklySchedule);
       const basePlan = workoutPlan ?? {
         id: `wp-coach-${Date.now()}`,
         level: 'Intermediate',
         goal: 'Build muscle',
         split: inferredSplit,
         equipment: 'Full gym',
-        daysPerWeek: updates.weeklySchedule.filter((d) => !d.isRest).length,
-        sessionMinutes: 45,
+        daysPerWeek: updates.weeklySchedule.filter((d) => !d.isRest && d.exercises.length > 0).length || updates.weeklySchedule.filter((d) => !d.isRest).length,
+        sessionMinutes: inferredDuration,
         days: updates.weeklySchedule,
         updatedAtISO: new Date().toISOString(),
       };
       saveWorkoutPlan({
         ...basePlan,
         split: inferredSplit,
-        daysPerWeek: updates.weeklySchedule.filter((d) => !d.isRest).length,
+        daysPerWeek: updates.weeklySchedule.filter((d) => !d.isRest && d.exercises.length > 0).length || updates.weeklySchedule.filter((d) => !d.isRest).length,
+        sessionMinutes: inferredDuration,
         days: updates.weeklySchedule,
         updatedAtISO: new Date().toISOString(),
       });
@@ -884,20 +1030,22 @@ export function CoachDashboardPage() {
 
   const handleUpdateWeeklySchedule = (clientId: string, schedule: WorkoutPlanDay[]) => {
     if (clientId === 'c-live-user') {
+      const inferredDuration = inferSessionDuration(schedule);
       const basePlan = workoutPlan ?? {
         id: `wp-coach-${Date.now()}`,
         level: 'Intermediate',
         goal: 'Build muscle',
         split: 'AI Hybrid Split',
         equipment: 'Full gym',
-        daysPerWeek: schedule.filter((d) => !d.isRest).length,
-        sessionMinutes: 45,
+        daysPerWeek: schedule.filter((d) => !d.isRest && d.exercises.length > 0).length || schedule.filter((d) => !d.isRest).length,
+        sessionMinutes: inferredDuration,
         days: schedule,
         updatedAtISO: new Date().toISOString(),
       };
       saveWorkoutPlan({
         ...basePlan,
-        daysPerWeek: schedule.filter((d) => !d.isRest).length,
+        daysPerWeek: schedule.filter((d) => !d.isRest && d.exercises.length > 0).length || schedule.filter((d) => !d.isRest).length,
+        sessionMinutes: inferredDuration,
         days: schedule,
         updatedAtISO: new Date().toISOString(),
       });
@@ -1030,7 +1178,7 @@ export function CoachDashboardPage() {
           split: resolvedSplit,
           equipment: plan.equipment,
           daysPerWeek: plan.daysPerWeek,
-          sessionMinutes: 45,
+          sessionMinutes: inferSessionDuration(clonedSchedule),
           days: clonedSchedule,
           updatedAtISO: new Date().toISOString(),
         });
@@ -1299,6 +1447,27 @@ export function CoachDashboardPage() {
     showToast(`Saved “${recipeInput.name}” to Coach Recipes`);
   };
 
+  const handleCreateRecipeFromMealPlan = ({
+    recipe: recipeInput,
+    publishToClients,
+  }: PublishRecipePayload) => {
+    const newRecipe: CoachRecipeItem = {
+      ...recipeInput,
+      id: `cr-${Date.now()}`,
+      assignedClientIds: [],
+    };
+    setWorkspace((prev) => ({
+      ...prev,
+      recipes: [newRecipe, ...(prev.recipes ?? [])],
+    }));
+
+    if (publishToClients) {
+      syncRecipeToClientLibrary(recipeInput);
+    }
+
+    showToast(`Saved “${recipeInput.name}” — tap to select it`);
+  };
+
   if (invitePageOpen) {
     return (
       <div className="lg:pl-64">
@@ -1380,6 +1549,7 @@ export function CoachDashboardPage() {
             onSaveMealPlan={(plan, assignId) =>
               handleSaveNewPlan(plan, assignId, 'meal-plans')
             }
+            onCreateRecipe={handleCreateRecipeFromMealPlan}
             onShowToast={showToast}
           />
         ) : planBuilderMode === 'program' ? (
@@ -1389,6 +1559,8 @@ export function CoachDashboardPage() {
             clients={allClients}
             onBack={() => setPlanBuilderMode(null)}
             onSaveProgram={(plan, clientIds) => handleSaveNewPlan(plan, clientIds)}
+            onCreateWorkoutPlan={() => setPlanBuilderMode('workout')}
+            onCreateMealPlan={() => setPlanBuilderMode('meal')}
             onShowToast={showToast}
           />
         ) : planBuilderMode === 'recipe' ? (
@@ -1620,7 +1792,13 @@ export function CoachDashboardPage() {
 
         {/* CLIENTS TAB (COACH HUB - Screen 1) */}
         {activeTab === 'clients' && (
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
+          <main
+            className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-4 ${
+              filteredClients.length === 0
+                ? 'pb-0'
+                : 'pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10'
+            }`}
+          >
             {/* Summary KPI Strip (All 3 KPIs Interactive) */}
             <section aria-label="Coaching summary" className="grid grid-cols-3 gap-2.5 items-stretch">
               <button
@@ -1781,7 +1959,10 @@ export function CoachDashboardPage() {
             </section>
 
             {/* Today's Roster List */}
-            <section aria-label="Client roster" className="flex flex-col gap-2.5">
+            <section
+              aria-label="Client roster"
+              className={`flex flex-col gap-2.5 ${filteredClients.length === 0 ? 'flex-1' : ''}`}
+            >
               <div className="flex items-center justify-between">
                 <h2 className="font-title text-[15px] font-semibold text-on-surface">
                   Today&apos;s Roster
@@ -1791,27 +1972,27 @@ export function CoachDashboardPage() {
                 </span>
               </div>
 
-              {filteredClients.length === 0 ? (
-                <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-6 text-center flex flex-col items-center gap-3">
-                  <div className="flex flex-col gap-1">
-                    <p className="font-title text-sm font-semibold text-on-surface">
-                      No matching clients
-                    </p>
-                    <p className="font-body text-xs text-on-surface-variant">
-                      Clear your search or status filter to view all clients.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setStatusFilter('all');
-                    }}
-                    className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
-                  >
-                    Clear filters
-                  </button>
-                </div>
+              {allClients.length === 0 ? (
+                <CoachEmptyState
+                  variant="sheet"
+                  kind="clients"
+                  title="Invite your first client."
+                  description={`Share your invite code (${inviteCode}) so clients can connect to your roster and receive custom plans.`}
+                  primaryActionLabel="Invite Clients"
+                  onPrimaryAction={handleOpenInvitePage}
+                />
+              ) : filteredClients.length === 0 ? (
+                <CoachEmptyState
+                  variant="sheet"
+                  kind="clients"
+                  title="No matching clients."
+                  description="Clear your search or status filter to view all clients."
+                  primaryActionLabel="Clear filters"
+                  onPrimaryAction={() => {
+                    setSearchQuery('');
+                    setStatusFilter('all');
+                  }}
+                />
               ) : (
                 <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2">
                   {filteredClients.map((client) => {
@@ -1874,7 +2055,13 @@ export function CoachDashboardPage() {
 
         {/* CHECK-INS TAB */}
         {activeTab === 'checkins' && (
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-5">
+          <main
+            className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-5 ${
+              allClients.filter((c) => c.status === 'review').length === 0
+                ? 'pb-0'
+                : 'pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10'
+            }`}
+          >
             {lastDeclinedRequestUndo && (
               <div className="rounded-2xl bg-surface border border-outline-variant px-4 py-2.5 flex items-center justify-between gap-3 shadow-xs">
                 <span className="font-label text-xs text-on-surface truncate">
@@ -2053,7 +2240,11 @@ export function CoachDashboardPage() {
               )}
             </section>
 
-            <section className="flex flex-col gap-2.5">
+            <section
+              className={`flex flex-col gap-2.5 ${
+                allClients.filter((c) => c.status === 'review').length === 0 ? 'flex-1' : ''
+              }`}
+            >
               <div className="flex items-center justify-between">
                 <h2 className="font-title text-[15px] font-semibold text-on-surface">
                   Needs Check-in ({rosterMetrics.review})
@@ -2064,17 +2255,22 @@ export function CoachDashboardPage() {
               </div>
 
               {allClients.filter((c) => c.status === 'review').length === 0 ? (
-                <div className="rounded-3xl bg-surface border border-outline-variant/80 p-5 text-center flex flex-col items-center gap-2">
-                  <span className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center">
-                    <Check className="w-5 h-5" aria-hidden="true" />
-                  </span>
-                  <span className="font-title text-sm font-semibold text-on-surface">
-                    All check-ins reviewed
-                  </span>
-                  <span className="font-body text-xs text-on-surface-variant">
-                    Every active client is currently on track.
-                  </span>
-                </div>
+                <CoachEmptyState
+                  variant="sheet"
+                  kind="clients"
+                  title={
+                    allClients.length === 0
+                      ? 'No client check-ins yet.'
+                      : 'All check-ins reviewed.'
+                  }
+                  description={
+                    allClients.length === 0
+                      ? 'Check-ins from your active clients will appear here once they join.'
+                      : 'Every active client is currently on track.'
+                  }
+                  primaryActionLabel={allClients.length === 0 ? 'Invite Clients' : undefined}
+                  onPrimaryAction={allClients.length === 0 ? handleOpenInvitePage : undefined}
+                />
               ) : (
                 <div className="flex flex-col gap-2.5">
                   {allClients

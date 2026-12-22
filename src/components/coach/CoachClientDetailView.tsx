@@ -39,6 +39,7 @@ import {
   suggestExercisesForBodyMuscles,
   type BodyMuscleId,
 } from './WorkoutBodyMap';
+import { inferSessionDuration } from './WorkoutPlanSetupCard';
 import {
   normalizeExternalHttpUrl,
   resolvePrescribedMealWithRecipe,
@@ -428,11 +429,12 @@ export function CoachClientDetailView({
       muscleGroup: item.subMuscle,
       setsReps: item.defaultSetsReps,
     };
+    const sessionMins = inferSessionDuration(client.weeklySchedule);
     updateActiveSplitDay((day) => ({
       ...day,
       isRest: false,
       focus: day.isRest ? item.category : day.focus,
-      durationMin: day.durationMin > 0 ? day.durationMin : 45,
+      durationMin: day.durationMin > 0 ? day.durationMin : sessionMins,
       exercises: [...day.exercises, newEx],
     }));
     setScreen('workouts');
@@ -441,6 +443,7 @@ export function CoachClientDetailView({
 
   const handleAutoAddBodyLifts = () => {
     if (suggestedBodyLifts.length === 0) return;
+    const sessionMins = inferSessionDuration(client.weeklySchedule);
     const items: WorkoutPlanExercise[] = suggestedBodyLifts.map((item, idx) => ({
       id: `coach-bm-${Date.now()}-${idx}`,
       name: item.name,
@@ -453,7 +456,7 @@ export function CoachClientDetailView({
       focus: day.isRest
         ? selectedMuscles.map((id) => BODY_MUSCLE_META[id].label).slice(0, 2).join(' & ') || 'Strength'
         : day.focus,
-      durationMin: day.durationMin > 0 ? day.durationMin : 45,
+      durationMin: day.durationMin > 0 ? day.durationMin : sessionMins,
       exercises: [...day.exercises, ...items],
     }));
     setScreen('workouts');

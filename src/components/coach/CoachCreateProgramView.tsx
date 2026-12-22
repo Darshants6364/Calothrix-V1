@@ -18,6 +18,7 @@ import type {
   CoachRecipeItem,
 } from '../../types/coach';
 import { resolvePrescribedMealWithRecipe } from '../../utils/recipeMedia';
+import { CoachEmptyState } from './CoachEmptyState';
 
 type BuilderScreen = 'overview' | 'pick-workout' | 'pick-meal' | 'edit-nutrition' | 'pick-clients';
 
@@ -27,6 +28,8 @@ interface CoachCreateProgramViewProps {
   recipes?: CoachRecipeItem[];
   onBack: () => void;
   onSaveProgram: (plan: CoachPlanTemplate, assignClientIds: string[]) => void;
+  onCreateWorkoutPlan?: () => void;
+  onCreateMealPlan?: () => void;
   onShowToast?: (msg: string) => void;
 }
 
@@ -82,6 +85,8 @@ export function CoachCreateProgramView({
   recipes = [],
   onBack,
   onSaveProgram,
+  onCreateWorkoutPlan,
+  onCreateMealPlan,
   onShowToast,
 }: CoachCreateProgramViewProps) {
   const [screen, setScreen] = useState<BuilderScreen>('overview');
@@ -259,12 +264,12 @@ export function CoachCreateProgramView({
         (activeDays > 0 ? `${activeDays}-Day Split` : 'Nutrition & Meals'),
       equipment: selectedWorkoutPlan?.equipment || 'Full gym',
       daysPerWeek: activeDays,
-      kcal: Math.max(800, kcal || 2000),
-      protein: Math.max(20, protein || 150),
-      carbs: Math.max(10, carbs || 180),
-      fat: Math.max(10, fat || 55),
-      fibre: Math.max(0, fibre || 28),
-      waterGoalMl: Math.max(500, waterGoalMl || 3000),
+      kcal: Math.max(800, Number.isFinite(kcal) && kcal > 0 ? kcal : 2000),
+      protein: Math.max(20, Number.isFinite(protein) && protein > 0 ? protein : 150),
+      carbs: Math.max(10, Number.isFinite(carbs) && carbs > 0 ? carbs : 180),
+      fat: Math.max(10, Number.isFinite(fat) && fat > 0 ? fat : 55),
+      fibre: Math.max(0, Number.isFinite(fibre) ? fibre : 28),
+      waterGoalMl: Math.max(500, Number.isFinite(waterGoalMl) && waterGoalMl > 0 ? waterGoalMl : 3000),
       dietaryNotes:
         dietaryNotes.trim() ||
         'Follow assigned meal picks and daily nutrition & training goals.',
@@ -286,17 +291,20 @@ export function CoachCreateProgramView({
         title="Select Workout Plan"
         subtitle="Choose from your workout library"
         onBack={() => setScreen('overview')}
+        flushBottom={filteredWorkoutPlans.length === 0}
         rightSlot={
-          <button
-            type="button"
-            onClick={() => setScreen('overview')}
-            className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
-          >
-            Done
-          </button>
+          workoutSourcePlans.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setScreen('overview')}
+              className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+            >
+              Done
+            </button>
+          ) : undefined
         }
       >
-        <div className="flex flex-col gap-3">
+        <div className="flex-1 flex flex-col gap-3">
           {workoutSourcePlans.length > 3 && (
             <div className="relative flex items-center">
               <Search
@@ -325,9 +333,28 @@ export function CoachCreateProgramView({
           )}
 
           {filteredWorkoutPlans.length === 0 ? (
-            <div className="rounded-3xl bg-surface border border-outline-variant/80 p-6 text-center font-body text-xs text-on-surface-variant">
-              No matching workout plans found.
-            </div>
+            <CoachEmptyState
+              compact
+              kind="workout"
+              title="No workout plans ready."
+              description={
+                workoutSearch.trim()
+                  ? 'No splits match your search. Clear it to browse all workout templates.'
+                  : 'Please create a workout plan first so you can add it to this program.'
+              }
+              primaryActionLabel={
+                workoutSearch.trim()
+                  ? 'Clear search'
+                  : onCreateWorkoutPlan
+                  ? 'Create Workout Plan'
+                  : undefined
+              }
+              onPrimaryAction={
+                workoutSearch.trim()
+                  ? () => setWorkoutSearch('')
+                  : onCreateWorkoutPlan
+              }
+            />
           ) : (
             <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2">
               {filteredWorkoutPlans.map((wp) => {
@@ -416,13 +443,15 @@ export function CoachCreateProgramView({
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => setScreen('overview')}
-            className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all mt-1"
-          >
-            Done
-          </button>
+          {workoutSourcePlans.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setScreen('overview')}
+              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all mt-1"
+            >
+              Done
+            </button>
+          )}
         </div>
       </BuilderShell>
     );
@@ -437,17 +466,20 @@ export function CoachCreateProgramView({
         title="Select Meal Plan"
         subtitle="Choose from your meal plans"
         onBack={() => setScreen('overview')}
+        flushBottom={filteredMealPlans.length === 0}
         rightSlot={
-          <button
-            type="button"
-            onClick={() => setScreen('overview')}
-            className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
-          >
-            Done
-          </button>
+          mealSourcePlans.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setScreen('overview')}
+              className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+            >
+              Done
+            </button>
+          ) : undefined
         }
       >
-        <div className="flex flex-col gap-3">
+        <div className="flex-1 flex flex-col gap-3">
           {mealSourcePlans.length > 3 && (
             <div className="relative flex items-center">
               <Search
@@ -476,9 +508,28 @@ export function CoachCreateProgramView({
           )}
 
           {filteredMealPlans.length === 0 ? (
-            <div className="rounded-3xl bg-surface border border-outline-variant/80 p-6 text-center font-body text-xs text-on-surface-variant">
-              No matching meal plans found.
-            </div>
+            <CoachEmptyState
+              compact
+              kind="meal-plan"
+              title="No meal plans ready."
+              description={
+                mealSearch.trim()
+                  ? 'No meal plans match your search. Clear it to view saved meal templates.'
+                  : 'Please create a meal plan first so you can add it to this program.'
+              }
+              primaryActionLabel={
+                mealSearch.trim()
+                  ? 'Clear search'
+                  : onCreateMealPlan
+                  ? 'Create Meal Plan'
+                  : undefined
+              }
+              onPrimaryAction={
+                mealSearch.trim()
+                  ? () => setMealSearch('')
+                  : onCreateMealPlan
+              }
+            />
           ) : (
             <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2">
               {filteredMealPlans.map((mp) => {
@@ -572,13 +623,15 @@ export function CoachCreateProgramView({
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => setScreen('overview')}
-            className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all mt-1"
-          >
-            Done
-          </button>
+          {mealSourcePlans.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setScreen('overview')}
+              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all mt-1"
+            >
+              Done
+            </button>
+          )}
         </div>
       </BuilderShell>
     );
@@ -768,17 +821,20 @@ export function CoachCreateProgramView({
         title="Assign Clients"
         subtitle={`${selectedClientIds.length} selected`}
         onBack={() => setScreen('overview')}
+        flushBottom={filteredClients.length === 0}
         rightSlot={
-          <button
-            type="button"
-            onClick={() => setScreen('overview')}
-            className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
-          >
-            Done
-          </button>
+          clients.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setScreen('overview')}
+              className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+            >
+              Done
+            </button>
+          ) : undefined
         }
       >
-        <div className="flex flex-col gap-3">
+        <div className="flex-1 flex flex-col gap-3">
           {clients.length > 4 && (
             <div className="relative flex items-center">
               <Search
@@ -806,54 +862,71 @@ export function CoachCreateProgramView({
             </div>
           )}
 
-          <div className="flex flex-col gap-2">
-            {filteredClients.map((client) => {
-              const checked = selectedClientIds.includes(client.id);
-              return (
-                <button
-                  key={client.id}
-                  type="button"
-                  onClick={() => handleToggleClient(client.id)}
-                  className={`rounded-3xl border px-4 py-3.5 flex items-center justify-between gap-3 text-left transition-all ${
-                    checked
-                      ? 'bg-surface border-primary ring-2 ring-primary/15'
-                      : 'bg-surface border-outline-variant/80 hover:bg-surface-container-low/50'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center font-title text-xs font-semibold text-primary shrink-0">
-                      {client.initials}
-                    </span>
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-title text-sm font-semibold text-on-surface truncate">
-                        {client.name}
-                      </span>
-                      <span className="font-body text-xs text-on-surface-variant truncate tabular-nums">
-                        {client.kcalTarget} kcal · {client.planName}
-                      </span>
-                    </div>
-                  </div>
-                  <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
+          {filteredClients.length === 0 ? (
+            <CoachEmptyState
+              compact
+              kind="clients"
+              title={clients.length === 0 ? 'No clients yet.' : 'No matching clients.'}
+              description={
+                clients.length === 0
+                  ? 'Invite your first client from the Clients tab or create this template first.'
+                  : 'Try another search term to find your client.'
+              }
+              primaryActionLabel={clientSearch.trim() ? 'Clear search' : undefined}
+              onPrimaryAction={clientSearch.trim() ? () => setClientSearch('') : undefined}
+            />
+          ) : (
+            <div className="flex flex-col gap-2">
+              {filteredClients.map((client) => {
+                const checked = selectedClientIds.includes(client.id);
+                return (
+                  <button
+                    key={client.id}
+                    type="button"
+                    onClick={() => handleToggleClient(client.id)}
+                    className={`rounded-3xl border px-4 py-3.5 flex items-center justify-between gap-3 text-left transition-all ${
                       checked
-                        ? 'bg-primary text-on-primary'
-                        : 'border border-outline-variant bg-surface-container-low'
+                        ? 'bg-surface border-primary ring-2 ring-primary/15'
+                        : 'bg-surface border-outline-variant/80 hover:bg-surface-container-low/50'
                     }`}
                   >
-                    {checked && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center font-title text-xs font-semibold text-primary shrink-0">
+                        {client.initials}
+                      </span>
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-title text-sm font-semibold text-on-surface truncate">
+                          {client.name}
+                        </span>
+                        <span className="font-body text-xs text-on-surface-variant truncate tabular-nums">
+                          {client.kcalTarget} kcal · {client.planName}
+                        </span>
+                      </div>
+                    </div>
+                    <span
+                      className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
+                        checked
+                          ? 'bg-primary text-on-primary'
+                          : 'border border-outline-variant bg-surface-container-low'
+                      }`}
+                    >
+                      {checked && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-          <button
-            type="button"
-            onClick={() => setScreen('overview')}
-            className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all mt-1"
-          >
-            Done
-          </button>
+          {clients.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setScreen('overview')}
+              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.99] transition-all mt-1"
+            >
+              Done
+            </button>
+          )}
         </div>
       </BuilderShell>
     );
@@ -1128,16 +1201,18 @@ function BuilderShell({
   subtitle,
   onBack,
   rightSlot,
+  flushBottom = false,
   children,
 }: {
   title: string;
   subtitle: string;
   onBack: () => void;
   rightSlot?: React.ReactNode;
+  flushBottom?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
         <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -1160,7 +1235,11 @@ function BuilderShell({
           {rightSlot}
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+        <main
+          className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-4 ${
+            flushBottom ? 'pb-0' : 'pb-[max(2.5rem,env(safe-area-inset-bottom))]'
+          }`}
+        >
           {children}
         </main>
       </div>

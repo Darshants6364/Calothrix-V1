@@ -93,6 +93,8 @@ interface CalothrixStoreState {
   authCompleted?: boolean;
   accountRole?: 'client' | 'coach';
   coachInfo?: CoachProfileInfo;
+  isFreshClientAccount?: boolean;
+  isNewCoachWorkspace?: boolean;
 }
 
 export type AuthFlowStep =
@@ -124,6 +126,8 @@ const DEFAULT_MEASUREMENTS: BodyMeasurement[] = [
 ];
 
 const STORAGE_KEY = 'calothrix_frontend_state_v1';
+const CLIENT_ACCOUNTS_KEY = 'calothrix_client_accounts_by_email_v1';
+const COACH_PROFILES_KEY = 'calothrix_coach_profiles_by_email_v1';
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAY_SHORT_1 = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -822,18 +826,100 @@ function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreSta
   };
 }
 
+function buildFreshClientState(today: Date = getLocalTodayDate()): CalothrixStoreState {
+  const todayISO = toISODate(today);
+  const currentSunday = getSundayOfWeek(today);
+  const waterDays = [
+    ...buildWaterDaysForWeek(addDays(currentSunday, -7), today, [], false),
+    ...buildWaterDaysForWeek(currentSunday, today, [], false),
+  ];
+
+  return {
+    lastTodayISO: todayISO,
+    selectedDateISO: todayISO,
+    selectedDay: today.getDate(),
+    goals: {
+      kcal: 2200,
+      protein: 160,
+      carbs: 220,
+      fat: 70,
+      fibre: 32,
+      calorieGoalType: 'Maintenance',
+      activityBonus: 'Include workout burn',
+      workoutMinutes: 45,
+      workoutBurnKcal: 350,
+      weeklyWorkoutDays: 4,
+      preferredSplit: 'Full body',
+      trainingDays: [false, true, true, false, true, true, false],
+      weightStartKg: 72.0,
+      weightGoalKg: 72.0,
+      weightGoalType: 'Maintain weight',
+      weeklyPace: '0.5 kg / week',
+      waterGoalMl: 2500,
+      cupSizeMl: 250,
+      hydrationUnit: 'Milliliters (ml)',
+      workoutDayBoostMl: 400,
+    },
+    mealsByDate: {},
+    mealsByDay: {},
+    savedMeals: [],
+    savedRecipes: [],
+    customFoods: [],
+    trainerConnected: false,
+    trainerProfile: DEFAULT_TRAINER_PROFILE,
+    trainerRecipes: [],
+    favoriteFoods: [],
+    waterDays,
+    weightEntries: [],
+    measurements: [],
+    trackedExercises: [],
+    todayExercises: [],
+    workoutMinutesByDate: {},
+    caloriesBurnedByDate: {},
+    workoutMinutesByDay: {},
+    caloriesBurnedByDay: {},
+    completedWorkoutDays: 0,
+    streakDays: 0,
+    workoutPlan: null,
+    completedWorkoutsByDate: {},
+    userProfile: {
+      ...DEFAULT_USER_PROFILE,
+      name: 'New Member',
+      handle: '@member',
+      email: '',
+      plan: 'Calothrix Free',
+      avatarUrl: '',
+    },
+    authCompleted: false,
+    accountRole: 'client',
+    isFreshClientAccount: true,
+  };
+}
+
+function deriveNameFromEmail(email: string, fallback: string): string {
+  const local = (email.split('@')[0] ?? '').trim();
+  if (!local) return fallback;
+  const formatted = local
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((seg) => seg.charAt(0).toUpperCase() + seg.slice(1).toLowerCase())
+    .join(' ');
+  return formatted || fallback;
+}
+
 function rollStoreToToday(
   parsed: Partial<CalothrixStoreState>,
   today: Date
 ): CalothrixStoreState {
-  const seed = buildInitialState(today);
+  const isFresh = Boolean(parsed.isFreshClientAccount);
+  const seed = isFresh ? buildFreshClientState(today) : buildInitialState(today);
   const todayISO = toISODate(today);
   const isSameCalendarDay = parsed.lastTodayISO === todayISO;
-  const hasISOMigration = !!parsed.mealsByDate;
+  const hasISOMigration = !!parsed.mealsByDate || isFresh;
 
   // Migrate mealsByDate from seed + existing mealsByDate or legacy mealsByDay
   const mealsByDate: Record<string, MealEntry[]> = {
-    ...(seed.mealsByDate ?? {}),
+    ...(isFresh ? {} : seed.mealsByDate ?? {}),
     ...(parsed.mealsByDate ?? {}),
   };
 
@@ -850,11 +936,11 @@ function rollStoreToToday(
   }
 
   const workoutMinutesByDate: Record<string, number> = {
-    ...(seed.workoutMinutesByDate ?? {}),
+    ...(isFresh ? {} : seed.workoutMinutesByDate ?? {}),
     ...(parsed.workoutMinutesByDate ?? {}),
   };
   const caloriesBurnedByDate: Record<string, number> = {
-    ...(seed.caloriesBurnedByDate ?? {}),
+    ...(isFresh ? {} : seed.caloriesBurnedByDate ?? {}),
     ...(parsed.caloriesBurnedByDate ?? {}),
   };
 
@@ -862,8 +948,8 @@ function rollStoreToToday(
   const prevWaterList = parsed.waterDays ?? [];
   const currentSunday = getSundayOfWeek(today);
   const baseWaterDays = [
-    ...buildWaterDaysForWeek(addDays(currentSunday, -7), today, prevWaterList, !hasISOMigration),
-    ...buildWaterDaysForWeek(currentSunday, today, prevWaterList, !hasISOMigration),
+    ...buildWaterDaysForWeek(addDays(currentSunday, -7), today, prevWaterList, !isFresh && !hasISOMigration),
+    ...buildWaterDaysForWeek(currentSunday, today, prevWaterList, !isFresh && !hasISOMigration),
   ];
   // Merge any extra water days outside the 2-week range if user logged them
   const seenWaterISO = new Set(baseWaterDays.map((w) => w.dateISO));
@@ -878,6 +964,7 @@ function rollStoreToToday(
   // Update legacy default weight entry dates if user hasn't logged custom weights
   let weightEntries = parsed.weightEntries ?? seed.weightEntries;
   if (
+    !isFresh &&
     !hasISOMigration &&
     weightEntries.length === 6 &&
     weightEntries[0]?.id === 'w-1' &&
@@ -918,6 +1005,8 @@ function rollStoreToToday(
     authCompleted: parsed.authCompleted ?? false,
     accountRole: parsed.accountRole ?? 'client',
     coachInfo: parsed.coachInfo,
+    isFreshClientAccount: isFresh,
+    isNewCoachWorkspace: parsed.isNewCoachWorkspace,
   };
 }
 
@@ -1144,10 +1233,13 @@ interface CalothrixContextValue {
   isAuthenticated: boolean;
   accountRole: 'client' | 'coach';
   coachInfo: CoachProfileInfo;
+  isNewCoachWorkspace: boolean;
+  clearNewCoachWorkspaceFlag: () => void;
   updateCoachInfo: (patch: Partial<CoachProfileInfo>) => void;
   authStep: AuthFlowStep;
   setAuthStep: (step: AuthFlowStep) => void;
   completeAuth: (options?: {
+    isNewAccount?: boolean;
     name?: string;
     email?: string;
     avatarUrl?: string;
@@ -1245,6 +1337,25 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      if (store.authCompleted && store.userProfile?.email) {
+        const emailKey = store.userProfile.email.trim().toLowerCase();
+        if (emailKey) {
+          if (store.accountRole === 'coach') {
+            const rawCoaches = window.localStorage.getItem(COACH_PROFILES_KEY);
+            const coachMap = rawCoaches ? (JSON.parse(rawCoaches) as Record<string, unknown>) : {};
+            coachMap[emailKey] = {
+              userProfile: store.userProfile,
+              coachInfo: store.coachInfo,
+            };
+            window.localStorage.setItem(COACH_PROFILES_KEY, JSON.stringify(coachMap));
+          } else {
+            const rawClients = window.localStorage.getItem(CLIENT_ACCOUNTS_KEY);
+            const clientMap = rawClients ? (JSON.parse(rawClients) as Record<string, unknown>) : {};
+            clientMap[emailKey] = store;
+            window.localStorage.setItem(CLIENT_ACCOUNTS_KEY, JSON.stringify(clientMap));
+          }
+        }
+      }
     } catch {
       // Ignore storage quota errors
     }
@@ -1779,8 +1890,9 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
           ? 'Energy & protein'
           : 'Balanced meal';
       const resolvedImage =
-        m.imageUrl ??
-        matchSeedRecipeImage(`${m.recipeId ?? ''} ${m.title}`, slotToRecipeCategory(m.slot));
+        m.imageUrl !== undefined
+          ? m.imageUrl
+          : matchSeedRecipeImage(`${m.recipeId ?? ''} ${m.title}`);
       return {
         id: m.id || `tr-${m.slot}-${idx + 1}-${Date.now()}`,
         slot: m.slot,
@@ -2110,10 +2222,15 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
   const isAuthenticated = Boolean(store.authCompleted);
   const accountRole: 'client' | 'coach' = store.accountRole ?? 'client';
+  const isNewCoachWorkspace = Boolean(store.isNewCoachWorkspace);
   const coachInfo: CoachProfileInfo = store.coachInfo ?? {
     inviteCode: 'COACH-AR26',
     specialties: ['Strength & Muscle Gain', 'Fat Loss & Nutrition'],
     clientVolume: 'Growing roster',
+  };
+
+  const clearNewCoachWorkspaceFlag = () => {
+    setStore((prev) => (prev.isNewCoachWorkspace ? { ...prev, isNewCoachWorkspace: false } : prev));
   };
 
   const updateCoachInfo = (patch: Partial<CoachProfileInfo>) => {
@@ -2131,6 +2248,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const completeAuth = (options?: {
+    isNewAccount?: boolean;
     name?: string;
     email?: string;
     avatarUrl?: string;
@@ -2147,22 +2265,173 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     toast?: string;
   }) => {
     setStore((prev) => {
-      const baseProfile = prev.userProfile ?? DEFAULT_USER_PROFILE;
-      const trimmedName = options?.name?.trim();
+      const nextRole: 'client' | 'coach' = options?.role ?? 'client';
       const trimmedEmail = options?.email?.trim();
+      const emailKey = trimmedEmail?.toLowerCase() ?? '';
+      const trimmedName = options?.name?.trim();
       const trimmedTrainer = options?.trainerCode?.trim().toUpperCase();
-      const handleSlug = trimmedName
-        ? `@${trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || 'member'}`
-        : baseProfile.handle;
+      const today = getLocalTodayDate();
 
-      let nextWeightEntries = prev.weightEntries;
+      if (nextRole === 'coach') {
+        const isCoachSignup = Boolean(options?.isNewAccount);
+        let savedCoachRecord: {
+          userProfile?: Partial<UserProfile>;
+          coachInfo?: Partial<CoachProfileInfo>;
+        } | null = null;
+
+        if (!isCoachSignup && emailKey) {
+          try {
+            const raw = window.localStorage.getItem(COACH_PROFILES_KEY);
+            const map = raw
+              ? (JSON.parse(raw) as Record<
+                  string,
+                  { userProfile?: Partial<UserProfile>; coachInfo?: Partial<CoachProfileInfo> }
+                >)
+              : {};
+            savedCoachRecord = map[emailKey] ?? null;
+          } catch {
+            savedCoachRecord = null;
+          }
+        }
+
+        const isDemoCoach = !isCoachSignup && (!emailKey || emailKey === 'coach@calothrix.app');
+        const resolvedCoachName =
+          trimmedName ||
+          (!isCoachSignup ? savedCoachRecord?.userProfile?.name : undefined) ||
+          (isDemoCoach ? 'Alex Rivera' : deriveNameFromEmail(trimmedEmail || '', 'Coach'));
+        const resolvedEmail =
+          trimmedEmail ||
+          (!isCoachSignup ? savedCoachRecord?.userProfile?.email : undefined) ||
+          'coach@calothrix.app';
+        const handleSlug = `@${resolvedCoachName.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || 'coach'}`;
+
+        const certIssuer = options?.coachInfo?.certIssuer?.trim();
+        const certLicense = options?.coachInfo?.certLicense?.trim();
+        const builtCerts: CoachCertification[] | undefined =
+          certIssuer
+            ? [
+                {
+                  id: `cert-${Date.now()}`,
+                  title: certIssuer,
+                  issuer: certIssuer,
+                  credentialId: certLicense || 'Pending Verification',
+                  validity: 'Active',
+                  status: 'Pending',
+                  icon: 'verified',
+                  fileName: options?.coachInfo?.certFileName,
+                },
+              ]
+            : undefined;
+
+        const baseCoachInfo: CoachProfileInfo = isCoachSignup
+          ? {
+              inviteCode: options?.coachInfo?.inviteCode ?? 'COACH-NEW',
+              specialties: options?.coachInfo?.specialties ?? ['Strength & Muscle Gain'],
+              clientVolume: options?.coachInfo?.clientVolume ?? 'Just getting started',
+              certIssuer,
+              certLicense,
+              certFileName: options?.coachInfo?.certFileName,
+              certifications: builtCerts,
+            }
+          : savedCoachRecord?.coachInfo
+          ? {
+              inviteCode: savedCoachRecord.coachInfo.inviteCode ?? 'COACH-AR26',
+              specialties: savedCoachRecord.coachInfo.specialties ?? ['Strength & Muscle Gain', 'Fat Loss & Nutrition'],
+              clientVolume: savedCoachRecord.coachInfo.clientVolume ?? 'Growing roster',
+              ...savedCoachRecord.coachInfo,
+            }
+          : isDemoCoach
+          ? {
+              inviteCode: prev.coachInfo?.inviteCode ?? 'COACH-AR26',
+              specialties: prev.coachInfo?.specialties ?? ['Strength & Muscle Gain', 'Fat Loss & Nutrition'],
+              clientVolume: prev.coachInfo?.clientVolume ?? 'Growing roster',
+              ...(prev.coachInfo ?? {}),
+            }
+          : {
+              inviteCode: options?.coachInfo?.inviteCode ?? 'COACH-NEW',
+              specialties: options?.coachInfo?.specialties ?? ['Strength & Muscle Gain'],
+              clientVolume: options?.coachInfo?.clientVolume ?? 'Just getting started',
+            };
+
+        const shouldBeFreshCoach = isCoachSignup || (!savedCoachRecord && !isDemoCoach);
+        const resolvedAvatar =
+          options?.avatarUrl !== undefined
+            ? options.avatarUrl
+            : isCoachSignup
+            ? ''
+            : savedCoachRecord?.userProfile?.avatarUrl ?? prev.userProfile?.avatarUrl ?? '';
+
+        return {
+          ...prev,
+          authCompleted: true,
+          accountRole: 'coach',
+          isNewCoachWorkspace: shouldBeFreshCoach,
+          coachInfo: baseCoachInfo,
+          userProfile: {
+            ...(prev.userProfile ?? DEFAULT_USER_PROFILE),
+            ...(isCoachSignup ? savedCoachRecord?.userProfile : savedCoachRecord?.userProfile ?? {}),
+            name: resolvedCoachName,
+            handle: handleSlug,
+            email: resolvedEmail,
+            avatarUrl: resolvedAvatar,
+            plan: options?.plan ?? 'Calothrix Coach',
+            activityLevel:
+              options?.activityLevel ??
+              savedCoachRecord?.userProfile?.activityLevel ??
+              `${baseCoachInfo.specialties[0] ?? 'Coaching'} · ${baseCoachInfo.clientVolume}`,
+          },
+        };
+      }
+
+      // Client login or signup
+      const isExplicitNewClient = Boolean(options?.isNewAccount);
+      let restoredClient: Partial<CalothrixStoreState> | null = null;
+      if (!isExplicitNewClient && emailKey) {
+        try {
+          const raw = window.localStorage.getItem(CLIENT_ACCOUNTS_KEY);
+          const map = raw ? (JSON.parse(raw) as Record<string, Partial<CalothrixStoreState>>) : {};
+          if (map[emailKey]) {
+            restoredClient = map[emailKey];
+          }
+        } catch {
+          restoredClient = null;
+        }
+      }
+
+      const prevEmailKey = (prev.userProfile?.email || '').trim().toLowerCase();
+      const isDemoClientEmail = !emailKey || emailKey === 'arjun@calothrix.app';
+      const isDifferentNonDemoLogin =
+        !isExplicitNewClient &&
+        !restoredClient &&
+        Boolean(emailKey) &&
+        !isDemoClientEmail &&
+        emailKey !== prevEmailKey;
+
+      const baseStore: CalothrixStoreState = restoredClient
+        ? normalizeLegacyTerms(rollStoreToToday(restoredClient, today))
+        : isExplicitNewClient || isDifferentNonDemoLogin
+        ? buildFreshClientState(today)
+        : prev.isFreshClientAccount && isDemoClientEmail
+        ? buildInitialState(today)
+        : prev;
+
+      const baseProfile = baseStore.userProfile ?? DEFAULT_USER_PROFILE;
+      const resolvedName =
+        trimmedName ||
+        (restoredClient?.userProfile?.name
+          ? restoredClient.userProfile.name
+          : isExplicitNewClient || isDifferentNonDemoLogin
+          ? deriveNameFromEmail(trimmedEmail || '', 'New Member')
+          : baseProfile.name);
+      const handleSlug = `@${resolvedName.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || 'member'}`;
+
+      let nextWeightEntries = baseStore.weightEntries;
       if (typeof options?.weightKg === 'number' && options.weightKg > 20) {
         const rounded = Number(options.weightKg.toFixed(1));
-        const dObj = getLocalTodayDate();
-        const iso = toISODate(dObj);
-        const existingToday = prev.weightEntries.find((w) => w.dateISO === iso);
+        const iso = toISODate(today);
+        const existingToday = baseStore.weightEntries.find((w) => w.dateISO === iso);
         if (existingToday) {
-          nextWeightEntries = prev.weightEntries.map((w) =>
+          nextWeightEntries = baseStore.weightEntries.map((w) =>
             w.dateISO === iso ? { ...w, weight: rounded } : w
           );
         } else {
@@ -2170,62 +2439,94 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
             {
               id: `w-${Date.now()}`,
               dateISO: iso,
-              dateLabel: dObj.toLocaleDateString('en-GB', {
+              dateLabel: today.toLocaleDateString('en-GB', {
                 weekday: 'long',
                 day: 'numeric',
                 month: 'long',
                 year: 'numeric',
               }),
-              shortDate: `${dObj.getDate()}/${dObj.getMonth() + 1}`,
+              shortDate: `${today.getDate()}/${today.getMonth() + 1}`,
               weight: rounded,
               hasPhoto: false,
             },
-            ...prev.weightEntries,
+            ...baseStore.weightEntries,
           ];
         }
       }
 
-      const nextRole: 'client' | 'coach' = options?.role ?? 'client';
-      const nextCoachInfo: CoachProfileInfo | undefined =
-        nextRole === 'coach'
-          ? {
-              inviteCode: options?.coachInfo?.inviteCode ?? prev.coachInfo?.inviteCode ?? 'COACH-AR26',
-              specialties:
-                options?.coachInfo?.specialties ??
-                prev.coachInfo?.specialties ?? ['Strength & Muscle Gain', 'Fat Loss & Nutrition'],
-              clientVolume:
-                options?.coachInfo?.clientVolume ?? prev.coachInfo?.clientVolume ?? 'Growing roster',
-              certIssuer: options?.coachInfo?.certIssuer ?? prev.coachInfo?.certIssuer,
-              certLicense: options?.coachInfo?.certLicense ?? prev.coachInfo?.certLicense,
-              certFileName: options?.coachInfo?.certFileName ?? prev.coachInfo?.certFileName,
-            }
-          : prev.coachInfo;
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const sinceShort = `${shortMonths[today.getMonth()]} ${today.getFullYear()}`;
+      const sinceFull = `${monthNames[today.getMonth()]} ${today.getFullYear()}`;
+
+      let linkedTrainerProfile: TrainerProfile = baseStore.trainerProfile ?? DEFAULT_TRAINER_PROFILE;
+      if (trimmedTrainer) {
+        try {
+          const rawCoaches = window.localStorage.getItem(COACH_PROFILES_KEY);
+          const map = rawCoaches
+            ? (JSON.parse(rawCoaches) as Record<
+                string,
+                { userProfile?: Partial<UserProfile>; coachInfo?: Partial<CoachProfileInfo> }
+              >)
+            : {};
+          const matchedCoach = Object.values(map).find(
+            (entry) => (entry.coachInfo?.inviteCode || '').toUpperCase() === trimmedTrainer
+          );
+          if (matchedCoach?.userProfile?.name) {
+            const cName = matchedCoach.userProfile.name;
+            const cParts = cName.trim().split(/\s+/);
+            const cInitials =
+              cParts.length >= 2
+                ? `${cParts[0][0]}${cParts[1][0]}`.toUpperCase()
+                : cName.slice(0, 2).toUpperCase();
+            linkedTrainerProfile = {
+              id: `tr-${trimmedTrainer.toLowerCase()}`,
+              name: cName,
+              initials: cInitials,
+              program: matchedCoach.coachInfo?.specialties?.[0] || 'Personal Coaching',
+            };
+          } else {
+            linkedTrainerProfile = {
+              ...linkedTrainerProfile,
+              program: `Code ${trimmedTrainer}`,
+            };
+          }
+        } catch {
+          // Ignore parse failure
+        }
+      }
 
       return {
-        ...prev,
+        ...baseStore,
         authCompleted: true,
-        accountRole: nextRole,
-        ...(nextCoachInfo ? { coachInfo: nextCoachInfo } : {}),
-        ...(trimmedTrainer || nextRole === 'coach'
-          ? {
-              trainerConnected: true,
-              trainerProfile: prev.trainerProfile ?? DEFAULT_TRAINER_PROFILE,
-              trainerRecipes:
-                prev.trainerRecipes && prev.trainerRecipes.length > 0
-                  ? prev.trainerRecipes
-                  : DEFAULT_TRAINER_RECIPES,
-            }
-          : {}),
+        accountRole: 'client',
+        isNewCoachWorkspace: false,
+        trainerConnected: isExplicitNewClient
+          ? Boolean(trimmedTrainer)
+          : trimmedTrainer
+          ? true
+          : baseStore.trainerConnected,
+        trainerProfile: trimmedTrainer ? linkedTrainerProfile : baseStore.trainerProfile,
+        trainerRecipes:
+          isExplicitNewClient && !trimmedTrainer
+            ? []
+            : baseStore.trainerRecipes && baseStore.trainerRecipes.length > 0
+            ? baseStore.trainerRecipes
+            : isExplicitNewClient
+            ? []
+            : DEFAULT_TRAINER_RECIPES,
         weightEntries: nextWeightEntries,
         goals: {
-          ...prev.goals,
+          ...baseStore.goals,
           ...(options?.goalsPatch ?? {}),
         },
         userProfile: {
           ...baseProfile,
-          ...(trimmedName ? { name: trimmedName, handle: handleSlug } : {}),
+          name: resolvedName,
+          handle: handleSlug,
           ...(trimmedEmail ? { email: trimmedEmail } : {}),
-          ...(options?.avatarUrl ? { avatarUrl: options.avatarUrl } : {}),
+          ...(isExplicitNewClient ? { since: sinceShort, memberSinceFull: sinceFull, avatarUrl: options?.avatarUrl ?? '' } : {}),
+          ...(options?.avatarUrl !== undefined && !isExplicitNewClient ? { avatarUrl: options.avatarUrl } : {}),
           ...(options?.plan ? { plan: options.plan } : {}),
           ...(options?.gender ? { gender: options.gender } : {}),
           ...(options?.height ? { height: options.height } : {}),
@@ -2247,6 +2548,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       authCompleted: false,
       accountRole: 'client',
+      isNewCoachWorkspace: false,
     }));
     setAuthStep('welcome');
     setActivePage('today');
@@ -2366,6 +2668,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     isAuthenticated,
     accountRole,
     coachInfo,
+    isNewCoachWorkspace,
+    clearNewCoachWorkspaceFlag,
     updateCoachInfo,
     authStep,
     setAuthStep,

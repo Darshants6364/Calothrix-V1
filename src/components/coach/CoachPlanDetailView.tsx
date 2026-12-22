@@ -38,6 +38,7 @@ import {
   slotToRecipeCategory,
 } from '../../utils/recipeMedia';
 import { CoachRecipeDetailView } from './CoachRecipeDetailView';
+import { CoachEmptyState } from './CoachEmptyState';
 import {
   EXERCISE_CATALOG,
   EQUIPMENT_FILTERS,
@@ -415,11 +416,24 @@ export function CoachPlanDetailView({
       .split('\n')
       .map((s) => s.trim())
       .filter(Boolean);
-    const cleanedImage = newMealImageUrl.trim() || undefined;
-    const cleanedYoutube = normalizeExternalHttpUrl(newMealYoutubeUrl) ?? undefined;
-    const parsedPrepMin = Math.max(2, Number(newMealPrepMinutes) || 15);
+    const rawYoutube = newMealYoutubeUrl.trim();
+    const cleanedYoutube = rawYoutube ? normalizeExternalHttpUrl(rawYoutube) : undefined;
+    if (rawYoutube && !cleanedYoutube) {
+      onShowToast('Enter a valid YouTube or video URL');
+      return;
+    }
+    const cleanedImage = newMealImageUrl.trim() || '';
+    const parseNonNeg = (raw: string, fallback: number, min = 0) => {
+      const n = Number(raw);
+      return raw.trim() !== '' && Number.isFinite(n) ? Math.max(min, n) : fallback;
+    };
+    const parsedPrepMin = Math.max(2, parseNonNeg(newMealPrepMinutes, 15, 2));
     const parsedServing = newMealServing.trim() || '1 meal';
-    const parsedFibre = Math.max(0, Number(newMealFibre) || 6);
+    const parsedKcal = parseNonNeg(newMealKcal, 400);
+    const parsedProtein = parseNonNeg(newMealProtein, 30);
+    const parsedCarbs = parseNonNeg(newMealCarbs, 40);
+    const parsedFat = parseNonNeg(newMealFat, 12);
+    const parsedFibre = parseNonNeg(newMealFibre, 6);
 
     if (editingMealId) {
       const updatedMeals = draft.prescribedMeals.map((m) =>
@@ -431,14 +445,14 @@ export function CoachPlanDetailView({
               title,
               itemsSummary: newMealItems.trim() || 'Balanced whole-food portion',
               imageUrl: cleanedImage,
-              youtubeUrl: cleanedYoutube,
+              youtubeUrl: cleanedYoutube ?? undefined,
               prepMinutes: parsedPrepMin,
               serving: parsedServing,
               prepSteps: parsedSteps.length > 0 ? parsedSteps : undefined,
-              kcal: Math.max(50, Number(newMealKcal) || 400),
-              protein: Math.max(0, Number(newMealProtein) || 30),
-              carbs: Math.max(0, Number(newMealCarbs) || 40),
-              fat: Math.max(0, Number(newMealFat) || 12),
+              kcal: parsedKcal,
+              protein: parsedProtein,
+              carbs: parsedCarbs,
+              fat: parsedFat,
               fibre: parsedFibre,
               coachTip: newMealTip.trim() || undefined,
             }
@@ -453,14 +467,14 @@ export function CoachPlanDetailView({
         title,
         itemsSummary: newMealItems.trim() || 'Balanced whole-food portion',
         imageUrl: cleanedImage,
-        youtubeUrl: cleanedYoutube,
+        youtubeUrl: cleanedYoutube ?? undefined,
         prepMinutes: parsedPrepMin,
         serving: parsedServing,
         prepSteps: parsedSteps.length > 0 ? parsedSteps : undefined,
-        kcal: Math.max(50, Number(newMealKcal) || 400),
-        protein: Math.max(0, Number(newMealProtein) || 30),
-        carbs: Math.max(0, Number(newMealCarbs) || 40),
-        fat: Math.max(0, Number(newMealFat) || 12),
+        kcal: parsedKcal,
+        protein: parsedProtein,
+        carbs: parsedCarbs,
+        fat: parsedFat,
         fibre: parsedFibre,
         coachTip: newMealTip.trim() || undefined,
       };
@@ -490,7 +504,7 @@ export function CoachPlanDetailView({
     const nextSchedule = draft.weeklySchedule.map((day) =>
       day.dayIndex === selectedDayIdx ? updater(day) : day
     );
-    const activeTrainingDays = nextSchedule.filter((d) => !d.isRest).length;
+    const activeTrainingDays = nextSchedule.filter((d) => !d.isRest && d.exercises.length > 0).length;
     const next: CoachPlanTemplate = {
       ...draft,
       daysPerWeek: activeTrainingDays,
@@ -502,16 +516,23 @@ export function CoachPlanDetailView({
   const handleToggleExerciseFromCatalog = (item: (typeof EXERCISE_CATALOG)[number]) => {
     const alreadyIn = activeDayExerciseNames.has(item.name.toLowerCase());
     if (alreadyIn) {
-      updateDaySchedule((day) => ({
-        ...day,
-        exercises: day.exercises.filter(
+      updateDaySchedule((day) => {
+        const remaining = day.exercises.filter(
           (e) => e.name.toLowerCase() !== item.name.toLowerCase()
-        ),
-      }));
+        );
+        return {
+          ...day,
+          isRest: remaining.length === 0 ? true : day.isRest,
+          focus: remaining.length === 0 ? 'Rest' : day.focus,
+          durationMin: remaining.length === 0 ? 0 : day.durationMin,
+          exercises: remaining,
+        };
+      });
       onShowToast(`Removed ${item.name}`);
       return;
     }
 
+    const sessionMins = inferSessionDuration(draft.weeklySchedule);
     const ex: WorkoutPlanExercise = {
       id: `plan-ex-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       name: item.name,
@@ -522,7 +543,7 @@ export function CoachPlanDetailView({
       ...day,
       isRest: false,
       focus: day.isRest ? item.category : day.focus,
-      durationMin: day.durationMin > 0 ? day.durationMin : 45,
+      durationMin: day.durationMin > 0 ? day.durationMin : sessionMins,
       exercises: [...day.exercises, ex],
     }));
     onShowToast(`Added ${item.name}`);
@@ -530,6 +551,7 @@ export function CoachPlanDetailView({
 
   const handleAutoAddBodyLifts = () => {
     if (suggestedBodyLifts.length === 0) return;
+    const sessionMins = inferSessionDuration(draft.weeklySchedule);
     const addedItems: WorkoutPlanExercise[] = suggestedBodyLifts.map((item, idx) => ({
       id: `plan-bm-${Date.now()}-${idx}`,
       name: item.name,
@@ -542,7 +564,7 @@ export function CoachPlanDetailView({
       focus: day.isRest
         ? selectedMuscles.map((id) => BODY_MUSCLE_META[id].label).slice(0, 2).join(' & ') || 'Strength Day'
         : day.focus,
-      durationMin: day.durationMin > 0 ? day.durationMin : 45,
+      durationMin: day.durationMin > 0 ? day.durationMin : sessionMins,
       exercises: [...day.exercises, ...addedItems],
     }));
     onShowToast(`Added ${addedItems.length} ${addedItems.length === 1 ? 'lift' : 'lifts'}`);
@@ -705,7 +727,7 @@ export function CoachPlanDetailView({
   if (screen === 'meals') {
     return (
       <PlanShell
-        title={planKind === 'meal' ? draft.name : 'Assigned Meal Picks'}
+        title={planKind === 'meal' ? draft.name || 'Meal Plan' : 'Assigned Meal Picks'}
         subtitle={
           planKind === 'meal'
             ? `${draft.kcal.toLocaleString()} kcal · ${draft.prescribedMeals.length} ${draft.prescribedMeals.length === 1 ? 'meal' : 'meals'}`
@@ -1176,25 +1198,30 @@ export function CoachPlanDetailView({
 
               <div className="flex flex-col gap-2">
                 {filteredRecipes.length === 0 ? (
-                  <div className="rounded-2xl bg-surface-container-low p-5 text-center flex flex-col items-center gap-2.5">
-                    <span className="font-body text-xs text-on-surface-variant">
-                      {recipes.length === 0
-                        ? 'No saved recipes in your Coach Recipes library yet.'
-                        : 'No recipes match your search.'}
-                    </span>
-                    {recipes.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRecipeSearch('');
-                          setRecipeCategoryFilter('all');
-                        }}
-                        className="min-h-8 px-3.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface"
-                      >
-                        Reset filters
-                      </button>
-                    )}
-                  </div>
+                  <CoachEmptyState
+                    compact
+                    variant="inset"
+                    kind="recipe"
+                    title={
+                      recipes.length === 0
+                        ? 'No saved recipes yet.'
+                        : 'No matching recipes.'
+                    }
+                    description={
+                      recipes.length === 0
+                        ? 'Create a recipe or switch to Add Custom Meal to build this meal time.'
+                        : 'Try clearing your search or switching recipe categories.'
+                    }
+                    primaryActionLabel={recipes.length > 0 ? 'Reset filters' : undefined}
+                    onPrimaryAction={
+                      recipes.length > 0
+                        ? () => {
+                            setRecipeSearch('');
+                            setRecipeCategoryFilter('all');
+                          }
+                        : undefined
+                    }
+                  />
                 ) : (
                   filteredRecipes.map((recipe) => {
                     const added = isRecipeAddedToSlot(recipe);
@@ -1736,7 +1763,8 @@ export function CoachPlanDetailView({
                       ...d,
                       isRest: !d.isRest,
                       focus: !d.isRest ? 'Rest & Recovery' : 'Strength Day',
-                      durationMin: !d.isRest ? 0 : 45,
+                      durationMin: !d.isRest ? 0 : inferSessionDuration(draft.weeklySchedule),
+                      exercises: !d.isRest ? [] : d.exercises,
                     }))
                   }
                   className="min-h-9 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container whitespace-nowrap shrink-0"
@@ -1781,11 +1809,13 @@ export function CoachPlanDetailView({
                   )}
 
                   {activeDay.exercises.length === 0 ? (
-                    <div className="rounded-2xl bg-surface-container-low p-4 text-center flex flex-col items-center gap-2">
-                      <p className="text-xs text-on-surface-variant">
-                        No exercises added for {activeDay.dayName} yet.
-                      </p>
-                    </div>
+                    <CoachEmptyState
+                      compact
+                      variant="inset"
+                      kind="workout"
+                      title={`No exercises for ${activeDay.dayName} yet.`}
+                      description="Tap Browse Exercises below to pick movements from your library."
+                    />
                   ) : (
                     activeDay.exercises.map((ex) => (
                       <div
@@ -1849,10 +1879,16 @@ export function CoachPlanDetailView({
                             <button
                               type="button"
                               onClick={() =>
-                                updateDaySchedule((day) => ({
-                                  ...day,
-                                  exercises: day.exercises.filter((item) => item.id !== ex.id),
-                                }))
+                                updateDaySchedule((day) => {
+                                  const remaining = day.exercises.filter((item) => item.id !== ex.id);
+                                  return {
+                                    ...day,
+                                    isRest: remaining.length === 0 ? true : day.isRest,
+                                    focus: remaining.length === 0 ? 'Rest' : day.focus,
+                                    durationMin: remaining.length === 0 ? 0 : day.durationMin,
+                                    exercises: remaining,
+                                  };
+                                })
                               }
                               aria-label={`Remove ${ex.name}`}
                               className="w-10 h-10 rounded-lg text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"

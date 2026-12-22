@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -63,6 +63,14 @@ export function CoachRecipeDetailView({
   // AI writer for Ingredients & Preparation
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setImgError(false);
+    setPhotoUrlInput(recipe.imageUrl ?? '');
+    setLinkDraft(recipe.youtubeUrl ?? '');
+    setEditingLink(false);
+    setAiError(null);
+  }, [recipe.id, recipe.imageUrl, recipe.youtubeUrl]);
 
   const safeYoutubeUrl = useMemo(
     () => normalizeExternalHttpUrl(recipe.youtubeUrl),
@@ -298,7 +306,8 @@ export function CoachRecipeDetailView({
                       <button
                         type="button"
                         onClick={() => {
-                          onUpdateRecipe({ ...recipe, imageUrl: undefined });
+                          onUpdateRecipe({ ...recipe, imageUrl: '' });
+                          setImgError(false);
                           setPhotoUrlInput('');
                           setPhotoEditorOpen(false);
                           onShowToast?.('Removed photo');

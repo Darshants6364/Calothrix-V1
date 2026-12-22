@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import {
   Check,
   ChevronRight,
-  Dumbbell,
   Moon,
   Pencil,
   Play,
@@ -20,6 +19,7 @@ import {
   parseSetsCount,
 } from '../components/workout/exerciseCatalog';
 import { parseISODate, useCalothrix } from '../context/CalothrixContext';
+import { WorkoutIllustrationSVG } from '../components/coach/CoachEmptyState';
 
 const MONTHS_SHORT = [
   'Jan',
@@ -671,16 +671,14 @@ export function WorkoutPage() {
           {/* Hero Prompt */}
           <section
             aria-label="Setup prompt"
-            className="flex flex-col items-center text-center gap-2 pt-4 pb-2"
+            className="flex flex-col items-center text-center gap-2 pt-3 pb-2"
           >
-            <span className="w-16 h-16 rounded-full bg-surface-container-low lg:bg-surface lg:border lg:border-outline-variant flex items-center justify-center text-on-surface">
-              <Dumbbell className="w-[30px] h-[30px]" aria-hidden="true" />
-            </span>
-            <h2 className="font-headline text-xl leading-[26px] tracking-[-0.15px] font-semibold text-on-surface mt-1">
-              Set up your training week
+            <WorkoutIllustrationSVG className="w-28 h-28" />
+            <h2 className="font-headline text-[22px] leading-[28px] tracking-[-0.2px] font-bold text-on-surface text-balance">
+              Set up your training week.
             </h2>
-            <p className="font-body text-sm leading-5 text-on-surface-variant">
-              AI builds a flexible plan you can edit anytime
+            <p className="font-body text-sm leading-5 text-on-surface-variant max-w-[280px] text-pretty">
+              AI builds a flexible plan you can customize anytime, or connect directly with your coach.
             </p>
           </section>
 

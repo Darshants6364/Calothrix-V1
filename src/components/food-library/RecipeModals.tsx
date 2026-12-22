@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  BookOpen,
   Check,
   ChevronDown,
   Clock,
@@ -20,6 +19,7 @@ import {
   type DiscoverRecipe,
 } from '../../data/foodCatalog';
 import type { CustomFood, RecipeIngredient, SavedRecipe } from '../../types/calothrix';
+import { EmptyIllustration } from '../coach/CoachEmptyState';
 
 interface CreateRecipeModalProps {
   open: boolean;
@@ -590,11 +590,13 @@ export function DiscoverRecipesModal({
 
         <div className="flex-1 overflow-y-auto px-5 pb-5 pt-1 flex flex-col gap-2.5">
           {filtered.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-surface-container-highest p-6 text-center flex flex-col items-center gap-1.5">
-              <BookOpen className="w-6 h-6 text-on-surface-variant" />
-              <p className="font-title text-sm font-semibold text-on-surface">No recipes found</p>
-              <p className="font-label text-xs text-on-surface-variant">
-                Try switching categories or clearing your search.
+            <div className="rounded-3xl bg-surface border border-outline-variant/80 p-6 text-center flex flex-col items-center gap-2">
+              <EmptyIllustration kind="recipe" compact />
+              <p className="font-headline text-base font-bold text-on-surface">
+                No recipes found.
+              </p>
+              <p className="font-body text-xs text-on-surface-variant max-w-[240px]">
+                Try switching categories or clearing your search to explore saved recipes.
               </p>
             </div>
           ) : (

@@ -20,13 +20,11 @@ import {
   EQUIPMENT_FILTERS,
   EXERCISE_CATALOG,
   MUSCLE_CATEGORIES,
-  createExercisesForSplit,
   formatMuscleBreakdown,
   getPrimaryMuscleCategory,
   type CatalogExercise,
   type EquipmentFilter,
   type MuscleCategory,
-  type SplitPillOption,
 } from '../workout/exerciseCatalog';
 import {
   BODY_MUSCLE_META,
@@ -37,6 +35,7 @@ import {
   suggestExercisesForBodyMuscles,
   type BodyMuscleId,
 } from './WorkoutBodyMap';
+import { CoachEmptyState } from './CoachEmptyState';
 import {
   WORKOUT_GOAL_OPTIONS,
   WorkoutPlanSetupCard,
@@ -71,39 +70,20 @@ const DISPLAY_DAYS: Array<{ dayIndex: number; dayShort: string; dayName: string 
   { dayIndex: 0, dayShort: 'Sun', dayName: 'Sunday' },
 ];
 
-const DEFAULT_SPLITS_BY_COUNT: Record<number, Array<SplitPillOption | 'Rest'>> = {
-  3: ['Full body', 'Rest', 'Full body', 'Rest', 'Full body', 'Rest', 'Rest'],
-  4: ['Upper', 'Lower', 'Rest', 'Upper', 'Lower', 'Rest', 'Rest'],
-  5: ['Push', 'Pull', 'Legs', 'Rest', 'Upper', 'Lower', 'Rest'],
-  6: ['Push', 'Pull', 'Legs', 'Push', 'Pull', 'Legs', 'Rest'],
-};
+const PREFERRED_TRAINING_ORDER = [1, 2, 4, 5, 3, 6, 0];
 
-function buildWeekDaysFromPattern(
-  pattern: Array<SplitPillOption | 'Rest'>,
-  durationMin: number
-): WorkoutPlanDay[] {
-  return DISPLAY_DAYS.map((d, idx) => {
-    const token = pattern[idx] ?? 'Rest';
-    if (token === 'Rest') {
-      return {
-        dayIndex: d.dayIndex,
-        dayShort: d.dayShort,
-        dayName: d.dayName,
-        isRest: true,
-        focus: 'Rest',
-        durationMin: 0,
-        exercises: [],
-      };
-    }
-    const splitForLib = token === 'Custom' ? 'Full body' : token;
+function buildEmptyWeekDays(targetCount: number, durationMin: number): WorkoutPlanDay[] {
+  const activeIndices = new Set(PREFERRED_TRAINING_ORDER.slice(0, targetCount));
+  return DISPLAY_DAYS.map((d) => {
+    const isTraining = activeIndices.has(d.dayIndex);
     return {
       dayIndex: d.dayIndex,
       dayShort: d.dayShort,
       dayName: d.dayName,
-      isRest: false,
-      focus: token,
-      durationMin,
-      exercises: createExercisesForSplit(splitForLib, `coach-${d.dayIndex}`),
+      isRest: !isTraining,
+      focus: isTraining ? '' : 'Rest',
+      durationMin: isTraining ? durationMin : 0,
+      exercises: [],
     };
   });
 }
@@ -122,8 +102,7 @@ export function CoachCreateWorkoutView({
   const [step, setStep] = useState<BuilderStep>('overview');
 
   // Plan Metadata
-  const [planName, setPlanName] = useState('4-Day Muscle Gain Plan');
-  const [hasEditedPlanName, setHasEditedPlanName] = useState(false);
+  const [planName, setPlanName] = useState('');
   const [goal, setGoal] = useState<WorkoutGoalOption>(WORKOUT_GOAL_OPTIONS[0]);
   const [daysPerWeek, setDaysPerWeek] = useState<number>(4);
   const [equipment, setEquipment] = useState<'Full gym' | 'Dumbbells only' | 'Bodyweight'>(
@@ -131,9 +110,9 @@ export function CoachCreateWorkoutView({
   );
   const [sessionMinutes, setSessionMinutes] = useState<number>(45);
 
-  // Weekly 7-day plan state
+  // Weekly 7-day plan state (start clean with no pre-filled exercises)
   const [weekDays, setWeekDays] = useState<WorkoutPlanDay[]>(() =>
-    buildWeekDaysFromPattern(DEFAULT_SPLITS_BY_COUNT[4], 45)
+    buildEmptyWeekDays(4, 45)
   );
   const [activeDayIndex, setActiveDayIndex] = useState<number>(1);
   const [changedDayIndices, setChangedDayIndices] = useState<number[]>([]);
@@ -146,9 +125,7 @@ export function CoachCreateWorkoutView({
   const [aiSummary, setAiSummary] = useState<string | null>(null);
 
   // Browse Exercises & 3D Body Map filter state
-  const [selectedMuscles, setSelectedMuscles] = useState<BodyMuscleId[]>(() =>
-    focusToBodyMuscles('Upper')
-  );
+  const [selectedMuscles, setSelectedMuscles] = useState<BodyMuscleId[]>([]);
   const [browseCategory, setBrowseCategory] = useState<'All' | MuscleCategory>('All');
   const [browseQuery, setBrowseQuery] = useState('');
   const [browseEq, setBrowseEq] = useState<EquipmentFilter>('All');
@@ -177,6 +154,15 @@ export function CoachCreateWorkoutView({
     const t = window.setTimeout(() => setLastRemovedEx(null), 5000);
     return () => window.clearTimeout(t);
   }, [lastRemovedEx]);
+
+  useEffect(() => {
+    if (!customModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCustomModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [customModalOpen]);
 
   const orderedDays = useMemo(
     () =>
@@ -251,18 +237,45 @@ export function CoachCreateWorkoutView({
   };
 
   const handleChangeDaysPerWeek = (count: number) => {
-    const pattern = DEFAULT_SPLITS_BY_COUNT[count] ?? DEFAULT_SPLITS_BY_COUNT[4];
     setDaysPerWeek(count);
-    const nextDays = buildWeekDaysFromPattern(pattern, sessionMinutes);
-    setWeekDays(nextDays);
     setChangedDayIndices([]);
     setAiSummary(null);
-    if (!hasEditedPlanName) {
-      setPlanName(`${count}-Day ${goal} Plan`);
+
+    const existingTraining = weekDays.filter(
+      (d) => d.exercises.length > 0 || (!d.isRest && d.focus.trim() !== '')
+    );
+    const keepSet = new Set(
+      PREFERRED_TRAINING_ORDER.filter((idx) => existingTraining.some((d) => d.dayIndex === idx))
+    );
+
+    if (keepSet.size > count) {
+      const trimmed = new Set(Array.from(keepSet).slice(0, count));
+      keepSet.clear();
+      for (const idx of trimmed) keepSet.add(idx);
+    } else {
+      for (const idx of PREFERRED_TRAINING_ORDER) {
+        if (keepSet.size >= count) break;
+        keepSet.add(idx);
+      }
     }
+
+    const nextDays = weekDays.map((d) => {
+      if (!keepSet.has(d.dayIndex)) {
+        return { ...d, isRest: true, focus: 'Rest', durationMin: 0 };
+      }
+      if (!d.isRest) return d;
+      return {
+        ...d,
+        isRest: false,
+        focus: d.focus === 'Rest' ? '' : d.focus,
+        durationMin: d.durationMin || sessionMinutes,
+      };
+    });
+
+    setWeekDays(nextDays);
     const currentAfter = nextDays.find((d) => d.dayIndex === activeDayIndex);
     if (currentAfter) {
-      setSelectedMuscles(focusToBodyMuscles(currentAfter.focus));
+      setSelectedMuscles(currentAfter.focus ? focusToBodyMuscles(currentAfter.focus) : []);
     }
   };
 
@@ -325,7 +338,7 @@ export function CoachCreateWorkoutView({
         });
 
         setWeekDays(nextDays);
-        if (response.planName && mode === 'generate' && !hasEditedPlanName) {
+        if (response.planName && mode === 'generate' && !planName.trim()) {
           setPlanName(response.planName);
         }
         setChangedDayIndices(
@@ -361,11 +374,10 @@ export function CoachCreateWorkoutView({
       setSelectedMuscles([]);
       return;
     }
-    const defaultLabel = 'Strength Day';
     updateDay({
       ...activeDay,
       isRest: false,
-      focus: defaultLabel,
+      focus: activeDay.focus === 'Rest' ? '' : activeDay.focus,
       durationMin: sessionMinutes,
       exercises: activeDay.exercises,
     });
@@ -417,6 +429,7 @@ export function CoachCreateWorkoutView({
         exercises: next,
         isRest: next.length === 0,
         focus: next.length === 0 ? 'Rest' : activeDay.focus,
+        durationMin: next.length === 0 ? 0 : activeDay.durationMin,
       });
       onShowToast?.(`Removed ${ex.name}`);
       return;
@@ -456,8 +469,6 @@ export function CoachCreateWorkoutView({
     const remaining = activeDay.exercises.filter((e) => e.id !== exId);
     updateDay({
       ...activeDay,
-      isRest: remaining.length === 0 ? true : activeDay.isRest,
-      focus: remaining.length === 0 ? 'Rest' : activeDay.focus,
       exercises: remaining,
     });
   };
@@ -566,6 +577,11 @@ export function CoachCreateWorkoutView({
   };
 
   const handleSaveAndShowReady = () => {
+    if (!planName.trim()) {
+      onShowToast?.('Enter a workout plan name first.');
+      document.getElementById('nw-plan-title')?.focus();
+      return;
+    }
     if (activeTrainingDays.length === 0) {
       onShowToast?.('Add exercises to at least 1 training day first.');
       return;
@@ -1274,17 +1290,10 @@ export function CoachCreateWorkoutView({
           <WorkoutPlanSetupCard
             idPrefix="nw"
             planName={planName}
-            onPlanNameChange={(value) => {
-              setHasEditedPlanName(true);
-              setPlanName(value);
-            }}
+            planNamePlaceholder="e.g. 4-Day Muscle Gain Plan"
+            onPlanNameChange={setPlanName}
             goal={goal}
-            onGoalChange={(g) => {
-              setGoal(g);
-              if (!hasEditedPlanName) {
-                setPlanName(`${daysPerWeek}-Day ${g} Plan`);
-              }
-            }}
+            onGoalChange={setGoal}
             daysPerWeek={daysPerWeek}
             onDaysPerWeekChange={handleChangeDaysPerWeek}
             equipment={equipment}
@@ -1302,7 +1311,7 @@ export function CoachCreateWorkoutView({
           <div className="grid grid-cols-7 gap-1 min-w-0" aria-label="Select workout day">
             {orderedDays.map((dayObj) => {
               const active = activeDay.dayIndex === dayObj.dayIndex;
-              const isRest = dayObj.isRest || dayObj.exercises.length === 0;
+              const isRest = dayObj.isRest;
               const isAiUpdated = changedDayIndices.includes(dayObj.dayIndex);
               return (
                 <button
@@ -1330,7 +1339,9 @@ export function CoachCreateWorkoutView({
                         ? 'text-on-primary/80'
                         : isRest
                         ? 'text-on-surface-variant'
-                        : 'text-brand-blue-dark'
+                        : dayObj.exercises.length > 0
+                        ? 'text-brand-blue-dark'
+                        : 'text-on-surface-variant'
                     }`}
                   >
                     {isRest ? 'Rest' : `${dayObj.exercises.length} ex`}
@@ -1391,21 +1402,23 @@ export function CoachCreateWorkoutView({
             </div>
 
             {activeIsRest ? (
-              <div className="rounded-2xl bg-surface-container-low p-5 text-center flex flex-col items-center gap-2.5">
-                <p className="font-body text-xs text-on-surface-variant">
-                  {activeDay.isRest
-                    ? 'Scheduled as an active recovery & step goal day.'
-                    : `No exercises added for ${activeDay.dayName} yet.`}
-                </p>
-                <button
-                  type="button"
-                  onClick={openBrowsePage}
-                  className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary active:scale-95 transition-all"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Add Exercise to {activeDay.dayShort}</span>
-                </button>
-              </div>
+              <CoachEmptyState
+                compact
+                variant="inset"
+                kind="workout"
+                title={
+                  activeDay.isRest
+                    ? `${activeDay.dayName} is a Rest Day.`
+                    : `Plan ${activeDay.dayName}'s session.`
+                }
+                description={
+                  activeDay.isRest
+                    ? 'Scheduled for active recovery and daily steps, or add exercises anytime.'
+                    : `Pick lifts from your exercise library to build ${activeDay.dayName}.`
+                }
+                primaryActionLabel={`Add Exercise to ${activeDay.dayShort}`}
+                onPrimaryAction={openBrowsePage}
+              />
             ) : (
               <div className="flex flex-col gap-2">
                 {coveredBodyMuscles.length > 0 && (

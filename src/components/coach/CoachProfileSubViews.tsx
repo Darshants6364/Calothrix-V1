@@ -68,7 +68,7 @@ export const SPECIALTY_CHIP_OPTIONS: {
   Icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
 }[] = [
   { id: 'strength', label: 'Strength Training', shortLabel: 'Strength', Icon: Dumbbell },
-  { id: 'hypertrophy', label: 'Hypertrophy', shortLabel: 'Hypertrophy', Icon: Zap },
+  { id: 'muscle-gain', label: 'Muscle Gain', shortLabel: 'Muscle Gain', Icon: Zap },
   { id: 'macro', label: 'Macro Coaching', shortLabel: 'Macro Coaching', Icon: Utensils },
   { id: 'fat-loss', label: 'Fat Loss', shortLabel: 'Fat Loss', Icon: Flame },
   { id: 'mobility', label: 'Mobility', shortLabel: 'Mobility', Icon: Activity },
@@ -94,7 +94,7 @@ export function formatCompactCertSummary(certs: CoachCertification[]): string {
 }
 
 export function formatCompactSpecialtiesSummary(specialties: string[]): string {
-  const list = specialties.length > 0 ? specialties : ['Strength Training', 'Hypertrophy', 'Macro Coaching'];
+  const list = specialties.length > 0 ? specialties : ['Strength Training', 'Muscle Gain', 'Macro Coaching'];
   return list
     .slice(0, 3)
     .map((item) => {
@@ -102,6 +102,7 @@ export function formatCompactSpecialtiesSummary(specialties: string[]): string {
         (opt) => opt.label.toLowerCase() === item.toLowerCase()
       );
       if (match) return match.shortLabel;
+      if (item.toLowerCase() === 'hypertrophy') return 'Muscle Gain';
       if (item === 'Strength & Muscle Gain') return 'Strength';
       if (item === 'Fat Loss & Nutrition') return 'Macro Coaching';
       return item;
@@ -115,9 +116,11 @@ export function normalizeInitialSpecialties(specialties: string[]): string[] {
   for (const raw of specialties) {
     if (validLabels.has(raw)) {
       if (!mapped.includes(raw)) mapped.push(raw);
+    } else if (raw === 'Hypertrophy' || raw.toLowerCase() === 'hypertrophy') {
+      if (!mapped.includes('Muscle Gain')) mapped.push('Muscle Gain');
     } else if (raw === 'Strength & Muscle Gain') {
       if (!mapped.includes('Strength Training')) mapped.push('Strength Training');
-      if (!mapped.includes('Hypertrophy')) mapped.push('Hypertrophy');
+      if (!mapped.includes('Muscle Gain')) mapped.push('Muscle Gain');
     } else if (raw === 'Fat Loss & Nutrition') {
       if (!mapped.includes('Macro Coaching')) mapped.push('Macro Coaching');
     } else if (raw === 'Athletic Conditioning') {
@@ -127,7 +130,7 @@ export function normalizeInitialSpecialties(specialties: string[]): string[] {
     }
   }
   if (mapped.length === 0) {
-    return ['Strength Training', 'Hypertrophy', 'Macro Coaching'];
+    return ['Strength Training', 'Muscle Gain', 'Macro Coaching'];
   }
   return mapped.slice(0, 4);
 }
@@ -535,7 +538,7 @@ export function CoachClientReviewsView({
       initials: 'JT',
       avatarClass: 'bg-[#E8F5EC] text-[#15803D]',
       name: 'Jordan T.',
-      subtitle: 'Hypertrophy Block · 1 week ago',
+      subtitle: 'Muscle Gain Block · 1 week ago',
       tags: ['workout', '5star'],
       quote:
         '"Weekly check-ins keep me locked in. Added 15 kg to my bench press and my shoulder mobility is way better."',

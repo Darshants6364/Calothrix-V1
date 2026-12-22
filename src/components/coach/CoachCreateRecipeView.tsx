@@ -40,6 +40,7 @@ export interface PublishRecipePayload {
 interface CoachCreateRecipeViewProps {
   clients?: CoachClient[];
   initialRecipe?: CoachRecipeItem | null;
+  defaultCategory?: CoachRecipeCategory;
   onBack: () => void;
   onPublishRecipe: (payload: PublishRecipePayload) => void;
   onShowToast?: (msg: string) => void;
@@ -81,6 +82,7 @@ const QUICK_AI_PROMPTS = [
 
 export function CoachCreateRecipeView({
   initialRecipe,
+  defaultCategory,
   onBack,
   onPublishRecipe,
   onShowToast,
@@ -91,7 +93,7 @@ export function CoachCreateRecipeView({
 
   // AI Quick-Fill & Section AI states
   const [aiOpen, setAiOpen] = useState(false);
-  const [aiPrompt, setAiPrompt] = useState('High-protein 480 kcal lunch bowl');
+  const [aiPrompt, setAiPrompt] = useState('');
   const [aiLoadingMode, setAiLoadingMode] = useState<
     null | 'full' | 'ingredients' | 'prep'
   >(null);
@@ -113,16 +115,16 @@ export function CoachCreateRecipeView({
   const [title, setTitle] = useState(initialRecipe?.name ?? '');
   const [titleError, setTitleError] = useState(false);
   const [category, setCategory] = useState<CoachRecipeCategory>(
-    initialRecipe?.category ?? 'lunch-dinner'
+    initialRecipe?.category ?? defaultCategory ?? 'lunch-dinner'
   );
   const [prepMinutes, setPrepMinutes] = useState<number>(initialRecipe?.prepMinutes ?? 15);
-  const [serving, setServing] = useState(initialRecipe?.serving ?? '1 bowl · 360 g');
+  const [serving, setServing] = useState(initialRecipe?.serving ?? '');
 
   // Macros
-  const [protein, setProtein] = useState(String(initialRecipe?.protein ?? 42));
-  const [carbs, setCarbs] = useState(String(initialRecipe?.carbs ?? 44));
-  const [fat, setFat] = useState(String(initialRecipe?.fat ?? 12));
-  const [fibre, setFibre] = useState(String(initialRecipe?.fibre ?? 6));
+  const [protein, setProtein] = useState(String(initialRecipe?.protein ?? 0));
+  const [carbs, setCarbs] = useState(String(initialRecipe?.carbs ?? 0));
+  const [fat, setFat] = useState(String(initialRecipe?.fat ?? 0));
+  const [fibre, setFibre] = useState(String(initialRecipe?.fibre ?? 0));
   const [manualKcal, setManualKcal] = useState(
     initialRecipe ? String(initialRecipe.kcal) : ''
   );
@@ -135,7 +137,7 @@ export function CoachCreateRecipeView({
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean)
-      : ['180g chicken breast or paneer', '140g cooked jasmine rice or quinoa']
+      : []
   );
   const [newIngredient, setNewIngredient] = useState('');
   const [foodSearchOpen, setFoodSearchOpen] = useState(false);
@@ -145,7 +147,7 @@ export function CoachCreateRecipeView({
   const [prepSteps, setPrepSteps] = useState<string[]>(
     initialRecipe?.prepSteps && initialRecipe.prepSteps.length > 0
       ? initialRecipe.prepSteps
-      : ['Season protein and sear until golden and cooked through.']
+      : []
   );
   const [newStep, setNewStep] = useState('');
   const [coachNote, setCoachNote] = useState(initialRecipe?.coachNote ?? '');
@@ -339,16 +341,12 @@ export function CoachCreateRecipeView({
       category,
       prepMinutes: Math.max(1, prepMinutes),
       serving: serving.trim() || '1 serving',
-      ingredientsSummary:
-        cleanIngredients.length > 0
-          ? cleanIngredients.join(', ')
-          : 'Whole-food coach-curated ingredients',
+      ingredientsSummary: cleanIngredients.join(', '),
       prepSteps: cleanSteps.length > 0 ? cleanSteps : undefined,
-      coachNote:
-        coachNote.trim() || 'Coach-curated macro-balanced recipe for daily adherence.',
-      imageUrl: imageUrl.trim() || undefined,
+      coachNote: coachNote.trim(),
+      imageUrl: imageUrl.trim() || '',
       youtubeUrl: normalizedYoutube ?? undefined,
-      kcal: Math.max(50, resolvedKcal || 400),
+      kcal: Math.max(0, resolvedKcal),
       protein: pNum,
       carbs: cNum,
       fat: fNum,
@@ -820,6 +818,9 @@ export function CoachCreateRecipeView({
                       inputMode="numeric"
                       min={0}
                       value={protein}
+                      onFocus={(e) => {
+                        if (e.target.value === '0') e.target.select();
+                      }}
                       onChange={(e) => setProtein(e.target.value)}
                       className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
@@ -834,6 +835,9 @@ export function CoachCreateRecipeView({
                       inputMode="numeric"
                       min={0}
                       value={carbs}
+                      onFocus={(e) => {
+                        if (e.target.value === '0') e.target.select();
+                      }}
                       onChange={(e) => setCarbs(e.target.value)}
                       className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
@@ -848,6 +852,9 @@ export function CoachCreateRecipeView({
                       inputMode="numeric"
                       min={0}
                       value={fat}
+                      onFocus={(e) => {
+                        if (e.target.value === '0') e.target.select();
+                      }}
                       onChange={(e) => setFat(e.target.value)}
                       className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
@@ -861,6 +868,9 @@ export function CoachCreateRecipeView({
                       inputMode="numeric"
                       min={0}
                       value={fibre}
+                      onFocus={(e) => {
+                        if (e.target.value === '0') e.target.select();
+                      }}
                       onChange={(e) => setFibre(e.target.value)}
                       className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
@@ -979,28 +989,34 @@ export function CoachCreateRecipeView({
                   </div>
                 )}
 
-                <div className="flex flex-col gap-2">
-                  {ingredients.map((item, idx) => (
-                    <div
-                      key={`${idx}-${item}`}
-                      className="rounded-2xl bg-surface-container-low border border-outline-variant/70 pl-3.5 pr-1.5 py-1.5 flex items-center justify-between gap-2"
-                    >
-                      <span className="font-body text-sm text-on-surface leading-snug break-words flex-1 min-w-0">
-                        {item}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setIngredients((prev) => prev.filter((_, i) => i !== idx))
-                        }
-                        aria-label={`Remove ${item}`}
-                        className="w-10 h-10 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 transition-colors shrink-0"
+                {ingredients.length === 0 ? (
+                  <p className="font-body text-xs text-on-surface-variant rounded-2xl bg-surface-container-low/70 border border-dashed border-outline-variant px-3.5 py-2.5">
+                    No ingredients added yet — type below, pick from foods, or tap Write with AI.
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {ingredients.map((item, idx) => (
+                      <div
+                        key={`${idx}-${item}`}
+                        className="rounded-2xl bg-surface-container-low border border-outline-variant/70 pl-3.5 pr-1.5 py-1.5 flex items-center justify-between gap-2"
                       >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                        <span className="font-body text-sm text-on-surface leading-snug break-words flex-1 min-w-0">
+                          {item}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setIngredients((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          aria-label={`Remove ${item}`}
+                          className="w-10 h-10 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 transition-colors shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <div className="flex items-center gap-2">
                   <input
@@ -1057,33 +1073,39 @@ export function CoachCreateRecipeView({
                   </button>
                 </div>
 
-                <div className="flex flex-col gap-2">
-                  {prepSteps.map((step, idx) => (
-                    <div
-                      key={`${idx}-${step.slice(0, 16)}`}
-                      className="rounded-2xl bg-surface-container-low border border-outline-variant/70 pl-3.5 pr-1.5 py-2 flex items-start justify-between gap-2"
-                    >
-                      <div className="flex items-start gap-2.5 flex-1 min-w-0 pt-0.5">
-                        <span className="w-6 h-6 rounded-full bg-surface border border-outline-variant font-mono text-[11px] font-bold text-primary flex items-center justify-center shrink-0">
-                          {idx + 1}
-                        </span>
-                        <span className="font-body text-sm text-on-surface leading-snug break-words">
-                          {step}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPrepSteps((prev) => prev.filter((_, i) => i !== idx))
-                        }
-                        aria-label={`Remove step ${idx + 1}`}
-                        className="w-10 h-10 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 transition-colors shrink-0"
+                {prepSteps.length === 0 ? (
+                  <p className="font-body text-xs text-on-surface-variant rounded-2xl bg-surface-container-low/70 border border-dashed border-outline-variant px-3.5 py-2.5">
+                    No preparation steps added yet — add steps below or tap Write with AI.
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {prepSteps.map((step, idx) => (
+                      <div
+                        key={`${idx}-${step.slice(0, 16)}`}
+                        className="rounded-2xl bg-surface-container-low border border-outline-variant/70 pl-3.5 pr-1.5 py-2 flex items-start justify-between gap-2"
                       >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                        <div className="flex items-start gap-2.5 flex-1 min-w-0 pt-0.5">
+                          <span className="w-6 h-6 rounded-full bg-surface border border-outline-variant font-mono text-[11px] font-bold text-primary flex items-center justify-center shrink-0">
+                            {idx + 1}
+                          </span>
+                          <span className="font-body text-sm text-on-surface leading-snug break-words">
+                            {step}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPrepSteps((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          aria-label={`Remove step ${idx + 1}`}
+                          className="w-10 h-10 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 transition-colors shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <div className="flex items-center gap-2">
                   <input

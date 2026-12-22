@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -96,14 +96,32 @@ export function CoachInviteClientsView({
     () =>
       `Hey! Join me on Calothrix so I can send your workout and meal plans. Tap ${inviteLink} or enter code ${inviteCode}.`
   );
+  const [hasEditedMessage, setHasEditedMessage] = useState(false);
   const [isEditingMessage, setIsEditingMessage] = useState(false);
   const [showQrView, setShowQrView] = useState(initialShowQr);
   const [toastText, setToastText] = useState('');
   const [codeCopied, setCodeCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const codeCopiedTimerRef = useRef<number | null>(null);
+  const linkCopiedTimerRef = useRef<number | null>(null);
 
   const qrMatrix = useMemo(() => buildQrModules(inviteLink), [inviteLink]);
+
+  useEffect(() => {
+    if (!hasEditedMessage) {
+      setMessageText(
+        `Hey! Join me on Calothrix so I can send your workout and meal plans. Tap ${inviteLink} or enter code ${inviteCode}.`
+      );
+    }
+  }, [hasEditedMessage, inviteCode, inviteLink]);
+
+  useEffect(() => {
+    return () => {
+      if (codeCopiedTimerRef.current) window.clearTimeout(codeCopiedTimerRef.current);
+      if (linkCopiedTimerRef.current) window.clearTimeout(linkCopiedTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -134,13 +152,15 @@ export function CoachInviteClientsView({
   const handleCopyCode = () => {
     copyText(inviteCode, 'Code copied');
     setCodeCopied(true);
-    window.setTimeout(() => setCodeCopied(false), 1500);
+    if (codeCopiedTimerRef.current) window.clearTimeout(codeCopiedTimerRef.current);
+    codeCopiedTimerRef.current = window.setTimeout(() => setCodeCopied(false), 1500);
   };
 
   const handleCopyLink = () => {
     copyText(inviteLink, 'Link copied');
     setLinkCopied(true);
-    window.setTimeout(() => setLinkCopied(false), 1500);
+    if (linkCopiedTimerRef.current) window.clearTimeout(linkCopiedTimerRef.current);
+    linkCopiedTimerRef.current = window.setTimeout(() => setLinkCopied(false), 1500);
   };
 
   const cleanMessage =
@@ -412,7 +432,10 @@ export function CoachInviteClientsView({
                   autoFocus
                   rows={3}
                   value={messageText}
-                  onChange={(e) => setMessageText(e.target.value)}
+                  onChange={(e) => {
+                    setHasEditedMessage(true);
+                    setMessageText(e.target.value);
+                  }}
                   aria-label="Edit invite message"
                   className="w-full p-3 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-sm leading-5 focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none"
                 />

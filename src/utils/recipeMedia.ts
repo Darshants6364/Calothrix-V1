@@ -206,10 +206,21 @@ export function resolvePrescribedMealWithRecipe<
     recipes.find((r) => r.name.trim().toLowerCase() === normTitle);
 
   const fallbackCategory = matched?.category ?? slotToRecipeCategory(meal.slot);
+  const isSeedEntry =
+    meal.id.startsWith('pm-cut-') ||
+    meal.id.startsWith('pm-bulk-') ||
+    meal.id.startsWith('pm-maint-') ||
+    Boolean(meal.recipeId?.startsWith('cr-')) ||
+    Boolean(matched?.id.startsWith('cr-'));
   const resolvedImage =
-    meal.imageUrl ??
-    matched?.imageUrl ??
-    matchSeedRecipeImage(`${meal.recipeId ?? ''} ${meal.title}`, fallbackCategory);
+    meal.imageUrl !== undefined
+      ? meal.imageUrl
+      : matched?.imageUrl !== undefined
+      ? matched.imageUrl
+      : matchSeedRecipeImage(
+          `${meal.recipeId ?? ''} ${meal.title}`,
+          isSeedEntry ? fallbackCategory : undefined
+        );
 
   return {
     ...meal,

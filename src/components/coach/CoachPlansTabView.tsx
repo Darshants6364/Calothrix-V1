@@ -18,6 +18,7 @@ import type {
   CoachRecipeItem,
 } from '../../types/coach';
 import { formatMuscleBreakdown } from '../workout/exerciseCatalog';
+import { CoachEmptyState } from './CoachEmptyState';
 
 export type CoachPlansSubView = 'hub' | 'workout-plans' | 'meal-plans' | 'coach-recipes';
 
@@ -313,7 +314,13 @@ export function CoachPlansTabView({
           </button>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3">
+        <main
+          className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-3 ${
+            filteredSubPlans.length === 0
+              ? 'pb-0'
+              : 'pb-[max(2.5rem,env(safe-area-inset-bottom))]'
+          }`}
+        >
           <div className="relative flex items-center">
             <Search
               className="w-[18px] h-[18px] text-on-surface-variant absolute left-3.5 pointer-events-none"
@@ -357,18 +364,40 @@ export function CoachPlansTabView({
           </div>
 
           {filteredSubPlans.length === 0 ? (
-            <div className="rounded-3xl bg-surface border border-outline-variant/80 p-6 text-center flex flex-col items-center gap-3">
-              <p className="font-title text-sm font-semibold text-on-surface">
-                No matching {isWorkouts ? 'workout' : 'meal'} plans
-              </p>
-              <button
-                type="button"
-                onClick={() => onCreatePlan(isWorkouts ? 'workout' : 'meal')}
-                className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
-              >
-                Create {isWorkouts ? 'Workout Plan' : 'Meal Plan'}
-              </button>
-            </div>
+            (() => {
+              const baseCount = isWorkouts ? workoutPlans.length : mealPlans.length;
+              const isTrueEmpty = baseCount === 0;
+              return (
+                <CoachEmptyState
+                  kind={isWorkouts ? 'workout' : 'meal-plan'}
+                  title={
+                    isTrueEmpty
+                      ? isWorkouts
+                        ? 'Build your workout library.'
+                        : 'Design go-to meal plans.'
+                      : `No matching ${isWorkouts ? 'workout' : 'meal'} plans.`
+                  }
+                  description={
+                    isTrueEmpty
+                      ? isWorkouts
+                        ? 'Create weekly training splits with sets, reps, and video cues for your clients.'
+                        : 'Set daily calorie targets and repeatable meal options clients can pick in one tap.'
+                      : 'Try clearing your search or category filter, or start a fresh plan.'
+                  }
+                  primaryActionLabel={isWorkouts ? 'Create Workout Plan' : 'Create Meal Plan'}
+                  onPrimaryAction={() => onCreatePlan(isWorkouts ? 'workout' : 'meal')}
+                  secondaryActionLabel={!isTrueEmpty ? 'Clear filters' : undefined}
+                  onSecondaryAction={
+                    !isTrueEmpty
+                      ? () => {
+                          setPlanSearch('');
+                          setPlanCategoryFilter('all');
+                        }
+                      : undefined
+                  }
+                />
+              );
+            })()
           ) : (
             <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
               {filteredSubPlans.map((plan) =>
@@ -414,7 +443,13 @@ export function CoachPlansTabView({
           </button>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3">
+        <main
+          className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-3 ${
+            filteredRecipes.length === 0
+              ? 'pb-0'
+              : 'pb-[max(2.5rem,env(safe-area-inset-bottom))]'
+          }`}
+        >
           <div className="relative flex items-center">
             <Search
               className="w-[18px] h-[18px] text-on-surface-variant absolute left-3.5 pointer-events-none"
@@ -474,18 +509,30 @@ export function CoachPlansTabView({
           </div>
 
           {filteredRecipes.length === 0 ? (
-            <div className="rounded-3xl bg-surface border border-outline-variant/80 p-6 text-center flex flex-col items-center gap-3">
-              <p className="font-title text-sm font-semibold text-on-surface">
-                No matching recipes
-              </p>
-              <button
-                type="button"
-                onClick={onCreateRecipe}
-                className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
-              >
-                Create Recipe
-              </button>
-            </div>
+            <CoachEmptyState
+              kind="recipe"
+              title={
+                recipes.length === 0
+                  ? 'Save your signature recipes.'
+                  : 'No matching recipes.'
+              }
+              description={
+                recipes.length === 0
+                  ? 'Add ingredients, macros, prep steps, and video guides to drop into any meal plan.'
+                  : 'Try switching categories or clearing your search to view saved recipes.'
+              }
+              primaryActionLabel="Create Recipe"
+              onPrimaryAction={onCreateRecipe}
+              secondaryActionLabel={recipes.length > 0 ? 'Clear filters' : undefined}
+              onSecondaryAction={
+                recipes.length > 0
+                  ? () => {
+                      setRecipeSearch('');
+                      setRecipeFilter('all');
+                    }
+                  : undefined
+              }
+            />
           ) : (
             <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
               {filteredRecipes.map((recipe) => (
@@ -534,7 +581,13 @@ export function CoachPlansTabView({
   // MAIN HUB: 3 CATEGORY BENTO CARDS + TEMPLATES LIST
   // =====================================================================
   return (
-    <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
+    <main
+      className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-4 ${
+        activeCombinedPlans.length === 0
+          ? 'pb-0'
+          : 'pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10'
+      }`}
+    >
       {/* 3-Column Library Categories */}
       <section aria-label="Plan categories" className="grid grid-cols-3 gap-2.5">
         <button
@@ -615,7 +668,7 @@ export function CoachPlansTabView({
       </section>
 
       {/* Active plan */}
-      <section aria-label="Active plan" className="flex flex-col gap-2.5 pt-1">
+      <section aria-label="Active plan" className="flex-1 flex flex-col gap-2.5 pt-1">
         <div className="flex items-center justify-between gap-2 px-0.5">
           <div className="flex items-baseline gap-2 min-w-0">
             <h2 className="font-title text-[15px] font-semibold text-on-surface truncate">
@@ -636,18 +689,13 @@ export function CoachPlansTabView({
         </div>
 
         {activeCombinedPlans.length === 0 ? (
-          <div className="rounded-3xl bg-surface border border-outline-variant/80 p-6 text-center flex flex-col items-center gap-3">
-            <p className="font-title text-sm font-semibold text-on-surface">
-              No active combined plans yet
-            </p>
-            <button
-              type="button"
-              onClick={() => onCreatePlan('program')}
-              className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
-            >
-              Create New Plan
-            </button>
-          </div>
+          <CoachEmptyState
+            kind="active-plan"
+            title="Build your signature plans."
+            description="Combine workouts and daily meal targets into one client-ready program."
+            primaryActionLabel="Create New Plan"
+            onPrimaryAction={() => onCreatePlan('program')}
+          />
         ) : (
           <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2">
             {activeCombinedPlans.map((plan) => renderPlanCard(plan))}

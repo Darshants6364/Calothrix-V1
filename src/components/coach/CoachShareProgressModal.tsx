@@ -941,7 +941,6 @@ function ShareCardFooter({
   coachName,
 }: {
   coachName: string;
-  coachAvatarUrl?: string;
 }) {
   return (
     <div className="pt-2.5 border-t border-outline-variant/70 flex items-center justify-between gap-2">
@@ -1367,7 +1366,6 @@ export function CoachShareProgressModal({
 
                   <ShareCardFooter
                     coachName={coachName}
-                    coachAvatarUrl={coachAvatarUrl}
                   />
                 </div>
               </div>

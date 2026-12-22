@@ -178,12 +178,16 @@ export function CoachPlanBuilderPage({
   const handleSaveManualOrGenerated = (e: React.FormEvent) => {
     e.preventDefault();
     const resolvedName = planName.trim() || 'Custom Nutrition & Training Plan';
-    const kcal = Math.max(1200, Number(planKcal) || 2000);
-    const protein = Math.max(50, Number(planProtein) || 160);
-    const carbs = Math.max(40, Number(planCarbs) || 195);
-    const fat = Math.max(25, Number(planFat) || 60);
-    const fibre = Math.max(15, Number(planFibre) || 30);
-    const waterGoalMl = Math.max(1000, Number(planWater) || 2800);
+    const parsePositiveOr = (raw: string, min: number, fallback: number) => {
+      const n = Number(raw);
+      return raw.trim() !== '' && Number.isFinite(n) ? Math.max(min, n) : fallback;
+    };
+    const kcal = parsePositiveOr(planKcal, 1200, 2000);
+    const protein = parsePositiveOr(planProtein, 50, 160);
+    const carbs = parsePositiveOr(planCarbs, 40, 195);
+    const fat = parsePositiveOr(planFat, 25, 60);
+    const fibre = parsePositiveOr(planFibre, 0, 30);
+    const waterGoalMl = parsePositiveOr(planWater, 1000, 2800);
 
     const finalPlan: CoachPlanTemplate = generatedPreview
       ? {

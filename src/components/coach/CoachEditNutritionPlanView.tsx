@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -352,6 +352,15 @@ export function CoachEditNutritionPlanView({
   // AI Adjust state
   const [aiLoading, setAiLoading] = useState(false);
 
+  useEffect(() => {
+    if (!addingSlot) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAddingSlot(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [addingSlot]);
+
   const macroCalc = useMemo(() => {
     const p = Math.max(0, protein);
     const c = Math.max(0, carbs);
@@ -488,18 +497,31 @@ export function CoachEditNutritionPlanView({
     const trimmed = customTitle.trim();
     if (!trimmed) return;
 
-    const kcalVal = Math.max(40, Number(customKcal) || 350);
-    const pVal = Math.max(0, Number(customProtein) || Math.round((kcalVal * 0.28) / 4));
+    const rawYoutube = customYoutubeUrl.trim();
+    const cleanedYoutube = rawYoutube ? normalizeExternalHttpUrl(rawYoutube) : undefined;
+    if (rawYoutube && !cleanedYoutube) {
+      onShowToast('Enter a valid YouTube or video URL');
+      return;
+    }
+
+    const kcalNum = Number(customKcal);
+    const kcalVal = customKcal.trim() !== '' && Number.isFinite(kcalNum) ? Math.max(0, kcalNum) : 350;
+    const pNum = Number(customProtein);
+    const pVal =
+      customProtein.trim() !== '' && Number.isFinite(pNum)
+        ? Math.max(0, pNum)
+        : Math.round((kcalVal * 0.28) / 4);
     const remainingKcal = Math.max(0, kcalVal - pVal * 4);
     const cVal = Math.round((remainingKcal * 0.62) / 4);
-    const fVal = Math.max(1, Math.round((remainingKcal * 0.38) / 9));
+    const fVal = Math.max(0, Math.round((remainingKcal * 0.38) / 9));
 
     const created: CoachPrescribedMeal = {
       id: `opt-${addingSlot}-cust-${Date.now()}`,
       slot: addingSlot,
       title: trimmed,
       itemsSummary: customItems.trim() || `${trimmed} · 1 serving`,
-      youtubeUrl: normalizeExternalHttpUrl(customYoutubeUrl) ?? undefined,
+      imageUrl: '',
+      youtubeUrl: cleanedYoutube ?? undefined,
       kcal: kcalVal,
       protein: pVal,
       carbs: cVal,
