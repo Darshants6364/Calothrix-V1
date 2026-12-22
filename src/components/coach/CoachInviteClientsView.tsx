@@ -110,6 +110,10 @@ export function CoachInviteClientsView({
   }, [avatarUrl]);
 
   useEffect(() => {
+    setShowQrView(initialShowQr);
+  }, [initialShowQr]);
+
+  useEffect(() => {
     if (!toastText) return;
     const t = window.setTimeout(() => setToastText(''), 1600);
     return () => window.clearTimeout(t);
@@ -162,8 +166,11 @@ export function CoachInviteClientsView({
           url: inviteLink,
         });
         return;
-      } catch {
-        // User cancelled or share unsupported in iframe -> fall back to copy
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+        // Share unsupported in iframe -> fall back to copy
       }
     }
     copyText(cleanMessage, 'Invite copied');
@@ -172,7 +179,9 @@ export function CoachInviteClientsView({
   const hasValidAvatar =
     Boolean(avatarUrl) &&
     !avatarFailed &&
-    (avatarUrl!.startsWith('data:') || avatarUrl!.startsWith('http'));
+    (avatarUrl!.startsWith('data:') ||
+      avatarUrl!.startsWith('http') ||
+      avatarUrl!.startsWith('blob:'));
 
   return (
     <div className="min-h-[100svh] bg-[#F4F6F9] lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">

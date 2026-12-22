@@ -1364,6 +1364,7 @@ export function CoachDashboardPage() {
           key={`${selectedClient.id}-${selectedClientInitialScreen}`}
           client={selectedClient}
           coachName={coachDisplayName}
+          coachAvatarUrl={userProfile.avatarUrl}
           coachRecipes={workspace.recipes ?? []}
           initialScreen={selectedClientInitialScreen}
           onBack={() => {

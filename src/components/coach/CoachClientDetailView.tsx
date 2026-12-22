@@ -86,6 +86,7 @@ const AVATAR_TONE_CLASSES: Record<CoachClient['avatarTone'], string> = {
 interface CoachClientDetailViewProps {
   client: CoachClient;
   coachName: string;
+  coachAvatarUrl?: string;
   coachRecipes?: CoachRecipeItem[];
   initialScreen?: ClientPageScreen;
   onBack: () => void;
@@ -123,6 +124,7 @@ interface CoachClientDetailViewProps {
 export function CoachClientDetailView({
   client,
   coachName,
+  coachAvatarUrl,
   coachRecipes = [],
   initialScreen = 'overview',
   onBack,
@@ -518,6 +520,7 @@ export function CoachClientDetailView({
       <CoachClientProgressView
         client={client}
         coachName={coachName}
+        coachAvatarUrl={coachAvatarUrl}
         onBack={() => setScreen('overview')}
         onOpenWorkoutLog={() => setScreen('workouts')}
         onMarkReviewed={onMarkReviewed}
