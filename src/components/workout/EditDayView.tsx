@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, GripVertical, Moon, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, GripVertical, Moon, Plus, Trash2 } from 'lucide-react';
 import type { WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
+import { ExerciseGuideView } from './ExerciseGuideView';
 import {
   SPLIT_PILL_OPTIONS,
   createExercisesForSplit,
@@ -58,6 +59,11 @@ export function EditDayView({
   const [lastSplitSnapshot, setLastSplitSnapshot] = useState<{
     focus: string;
     exercises: WorkoutPlanExercise[];
+  } | null>(null);
+  const [inspectedExercise, setInspectedExercise] = useState<{
+    name: string;
+    setsReps?: string;
+    muscleGroup?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -181,6 +187,19 @@ export function EditDayView({
 
   const isRestDay = day.isRest || day.exercises.length === 0;
   const muscleBreakdown = summarizeMuscleGroups(day.exercises);
+
+  if (inspectedExercise) {
+    return (
+      <ExerciseGuideView
+        initialExerciseName={inspectedExercise.name}
+        setsRepsOverride={inspectedExercise.setsReps}
+        muscleGroupOverride={inspectedExercise.muscleGroup}
+        dayExercises={day.exercises}
+        contextLabel={`${day.dayName} · ${day.focus || 'Workout'}`}
+        onBack={() => setInspectedExercise(null)}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col">
@@ -408,14 +427,31 @@ export function EditDayView({
                         className="w-[18px] h-[18px] text-on-surface-variant shrink-0"
                         aria-hidden="true"
                       />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-title text-[15px] font-semibold text-on-surface truncate">
-                          {ex.name}
-                        </p>
-                        <p className="font-label text-xs text-on-surface-variant font-normal truncate">
-                          {primaryMuscle}
-                        </p>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setInspectedExercise({
+                            name: ex.name,
+                            setsReps: formatCompactSets(ex.setsReps),
+                            muscleGroup: ex.muscleGroup,
+                          })
+                        }
+                        aria-label={`Open exercise guide for ${ex.name}`}
+                        className="flex-1 min-w-0 text-left group flex items-center gap-2 rounded-lg py-0.5 hover:bg-surface-container-low/70 transition-colors"
+                      >
+                        <div className="flex-1 min-w-0">
+                          <p className="font-title text-[15px] font-semibold text-on-surface group-hover:text-brand-green transition-colors truncate">
+                            {ex.name}
+                          </p>
+                          <p className="font-label text-xs text-on-surface-variant font-normal truncate">
+                            {primaryMuscle} · View guide
+                          </p>
+                        </div>
+                        <ChevronRight
+                          className="w-4 h-4 text-on-surface-variant/70 group-hover:text-brand-green shrink-0 transition-colors"
+                          aria-hidden="true"
+                        />
+                      </button>
                       <button
                         type="button"
                         onClick={() => {

@@ -1,0 +1,613 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Exercise Guide</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-green': '#147538',
+            'brand-green-soft': '#ECF8EF',
+            'brand-coral': '#D94B38',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'secondary': '#2D3038',
+            'surface': '#FFFFFF',
+            'surface-container-low': '#F6F7F9',
+            'surface-container': '#EDEEF2',
+            'surface-container-highest': '#D4D7DF',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline-variant': '#E2E4E9',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'headline-md': ['20px', { lineHeight: '26px', fontWeight: '600' }],
+            'title-lg': ['17px', { lineHeight: '22px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+          },
+          transitionDuration: {
+            'state-change': '100ms',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; } .no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-surface text-on-surface max-w-md mx-auto flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-20 bg-surface px-page-margin pt-gutter-md pb-gutter-sm flex items-center gap-3 border-b border-outline-variant/60">
+      <a href="EditDay.html" aria-label="Back to workout" class="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-state-change shrink-0">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <div class="flex-1 min-w-0">
+        <h1 id="ex-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface truncate">Barbell bent-over row</h1>
+        <p id="ex-subtitle" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant truncate">Mid back · Barbell · Compound</p>
+      </div>
+      <button id="bookmark-btn" type="button" aria-label="Save exercise" aria-pressed="false" class="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-state-change shrink-0">
+        <span id="bookmark-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">bookmark</span>
+      </button>
+    </header>
+
+    <main class="flex-1 px-page-margin pt-gutter-md pb-8 flex flex-col gap-5">
+
+      <!-- Quick Exercise Switcher (Monday · 5 exercises) -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-page-margin px-page-margin pb-0.5" role="navigation" aria-label="Switch exercise">
+        <button type="button" data-ex-key="barbell bent-over row" class="ex-switch-pill px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md shrink-0 transition-colors duration-state-change">Barbell row</button>
+        <button type="button" data-ex-key="single-arm dumbbell row" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Single-arm DB row</button>
+        <button type="button" data-ex-key="chest-supported machine row" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Machine row</button>
+        <button type="button" data-ex-key="chest-supported dumbbell row" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Chest-supp. DB row</button>
+        <button type="button" data-ex-key="face pulls" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Face pulls</button>
+        <button type="button" data-ex-key="barbell bench press" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Bench press</button>
+        <button type="button" data-ex-key="incline dumbbell press" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Incline DB press</button>
+        <button type="button" data-ex-key="cable fly" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Cable fly</button>
+        <button type="button" data-ex-key="pec deck" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Pec deck</button>
+        <button type="button" data-ex-key="incline barbell bench press" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Incline BB press</button>
+        <button type="button" data-ex-key="flat dumbbell press" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Flat DB press</button>
+        <button type="button" data-ex-key="incline dumbbell fly" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Incline DB fly</button>
+        <button type="button" data-ex-key="chest dips" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Chest dips</button>
+        <button type="button" data-ex-key="push-ups" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Push-ups</button>
+        <button type="button" data-ex-key="decline push-ups" class="ex-switch-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-md shrink-0 hover:bg-surface-container-low transition-colors duration-state-change">Decline push-ups</button>
+      </div>
+
+      <!-- Interactive GIF / Video Demonstration Player -->
+      <section aria-label="Exercise demonstration" class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-end gap-2">
+          <div class="inline-flex items-center rounded-full bg-surface-container-low p-1 border border-outline-variant" role="tablist" aria-label="Demonstrator">
+            <button id="gender-male-btn" type="button" role="tab" aria-selected="true" class="px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change">Male</button>
+            <button id="gender-female-btn" type="button" role="tab" aria-selected="false" class="px-3 py-1 rounded-full text-on-surface-variant font-label text-label-md hover:text-on-surface transition-colors duration-state-change">Female</button>
+          </div>
+        </div>
+
+        <!-- Media Viewport -->
+        <div class="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container-low border border-outline-variant">
+          <img id="frame-start" src="https://lh3.googleusercontent.com/aida/ALJJyrCdstu8DuEsdHx_22DhluRCkArqbTj7jCbRhtwZL2zIJfrl-7jIBhMKoBUGgil_3dtbJQozMaTl3hUPMuhKKO2kg1gwkErmztkI9uN6JUwVtowj4b0As7PiHW3jNEuOf0uxl2lKN91vQxf0KCN5Db_xWUXsg0Hp6aa2Akqxs8ik8e-nAT4IbvtuAKsggkhCqdOD3GwV-XzbSJza0NbpcEpbMxus7K8GEBfL-VegeL2FAClpU4IUDtbIQha7" alt="Barbell bent-over row starting hinge position" class="absolute inset-0 w-full h-full object-cover opacity-100 transition-opacity duration-300">
+          <img id="frame-pull" src="https://lh3.googleusercontent.com/aida/ALJJyrAOHmV9Z67LmgdMzyC6zrIkBdLB32ZduIAZALyts-vkrQQizNn20k0sh4rVO80eTAsn0V5ZKHIk78zcBRSQW-VxXbYSzrYhY2OZhU-xFbHIeXoNAW0o48Kv8iXGmOmatxG5ODGWRy3Z2VsakRfHwlurVvRTdSKp98SsptWWA6HFZiHgnX-0mk27NqPBJBx0vEW7yqGq7v_xNBpH24cYZgbtTwn9Y1wCbt-ZrIhQWDN90bLlAuK0Nog_UKw" alt="Barbell bent-over row top pull position" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300">
+
+          <!-- Top-left Phase Pill -->
+          <div class="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/85 text-on-primary">
+            <span id="phase-dot" class="w-2 h-2 rounded-full bg-brand-green-soft"></span>
+            <span id="phase-label" data-design-text-token="label-sm" class="font-label text-label-sm">Phase 1 · Hinge &amp; Grip</span>
+          </div>
+
+          <!-- Bottom-left Small Calothrix Brand Mark -->
+          <div class="absolute bottom-3 left-3 z-10 px-2.5 py-1 rounded-full bg-primary/75 text-on-primary">
+            <span data-design-text-token="label-sm" class="font-headline text-label-sm tracking-tight">Calothrix</span>
+          </div>
+
+          <!-- Center Play/Pause Overlay Button (subtle, bottom-right) -->
+          <button id="play-pause-btn" type="button" aria-label="Pause demonstration" class="absolute bottom-3 right-3 z-10 w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-md hover:bg-secondary active:scale-95 transition-transform duration-state-change">
+            <span id="play-pause-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">pause</span>
+          </button>
+        </div>
+
+        <!-- Phase Scrubber / Timeline Controls -->
+        <div class="rounded-md bg-surface-container-low border border-outline-variant px-3.5 py-2.5 flex items-center gap-3">
+          <span id="time-readout" class="font-mono text-mono-sm text-on-surface-variant tabular-nums shrink-0">0:01 / 0:04</span>
+          <div class="flex-1 grid grid-cols-2 gap-1.5">
+            <button id="step-btn-1" type="button" class="h-2 rounded-full bg-primary transition-colors duration-state-change" aria-label="Jump to Phase 1: Hinge and Grip"></button>
+            <button id="step-btn-2" type="button" class="h-2 rounded-full bg-surface-container-highest transition-colors duration-state-change" aria-label="Jump to Phase 2: Pull and Squeeze"></button>
+          </div>
+          <span id="rep-state-text" class="font-label text-label-sm text-on-surface shrink-0">Start</span>
+        </div>
+      </section>
+
+      <!-- Target Muscles & Quick Specs -->
+      <section aria-label="Muscles and equipment" class="flex flex-col gap-3">
+        <div class="flex items-center flex-wrap gap-1.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant mr-1">Muscles hit:</span>
+          <div id="muscles-row" class="flex flex-wrap gap-1.5">
+            <span class="px-2.5 py-1 rounded-full bg-brand-green-soft text-brand-green border border-brand-green/20 font-label text-label-md">Mid Back</span>
+            <span class="px-2.5 py-1 rounded-full bg-brand-green-soft text-brand-green border border-brand-green/20 font-label text-label-md">Lats</span>
+            <span class="px-2.5 py-1 rounded-full bg-brand-green-soft text-brand-green border border-brand-green/20 font-label text-label-md">Traps</span>
+            <span class="px-2.5 py-1 rounded-full bg-brand-green-soft text-brand-green border border-brand-green/20 font-label text-label-md">Rear Delts</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="rounded-md bg-surface-container-low border border-outline-variant p-3 flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Equipment</span>
+            <span id="spec-equipment" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Barbell</span>
+          </div>
+          <div class="rounded-md bg-surface-container-low border border-outline-variant p-3 flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Target</span>
+            <span id="spec-target" data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">4 × 8</span>
+          </div>
+          <div class="rounded-md bg-surface-container-low border border-outline-variant p-3 flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Level</span>
+            <span id="spec-level" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Intermediate</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Alternative Exercises -->
+      <section aria-label="Alternative exercises" class="flex flex-col gap-2.5">
+        <div class="flex items-baseline justify-between gap-2">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Alternative exercises</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Tap to preview</span>
+        </div>
+        <div id="alternatives-list" class="flex flex-col gap-2">
+          <button type="button" data-alt-key="single-arm dumbbell row" class="alt-ex-btn w-full text-left rounded-lg border border-outline-variant bg-surface p-3 flex items-center gap-3 hover:bg-surface-container-low transition-colors duration-state-change">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBl0NZIN3avePxiUfgWjwdVhAL2gs3GJVyQ5sC4rFDzhjfttXUA1ZEr5ZXAsig8WQY2pJEO2Mt-6Aja1HWQP8BYnZYH3JIhXha4VCxsNqtskKdFdyPAp97-MOlq6Pu_JCyiF1H0xPc-uUJ57eyaDtvL78mfZdAEF5S2tgAGHOO_GCgznv79KA_l8gZcCvuzHCf3QZZFzr88WG2S0lhTbExwV4j3TqtfplvWkvenCOBiqf1JwD9dXUQ8lY8fp14" alt="Single-arm dumbbell row" class="w-14 h-11 rounded-sm object-cover bg-surface-container-low shrink-0">
+            <div class="flex-1 min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Single-arm dumbbell row</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant truncate">Lats · Dumbbell · 3 × 10</p>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+          <button type="button" data-alt-key="chest-supported machine row" class="alt-ex-btn w-full text-left rounded-lg border border-outline-variant bg-surface p-3 flex items-center gap-3 hover:bg-surface-container-low transition-colors duration-state-change">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCOEq5982U88H4ZoxyADuLEEC0WbwenRA_URRTRrIRsu0LjqDtr14iM1DnFkcFXTLT5YYagdpxeSwhE7RNcC-E9mJBL9wDWwDqliWUHbqkANlXs6VsT6ad6d3rGlA0DS3p8QzurUEbFvXwTJl9EG4t-S3qDwXLiBYRhrTWWYvh_vtmpcpKXUJ9qgZyLO6f_hoX-wtyI1mY4I1_dQjdlE-c7biEwzMJiUz09emz7mEQAhP0AOQnv4XWMVZmd6u4TFpdi" alt="Chest-supported machine row" class="w-14 h-11 rounded-sm object-cover bg-surface-container-low shrink-0">
+            <div class="flex-1 min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Chest-supported machine row</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant truncate">Mid back · Machine · 3 × 12</p>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+          <button type="button" data-alt-key="chest-supported dumbbell row" class="alt-ex-btn w-full text-left rounded-lg border border-outline-variant bg-surface p-3 flex items-center gap-3 hover:bg-surface-container-low transition-colors duration-state-change">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCQYs8nFpSkPcCOdrKV8Ll8mCDfLpzVcwYJVM8I7oMRXA5Uy7bKjPLVxn6-YEADFLJazY1Wykm41qzVoxliqbQlkRYXCrOvnYljW3t8FEY1f4YvhNJrP6uf7V5C0gT4QW0wDjrt155ygo_-K3T5qhrWWkJ5aCRDk14aDIbz6lrCGmGSn-RzCIJXNJxYGGCr-b2_FQawYtICGqvi3o8BpCdYESTf3ebzwyf3xWnCCXLHzURjwilrDdJ2yWHC" alt="Chest-supported dumbbell row" class="w-14 h-11 rounded-sm object-cover bg-surface-container-low shrink-0">
+            <div class="flex-1 min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Chest-supported dumbbell row</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant truncate">Mid back · Dumbbell · 3 × 12</p>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script data-stitch-original-script="5329f9350850957f===../../images/barbell_row_start.jpg|||b7081b68d80dada7===../../images/barbell_row_pull.jpg|||c46e2fdf18f63385===../../images/barbell_row_f_start.jpg|||995a10cf2fafc5e0===../../images/barbell_row_f_pull.jpg|||502acd705e4d6607===../../images/single_arm_row_start.jpg|||96c9fa8c354dabd4===../../images/single_arm_row_pull.jpg|||9d5b12b918b153fe===../../images/single_arm_row_f_start.jpg|||49716139dc1cbffb===../../images/single_arm_row_f_pull.jpg|||eb0ce3bc553efce2===../../images/chest_machine_row_start.jpg|||28e329d29e61d3b3===../../images/chest_machine_row_pull.jpg|||197f73dccefd18cd===../../images/chest_machine_row_f_start.jpg|||5c4caa26c4025381===../../images/chest_machine_row_f_pull.jpg|||3aa355eb791df2e2===../../images/chest_db_row_start.jpg|||fd89e7c6e8a28085===../../images/chest_db_row_pull.jpg|||da89d30d1b2e3678===../../images/chest_db_row_f_start.jpg|||4040e26f78715957===../../images/chest_db_row_f_pull.jpg|||189866335b1163a6===../../images/face_pulls_start.jpg|||b47ddc840da6cc9b===../../images/face_pulls_pull.jpg|||1b1dfa23aca5a957===../../images/face_pulls_f_start.jpg|||73e4828bc0b4a35c===../../images/face_pulls_f_pull.jpg|||296f73010d91ca2a===../../images/barbell_bench_press_start.jpg|||b1cbadf53a383e8a===../../images/barbell_bench_press_pull.jpg|||b0517f75bd638703===../../images/barbell_bench_press_f_start.jpg|||6394f755c15f6572===../../images/barbell_bench_press_f_pull.jpg|||bcb9eb2b9ae1f8c0===../../images/incline_db_press_start.jpg|||c198785a3c42a196===../../images/incline_db_press_pull.jpg|||80d1fdb99d76c8ac===../../images/incline_db_press_f_start.jpg|||f1044c7392f14820===../../images/incline_db_press_f_pull.jpg|||ef1761e3f6ccb2f0===../../images/cable_fly_start.jpg|||ccd310c6e983eeca===../../images/cable_fly_pull.jpg|||346b8574b3d1a695===../../images/cable_fly_f_start.jpg|||5c25192d345e73c4===../../images/cable_fly_f_pull.jpg|||a6bcc8ad5772f61d===../../images/pec_deck_start.jpg|||ac432b064b4124b0===../../images/pec_deck_pull.jpg|||2e02808ebfb5f8f4===../../images/pec_deck_f_start.jpg|||a9d327585abf070d===../../images/pec_deck_f_pull.jpg|||c1722eae23387a94===../../images/incline_barbell_bench_press_start.jpg|||0f7d84d601d37fe6===../../images/incline_barbell_bench_press_pull.jpg|||3b188bd26e0c5b9f===../../images/incline_barbell_bench_press_f_start.jpg|||14e0a6b67cf8a890===../../images/incline_barbell_bench_press_f_pull.jpg|||89e1d7c971ed89b0===../../images/flat_db_press_start.jpg|||be3b1cef8b15ad82===../../images/flat_db_press_pull.jpg|||dc256132ff57da79===../../images/flat_db_press_f_start.jpg|||6ad285a17fd2763c===../../images/flat_db_press_f_pull.jpg|||7fc486d4fa6d4d61===../../images/incline_db_fly_start.jpg|||646851cf661f8642===../../images/incline_db_fly_pull.jpg|||98a7fbabb14720c3===../../images/incline_db_fly_f_start.jpg|||f6f005720cf4c1f2===../../images/incline_db_fly_f_pull.jpg|||1cc1c3ef0c46bce1===../../images/chest_dips_start.jpg|||b2f5bd5669c3c4e6===../../images/chest_dips_pull.jpg|||58c16f9c4eff147e===../../images/chest_dips_f_start.jpg|||214b45ec5965f974===../../images/chest_dips_f_pull.jpg|||a742479360593f9a===../../images/push_ups_start.jpg|||aeb34f1e146f2f79===../../images/push_ups_pull.jpg|||707a9b4d9b3bf344===../../images/push_ups_f_start.jpg|||3b9078af4803816d===../../images/push_ups_f_pull.jpg|||fbf78a07fc95b75b===../../images/decline_push_ups_start.jpg|||16c3d8043a8ce0e4===../../images/decline_push_ups_pull.jpg|||42a2c912b19932c7===../../images/decline_push_ups_f_start.jpg|||1f2481999cc00a00===../../images/decline_push_ups_f_pull.jpg">
+    (function () {
+      var catalog = {
+        'barbell bent-over row': {
+          title: 'Barbell bent-over row',
+          subtitle: 'Mid back · Barbell · Compound',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrCdstu8DuEsdHx_22DhluRCkArqbTj7jCbRhtwZL2zIJfrl-7jIBhMKoBUGgil_3dtbJQozMaTl3hUPMuhKKO2kg1gwkErmztkI9uN6JUwVtowj4b0As7PiHW3jNEuOf0uxl2lKN91vQxf0KCN5Db_xWUXsg0Hp6aa2Akqxs8ik8e-nAT4IbvtuAKsggkhCqdOD3GwV-XzbSJza0NbpcEpbMxus7K8GEBfL-VegeL2FAClpU4IUDtbIQha7', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrAOHmV9Z67LmgdMzyC6zrIkBdLB32ZduIAZALyts-vkrQQizNn20k0sh4rVO80eTAsn0V5ZKHIk78zcBRSQW-VxXbYSzrYhY2OZhU-xFbHIeXoNAW0o48Kv8iXGmOmatxG5ODGWRy3Z2VsakRfHwlurVvRTdSKp98SsptWWA6HFZiHgnX-0mk27NqPBJBx0vEW7yqGq7v_xNBpH24cYZgbtTwn9Y1wCbt-ZrIhQWDN90bLlAuK0Nog_UKw' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrB-Z_ZFmEJ_IHwGZwFTpdrwGi5hcOXzJGQzunvyL6DeVQVEzkj477mZDWUVEF9q1978m3TgnVv7gsxxNlqF3p7KNJny0aFe3pOPQffFAOF377p9BdCbhAHo7gga5E-Eip4MNKTPS79sv3JZszfFaJ24_wxpvlo7Kcv5cBp94JuzL_k2rLpsTASOQtTHltIiZneMTPCmVwrbIITc4_ikC-jLzp2wyHRitn2TG8qQWgg2doqCOVEdO6F9_paLmw', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrC9GqGZvgyutr2ZWkRnY-kl-MvoR7r3ZNs54KVGFZQkzkwSTsxUiQRIwFvGNxOZlODjiXzotM9uQhovqsR-YNIBjkenO2XCAWQcqjwg_7z-qWOezq9aOiINxY1NvS9jbhoT2dj9MJkpRvu0V6xXE4m0eVKsmkL7i1DpqUEmZCnFezDODp5Zll0g2QjmoLSDBC8bOE0vICqZwxfm1nUCdelvYZDq1Jfn0NWNxPY7qq5MO5eR107Bg5S8W-ZV0A' },
+          phase1: 'Phase 1 · Hinge & Grip',
+          phase2: 'Phase 2 · Pull & Squeeze',
+          muscles: ['Mid Back', 'Lats', 'Traps', 'Rear Delts'],
+          equipment: 'Barbell',
+          target: '4 × 8',
+          level: 'Intermediate',
+          steps: [
+            { title: 'Hinge & grip', body: 'Stand hip-width apart, hinge forward ~45° with a flat back, and grip the bar just outside shoulder width.' },
+            { title: 'Pull to lower ribs', body: 'Drive your elbows back toward your hips, pulling the barbell to your lower chest while squeezing your shoulder blades.' },
+            { title: 'Control the lower', body: 'Pause briefly at the top, then lower the bar under control until your arms are extended without rounding your spine.' }
+          ],
+          cueDo: 'Keep your neck neutral and core braced so your torso stays steady throughout every rep.',
+          cueDont: 'Avoid jerking the weight up with your lower back or flaring your elbows out to 90°.'
+        },
+        'single-arm dumbbell row': {
+          title: 'Single-arm dumbbell row',
+          subtitle: 'Lats · Dumbbell · Unilateral',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrBl0NZIN3avePxiUfgWjwdVhAL2gs3GJVyQ5sC4rFDzhjfttXUA1ZEr5ZXAsig8WQY2pJEO2Mt-6Aja1HWQP8BYnZYH3JIhXha4VCxsNqtskKdFdyPAp97-MOlq6Pu_JCyiF1H0xPc-uUJ57eyaDtvL78mfZdAEF5S2tgAGHOO_GCgznv79KA_l8gZcCvuzHCf3QZZFzr88WG2S0lhTbExwV4j3TqtfplvWkvenCOBiqf1JwD9dXUQ8lY8fp14', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrCypfKehvM-LvCg9omGB0m6JRrAMwc_Qrjm3Qgi_KCoWINNOrNnrz1SzP2cybdfv1ddPX2akABcTOlHnB1h_22An5pyB6y_V5VhxQvADOR7On5qzexYhazzpLOciFSXPl5_FodDaUyvNxiNFPsvjcflJaDK-06trX_Py1tWyoeHM_Hm1_vts6meI_PPxnZiFHbVvyqnjFc8L6VDPmhOEtCMtEQ7VML7unM33n1-arMKQxKKyfK-BsQDVeRO-CA' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrC7JIFy44z2i3Sl-xKVXDnhGTWxfWKLP7kiZtGE588mwPvBbtuZ4xVXb2Upllb59daRI8Ldpy83Rlxw84mQLtK0DGMGZoOt4qvn5YAHXWcOoYCcWwDPCyBTWQTD2ur2YtgOvSn_bfdqDSG3W9rlA3RCsutAxdqKDfKOEqqsSZQvglLBTruyxhduQtyeEI0SdMqN95u8XLS8QA8Mv6AuEGRZMa9ZdF6O3G2huoXxRm5acZBcNaa7jYqsbe4u9zwcj3A', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrAYsqvpkcHbq4B85sAhk_R37OyiWAzrYAIkuhq22T_s0uhA4wy4hmT-_AVMMFRcDREJtK3pFvm7rPEjHyrCt894qlBwLlThcQjkMJQsvxiBMsBupW7WGjpRSSyaZZhz_aDTebWUn3-ZY2bSreEax3azZiPRTTRDFTX81UquCGIVdDRuNvBo1bxdK_cqTEmqpf-RBL8Gf-O99kNx0a2hQpgFyDz2uNa0Rir7wZqPw9nDK3N1D9taCOG0iueQBknnhw' },
+          phase1: 'Phase 1 · Brace & Extend',
+          phase2: 'Phase 2 · Row to Hip',
+          muscles: ['Lats', 'Mid Back', 'Rear Delts'],
+          equipment: 'Dumbbell',
+          target: '3 × 10',
+          level: 'Beginner',
+          steps: [
+            { title: 'Brace on bench', body: 'Place one knee and hand firmly on a flat bench, keeping your spine parallel to the floor.' },
+            { title: 'Arc toward hip', body: 'Pull the dumbbell up in a slight arc toward your hip pocket, keeping your elbow close to your ribs.' },
+            { title: 'Full stretch', body: 'Lower the weight slowly to a full shoulder stretch without twisting your torso.' }
+          ],
+          cueDo: 'Keep your shoulders square to the floor and pull with your back, not your bicep.',
+          cueDont: 'Avoid rotating your chest open at the top to heave heavier weight.'
+        },
+        'chest-supported machine row': {
+          title: 'Chest-supported machine row',
+          subtitle: 'Mid back · Machine · Guided',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrCOEq5982U88H4ZoxyADuLEEC0WbwenRA_URRTRrIRsu0LjqDtr14iM1DnFkcFXTLT5YYagdpxeSwhE7RNcC-E9mJBL9wDWwDqliWUHbqkANlXs6VsT6ad6d3rGlA0DS3p8QzurUEbFvXwTJl9EG4t-S3qDwXLiBYRhrTWWYvh_vtmpcpKXUJ9qgZyLO6f_hoX-wtyI1mY4I1_dQjdlE-c7biEwzMJiUz09emz7mEQAhP0AOQnv4XWMVZmd6u4TFpdi', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrAG6ddYGebrBkKnKvPsEEXOQniZt3clEDzAwAMyidbV1Sbri9JOoj0lhEjhwNIa5U19xdpKx_nNc_evNdor7hwjgofra0cR6CQaMfH3R73ZTTfB19nu9jkbhthe8FeVQjtGsqu3vV-N_Bbv6bCu3pHLcE6IYlBoVXEfFvyR2chjaHpjkf6haC5uiIKIsDIGc4_8-vkr0AaYbxaYCw0KbAkdHwYxef6q_yLTW5CXEQ97r_0NUWmubkhAsbkjqAYxBV4' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrALw1Xt8DXbA6WaOBpG0Lc8_2I07OCBwZGIWvRThMHIaGYiJJ6SEkbRzPKkh1sb6VgwzqoloIHN0S2NjBI0yptbMRaYzt1q9OFpO7nz9spvrUe_bqpysGUCu3Pk1ODwIr5QeBELwcLLpcjQOrsqjbC8AGlhI6FtWsaFkgK8CRaq1zSFIRBRedtFLz5plBk3AcxSiKkSffKubCSaIlk-5XNK6XlP77Zujcb70BlffogBWwQY77ptns9QffvYc_CXz3Wy_10', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrCMzX7ywq3BuBcxDgq2F_JyjTPiqdCRTI49ZZmuDGcPD9PrkUdlCwyNOjzWvIn26iiYWtg-_OtCu64wfn3X6PRvxfZ7vcMvLUWpgkng4iBhUkqc1Duc4uAGnlpJWCDovJP9lm5dDlMzHTWRoSOIjCuqkt1nnKZKdH8A2YLe5oDR6gYW6-fY6e1HKIY1jYUkPwFodvqHf_OvOMRfKMcZEEu_nAQOdDw9vCbGAfvVl2pQqapByqBqaKFtj5kVDnp2YZ9B' },
+          phase1: 'Phase 1 · Chest on Pad',
+          phase2: 'Phase 2 · Drive Elbows Back',
+          muscles: ['Mid Back', 'Lats', 'Rhomboids'],
+          equipment: 'Machine',
+          target: '3 × 12',
+          level: 'Beginner',
+          steps: [
+            { title: 'Set seat & chest pad', body: 'Adjust the seat so the handles align with your lower chest, and press your torso firmly into the pad.' },
+            { title: 'Pull & squeeze', body: 'Draw the handles back toward your ribs, keeping your chest glued to the pad and squeezing your mid-back.' },
+            { title: 'Controlled return', body: 'Extend your arms forward smoothly without letting your shoulders roll off the pad.' }
+          ],
+          cueDo: 'Keep your chest planted against the pad throughout the entire set to isolate your upper back.',
+          cueDont: 'Avoid leaning back off the pad or shrugging your shoulders up during the pull.'
+        },
+        'chest-supported dumbbell row': {
+          title: 'Chest-supported dumbbell row',
+          subtitle: 'Mid back · Dumbbell · Incline Bench',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrCQYs8nFpSkPcCOdrKV8Ll8mCDfLpzVcwYJVM8I7oMRXA5Uy7bKjPLVxn6-YEADFLJazY1Wykm41qzVoxliqbQlkRYXCrOvnYljW3t8FEY1f4YvhNJrP6uf7V5C0gT4QW0wDjrt155ygo_-K3T5qhrWWkJ5aCRDk14aDIbz6lrCGmGSn-RzCIJXNJxYGGCr-b2_FQawYtICGqvi3o8BpCdYESTf3ebzwyf3xWnCCXLHzURjwilrDdJ2yWHC', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrAmzK-MxjAqxVHFZUnMN6YTmw2fCU0Z7QaxY7SzpxLhoBxjxzSlRcedRcL5iwjVk2h4AxbnOhab2e0MdqXnOUiRDRD7sgWwUm903F3V6oiWW3TnaAkqGrbm8WRFJywVhFOmSIDwB1zGmC_rjNgDE7DOvG1eZ2WvetJ0wx2tCnhJ3LbZ6ytUGI0y1iJt7EPfBKIq-8tpu-K4XbsrDH3yri94ok98hCeOMaX6MG5iAeWzL1Zh9DSpdB0ogCuj' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrAQUi_B3hBq4cFVUsgpH16OpYC5Tf4NVCXdXXHKK8PVQYi9qrgZvhyHidM43eaiLDoqzT0-pc9jehSZfde4VdW0Kb5RxqPImZZQeu1lrcM6ve_bPbFaAP5n41QbrGxYnCg5tJoMw_IUOOdLFKJZkLYRBWyGUrl1QzcQeDDLxj6tOoXfZ4vjtJ-VpWZ2rumQOMyB1hQRRjwj28iV8jL1_hfTWUecUJZrvhdzmIFHBkFluFQ74Lz43Rq3_fe7BHdk', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrDrrMjpdmdfAM6povRkMzjVX0IGXJS_4W4R6xU6fL8RKCmblkT3nUJ7kspzmXuAn-khpOutlJr0F-0DtsV5pMPvWEPh4ks2oWIx_vtSxN65-C76qF9qOkOGxjHYrfwIQvDVDbBTCVeowsc-E-TPXoL-njZ7FfaIvxhQMunHPPIzHono3CZVPlluq1WL6Z54A3m3JDvPoLXEf33KQxkDmnpKrwNYXGZqPBCM5ZAlF9Rt_EEACqATWOgEfF87Tg' },
+          phase1: 'Phase 1 · Hang & Brace',
+          phase2: 'Phase 2 · Pull Both Dumbbells',
+          muscles: ['Mid Back', 'Traps', 'Rear Delts'],
+          equipment: 'Dumbbell',
+          target: '3 × 12',
+          level: 'Intermediate',
+          steps: [
+            { title: 'Lie on 45° incline', body: 'Set an incline bench to ~45°, lie chest-down with feet planted, and let the dumbbells hang straight down.' },
+            { title: 'Row to ribs', body: 'Pull both dumbbells up beside your ribs, driving your elbows back at a 45° angle.' },
+            { title: 'Lower with control', body: 'Pause at the top for 1 second, then lower the dumbbells smoothly to full arm extension.' }
+          ],
+          cueDo: 'Keep your ribcage pressed into the bench and focus on squeezing between your shoulder blades.',
+          cueDont: 'Avoid swinging the dumbbells forward at the bottom or lifting your chest off the bench.'
+        },
+        'face pulls': {
+          title: 'Face pulls',
+          subtitle: 'Rear delts · Traps · Cable',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrC6dQDlxMF84F_F5N6YLqZHeX3gURWTANitdmNkG9ZO851-29Xh7lUsKIV5giiHo0ZN1ctlvYRzt0I0RbkvyWzHoLtRYlZT0D4S7a530AHm-ORJ70JH_zg7f2Y5aVIE1xFbSv7klSIB01g8mIh8isp_NL3sOuU4cRq3Z8t5NlEf4nE0dF7pSijCQJxPiZyG5jzziOgDTLRKIemTf2oqmh8EvnmsNZBP-cB24SHLL8_BP54a1nq0JM12vbA', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrAF0d4NT_3qvTcy8x5qDXm1RtjhsYJjw61NYtju-xHoXZsydxuNhSoBWLmeRmGhPF2SjMRkoShL4WfTCIytN0Ek3zTfCg8M4AteaJmFBCdY1Nh5AU7Cq0yGBWus6Qd_41umF5GuVRXOQGMEv8CSyaTHjBKcg3ZEKdRE1uYVNTK_KiJ7LVGaYzgvaM1faER57Ckb_UhkEeC9mpTPU4h9--yAUxBL6WrpSk2LABxJPUQLXoz2Oxa4Yixbgw' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrB4nJpPK8Ab8O709TcwWuXyseM1NArMomuBdXQn81TC7-F0TNmi-j-uTUqt4OtGvcpQj6qJhV8KRC8_9oMhbIF2bpEpPgcNKP1MdvFlHCCHVq1kCWE995WvXb9CmuNeF-eJZISjiw6EJfR6VSV9Aes1wbbuuIuYJ6GrbVMs2o__pYKIAB5LftnSoOJWChq7LN4gUxiYBHHddoRGm73COQjDs0lrK1pTv_2uOPKKKoO-fgvukoufz7m5U6BqzA', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrBAZtaxSgpq4dNkN0cpX3bNVg0TVvs2YKCqMX_9JhNv2AdIb_X5n-_dsAZk3c0fpd0qOOMk83gWE1sjS3S8G4YuamDKcq2ePwAFzfalGcVaNTq-lIiWvPnM3QH1zWX9uQ0Tid9P_fSGugAHTFULRv_wKQnKsDr188uvbvT1kA3nOi5unB_9PVQragKFW8WoY6XlR4dPshLUt-9g585WjmNA9OSa0hoNI2cYUGTgs777LUPjG1HS97MVAqY' },
+          phase1: 'Phase 1 · High Rope Grip',
+          phase2: 'Phase 2 · Pull to Temples',
+          muscles: ['Rear Delts', 'Traps', 'Rotator Cuff'],
+          equipment: 'Cable',
+          target: '3 × 15',
+          level: 'Beginner',
+          steps: [
+            { title: 'Set rope high', body: 'Set a cable pulley to upper-chest or eye height and grip the rope with thumbs pointing back.' },
+            { title: 'Pull to forehead', body: 'Pull the rope handles toward your temples while externally rotating your hands and squeezing your upper back.' },
+            { title: 'Return smoothly', body: 'Extend your arms back toward the pulley under control while keeping your ribs down.' }
+          ],
+          cueDo: 'Lead with your thumbs and wrists so your rear delts do the work.',
+          cueDont: 'Avoid leaning back or shrugging your shoulders up toward your ears.'
+        },
+        'barbell bench press': {
+          title: 'Barbell bench press',
+          subtitle: 'Mid chest · Barbell · Compound',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrC26TGrv79BWXnR0H8xLr1ZGoP0tErJH6MRIayiVG9Zzi3pCQNBuorTNH4ag9XIEsQ69xFAseKn_b6V5TktX5nye9iz4VLLplxva-vcNQ_nZWF1L_ACsLF99WnwZ1Iqi13SfSizNvPaKSSOmyuV-10rGaj1MgK-lRfhkg-Oz9PCNsBYORr7_-vVQrhfLeZVlpZcLEf2jnJq3eFm2vJwXm0SjXHS4LBV1_06dqnKDtWXR0XdIFeUVb-DWnXalnfBZkqVzlY', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrBVyR9sFU1xBLl533TdQY_fboXcNgxlHPUp8j2Vgbi-2lGKgGcOp5nAIxZQUxMco9swRogVuI8Pt_3bxWzZxJqcqYTKQY08NWpdLRSvfXowQmgbmIid-ej1ilJmeQ2Wo9P_rWkQgHU4hGvOjak2l5OFDU_910WFaW7kSRMD0UiuemNWJtfia0B10dq4EjuD42fDGHSgXs3feccuDjPcq__bSBbHr_C_7dZp3k6VghyG_9cUSdeuuVkPqYD6FxOohJAC1w' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrC4L_BxFJMPgD-PJo3IGueRJezZkU7raMO_Ad-P6UawN-m-bnimah81Bhutq4oIOBziIDMj0sRPJ1J8nRHvFKochZeeEMBcO3ac7yZG4knFa-q_MaLL5j4T6SssK3d6GI5tI5gG3DCJ2NGFcfKxRqNtNYTZrAZ-2mJ27iKdHEWNu8qzpiijTa6rqA6LFGEKN2-ekQF8ErHv0bNpz7Ks9HOqomjs5AF5iMoVRrZfvai2y_POXjh8hRFeGl-Bo_ps79iKnfIz2g', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrAL1s2gDI6b-jF9Zc4b--2RH3VVQ2OhxuI6VRYy5V-NNYwwcG-cCq8TU1pcvA5GBTFNuegCMIEet9GpRuQFaJ4YrifSOm_BMRje5Y81UgZiHQxCzirnNQ5KN4DUtZyRBMVTodO2irGnDDic-Cp5jc4pauT_ILTBOO-PnqdyVoQkz-dPKV9rL40EhhdnQ9JyjVQCpcp_wKUuZjm5WcgDcxSkzTojfNCYGqRiIjzVl5dr8tE2fPAZwuUEsytNIKBLKipDlrNP' },
+          phase1: 'Phase 1 · Lockout & Brace',
+          phase2: 'Phase 2 · Lower to Chest',
+          muscles: ['Mid Chest', 'Front Delts', 'Triceps'],
+          equipment: 'Barbell',
+          target: '4 × 8',
+          level: 'Intermediate'
+        },
+        'incline dumbbell press': {
+          title: 'Incline dumbbell press',
+          subtitle: 'Upper chest · Dumbbell · Compound',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrD0UGTzZt9UBvLlFHd9Un8EvQZZ2Y-TykHNdetSou95vDzbzrybmtPJUKiWqR3DYxkOyqAu3jPS-wJxogEeC7yyEBN1HyW0ZWCr_UB08hJSlj0dZHOyKIPWigRe-EZTFsZvh-5j_6gfg0EfsopAUGtS3JJRAqFOo0KArQRmjVAgqEWQylasdq36wjlxgAlQaHcAh-a6C-oyAN3sGCqytBE1DcQ4gpHTfDfh2MkJ7Uz7z4hXVVmdDe7QeeSXuS-j1Q', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrAgJLmTJDPKLACrqEEgAWOQDrLyd4wdI5armK5XxDgFktXKvmO6iFEYhtpMSJH2cXFaHGMkCltkzC1Gdo1ADCMZmdkFs-oeGE7VksKQ5HdQBAHV61Ql4FUMbpjshOBr8pYR4Dc0RzkqQ_c_sIvlw4Z543fzU-7j8TXh3yvZPJ1O4RS9ORbA203WFgGB4qc7BjQlZtPcFTztColiUKrCTkuo02I90gDiDKeMVxVzfoldH7w17lrhRrtFgLkAz7ARpw' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrBhLRwyCfTD59cWQfztxli-ulS1laCJf9Y-NEes4cgqUpL84VehkZYfltOIOdceBH3MaDNds7kvbnVQ6jForpBOxnTYN-f2i_DyF4ZJESKvvAG-4MgBpBME9FeDqsBU18AjYO8PTdrpBb_ThhP8Wu5eJYnRXrIuBNwfUIkNN4WVy0fXgKYbJVuHfsOAFtdSBbYU_5-4LdAx6Z60Ugvf8wkn9ACimWf4dHaq4srJ7LRwV5syf47_bwNXno7ngw27suTY5A', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrAds8gyBaSUo_9puC5RW22XC9WnpRQnAXcpfBJ8TmuncUbtCN47hIEhcB6tHIvceF98sL6QSgGJh7AwIO9xrd4BbTRcVvrI7CE7vz1h8OjTmWy3brDSIsG1v-u0dJuC9GS1DIGiQnp3hjqNx9zdRx6Qqr5Kn2NmJLR7QZuf-PwnoEHMPsYU_EXM5GupyFTqdz1pVL-dnzGtcaS1oczuTOMiPyCwHxOQeeIr2J5NVxxc6P2mtPBvRREVPfliuwnFIN8K' },
+          phase1: 'Phase 1 · Set at Shoulders',
+          phase2: 'Phase 2 · Press Overhead',
+          muscles: ['Upper Chest', 'Front Delts', 'Triceps'],
+          equipment: 'Dumbbell',
+          target: '3 × 10',
+          level: 'Intermediate'
+        },
+        'cable fly': {
+          title: 'Cable fly',
+          subtitle: 'Inner chest · Cable · Isolation',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrBlOpExPHeOz_XQM0QqfT12PESBTV1q8Z38Pmq60Tp554vojaqJY4_nlbyCT_j2XCbHmPamLG2AsSNI9gx0t02XUeNC-7qZW8torwog_E3EAVsMTCriAfhRZuCRbAsk-zo8ulIq61c4gFv6L00pxoH41n0081x7hr3LXw2V2__qGVixciv-nX6Qxlq1u32eBTXsi7_gzcP73M4A8ol3I3cR6dbkpn0XDAdWY_quWPl-ZeHuKBN1akL5', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrCaV90ODz3aKouTzrh44GKOx-BigYqf0cBhvNA_Qi6AbWrTih2rvLJ3Nv5iOKC4e3XRV9Y2qokQuM_7Ut-E78p_kyL9qwL8uQ5aCX8WvROxRk9tI1MwyP2EMhzzapp1MOuQDmbzLHuutzxqvj47SpgV3IqD114c3hVomfSd9BQOzhDcPoOvF-Kq1gtjfMI4DM8iHSxgYkCpHGe8pS7l1cuMyKpZXmNmhNsxIqrQ96x4-kKa8ND7MMM8' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrAAhIxbUPsPMQe8-OZytvISSlkmYpCgBF70uyS979enobxOMI0d8m-P57zvHZmk_5MTXAnrkyJlcrHAueeT1G33LoNbp33eKU0h-ZQwS-DHotkmhnRmwCsEPU7XOrL0lXnZ8gmpGAb405MuH0ap4upwqEdEP7DZRaMPW3VsyEPm5_gYwtTf8dYjCjbZQOL9Z4P_mC069OGZq4d7wli4kv0gy5oTzlEVjq_TDfqA12cf5-RXuVVu3fyHu5iV', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrDmu0nxfTJ-oed7xsKrtKa1KFJE9L3SL3ao8iihyN7OCAH8AkUAndR-kbwQzpRHg-vLRTGVP0K9HjkzXrI4Mf_gnUzu1V8hFlaqCg_zn8_vP8ut8S53WlOBUEqn6-YQd0SUnTjenDp6vStflk-E39O26mVYQvXJh-XLJYgFwOmSUGkyCG67oaedL9-daGj-cwNGPtIDpEP_lUWsgVmQ5Znj4qbb4fxJ9Yl86Bi2bqob3PrnNIoETd2iRw' },
+          phase1: 'Phase 1 · Wide Stretch',
+          phase2: 'Phase 2 · Squeeze Center',
+          muscles: ['Mid Chest', 'Inner Chest', 'Front Delts'],
+          equipment: 'Cable',
+          target: '3 × 12',
+          level: 'Beginner'
+        },
+        'pec deck': {
+          title: 'Pec deck',
+          subtitle: 'Chest · Machine · Isolation',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrDJDOqBKYs9qDsLjImn6-30YKIC90XxyFMtzpytETqkPdsOzsQ1oPJcYKBfwdB9pvWb-GpLuLxVfopvJ2At5d5o5DUqZn8_wMSTZrXTppoZBp9gPLE1CHFdraMr4jrLbEaToFyKfvD5nXQ7QQpXLb7-4bdJyAvdfzj8b7Pc361Pl7dZ_g2MZ-y8aC_SPCGqm63pqIIk_ffFfORb51WPbShoedggbJ7mCR8rDPzsFL1MZv2kemI6CNJx', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrB7l69-TCIL2093y0DW8xqP3Cx03aZPEpe-KYJEb6yiMvndo5AZ9wTR8SDaZzh0eSqrIgVKQcYfOFtgd3PwaToLwSKTrhp3ha4Wyqf2HtVIW0fgFvKcb2Tcg1T3xzm2zAPYxmemcDxljM6SqaiEhbU3wHv2wW9F0Z40_cpxo-TdLmCEy2Qh2rsfX07FvR7HLFe7lYb82H5mBFtO0iMHf05F9Iq8ynN2F03nyIK9sRX0WZg1rhcSzg' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrAqX8XAgsoknaUB9UFQMa-gH-GAo6PUi2zzWUe7VJdvHMJ8ZMW61VYl5N62v2lDUIiEip1C8FVfuHAZ1fUbJWHtmzNz5jQZA2BcP5y9UoVrQ2McNVdmJ3gXjhSqEFHJcY8z9W3W4ngLUq0B5POwZpTUQETIS6SlU9-Ghzly8H_7GHxrt2Dcpaf8qyY94m7IAg5-EAJcwa9Dp9sV57StGFg9_9PSHy14xcnXJpS5bTIDMYXkXIp4C1HsMcQ', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrBDLq-2Gf4B2PCrcJlJQ30imdXX0VfdZmshZLuPEufh42Uc_cDhMkAEzqzibtYj1TGoyXSq0ggplcQ7BTQGbcgFCuTWxVkFOF2cd_V1-hoTHAhMePzthTrl7iq6u2Q2nIohsoxaiOPCZw8wae9ii3qWzYZ3A7fcAZG1mu4cVsnKzdIGAhCrVkHJQmmL6mAQlwDoQ1pDf61wF1QR9gdY74hEvsaCBVledsnV6WBVTfs4U4glLKmInP99rw' },
+          phase1: 'Phase 1 · Open Stretch',
+          phase2: 'Phase 2 · Bring Together',
+          muscles: ['Mid Chest', 'Inner Chest'],
+          equipment: 'Machine',
+          target: '3 × 12',
+          level: 'Beginner'
+        },
+        'incline barbell bench press': {
+          title: 'Incline barbell bench press',
+          subtitle: 'Upper chest · Barbell · Compound',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrDtsKTWxqx0pqtNjx6lCfQE03zdwacHjoY4vEVyrRNKKm8g_23Bmk79XWHfj0AG7TFx5xeKyCYll9xnjS1emA3xxIURDniHQ0ppU4ffdv_hjlwujKsorznnGFaWs7B22dPnoAsdw9fSxMREdkSOKkW5Rcj1wNcMGJd5nYnYn4sDxefwEJGDFnvWJ_snmfysCgCjcmQrxer39lYX9Epj1Nfqmr783s8P_KPyd0-HVG3YFIODf6ld_FSo2H2C--GeuFkliTEFbDc5WT2x5g', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrAmOR-ZzJwUubeZhW7LtChA3qWUZFlJ20QVH21m3ONFg4lJjmA3KYPXnJFxygMfl1EK8dINWgqrjAXYiR90D_XzCG20cW7SLXzF54Tygh5uDdjfgkUBrQrmRbFOSt6VC102OnI-JnwfxHItyFbtYkOpM1IJJLtBWGGzxUWXdpFEhexq1QqREfmEXmzaQ6ePLqAEz7f-Q6fQuqqP81tK3Elr9Efn4q94Lsln7ifXW2LeEsjoxphOCtpJbu3Dkmn-DO5jiyPRwhPxPVDOEA' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrDMcJJrl9l5GTjTIQDuA7xo27kYXmvp3N3l68_JEIucR0WBrfTsTUbeklSNt41ZSGPfGh2Y76fx3_26lWdpu90ZzHqROcuLJVn-kTDfNbymZMM_k3qWUPy2-2ORexWvunhr0SdjuTf9bWPIaZ4xCJtCfgTfbphWrbKY8IZz8HPdMWIFq5y_rSg3iwewAxbWA3XJlJKYTbQSK9i2oGJUIm65ONrOQLA7siryRX_uV4MTVB637b-2K0q0G2gQ6Rit4s0kNIXiU_wSFkFVdWhUAA', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrB57p8zvlTohUgkzC5e2vIEh8hxl6ZCjJYp4HEXSjHWPMV1k1kdNm6gUAgnGN50V26ZJCbhpIJRjC8sL0X_O9O95557Q3Plx86sy0HcNf_vMscGY35HC1A3GcZqVqYt1vsIxuALg3sDNg-vbVnRLBCiDzhgQdYh7xlQ1mJfU-MIG44bNbY2172lzA4K-Lca_QEdVQbRUXb4m2emv6wPMjmNjipYgAsMBi5mf-iwFY-r9ZDYdZ_H6eZsDAZBW8wrZpWjdywWq1og8rmF-0o' },
+          phase1: 'Phase 1 · Unrack & Brace',
+          phase2: 'Phase 2 · Lower to Upper Chest',
+          muscles: ['Upper Chest', 'Front Delts', 'Triceps'],
+          equipment: 'Barbell',
+          target: '4 × 8',
+          level: 'Intermediate'
+        },
+        'flat dumbbell press': {
+          title: 'Flat dumbbell press',
+          subtitle: 'Mid chest · Dumbbell · Compound',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrDqcOsVhGhape623QjsFv2PgloG1QpFrXc-KZ8LEpmlw6LDTwqHmkimpIrwiMoYNpEUswHBcbnQyBne003X6u8993JKuKxymMCY02uR0CTkvCs8Ygu2Zk5GLQQLAZ5Oabqq2X7xXyIqCfUH4z0zxOVG6DoJLorEjEWd70Li1ywm2M0obeIHqajlimoHP1hFyhSD-DLN6XKIJX2ujMPTQf4hS0-aIfLjM-Uwzku1imr8rB5CeeeW2Snvyv-NPDw', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrAvWu9IIyVa5c19EmxlqpIQ7JfxsGEmkIy9ddUwJg_dvA17FinW--mCKNH2tuQMwYCi6tGkMchVKRHCHPHm1lVLTtE-EOSLrQtn10woN7BfxpQU_MnxQh7cFvdEGd2oLWF6bA3QdNfKNe20PHvutQvGwfsGwlk8LMCy1NDlZ4tgveeG9g24rJU2lNeYYKZwcjevak9mc5rQSrppvLsgsUp_XEOgiuKDh29FCqUNJNUf0Nk2oVMLR7QLEzc9iA' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrBVPkzVqlKBDTCdwATBBPWyoiPriWpR-wpekfCcsJpQ8uFtkJwXuQslIOhvvBKkZKKLYlLppfHk6qQzCpFQf0QFzMg1nLnuUrU2NBUz4VnR-IfvGRr-tA3FbevPLBmgiOg9OYeupxSva5PrLeUH16rOC9auqlKJHADQwvZRl0TGY42VnZkosgf4Qgygu2rTc8ufb98mu9Q_klJY8GDi42UbbOWlA0QVQ-fO1h4veDUaBXGr9MSbisEA7654iceprw', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrDYeSnkeujwLdfpOQFvvVQIzNpRBn-4Y2jx5x8ONmRCFq26gBQDEo2tNjpU5mPqtuKD_yjWtuYUx79euW202Ocp-PWvR8DLtBywWA87YLE-ki7bVgoCoc_OVqc1D4dcaDwcUnl2q8luLaORHpgcEo3ECP-3tbUw-FAQZcXMHLu6NdpseBD7q4iZEGUE3FrtpzSL3OOjCO9xkCY7VbvfyD4zaLajTVoDZmmOUo93pIfmNhvVoxoCwbeTDv54oVs' },
+          phase1: 'Phase 1 · Chest Level',
+          phase2: 'Phase 2 · Press to Lockout',
+          muscles: ['Mid Chest', 'Triceps', 'Front Delts'],
+          equipment: 'Dumbbell',
+          target: '3 × 10',
+          level: 'Beginner'
+        },
+        'incline dumbbell fly': {
+          title: 'Incline dumbbell fly',
+          subtitle: 'Upper chest · Dumbbell · Isolation',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrAn_FIKqhcN-AU9LHEaZQ-P96Yo0YvuyejXdPfMc9OvO2g98B2ryCiygNUF2FbhnWfEBbv4QWEOBNNgX2XKi8DcieZHbvD7lqvD2wcwz0WwRG-EmOHArmw68XUh60hNH8ojRq1YBL1r-XHPPQO1JhpwkZAwDkTkGtq3vh1YUb6qK129nPu4tjBFReLb1avsA9alpxAheLqfXJ_UJ_g9Gz_MmwPVRYRwQ8AbacVvtfFZeHKAd6t9mSW2m_MXDaM', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrCGRqn67PJ_VmBR4_O3gHAzeiqRs3gBHZBMx16YkbYP5mDTRRVpkAU8Zbg4cZ61dHbvHGTEWHVJlsfbaDkKoIbVRaZzaRRphrb9v3k_kiUaHHmj7To0zA9IstNp-_IlNmxASsrEMQ4MohtpVqhVJIqobqpN1cx7X37ShBco5BRB1_5ARcxW7o4GGdYJYJxT2Te-fMhHmQoijlr__labNwNpqUtWSTSRbR-pr23JMW9DN4mqgK66i2h2cgLzhbg' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrCzSFmyUQU6Qzh2V2_Y99eRdFsTp0WObt2gaO4Ny4qXlrGcmK3nipfdgZyCj04pNUdryujpmO3ZdPwn_pJFCS9NZfJTtcVO6mFgdzbnBJ0iraD4wEnz8qmmCpNPOyl3U9t2Nux7AwS4CsS5UmzPOSKCpFNJe8IqrP_Hl_GrfD7Ez-VQvoixs9Mcaqy0O4ltnoUV9-Kpgj5yY3arMKDhcd1fdo4MkwzVjJk9VVS9pYwgm05mDwajunk2BuK3C5oRO0E', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrCwtutZgyqrkJHoZwI9L6AHS0k-Eyqx_d0R9aJfKUrYwVQ6xrzcg8DUTlBeErgBh8ajmATcqEEU3TPl1m4Q35aaOGYplti5v-XmtjYryMwHkKbTezLY6EQ9yiSXQ3TmvXntr47Wle-Q2w-Vdj-5Ud8QbhDnKbyHtT8YJiaR4gfqh6wo64-CbZKULhIuXTj9xkYklM9IrksjX-tjmJw0zdDccI5M_twjYajmkTkkbRsj7bsHID1u80Tn8OtTnW_udQ' },
+          phase1: 'Phase 1 · Wide Arc Stretch',
+          phase2: 'Phase 2 · Sweep & Squeeze',
+          muscles: ['Upper Chest', 'Inner Chest'],
+          equipment: 'Dumbbell',
+          target: '3 × 12',
+          level: 'Intermediate'
+        },
+        'chest dips': {
+          title: 'Chest dips',
+          subtitle: 'Lower chest · Bodyweight · Compound',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrCEci60MXGY0SLFJ1okDbLcn2zNQ_IdI5Fgxy3amb6xz1Tcg3EzUTAuIHtLAA4rqQx5gAdyjnXRmwM_ijnvDCz-5DQYx8OdzFsiSu6lHpbNaL0ah0kxE-bVn-YlCHDK_YuGCbf1YLSLIWai4dW18WrpGrk5TOEdJnQRdnugcrHroR6jKjMuoVdtybo_HJnqx4Q52msOjrrRFxrh92UnbtOIeJ8TAT3Uze_fQbGKe_Fads45HOvxhFodfho', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrBEC2B0t5yBx7BoZXuvBo6Spd0riHaCgTkfyppqPBTgZp4bQn8aWUReMt9sBy_2mwQ9NZYZhMPYLGbPKAuJr_ogPmUvR5yxzfGF0-hDRiDLn9Phh3TSrINSEMjOTP2t18gnOVXAz0gRUgTXazTkCGUmgtsV_bkIrwIeuYR_cXJOJpQvxm-jgkTkEafroepd8bMZW_dNZp7UXc3UQjnpUgpVd0dBQlFYxBCHkwrlTVvxRxxpdokQ8b-PZQ' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrAOZ1FbJtDYMV8SX4DN0roQnjTvQaPg6KyDiFmQS2qN_GTJhDpc2XutcdIIaODNIJqkx37ovQpscHKW2dn3kNMgREBf--2O7R92IfoJCXu4xYUZL_IRe68fcO-Gv2CguHv6m2Unid8rd6iuvty2t2xX7prxY0VfBBYHpRq-mUXerkizAk6oMjyLiiwKqIIGPvpnq3_Fm6or5OAcsQ_KWSpH7Xf1jL0hU52IqsiuK482x5h6zkcRTE6tGtVnHg', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrBE8ighk9fm33kyKYuU3fyAeKpaTpujD3_xWSttEuItifqmt-TK-Lvf0rdqLfAOSumEPk6_1aHtp2jgOlvfnb86AO4yfsRNYwkc0A5ahSXFbWG04TTfRrWppJ64R9haH8fsGKy43JYdb8Xg9POJqoYwhH1SL2AqHR7yEgR-ebo_ms8R4_ExDVlQXuzvxztC1x-MAOfrSoOurFzdezg24-3qxm0cRqn-Us0aTMD4RT6XynbywMWch-76ZRzw' },
+          phase1: 'Phase 1 · Support & Lean',
+          phase2: 'Phase 2 · Lower to 90°',
+          muscles: ['Lower Chest', 'Triceps', 'Front Delts'],
+          equipment: 'Dip Bars',
+          target: '3 × 10',
+          level: 'Intermediate'
+        },
+        'push-ups': {
+          title: 'Push-ups',
+          subtitle: 'Chest · Bodyweight · Compound',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrDr1RAKV8cZCxZIsCu-Pb0gHQXnRUfl9awublaolqNGQkrqxIzbE4xO-G0u0sYtXG8wMBBjvWyf8n_52mtHwLbOCtmrOYFKYTXgdyxqGrqQt_8wtWi6uBl9doRvgXcJ6V_aPECfvz6sjmYZabsk7ozkMyAHQ2zELu_nyuoy88FbQljxOSAIoeH2ujV5niZd0mEaSgNvVLLdQxFb9mv33cVc7-LYy71ADLBeVt2tr7RY8nRSxz9Ham4', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrC0aSANeA3Ici8buHMvLpT5bAmYspmkoyGrd0UEA8P4CMzg20-GRlqM_fQxJOat3kwyrsph3yQBKE1ZwHIq4WILcvPqGJAoaqbFxzhNvB8Qc2mUfGyfTAwVWfsZcs8nbVPztudo_J-HwpfJQVSsUKwroBiK4-p6whfFoyt5hVCypTAVjPZdyxX9jU5_P8yrJYKgtcNXjQgQLQPCT09p_KYdwm4pzHQ5wjdLgO7VuMW22bgMzpY-' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrD0PGBVQSrASyEbY01L4rvcWgGfFBSNR9LKVMMvD_7F2wAuIjsyrw0fic7EQcvsGfftlhSjDW8d8YmmImSJ6olp784g7gIVHdoIe8NLIuSGSqBfjBM84RQR4YuuA0qxHekGImL5Zi1qTF7qpVQzU9NI-gl0_GgHUs4yHhmlTZsfDK_Qak2fdoA558DHz433ngyjJwNW6Wjlk3sHLu4Z3KdYKve7RMon0VgDbDZqoKs6awmynzjzJ1rO3d0', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrDpqOq-srxXNO-4bfoepKB9eHU6CdSmTAp9ztJrBpK9LQpS2QiKjhJy85Psp0hr5GBNcpNWjiHuAlFDvioHaPsJjCDp-BBSmb7lyvJSUI1vaDxfSrmQmRJZaLSnckbFZCC_Fr42RsW23aVzqhYxIKJ-qDozuop_PDbt2H4psj6Po-cPQKh1MOjNl-aRTwF0aR4O-T0FJmLIZJX5kdgC3eXLxSmUVadK5vvS1Up3J16l9hPU2RFGYds1jQ' },
+          phase1: 'Phase 1 · High Plank',
+          phase2: 'Phase 2 · Lower Chest',
+          muscles: ['Mid Chest', 'Triceps', 'Core'],
+          equipment: 'Bodyweight',
+          target: '3 × 15',
+          level: 'Beginner'
+        },
+        'decline push-ups': {
+          title: 'Decline push-ups',
+          subtitle: 'Upper chest · Bodyweight · Compound',
+          male: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrCaIZd0BXAMoYb35RSzMGigTEoxGxW-Qp7hlDsbzeCoywfTFwxAOl2bfVHBfjOHQBlgxtcsraTXlwcAKQqTcnZ7g6XrW_0HdERKf1lN78WrptLDtAyouwn4J-V0H_VQ5R2efDZvhntGTKY7ZYy-IFkt6YQH0zOAZbD75iuoyLVzghi1Wn4lo4BuIpl2hhri9ixQtNhDjZmAz6ouwtkm1EO5S6iMAGZ_xxlSlDI1gZgK6MVEWVTf1KuSMjW3JzUgxek', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrAfb1IfJyeewYc-EdnXCN6T3uTamolyHL5bQc2buBDrsUxq44wcqEfbsUjubOj1oK2GfOr1r9ezS1LVL8qXaSmlFYysgYPhWGDnQlUVMW6OUeTmlWTyfl96FO80yJWtrqOEu72nf6hcI1dZ9qZdDsjf6ruHzd1Qior1OBvS-2rii_M-HuhawTdzRyUsEkdRGB-k2bJ0pAafqHrYIlJqHBBzOar57ebiYLZb895QZCdYiXvDSBQXjdEdaK0ZrqsU' },
+          female: { start: 'https://lh3.googleusercontent.com/aida/ALJJyrB2_WEn4lCoAdiyWaJaHi3DsxMXhMfdsBq7wnOVGAONHTpDxsrk6eNfz4gIK2BPmhnbwMAQPwuIHlaDbI1Ae3bf336N6W9ck_Ab8gMcomU6NdQleopF-e6J60WrUrL1uTcGgjbyg7cusvxRD1AVcoNJmM6x85kqxS_YFPn8_gVVw_sQTmVyven3kPb2Ra_1IJUWJVVlgFwx5PG1dJpLR3t94M-NaOGU4l5LfAC7-fjS9NIbNv9_8Jvr5oQ3MyIixapK', pull: 'https://lh3.googleusercontent.com/aida/ALJJyrAa_2KVkLFi0ydl9BZovpFUrafPYNCksRQ-uKM6eymrGxZHZQWlj1-2QQiVOM9-KsTIctyBana3LWWvTPz_6-RBC0gIuN7wywTjTCXsVAWltzYpjDAlJm1Tv6ntIkHrIVPCSyd26XZKCV83BUnODHXeBd9PmXOOUl7_E567dULoWZl6u_JZ475CrIKPVkXXqNQK76Zti_rTM-Kj-5ZgU1HWcYNZYfFkE21xZSaWUFvEPCHULpC0tMflALNyWLig9qQ' },
+          phase1: 'Phase 1 · Feet Elevated',
+          phase2: 'Phase 2 · Lower to Floor',
+          muscles: ['Upper Chest', 'Front Delts', 'Triceps'],
+          equipment: 'Bench',
+          target: '3 × 12',
+          level: 'Intermediate'
+        }
+      };
+
+      var frameStart = document.getElementById('frame-start');
+      var framePull = document.getElementById('frame-pull');
+      var phaseLabel = document.getElementById('phase-label');
+      var formatBadge = document.getElementById('format-badge');
+      var timeReadout = document.getElementById('time-readout');
+      var repStateText = document.getElementById('rep-state-text');
+      var stepBtn1 = document.getElementById('step-btn-1');
+      var stepBtn2 = document.getElementById('step-btn-2');
+      var playPauseBtn = document.getElementById('play-pause-btn');
+      var playPauseIcon = document.getElementById('play-pause-icon');
+      var modeGifBtn = document.getElementById('mode-gif-btn');
+      var modeVideoBtn = document.getElementById('mode-video-btn');
+      var genderMaleBtn = document.getElementById('gender-male-btn');
+      var genderFemaleBtn = document.getElementById('gender-female-btn');
+      var bookmarkBtn = document.getElementById('bookmark-btn');
+      var bookmarkIcon = document.getElementById('bookmark-icon');
+      var switchPills = document.querySelectorAll('.ex-switch-pill');
+
+      var currentKey = 'barbell bent-over row';
+      var currentEx = catalog[currentKey];
+      var gender = 'male';
+      var phase = 0; // 0 = start, 1 = pull
+      var playing = true;
+      var mode = 'gif';
+      var timer = null;
+
+      function renderAlternatives() {
+        var altList = document.getElementById('alternatives-list');
+        if (!altList) return;
+        var altKeys = Object.keys(catalog).filter(function (k) { return k !== currentKey; }).slice(0, 3);
+        altList.innerHTML = altKeys.map(function (k) {
+          var item = catalog[k];
+          var thumb = (item[gender] || item.male).start;
+          return (
+            '<button type="button" data-alt-key="' + k + '" class="alt-ex-btn w-full text-left rounded-lg border border-outline-variant bg-surface p-3 flex items-center gap-3 hover:bg-surface-container-low transition-colors duration-state-change">' +
+              '<img src="' + thumb + '" alt="' + item.title + '" class="w-14 h-11 rounded-sm object-cover bg-surface-container-low shrink-0">' +
+              '<div class="flex-1 min-w-0">' +
+                '<p class="font-title text-title-md text-on-surface truncate">' + item.title + '</p>' +
+                '<p class="font-body text-body-md text-on-surface-variant truncate">' + item.muscles[0] + ' · ' + item.equipment + ' · ' + item.target + '</p>' +
+              '</div>' +
+              '<span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        altList.querySelectorAll('.alt-ex-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            loadExercise(btn.getAttribute('data-alt-key'));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+      }
+
+      function applyFrames() {
+        var pair = currentEx[gender] || currentEx.male;
+        frameStart.src = pair.start;
+        frameStart.alt = currentEx.title + ' starting position (' + gender + ')';
+        framePull.src = pair.pull;
+        framePull.alt = currentEx.title + ' pull position (' + gender + ')';
+        renderAlternatives();
+      }
+
+      function loadExercise(rawKey) {
+        var normalized = (rawKey || '').toLowerCase().trim();
+        currentKey = catalog[normalized] ? normalized : 'barbell bent-over row';
+        currentEx = catalog[currentKey];
+        if (rawKey && !catalog[normalized]) {
+          currentEx = Object.assign({}, catalog['barbell bent-over row'], { title: rawKey });
+        }
+
+        document.getElementById('ex-title').textContent = currentEx.title;
+        document.getElementById('ex-subtitle').textContent = currentEx.subtitle;
+        document.getElementById('spec-equipment').textContent = currentEx.equipment;
+        document.getElementById('spec-target').textContent = currentEx.target;
+        document.getElementById('spec-level').textContent = currentEx.level;
+
+        applyFrames();
+
+        document.getElementById('muscles-row').innerHTML = currentEx.muscles.map(function (m) {
+          return '<span class="px-2.5 py-1 rounded-full bg-brand-green-soft text-brand-green border border-brand-green/20 font-label text-label-md">' + m + '</span>';
+        }).join('');
+
+        switchPills.forEach(function (pill) {
+          var active = pill.getAttribute('data-ex-key') === currentKey;
+          pill.classList.toggle('bg-primary', active);
+          pill.classList.toggle('text-on-primary', active);
+          pill.classList.toggle('border', !active);
+          pill.classList.toggle('border-outline-variant', !active);
+          pill.classList.toggle('bg-surface', !active);
+          pill.classList.toggle('text-on-surface', !active);
+        });
+
+        phase = 0;
+        renderPhase();
+      }
+
+      function renderPhase() {
+        var isPull = phase === 1;
+        frameStart.classList.toggle('opacity-100', !isPull);
+        frameStart.classList.toggle('opacity-0', isPull);
+        framePull.classList.toggle('opacity-100', isPull);
+        framePull.classList.toggle('opacity-0', !isPull);
+
+        phaseLabel.textContent = isPull ? currentEx.phase2 : currentEx.phase1;
+        timeReadout.textContent = isPull ? '0:03 / 0:04' : '0:01 / 0:04';
+        repStateText.textContent = isPull ? 'Pull' : 'Start';
+
+        stepBtn1.classList.toggle('bg-primary', !isPull);
+        stepBtn1.classList.toggle('bg-surface-container-highest', isPull);
+        stepBtn2.classList.toggle('bg-primary', isPull);
+        stepBtn2.classList.toggle('bg-surface-container-highest', !isPull);
+      }
+
+      switchPills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          loadExercise(pill.getAttribute('data-ex-key'));
+        });
+      });
+
+      var params = new URLSearchParams(window.location.search);
+      loadExercise(params.get('exercise') || 'barbell bent-over row');
+
+      function startLoop() {
+        if (timer) clearInterval(timer);
+        if (!playing) return;
+        timer = setInterval(function () {
+          phase = phase === 0 ? 1 : 0;
+          renderPhase();
+        }, 1200);
+      }
+
+      playPauseBtn.addEventListener('click', function () {
+        playing = !playing;
+        playPauseIcon.textContent = playing ? 'pause' : 'play_arrow';
+        playPauseBtn.setAttribute('aria-label', playing ? 'Pause demonstration' : 'Play demonstration');
+        if (playing) {
+          startLoop();
+        } else if (timer) {
+          clearInterval(timer);
+        }
+      });
+
+      stepBtn1.addEventListener('click', function () {
+        phase = 0;
+        renderPhase();
+      });
+
+      stepBtn2.addEventListener('click', function () {
+        phase = 1;
+        renderPhase();
+      });
+
+      function setGender(nextGender) {
+        gender = nextGender;
+        var isMale = gender === 'male';
+        genderMaleBtn.setAttribute('aria-selected', isMale ? 'true' : 'false');
+        genderFemaleBtn.setAttribute('aria-selected', !isMale ? 'true' : 'false');
+        genderMaleBtn.classList.toggle('bg-primary', isMale);
+        genderMaleBtn.classList.toggle('text-on-primary', isMale);
+        genderMaleBtn.classList.toggle('text-on-surface-variant', !isMale);
+        genderFemaleBtn.classList.toggle('bg-primary', !isMale);
+        genderFemaleBtn.classList.toggle('text-on-primary', !isMale);
+        genderFemaleBtn.classList.toggle('text-on-surface-variant', isMale);
+        applyFrames();
+      }
+
+      genderMaleBtn.addEventListener('click', function () { setGender('male'); });
+      genderFemaleBtn.addEventListener('click', function () { setGender('female'); });
+
+      bookmarkBtn.addEventListener('click', function () {
+        var saved = bookmarkBtn.getAttribute('aria-pressed') === 'true';
+        bookmarkBtn.setAttribute('aria-pressed', saved ? 'false' : 'true');
+        bookmarkIcon.style.fontVariationSettings = saved ? "'FILL' 0" : "'FILL' 1";
+        bookmarkBtn.classList.toggle('text-brand-green', !saved);
+      });
+
+      renderPhase();
+      startLoop();
+    })();
+  </script>
+
+</body></html>

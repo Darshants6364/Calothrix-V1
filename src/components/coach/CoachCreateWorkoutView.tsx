@@ -42,6 +42,7 @@ import {
   type WorkoutGoalOption,
 } from './WorkoutPlanSetupCard';
 import { generateOrRefineWorkoutWithAI } from '../../services/coachAiService';
+import { ExerciseGuideView } from '../workout/ExerciseGuideView';
 import type { WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
 import type { CoachClient, CoachPlanTemplate } from '../../types/coach';
 
@@ -55,7 +56,7 @@ interface CoachCreateWorkoutViewProps {
   onShowToast?: (msg: string) => void;
 }
 
-type BuilderStep = 'overview' | 'browse-exercises' | 'plan-ready';
+type BuilderStep = 'overview' | 'browse-exercises' | 'plan-ready' | 'exercise-guide';
 
 const SETS_REPS_PRESETS = ['3 × 8', '3 × 10', '3 × 12', '4 × 8', '4 × 10', '4 × 12', '3 × 15'];
 
@@ -148,6 +149,12 @@ export function CoachCreateWorkoutView({
 
   // Saved confirmation state
   const [savedPlan, setSavedPlan] = useState<CoachPlanTemplate | null>(null);
+  const [inspectedExercise, setInspectedExercise] = useState<{
+    name: string;
+    setsReps?: string;
+    muscleGroup?: string;
+    returnTo: 'overview' | 'browse-exercises';
+  } | null>(null);
 
   useEffect(() => {
     if (!lastRemovedEx) return;
@@ -1127,6 +1134,20 @@ export function CoachCreateWorkoutView({
     );
   }
 
+  if (step === 'exercise-guide' && inspectedExercise) {
+    return (
+      <ExerciseGuideView
+        initialExerciseName={inspectedExercise.name}
+        setsRepsOverride={inspectedExercise.setsReps}
+        muscleGroupOverride={inspectedExercise.muscleGroup}
+        dayExercises={activeDay.exercises}
+        contextLabel={`${activeDay.dayName} · ${activeDay.focus || 'Workout'}`}
+        onBack={() => setStep(inspectedExercise.returnTo)}
+        onShowToast={onShowToast}
+      />
+    );
+  }
+
   // =========================================================================
   // STEP 1: NEW WORKOUT BUILDER (Mon–Sun Top Rail + Direct Day Editor)
   // =========================================================================
@@ -1467,14 +1488,33 @@ export function CoachCreateWorkoutView({
                           </button>
                         </div>
 
-                        <div className="flex-1 min-w-0">
-                          <p className="font-title text-sm font-semibold text-on-surface truncate">
-                            {ex.name}
-                          </p>
-                          <p className="font-body text-xs text-on-surface-variant truncate">
-                            {primaryMuscle} · {ex.muscleGroup}
-                          </p>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setInspectedExercise({
+                              name: ex.name,
+                              setsReps: formatCompactSets(ex.setsReps),
+                              muscleGroup: ex.muscleGroup,
+                              returnTo: 'overview',
+                            });
+                            setStep('exercise-guide');
+                          }}
+                          aria-label={`Open exercise guide for ${ex.name}`}
+                          className="flex-1 min-w-0 text-left group flex items-center gap-2 rounded-xl -mx-1 px-1.5 py-0.5 hover:bg-surface/70 transition-colors"
+                        >
+                          <div className="flex-1 min-w-0">
+                            <p className="font-title text-sm font-semibold text-on-surface group-hover:text-brand-green transition-colors truncate">
+                              {ex.name}
+                            </p>
+                            <p className="font-body text-xs text-on-surface-variant truncate">
+                              {primaryMuscle} · {ex.muscleGroup} · View guide
+                            </p>
+                          </div>
+                          <ChevronRight
+                            className="w-4 h-4 text-on-surface-variant/70 group-hover:text-brand-green shrink-0 transition-colors"
+                            aria-hidden="true"
+                          />
+                        </button>
 
                         <button
                           type="button"

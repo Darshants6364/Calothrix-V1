@@ -60,6 +60,7 @@ import {
   inferSessionDuration,
   inferWorkoutGoal,
 } from './WorkoutPlanSetupCard';
+import { ExerciseGuideView } from '../workout/ExerciseGuideView';
 import { BreakfastIcon, DinnerIcon, LunchIcon, SnacksIcon } from '../Icons';
 
 type PlanScreen =
@@ -70,6 +71,7 @@ type PlanScreen =
   | 'add-meal'
   | 'workouts'
   | 'add-exercise'
+  | 'exercise-guide'
   | 'clients';
 
 const SLOT_OPTIONS: Array<{ slot: MealSlot; label: string; Icon: typeof BreakfastIcon }> = [
@@ -168,6 +170,12 @@ export function CoachPlanDetailView({
   const [clientSearch, setClientSearch] = useState('');
   const [editingExId, setEditingExId] = useState<string | null>(null);
   const [editingSetsReps, setEditingSetsReps] = useState('');
+  const [inspectedExercise, setInspectedExercise] = useState<{
+    name: string;
+    setsReps?: string;
+    muscleGroup?: string;
+    returnTo: 'workouts' | 'add-exercise';
+  } | null>(null);
 
   const macroPct = useMemo(() => {
     const total = Math.max(1, draft.protein * 4 + draft.carbs * 4 + draft.fat * 9);
@@ -1823,14 +1831,33 @@ export function CoachPlanDetailView({
                         className="rounded-2xl bg-surface-container-low px-3.5 py-3 flex flex-col gap-2"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex flex-col min-w-0">
-                            <span className="font-title text-sm font-semibold text-on-surface truncate">
-                              {ex.name}
-                            </span>
-                            <span className="font-body text-xs text-on-surface-variant">
-                              {ex.muscleGroup}
-                            </span>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setInspectedExercise({
+                                name: ex.name,
+                                setsReps: ex.setsReps,
+                                muscleGroup: ex.muscleGroup,
+                                returnTo: 'workouts',
+                              });
+                              setScreen('exercise-guide');
+                            }}
+                            aria-label={`Open exercise guide for ${ex.name}`}
+                            className="flex-1 min-w-0 text-left group flex items-center gap-2 rounded-xl -mx-1.5 px-1.5 py-0.5 hover:bg-surface/70 transition-colors"
+                          >
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <span className="font-title text-sm font-semibold text-on-surface group-hover:text-brand-green transition-colors truncate">
+                                {ex.name}
+                              </span>
+                              <span className="font-body text-xs text-on-surface-variant truncate">
+                                {ex.muscleGroup} · View guide
+                              </span>
+                            </div>
+                            <ChevronRight
+                              className="w-4 h-4 text-on-surface-variant/70 group-hover:text-brand-green shrink-0 transition-colors"
+                              aria-hidden="true"
+                            />
+                          </button>
 
                           <div className="flex items-center gap-1.5 shrink-0">
                             {editingExId === ex.id ? (
@@ -2102,6 +2129,21 @@ export function CoachPlanDetailView({
           </button>
         </div>
       </PlanShell>
+    );
+  }
+
+  // SCREEN: FULL-PAGE EXERCISE GUIDE
+  if (screen === 'exercise-guide' && inspectedExercise) {
+    return (
+      <ExerciseGuideView
+        initialExerciseName={inspectedExercise.name}
+        setsRepsOverride={inspectedExercise.setsReps}
+        muscleGroupOverride={inspectedExercise.muscleGroup}
+        dayExercises={activeDay?.exercises}
+        contextLabel={activeDay ? `${activeDay.dayName} · ${activeDay.focus || 'Workout'}` : draft.name}
+        onBack={() => setScreen(inspectedExercise.returnTo)}
+        onShowToast={onShowToast}
+      />
     );
   }
 

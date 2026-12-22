@@ -51,6 +51,7 @@ import { CoachClientProgressView } from './CoachClientProgressView';
 import { CoachEditNutritionPlanView } from './CoachEditNutritionPlanView';
 import { CoachEditWorkoutPlanView } from './CoachEditWorkoutPlanView';
 import { CoachRecipeDetailView } from './CoachRecipeDetailView';
+import { ExerciseGuideView } from '../workout/ExerciseGuideView';
 
 type ClientPageScreen =
   | 'overview'
@@ -61,6 +62,7 @@ type ClientPageScreen =
   | 'meal-detail'
   | 'workouts'
   | 'add-exercise'
+  | 'exercise-guide'
   | 'messages'
   | 'ai';
 
@@ -159,6 +161,12 @@ export function CoachClientDetailView({
   const [customExName, setCustomExName] = useState('');
   const [editingExId, setEditingExId] = useState<string | null>(null);
   const [editingSetsReps, setEditingSetsReps] = useState('');
+  const [inspectedExercise, setInspectedExercise] = useState<{
+    name: string;
+    setsReps?: string;
+    muscleGroup?: string;
+    returnTo: 'workouts' | 'add-exercise';
+  } | null>(null);
 
   // AI Summary / AI Coach state
   const [aiLoading, setAiLoading] = useState(false);
@@ -1468,14 +1476,33 @@ export function CoachClientDetailView({
                           key={ex.id}
                           className="rounded-xl bg-surface border border-outline-variant/70 px-3 py-2.5 flex items-center justify-between gap-2"
                         >
-                          <div className="flex flex-col min-w-0">
-                            <span className="font-title text-sm font-semibold text-on-surface truncate">
-                              {ex.name}
-                            </span>
-                            <span className="font-body text-xs text-on-surface-variant">
-                              {ex.muscleGroup}
-                            </span>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setInspectedExercise({
+                                name: ex.name,
+                                setsReps: ex.setsReps,
+                                muscleGroup: ex.muscleGroup,
+                                returnTo: 'workouts',
+                              });
+                              setScreen('exercise-guide');
+                            }}
+                            aria-label={`Open exercise guide for ${ex.name}`}
+                            className="flex-1 min-w-0 text-left group flex items-center gap-2 rounded-lg -mx-1 px-1.5 py-0.5 hover:bg-surface-container-low/70 transition-colors"
+                          >
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <span className="font-title text-sm font-semibold text-on-surface group-hover:text-brand-green transition-colors truncate">
+                                {ex.name}
+                              </span>
+                              <span className="font-body text-xs text-on-surface-variant truncate">
+                                {ex.muscleGroup} · View guide
+                              </span>
+                            </div>
+                            <ChevronRight
+                              className="w-4 h-4 text-on-surface-variant/70 group-hover:text-brand-green shrink-0 transition-colors"
+                              aria-hidden="true"
+                            />
+                          </button>
 
                           <div className="flex items-center gap-1.5 shrink-0">
                             {editingExId === ex.id ? (
@@ -1593,8 +1620,20 @@ export function CoachClientDetailView({
                         {w.exercises.length > 0 && (
                           <div className="flex flex-col gap-1 pt-2 border-t border-outline-variant/60">
                             {w.exercises.map((ex) => (
-                              <div key={ex.id} className="flex items-center justify-between text-xs gap-2">
-                                <span className="font-body text-on-surface truncate">
+                              <button
+                                key={ex.id}
+                                type="button"
+                                onClick={() => {
+                                  setInspectedExercise({
+                                    name: ex.name,
+                                    setsReps: ex.setsReps,
+                                    returnTo: 'workouts',
+                                  });
+                                  setScreen('exercise-guide');
+                                }}
+                                className="w-full text-left flex items-center justify-between text-xs gap-2 py-0.5 rounded-lg hover:bg-surface/70 px-1 -mx-1 transition-colors group"
+                              >
+                                <span className="font-body text-on-surface group-hover:text-brand-green transition-colors truncate">
                                   {ex.name}
                                   {ex.isPr ? (
                                     <span className="font-label font-semibold text-brand-green"> · PR</span>
@@ -1603,7 +1642,7 @@ export function CoachClientDetailView({
                                 <span className="font-mono text-on-surface-variant shrink-0 tabular-nums">
                                   {ex.setsReps}
                                 </span>
-                              </div>
+                              </button>
                             ))}
                           </div>
                         )}
@@ -1647,6 +1686,25 @@ export function CoachClientDetailView({
           </main>
         </div>
       </div>
+    );
+  }
+
+  // =========================================================================
+  // FULL-PAGE EXERCISE GUIDE
+  // =========================================================================
+  if (screen === 'exercise-guide' && inspectedExercise) {
+    return (
+      <ExerciseGuideView
+        initialExerciseName={inspectedExercise.name}
+        setsRepsOverride={inspectedExercise.setsReps}
+        muscleGroupOverride={inspectedExercise.muscleGroup}
+        dayExercises={activeSplitDay?.exercises}
+        contextLabel={
+          activeSplitDay ? `${activeSplitDay.dayName} · ${activeSplitDay.focus}` : client.planName
+        }
+        onBack={() => setScreen(inspectedExercise.returnTo)}
+        onShowToast={onShowToast}
+      />
     );
   }
 
