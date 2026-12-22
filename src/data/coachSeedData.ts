@@ -16,6 +16,7 @@ import type {
 import type {
   CoachClient,
   CoachClientDayLog,
+  CoachClientRequest,
   CoachPlanTemplate,
   CoachRecipeItem,
 } from '../types/coach';
@@ -2030,6 +2031,129 @@ export function buildLiveUserClient(params: {
         sender: 'client',
         text: 'My meals, macros, water, weight, and workouts are synced live with your Coach Hub.',
         timeLabel: 'Live',
+      },
+    ],
+  };
+}
+
+export function createInitialClientRequests(): CoachClientRequest[] {
+  return [
+    {
+      id: 'req-rohan',
+      name: 'Rohan Kulkarni',
+      initials: 'RK',
+      avatarTone: 'sky',
+      goalLabel: 'Fat Loss · Cut',
+      dietPreference: 'Eggetarian',
+      requestedAtLabel: '2h ago',
+      sourceLabel: 'Invite code',
+      note: 'Looking to drop 8 kg over the next 4 months while training 4 days a week before work.',
+      currentWeightKg: 84.5,
+      targetWeightKg: 76.5,
+      kcalTarget: 1950,
+      proteinTarget: 155,
+      carbsTarget: 195,
+      fatTarget: 60,
+      fibreTarget: 30,
+      waterTargetMl: 2800,
+    },
+    {
+      id: 'req-elena',
+      name: 'Elena Alvarez',
+      initials: 'EA',
+      avatarTone: 'coral',
+      goalLabel: 'Lean Muscle Gain',
+      dietPreference: 'Omnivore',
+      requestedAtLabel: 'Yesterday',
+      sourceLabel: 'Coach directory',
+      note: 'Consistent with strength training 3x/week—want structured meal targets and weekly check-ins.',
+      currentWeightKg: 58.2,
+      targetWeightKg: 61.0,
+      kcalTarget: 2250,
+      proteinTarget: 135,
+      carbsTarget: 270,
+      fatTarget: 68,
+      fibreTarget: 28,
+      waterTargetMl: 2500,
+    },
+    {
+      id: 'req-vikram',
+      name: 'Vikram Nair',
+      initials: 'VN',
+      avatarTone: 'lime',
+      goalLabel: 'Strength & Recomp',
+      dietPreference: 'Vegetarian',
+      requestedAtLabel: '2d ago',
+      sourceLabel: 'Invite link',
+      note: 'Want to stay around 74 kg while building upper-body strength with high-protein vegetarian meals.',
+      currentWeightKg: 74.8,
+      targetWeightKg: 74.0,
+      kcalTarget: 2150,
+      proteinTarget: 145,
+      carbsTarget: 240,
+      fatTarget: 65,
+      fibreTarget: 32,
+      waterTargetMl: 3000,
+    },
+  ];
+}
+
+export function createClientFromRequest(
+  request: CoachClientRequest,
+  todayDate: Date
+): CoachClient {
+  const dates = makePastDates(todayDate);
+  const days7: CoachClientDayLog[] = dates.map((d) => ({
+    dateISO: toISODate(d),
+    weekdayShort: WEEKDAY_3[d.getDay()],
+    shortDate: formatShortDate(d),
+    meals: [],
+    waterMl: 0,
+    workout: null,
+  }));
+
+  const weightHistory7d = dates.map((d) => ({
+    dateISO: toISODate(d),
+    label: formatShortDate(d),
+    weightKg: request.currentWeightKg,
+  }));
+
+  return {
+    id: `c-${request.id}`,
+    name: request.name,
+    initials: request.initials,
+    avatarTone: request.avatarTone,
+    goalLabel: request.goalLabel,
+    dietPreference: request.dietPreference,
+    status: 'ontrack',
+    statusLabel: 'On Track',
+    weekLabel: 'Week 1',
+    totalWeeks: 12,
+    streakDays: 0,
+    startWeightKg: request.currentWeightKg,
+    kcalTarget: request.kcalTarget,
+    proteinTarget: request.proteinTarget,
+    carbsTarget: request.carbsTarget,
+    fatTarget: request.fatTarget,
+    fibreTarget: request.fibreTarget,
+    waterTargetMl: request.waterTargetMl,
+    mealsPerDay: 4,
+    currentWeightKg: request.currentWeightKg,
+    targetWeightKg: request.targetWeightKg,
+    weightHistory7d,
+    planName: 'Onboarding · Pending Plan',
+    lastCheckIn: `Accepted request · ${request.note}`,
+    coachNote: 'New client accepted from Check-ins. Assign a starter meal and workout plan.',
+    prescribedMeals: [],
+    days7,
+    weeklySchedule: createScheduleFromPreset([], request.id),
+    trackedPrs: [],
+    messages: [
+      {
+        id: `m-${request.id}-intro`,
+        sender: 'client',
+        text: request.note,
+        timeLabel: request.requestedAtLabel,
       },
     ],
   };

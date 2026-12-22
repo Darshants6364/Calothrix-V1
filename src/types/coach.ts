@@ -78,6 +78,26 @@ export interface CoachClient {
   messages: CoachMessage[];
 }
 
+export interface CoachClientRequest {
+  id: string;
+  name: string;
+  initials: string;
+  avatarTone: CoachClient['avatarTone'];
+  goalLabel: string;
+  dietPreference: string;
+  requestedAtLabel: string;
+  note: string;
+  currentWeightKg: number;
+  targetWeightKg: number;
+  kcalTarget: number;
+  proteinTarget: number;
+  carbsTarget: number;
+  fatTarget: number;
+  fibreTarget: number;
+  waterTargetMl: number;
+  sourceLabel?: string;
+}
+
 export interface CoachPrescribedMeal {
   id: string;
   recipeId?: string;
