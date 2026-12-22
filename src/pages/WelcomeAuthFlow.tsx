@@ -414,38 +414,40 @@ export function WelcomeAuthFlow() {
               className="snap-center shrink-0 w-[min(305px,calc(78vw_-_1px))] h-[min(395px,calc(46svh_-_1px))] min-h-[289px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
-                src="/assets/aistudio/welcome_slide_1_jogging_duo_9165c58d.jpeg"
-                alt="Man and woman jogging together on sunlit waterfront path"
-                className="w-full h-full object-cover object-center"
+                src="/assets/aistudio/gym_duo_taking_rest_7a667cec.jpeg"
+                alt="Man and woman resting together on a gym bench in a sunlit fitness studio"
+                className="w-full h-full object-cover object-center scale-[1.18] -translate-y-[6%]"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-primary/45 via-transparent to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-primary/40 via-transparent to-transparent" />
 
               {/* Frosted Protein Overlay Card */}
-              <div className="absolute bottom-4 left-4 right-10 rounded-2xl bg-primary/80 backdrop-blur-md p-3.5 text-on-primary border border-on-primary/15">
-                <div className="flex items-baseline justify-between mb-3">
-                  <span className="font-title text-[15px] font-semibold text-on-primary">
+              <div className="absolute bottom-2.5 left-2.5 w-[64%] max-w-[188px] rounded-xl bg-primary/85 backdrop-blur-md px-2.5 py-2 text-on-primary border border-on-primary/15 shadow-[0_6px_18px_rgba(20,22,25,0.18)]">
+                <div className="flex items-baseline justify-between mb-1">
+                  <span className="font-title text-[12px] font-semibold text-on-primary leading-tight">
                     Protein
                   </span>
-                  <span className="font-label text-[11px] font-medium text-on-primary/80">
+                  <span className="font-label text-[9px] font-medium text-on-primary/80 leading-tight">
                     Last 7 days
                   </span>
                 </div>
-                <div className="relative pt-1">
+                <div className="relative pt-0.5">
                   <div
                     aria-hidden="true"
-                    className="absolute left-0 right-0 top-[24px] h-[1px] bg-on-primary/60"
+                    className="absolute left-0 right-0 top-[10px] h-[1px] bg-on-primary/45"
                   />
-                  <div className="grid grid-cols-7 gap-1.5 items-end h-14">
+                  <div className="relative z-10 grid grid-cols-7 gap-1 items-end h-8">
                     {PROTEIN_BARS.map((bar, idx) => (
                       <div
                         key={`${bar.day}-${idx}`}
-                        className="flex flex-col items-center justify-end gap-1.5 h-full"
+                        className="flex flex-col items-center justify-end gap-0.5 h-full"
                       >
-                        <div
-                          className="w-full rounded-sm bg-brand-lime"
-                          style={{ height: bar.height }}
-                        />
-                        <span className="font-label text-[11px] font-medium text-on-primary/85">
+                        <div className="flex-1 w-full flex items-end">
+                          <div
+                            className="w-full rounded-[2px] bg-brand-lime"
+                            style={{ height: bar.height }}
+                          />
+                        </div>
+                        <span className="font-label text-[9px] font-medium leading-none text-on-primary/85 shrink-0">
                           {bar.day}
                         </span>
                       </div>
