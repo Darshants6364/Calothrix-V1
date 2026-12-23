@@ -544,19 +544,19 @@ export function CoachClientProgressView({
                     label: 'Protein',
                     val: stats.avgProtein,
                     target: client.proteinTarget,
-                    barClass: 'bg-brand-green',
+                    barClass: 'bg-macro-protein',
                   },
                   {
                     label: 'Carbs',
                     val: stats.avgCarbs,
                     target: client.carbsTarget,
-                    barClass: 'bg-brand-coral',
+                    barClass: 'bg-macro-carbs',
                   },
                   {
                     label: 'Fat',
                     val: stats.avgFat,
                     target: client.fatTarget,
-                    barClass: 'bg-brand-sky',
+                    barClass: 'bg-macro-fat',
                   },
                 ].map((macro) => {
                   const pct = Math.min(

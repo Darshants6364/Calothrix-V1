@@ -1191,7 +1191,7 @@ export function OnboardingWizard() {
                 <div className="grid grid-cols-3 gap-2 min-[380px]:gap-2.5 pt-3 border-t border-on-primary/10">
                   <div className="rounded-xl bg-[#0E1116]/80 border border-on-primary/10 px-2.5 min-[380px]:px-3 py-2.5 flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#34D399] shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-macro-protein shrink-0" />
                       <span className="font-label text-[11px] font-medium text-on-primary/75 truncate">
                         Protein
                       </span>
@@ -1199,14 +1199,14 @@ export function OnboardingWizard() {
                     <span className="font-mono text-sm min-[380px]:text-[15px] font-semibold text-on-primary tabular-nums">
                       {computedPlan.protein} g
                     </span>
-                    <span className="font-mono text-[11px] font-medium text-[#34D399] tabular-nums">
+                    <span className="font-mono text-[11px] font-medium text-macro-protein tabular-nums">
                       {computedPlan.proteinPct}%
                     </span>
                   </div>
 
                   <div className="rounded-xl bg-[#0E1116]/80 border border-on-primary/10 px-2.5 min-[380px]:px-3 py-2.5 flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-brand-coral shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-macro-carbs shrink-0" />
                       <span className="font-label text-[11px] font-medium text-on-primary/75 truncate">
                         Carbs
                       </span>
@@ -1214,14 +1214,14 @@ export function OnboardingWizard() {
                     <span className="font-mono text-sm min-[380px]:text-[15px] font-semibold text-on-primary tabular-nums">
                       {computedPlan.carbs} g
                     </span>
-                    <span className="font-mono text-[11px] font-medium text-brand-coral tabular-nums">
+                    <span className="font-mono text-[11px] font-medium text-macro-carbs tabular-nums">
                       {computedPlan.carbsPct}%
                     </span>
                   </div>
 
                   <div className="rounded-xl bg-[#0E1116]/80 border border-on-primary/10 px-2.5 min-[380px]:px-3 py-2.5 flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-brand-sky shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-macro-fat shrink-0" />
                       <span className="font-label text-[11px] font-medium text-on-primary/75 truncate">
                         Fat
                       </span>
@@ -1229,7 +1229,7 @@ export function OnboardingWizard() {
                     <span className="font-mono text-sm min-[380px]:text-[15px] font-semibold text-on-primary tabular-nums">
                       {computedPlan.fat} g
                     </span>
-                    <span className="font-mono text-[11px] font-medium text-brand-sky tabular-nums">
+                    <span className="font-mono text-[11px] font-medium text-macro-fat tabular-nums">
                       {computedPlan.fatPct}%
                     </span>
                   </div>

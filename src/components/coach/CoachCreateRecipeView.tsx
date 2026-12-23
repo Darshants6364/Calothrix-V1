@@ -794,15 +794,15 @@ export function CoachCreateRecipeView({
                   aria-hidden="true"
                 >
                   <span
-                    className="h-full bg-brand-green rounded-l-full transition-all"
+                    className="h-full bg-macro-protein rounded-l-full transition-all"
                     style={{ width: `${macroPercents.pPct}%` }}
                   />
                   <span
-                    className="h-full bg-brand-coral transition-all"
+                    className="h-full bg-macro-carbs transition-all"
                     style={{ width: `${macroPercents.cPct}%` }}
                   />
                   <span
-                    className="h-full bg-brand-sky rounded-r-full transition-all"
+                    className="h-full bg-macro-fat rounded-r-full transition-all"
                     style={{ width: `${macroPercents.fPct}%` }}
                   />
                 </div>
@@ -810,7 +810,7 @@ export function CoachCreateRecipeView({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   <label className="flex flex-col gap-1">
                     <span className="flex items-center gap-1.5 font-label text-[11px] font-semibold text-on-surface-variant">
-                      <span className="w-2 h-2 rounded-full bg-brand-green" aria-hidden="true" />
+                      <span className="w-2 h-2 rounded-full bg-macro-protein" aria-hidden="true" />
                       Protein (g)
                     </span>
                     <input
@@ -827,7 +827,7 @@ export function CoachCreateRecipeView({
                   </label>
                   <label className="flex flex-col gap-1">
                     <span className="flex items-center gap-1.5 font-label text-[11px] font-semibold text-on-surface-variant">
-                      <span className="w-2 h-2 rounded-full bg-brand-coral" aria-hidden="true" />
+                      <span className="w-2 h-2 rounded-full bg-macro-carbs" aria-hidden="true" />
                       Carbs (g)
                     </span>
                     <input
@@ -844,7 +844,7 @@ export function CoachCreateRecipeView({
                   </label>
                   <label className="flex flex-col gap-1">
                     <span className="flex items-center gap-1.5 font-label text-[11px] font-semibold text-on-surface-variant">
-                      <span className="w-2 h-2 rounded-full bg-brand-sky" aria-hidden="true" />
+                      <span className="w-2 h-2 rounded-full bg-macro-fat" aria-hidden="true" />
                       Fat (g)
                     </span>
                     <input

@@ -153,9 +153,9 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
       ctx.fillRect(pad, dividerY, maxTextWidth, 3);
 
       const cols = [
-        { val: `${pRound}g`, label: 'P', color: '#C2E846', x: pad },
-        { val: `${cRound}g`, label: 'C', color: '#FC7059', x: pad + maxTextWidth / 3 },
-        { val: `${fRound}g`, label: 'F', color: '#54BEF7', x: pad + (maxTextWidth * 2) / 3 },
+        { val: `${pRound}g`, label: 'P', color: '#FF7A66', x: pad },
+        { val: `${cRound}g`, label: 'C', color: '#C6F24E', x: pad + maxTextWidth / 3 },
+        { val: `${fRound}g`, label: 'F', color: '#5BC0FF', x: pad + (maxTextWidth * 2) / 3 },
       ];
 
       const colY = dividerY + 42;
@@ -216,9 +216,9 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
       drawWrappedText(ctx, food.name, pad, 198, maxTextWidth - badgeWidth - 28, 56, 1);
 
       const rows = [
-        { label: 'PROTEIN', val: `${pRound}g`, color: '#C2E846', y: 330 },
-        { label: 'CARBS', val: `${cRound}g`, color: '#FC7059', y: 460 },
-        { label: 'FAT', val: `${fRound}g`, color: '#54BEF7', y: 590 },
+        { label: 'PROTEIN', val: `${pRound}g`, color: '#FF7A66', y: 330 },
+        { label: 'CARBS', val: `${cRound}g`, color: '#C6F24E', y: 460 },
+        { label: 'FAT', val: `${fRound}g`, color: '#5BC0FF', y: 590 },
       ];
 
       rows.forEach((row) => {

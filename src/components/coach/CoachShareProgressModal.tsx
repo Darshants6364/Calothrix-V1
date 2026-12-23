@@ -836,7 +836,7 @@ async function renderProgressCardBlob({
     const barY = cardY + 56;
     const barGap = 16;
     const segW = (innerW - barGap * 2) / 3;
-    const segColors = ['#15803D', '#FC7059', '#54BEF7'];
+    const segColors = ['#FF7A66', '#C6F24E', '#5BC0FF'];
     segColors.forEach((color, idx) => {
       drawRoundedRect(ctx, innerX + idx * (segW + barGap), barY, segW, 12, 6);
       ctx.fillStyle = color;

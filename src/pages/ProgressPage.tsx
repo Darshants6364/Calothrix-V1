@@ -502,7 +502,7 @@ export function ProgressPage() {
                   values={sevenDaySeries.calories}
                   goal={goals.kcal}
                   dayLabels={sevenDaySeries.dayLabels}
-                  color="#C2E846"
+                  color="#C6F24E"
                   barHeight={96}
                 />
               </div>
@@ -598,7 +598,7 @@ export function ProgressPage() {
                   values={sevenDaySeries.workoutMinutes}
                   goal={Math.max(45, goals.workoutMinutes)}
                   dayLabels={sevenDaySeries.dayLabels}
-                  color="#C2E846"
+                  color="#C6F24E"
                   barHeight={96}
                 />
               </div>
@@ -624,29 +624,29 @@ export function ProgressPage() {
                   {
                     key: 'carbs' as const,
                     name: 'Carbs',
-                    dotClass: 'bg-brand-sky',
-                    color: '#54BEF7',
+                    dotClass: 'bg-macro-carbs',
+                    color: '#C6F24E',
                     values: sevenDaySeries.carbs,
                     avg: sevenDaySeries.avgCarbs,
                     goal: goals.carbs,
                   },
                   {
-                    key: 'fat' as const,
-                    name: 'Fat',
-                    dotClass: 'bg-brand-coral',
-                    color: '#FC7059',
-                    values: sevenDaySeries.fat,
-                    avg: sevenDaySeries.avgFat,
-                    goal: goals.fat,
-                  },
-                  {
                     key: 'protein' as const,
                     name: 'Protein',
-                    dotClass: 'bg-brand-lime',
-                    color: '#C2E846',
+                    dotClass: 'bg-macro-protein',
+                    color: '#FF7A66',
                     values: sevenDaySeries.protein,
                     avg: sevenDaySeries.avgProtein,
                     goal: goals.protein,
+                  },
+                  {
+                    key: 'fat' as const,
+                    name: 'Fat',
+                    dotClass: 'bg-macro-fat',
+                    color: '#5BC0FF',
+                    values: sevenDaySeries.fat,
+                    avg: sevenDaySeries.avgFat,
+                    goal: goals.fat,
                   },
                 ] as const
               ).map((m, idx) => (
@@ -751,7 +751,7 @@ export function ProgressPage() {
                     </linearGradient>
                     <linearGradient id="progressAfterGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#d9ee8f" />
-                      <stop offset="100%" stopColor="#C2E846" />
+                      <stop offset="100%" stopColor="#C6F24E" />
                     </linearGradient>
                     <clipPath id="progressAfterClip">
                       <rect x={comparePos * 4} y={0} width={400 - comparePos * 4} height={500} />

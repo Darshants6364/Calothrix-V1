@@ -266,7 +266,7 @@ export function QuickAddView({
               className="px-4 py-3.5 flex items-center justify-between gap-2 cursor-text"
             >
               <label htmlFor="quick-add-fat" className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-brand-sky shrink-0" />
+                <span className="w-2.5 h-2.5 rounded-full bg-macro-fat shrink-0" />
                 <span className="font-title text-[15px] font-semibold text-on-surface truncate">
                   Total Fat (g)
                 </span>
@@ -299,7 +299,7 @@ export function QuickAddView({
               className="px-4 py-3.5 flex items-center justify-between gap-2 cursor-text"
             >
               <label htmlFor="quick-add-carbs" className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-brand-coral shrink-0" />
+                <span className="w-2.5 h-2.5 rounded-full bg-macro-carbs shrink-0" />
                 <span className="font-title text-[15px] font-semibold text-on-surface truncate">
                   Total Carbohydrate (g)
                 </span>
@@ -332,7 +332,7 @@ export function QuickAddView({
               className="px-4 py-3.5 flex items-center justify-between gap-2 cursor-text"
             >
               <label htmlFor="quick-add-protein" className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-brand-lime shrink-0" />
+                <span className="w-2.5 h-2.5 rounded-full bg-macro-protein shrink-0" />
                 <span className="font-title text-[15px] font-semibold text-on-surface truncate">
                   Protein (g)
                 </span>

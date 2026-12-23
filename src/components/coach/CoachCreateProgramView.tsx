@@ -584,15 +584,15 @@ export function CoachCreateProgramView({
 
                     <div className="flex flex-col gap-1.5">
                       <div className="flex items-center gap-1 h-1.5 rounded-full overflow-hidden bg-surface-container-low">
-                        <span className="h-full bg-brand-green" style={{ width: `${pPct}%` }} />
-                        <span className="h-full bg-brand-coral" style={{ width: `${cPct}%` }} />
-                        <span className="h-full bg-brand-sky" style={{ width: `${fPct}%` }} />
+                        <span className="h-full bg-macro-protein" style={{ width: `${pPct}%` }} />
+                        <span className="h-full bg-macro-carbs" style={{ width: `${cPct}%` }} />
+                        <span className="h-full bg-macro-fat" style={{ width: `${fPct}%` }} />
                       </div>
                       <div className="flex items-center justify-between text-[11px] font-label font-medium text-on-surface-variant tabular-nums">
                         <div className="flex items-center gap-2.5">
-                          <span className="text-brand-green font-semibold">{mp.protein}g P</span>
-                          <span className="text-brand-coral font-semibold">{mp.carbs}g C</span>
-                          <span className="text-brand-blue font-semibold">{mp.fat}g F</span>
+                          <span className="text-macro-protein-text font-semibold">{mp.protein}g P</span>
+                          <span className="text-macro-carbs-text font-semibold">{mp.carbs}g C</span>
+                          <span className="text-macro-fat-text font-semibold">{mp.fat}g F</span>
                         </div>
                         <span>{mp.category}</span>
                       </div>
@@ -676,9 +676,9 @@ export function CoachCreateProgramView({
             </div>
 
             <div className="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden flex">
-              <div className="h-full bg-brand-green" style={{ width: `${macroPct.p}%` }} />
-              <div className="h-full bg-brand-coral" style={{ width: `${macroPct.c}%` }} />
-              <div className="h-full bg-brand-sky" style={{ width: `${macroPct.f}%` }} />
+              <div className="h-full bg-macro-protein" style={{ width: `${macroPct.p}%` }} />
+              <div className="h-full bg-macro-carbs" style={{ width: `${macroPct.c}%` }} />
+              <div className="h-full bg-macro-fat" style={{ width: `${macroPct.f}%` }} />
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -1129,27 +1129,27 @@ export function CoachCreateProgramView({
           </div>
 
           <div className="w-full h-2 rounded-full bg-surface-container-high overflow-hidden flex">
-            <div className="h-full bg-brand-green" style={{ width: `${macroPct.p}%` }} />
-            <div className="h-full bg-brand-coral" style={{ width: `${macroPct.c}%` }} />
-            <div className="h-full bg-brand-sky" style={{ width: `${macroPct.f}%` }} />
+            <div className="h-full bg-macro-protein" style={{ width: `${macroPct.p}%` }} />
+            <div className="h-full bg-macro-carbs" style={{ width: `${macroPct.c}%` }} />
+            <div className="h-full bg-macro-fat" style={{ width: `${macroPct.f}%` }} />
           </div>
 
           <div className="grid grid-cols-3 gap-2 tabular-nums">
             <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
               <span className="font-mono text-sm font-semibold text-on-surface">{protein}g</span>
-              <span className="font-label text-[11px] text-brand-green font-medium">
+              <span className="font-label text-[11px] text-macro-protein-text font-medium">
                 Protein ({macroPct.p}%)
               </span>
             </div>
             <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
               <span className="font-mono text-sm font-semibold text-on-surface">{carbs}g</span>
-              <span className="font-label text-[11px] text-brand-coral font-medium">
+              <span className="font-label text-[11px] text-macro-carbs-text font-medium">
                 Carbs ({macroPct.c}%)
               </span>
             </div>
             <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
               <span className="font-mono text-sm font-semibold text-on-surface">{fat}g</span>
-              <span className="font-label text-[11px] text-brand-blue font-medium">
+              <span className="font-label text-[11px] text-macro-fat-text font-medium">
                 Fat ({macroPct.f}%)
               </span>
             </div>

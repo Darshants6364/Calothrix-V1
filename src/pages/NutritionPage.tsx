@@ -196,8 +196,8 @@ export function NutritionPage() {
   const innerArcMax = 168.53;
   const innerCirc = 213.63;
 
-  const proteinArc = (outerArcMax * Math.min(1, displayTotals.protein / Math.max(1, displayGoals.protein))).toFixed(2);
-  const carbsArc = (midArcMax * Math.min(1, displayTotals.carbs / Math.max(1, displayGoals.carbs))).toFixed(2);
+  const carbsArc = (outerArcMax * Math.min(1, displayTotals.carbs / Math.max(1, displayGoals.carbs))).toFixed(2);
+  const proteinArc = (midArcMax * Math.min(1, displayTotals.protein / Math.max(1, displayGoals.protein))).toFixed(2);
   const fatArc = (innerArcMax * Math.min(1, displayTotals.fat / Math.max(1, displayGoals.fat))).toFixed(2);
 
   // Calorie balance percentages
@@ -229,8 +229,8 @@ export function NutritionPage() {
         goal: displayGoals.protein,
         left: proteinLeft,
         calPct: todayPShare,
-        barClass: 'bg-brand-lime',
-        iconBgClass: 'bg-brand-lime/20',
+        barClass: 'bg-macro-protein',
+        iconBgClass: 'bg-macro-protein/15',
         sourcesTitle: 'Top protein sources',
         baseWeekHeights: [58, 72, 84, 65, 90, 77, 16],
         icon: ProteinIcon,
@@ -241,8 +241,8 @@ export function NutritionPage() {
         goal: displayGoals.carbs,
         left: carbsLeft,
         calPct: todayCShare,
-        barClass: 'bg-brand-coral',
-        iconBgClass: 'bg-brand-coral/15',
+        barClass: 'bg-macro-carbs',
+        iconBgClass: 'bg-macro-carbs/20',
         sourcesTitle: 'Top carb sources',
         baseWeekHeights: [64, 70, 58, 78, 82, 67, 16],
         icon: CarbsIcon,
@@ -253,8 +253,8 @@ export function NutritionPage() {
         goal: displayGoals.fat,
         left: fatLeft,
         calPct: todayFShare,
-        barClass: 'bg-brand-sky',
-        iconBgClass: 'bg-brand-sky/15',
+        barClass: 'bg-macro-fat',
+        iconBgClass: 'bg-macro-fat/15',
         sourcesTitle: 'Top fat sources',
         baseWeekHeights: [52, 61, 68, 54, 72, 63, 16],
         icon: FatIcon,
@@ -513,7 +513,7 @@ export function NutritionPage() {
               <article className="rounded-3xl bg-surface p-4 border border-outline-variant grid grid-cols-[auto_1fr] items-center gap-3 min-[380px]:gap-4">
                 <div className="relative w-32 h-32 min-[380px]:w-36 min-[380px]:h-36 flex items-center justify-center shrink-0">
                   <svg viewBox="0 0 120 120" className="w-32 h-32 min-[380px]:w-36 min-[380px]:h-36" style={{ transform: 'rotate(38deg)' }} aria-hidden="true">
-                    {/* Outer C-Ring: Protein */}
+                    {/* Outer C-Ring: Carbs */}
                     <circle
                       cx="60"
                       cy="60"
@@ -529,13 +529,13 @@ export function NutritionPage() {
                       cy="60"
                       r="54"
                       fill="none"
-                      stroke="#C2E846"
+                      stroke="#C6F24E"
                       strokeWidth="6.5"
                       strokeLinecap="round"
-                      strokeDasharray={`${proteinArc} ${outerCirc}`}
+                      strokeDasharray={`${carbsArc} ${outerCirc}`}
                       className="transition-all duration-300"
                     />
-                    {/* Middle C-Ring: Carbs */}
+                    {/* Middle C-Ring: Protein */}
                     <circle
                       cx="60"
                       cy="60"
@@ -551,10 +551,10 @@ export function NutritionPage() {
                       cy="60"
                       r="44"
                       fill="none"
-                      stroke="#FC7059"
+                      stroke="#FF7A66"
                       strokeWidth="6.5"
                       strokeLinecap="round"
-                      strokeDasharray={`${carbsArc} ${midCirc}`}
+                      strokeDasharray={`${proteinArc} ${midCirc}`}
                       className="transition-all duration-300"
                     />
                     {/* Inner C-Ring: Fat */}
@@ -573,7 +573,7 @@ export function NutritionPage() {
                       cy="60"
                       r="34"
                       fill="none"
-                      stroke="#54BEF7"
+                      stroke="#5BC0FF"
                       strokeWidth="6.5"
                       strokeLinecap="round"
                       strokeDasharray={`${fatArc} ${innerCirc}`}
@@ -593,25 +593,11 @@ export function NutritionPage() {
                 <div className="flex flex-col gap-2.5 min-w-0">
                   <button
                     type="button"
-                    onClick={() => setNutritionTab('protein')}
-                    className="flex items-center justify-between gap-2 text-left hover:opacity-80"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-brand-lime shrink-0" />
-                      <span className="font-body text-sm text-on-surface">Protein</span>
-                    </div>
-                    <span className="font-label text-xs font-semibold text-on-surface tabular-nums">
-                      {displayTotals.protein}{' '}
-                      <span className="text-on-surface-variant font-normal">/ {displayGoals.protein}g</span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => setNutritionTab('carbs')}
                     className="flex items-center justify-between gap-2 text-left hover:opacity-80"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-brand-coral shrink-0" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-macro-carbs shrink-0" />
                       <span className="font-body text-sm text-on-surface">Carbs</span>
                     </div>
                     <span className="font-label text-xs font-semibold text-on-surface tabular-nums">
@@ -621,11 +607,25 @@ export function NutritionPage() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setNutritionTab('protein')}
+                    className="flex items-center justify-between gap-2 text-left hover:opacity-80"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-macro-protein shrink-0" />
+                      <span className="font-body text-sm text-on-surface">Protein</span>
+                    </div>
+                    <span className="font-label text-xs font-semibold text-on-surface tabular-nums">
+                      {displayTotals.protein}{' '}
+                      <span className="text-on-surface-variant font-normal">/ {displayGoals.protein}g</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setNutritionTab('fat')}
                     className="flex items-center justify-between gap-2 text-left hover:opacity-80"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-brand-sky shrink-0" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-macro-fat shrink-0" />
                       <span className="font-body text-sm text-on-surface">Fat</span>
                     </div>
                     <span className="font-label text-xs font-semibold text-on-surface tabular-nums">
@@ -657,9 +657,9 @@ export function NutritionPage() {
                     </span>
                   </div>
                   <div className="w-full h-3 rounded-full bg-surface-container-low overflow-hidden flex gap-0.5">
-                    <div className="h-full bg-brand-lime rounded-l-full transition-all duration-300" style={{ width: `${todayPShare}%` }} />
-                    <div className="h-full bg-brand-coral transition-all duration-300" style={{ width: `${todayCShare}%` }} />
-                    <div className="h-full bg-brand-sky rounded-r-full transition-all duration-300" style={{ width: `${todayFShare}%` }} />
+                    <div className="h-full bg-macro-protein rounded-l-full transition-all duration-300" style={{ width: `${todayPShare}%` }} />
+                    <div className="h-full bg-macro-carbs transition-all duration-300" style={{ width: `${todayCShare}%` }} />
+                    <div className="h-full bg-macro-fat rounded-r-full transition-all duration-300" style={{ width: `${todayFShare}%` }} />
                   </div>
                 </div>
 
@@ -671,9 +671,9 @@ export function NutritionPage() {
                     </span>
                   </div>
                   <div className="w-full h-3 rounded-full bg-surface-container-low overflow-hidden flex gap-0.5">
-                    <div className="h-full bg-brand-lime rounded-l-full" style={{ width: `${goalPShare}%` }} />
-                    <div className="h-full bg-brand-coral" style={{ width: `${goalCShare}%` }} />
-                    <div className="h-full bg-brand-sky rounded-r-full" style={{ width: `${goalFShare}%` }} />
+                    <div className="h-full bg-macro-protein rounded-l-full" style={{ width: `${goalPShare}%` }} />
+                    <div className="h-full bg-macro-carbs" style={{ width: `${goalCShare}%` }} />
+                    <div className="h-full bg-macro-fat rounded-r-full" style={{ width: `${goalFShare}%` }} />
                   </div>
                 </div>
 
@@ -699,9 +699,9 @@ export function NutritionPage() {
               </div>
 
               {[
-                { key: 'protein' as NutritionTab, label: 'Protein', dot: 'bg-brand-lime', total: displayTotals.protein, goal: displayGoals.protein, left: proteinLeft },
-                { key: 'carbs' as NutritionTab, label: 'Carbs', dot: 'bg-brand-coral', total: displayTotals.carbs, goal: displayGoals.carbs, left: carbsLeft },
-                { key: 'fat' as NutritionTab, label: 'Fat', dot: 'bg-brand-sky', total: displayTotals.fat, goal: displayGoals.fat, left: fatLeft },
+                { key: 'protein' as NutritionTab, label: 'Protein', dot: 'bg-macro-protein', total: displayTotals.protein, goal: displayGoals.protein, left: proteinLeft },
+                { key: 'carbs' as NutritionTab, label: 'Carbs', dot: 'bg-macro-carbs', total: displayTotals.carbs, goal: displayGoals.carbs, left: carbsLeft },
+                { key: 'fat' as NutritionTab, label: 'Fat', dot: 'bg-macro-fat', total: displayTotals.fat, goal: displayGoals.fat, left: fatLeft },
               ].map((row) => (
                 <button
                   key={row.key}
