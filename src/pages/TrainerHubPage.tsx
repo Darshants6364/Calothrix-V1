@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
+  BadgeCheck,
   Check,
   ChevronRight,
-  Clock,
   Dumbbell,
   ExternalLink,
-  Moon,
+  MessageSquare,
   Play,
   Plus,
   Sparkles,
@@ -15,14 +16,20 @@ import {
 } from 'lucide-react';
 import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
 import { FoodDetailView, type FoodDetailItem } from '../components/food-library/FoodDetailView';
+import { CoachMessagesView } from '../components/trainer/CoachMessagesView';
+import { ActiveSessionView } from '../components/workout/ActiveSessionView';
 import { ExerciseGuideView } from '../components/workout/ExerciseGuideView';
 import { parseSetsCount } from '../components/workout/exerciseCatalog';
 import { useCalothrix } from '../context/CalothrixContext';
-import { resolveExerciseGuide } from '../data/exerciseGuideData';
 import type { MealSlot, TrainerRecipe, WorkoutPlanExercise } from '../types/calothrix';
 import { normalizeExternalHttpUrl } from '../utils/recipeMedia';
 
 type TrainerHubTab = 'workouts' | 'recipes';
+
+const MONTHS_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
 
 const SLOT_OPTIONS: Array<{ slot: MealSlot; label: string }> = [
   { slot: 'breakfast', label: 'Breakfast' },
@@ -46,6 +53,11 @@ function getSlotLabel(slot: MealSlot): string {
   return slot.charAt(0).toUpperCase() + slot.slice(1);
 }
 
+function getDisplayCoachName(fullName: string): string {
+  const cleaned = fullName.replace(/^Coach\s+/i, '').trim();
+  return cleaned || fullName;
+}
+
 export function TrainerHubPage() {
   const {
     todayDate,
@@ -59,13 +71,18 @@ export function TrainerHubPage() {
     disconnectTrainer,
     workoutPlan,
     saveWorkoutPlan,
-    setWorkoutSubView,
+    logWorkoutSession,
+    trackedExercises,
     logMeal,
-    userProfile,
     showToast,
   } = useCalothrix();
 
   const [activeTab, setActiveTab] = useState<TrainerHubTab>('workouts');
+  const [showMessages, setShowMessages] = useState(false);
+  const [hasUnreadMessages, setHasUnreadMessages] = useState(true);
+  const [activeSessionOpen, setActiveSessionOpen] = useState(false);
+
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   // Pick today's index if it's a training day, otherwise first scheduled training day
   const [selectedDayIdx, setSelectedDayIdx] = useState<number>(() => {
@@ -112,6 +129,11 @@ export function TrainerHubPage() {
     [trainerWorkoutPlan.days]
   );
 
+  const restDaysCount = useMemo(
+    () => Math.max(0, trainerWorkoutPlan.days.length - scheduledDays.length),
+    [trainerWorkoutPlan.days.length, scheduledDays.length]
+  );
+
   const selectedPlanDay = useMemo(
     () =>
       trainerWorkoutPlan.days.find((d) => d.dayIndex === selectedDayIdx) ??
@@ -127,19 +149,6 @@ export function TrainerHubPage() {
     );
   }, [selectedPlanDay]);
 
-  const selectedDayMuscles = useMemo(() => {
-    if (!selectedPlanDay || selectedPlanDay.isRest) return [];
-    const seen = new Set<string>();
-    const list: string[] = [];
-    for (const ex of selectedPlanDay.exercises) {
-      if (ex.muscleGroup && !seen.has(ex.muscleGroup)) {
-        seen.add(ex.muscleGroup);
-        list.push(ex.muscleGroup);
-      }
-    }
-    return list;
-  }, [selectedPlanDay]);
-
   const isPlanApplied = useMemo(() => {
     if (!workoutPlan) return false;
     return (
@@ -153,19 +162,40 @@ export function TrainerHubPage() {
     return trainerRecipes.filter((r) => inferRecipeSlot(r) === slotFilter);
   }, [trainerRecipes, slotFilter]);
 
-  const handleApplyWorkoutPlan = () => {
-    saveWorkoutPlan({
-      ...trainerWorkoutPlan,
-      updatedAtISO: trainerWorkoutPlan.updatedAtISO,
-    });
+  const displayCoachName = getDisplayCoachName(trainerProfile.name);
+
+  const goToTab = (tab: TrainerHubTab) => {
+    setActiveTab(tab);
   };
 
-  const handleOpenInWorkout = () => {
+  const handleTouchStart = (event: TouchEvent<HTMLElement>) => {
+    const touch = event.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleTouchEnd = (event: TouchEvent<HTMLElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    if (dx < 0 && activeTab === 'workouts') {
+      setActiveTab('recipes');
+    } else if (dx > 0 && activeTab === 'recipes') {
+      setActiveTab('workouts');
+    }
+  };
+
+  const handleStartWorkout = () => {
+    if (!selectedPlanDay || selectedPlanDay.isRest) return;
     if (!isPlanApplied) {
       saveWorkoutPlan(trainerWorkoutPlan, { silent: true });
     }
-    setWorkoutSubView('setup');
-    navigateTo('workout');
+    setActiveSessionOpen(true);
+    showToast('Workout session started');
   };
 
   const handleQuickLogRecipe = (recipe: TrainerRecipe) => {
@@ -192,7 +222,7 @@ export function TrainerHubPage() {
   if (!trainerConnected) {
     return (
       <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
-        <div className="min-h-screen lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
+        <div className="min-h-screen lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface">
           <ConnectTrainerView
             onBack={() => navigateTo('today')}
             onSkip={() => navigateTo('today')}
@@ -202,6 +232,46 @@ export function TrainerHubPage() {
           />
         </div>
       </div>
+    );
+  }
+
+  if (showMessages) {
+    return (
+      <CoachMessagesView
+        trainerProfile={trainerProfile}
+        trainerRecipes={trainerRecipes}
+        trainerWorkoutPlan={trainerWorkoutPlan}
+        trainerWorkoutNote={trainerWorkoutNote}
+        onBack={() => setShowMessages(false)}
+        onViewPlan={(options) => {
+          setShowMessages(false);
+          if (typeof options?.dayIndex === 'number') {
+            setSelectedDayIdx(options.dayIndex);
+          }
+          if (options?.tab) {
+            setActiveTab(options.tab);
+          }
+        }}
+      />
+    );
+  }
+
+  if (activeSessionOpen && selectedPlanDay && !selectedPlanDay.isRest) {
+    const sessionDateLabel = `${selectedPlanDay.dayName}, ${todayDate.getDate()} ${MONTHS_SHORT[todayDate.getMonth()]}`;
+    const shortDateUpper = `${todayDate.getDate()} ${MONTHS_SHORT[todayDate.getMonth()].toUpperCase()}`;
+    return (
+      <ActiveSessionView
+        day={selectedPlanDay}
+        dateLabel={sessionDateLabel}
+        shortDateUpper={shortDateUpper}
+        focusHeadline={selectedPlanDay.focus}
+        trackedExercises={trackedExercises}
+        onBack={() => setActiveSessionOpen(false)}
+        onFinish={(summary) => {
+          logWorkoutSession(summary);
+          setActiveSessionOpen(false);
+        }}
+      />
     );
   }
 
@@ -230,7 +300,7 @@ export function TrainerHubPage() {
   if (detailFood) {
     return (
       <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
-        <div className="min-h-screen lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
+        <div className="min-h-screen lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface">
           <FoodDetailView
             food={detailFood.item}
             initialSlot={detailFood.slot}
@@ -262,57 +332,80 @@ export function TrainerHubPage() {
     );
   }
 
+  const selectedDuration =
+    selectedPlanDay && selectedPlanDay.durationMin > 0
+      ? selectedPlanDay.durationMin
+      : trainerWorkoutPlan.sessionMinutes;
+
   return (
-    <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
-      <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
-        {/* Sticky Header */}
-        <header className="sticky top-0 z-20 bg-surface/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-4 pb-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+    <div className="min-h-[100svh] bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
+      <div className="min-h-[100svh] lg:min-h-[calc(100svh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative bg-surface lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden">
+        {/* Top Header */}
+        <header className="sticky top-0 z-20 bg-surface px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => navigateTo('today')}
               aria-label="Back to Today"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+              className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
-            <div className="flex flex-col min-w-0">
-              <h1 className="font-headline text-[22px] leading-[28px] tracking-[-0.2px] font-bold text-on-surface truncate">
-                Your Trainer
-              </h1>
-              <span className="font-label text-xs text-on-surface-variant truncate">
-                Suggested workouts &amp; recipes
-              </span>
-            </div>
+            <h1 className="font-headline text-[24px] leading-[30px] tracking-[-0.25px] font-bold text-on-surface truncate">
+              Your Trainer
+            </h1>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setHasUnreadMessages(false);
+              setShowMessages(true);
+            }}
+            aria-label={`Message ${trainerProfile.name}`}
+            className="relative w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
+          >
+            <MessageSquare className="w-[19px] h-[19px]" aria-hidden="true" />
+            {hasUnreadMessages && (
+              <span
+                className="absolute top-2 right-2 w-2 h-2 rounded-full bg-accent-coral"
+                aria-hidden="true"
+              />
+            )}
+          </button>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-1 pb-12 flex flex-col gap-4">
-          {/* Coach Identity & Overview Card */}
+        {/* Main Content */}
+        <main className="flex-1 px-5 lg:px-8 pt-1 pb-8 flex flex-col gap-6">
+          {/* Highlighted Connected Coach Card */}
           <section
             aria-label="Connected trainer"
-            className="rounded-[22px] bg-surface border border-outline-variant p-4 shadow-[0_1px_3px_rgba(20,22,25,0.04)] flex flex-col gap-3"
+            className="bg-surface-container-low rounded-[24px] p-4 flex flex-col gap-4 border border-outline-variant"
           >
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-11 h-11 rounded-2xl bg-primary text-on-primary flex items-center justify-center shrink-0 font-label text-sm font-bold">
+            <div className="flex items-center gap-4">
+              <div className="relative shrink-0">
+                <div className="w-14 h-14 rounded-full bg-primary text-on-primary font-headline text-[20px] font-bold flex items-center justify-center">
                   {trainerProfile.initials}
-                </span>
-                <div className="flex flex-col min-w-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <h2 className="font-title text-[16px] font-semibold text-on-surface truncate">
-                      {trainerProfile.name}
-                    </h2>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-green-soft text-brand-green font-label text-[11px] font-semibold shrink-0">
-                      <span className="w-1.5 h-1.5 rounded-full bg-brand-green" aria-hidden="true" />
-                      Synced
-                    </span>
-                  </div>
-                  <span className="font-body text-xs text-on-surface-variant truncate mt-0.5">
-                    {trainerProfile.program} program · {scheduledDays.length} workout days ·{' '}
-                    {trainerRecipes.length} recipes
-                  </span>
                 </div>
+                <span
+                  className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-surface flex items-center justify-center"
+                  aria-hidden="true"
+                >
+                  <BadgeCheck className="w-3.5 h-3.5 text-primary" />
+                </span>
+              </div>
+
+              <div className="flex flex-col min-w-0 flex-1">
+                <span className="font-label text-[11px] font-medium uppercase tracking-wider text-primary">
+                  Connected Coach
+                </span>
+                <h2 className="font-title text-[18px] leading-6 font-semibold text-on-surface truncate">
+                  {displayCoachName}
+                </h2>
+                <p className="font-body text-sm text-on-surface-variant truncate">
+                  {trainerProfile.program} · {scheduledDays.length} workout days ·{' '}
+                  {trainerRecipes.length} recipes
+                </p>
               </div>
 
               <button
@@ -321,487 +414,438 @@ export function TrainerHubPage() {
                   disconnectTrainer();
                   navigateTo('today');
                 }}
-                aria-label="Disconnect trainer"
+                aria-label="Manage trainer connection"
                 title="Disconnect trainer"
-                className="w-9 h-9 rounded-full border border-outline-variant bg-surface-container-low/70 flex items-center justify-center text-on-surface-variant hover:text-error hover:border-error/40 active:scale-95 transition-colors shrink-0"
+                className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant shrink-0 active:scale-95 transition-transform duration-100 hover:text-accent-coral hover:border-accent-coral/40"
               >
-                <UserMinus className="w-4 h-4" aria-hidden="true" />
+                <UserMinus className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Segmented Tab Switcher: Workouts vs Recipes */}
-            <div
-              role="tablist"
-              aria-label="Trainer suggestions"
-              className="grid grid-cols-2 gap-1 p-1 rounded-full bg-surface-container-low border border-outline-variant"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'workouts'}
-                onClick={() => setActiveTab('workouts')}
-                className={`min-h-[40px] px-3 rounded-full font-label text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all ${
-                  activeTab === 'workouts'
-                    ? 'bg-primary text-on-primary shadow-xs'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                <Dumbbell className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Workouts</span>
-                <span
-                  className={`font-mono text-[11px] px-1.5 py-0.5 rounded-full ${
-                    activeTab === 'workouts'
-                      ? 'bg-white/15 text-on-primary'
-                      : 'bg-surface border border-outline-variant text-on-surface-variant'
-                  }`}
-                >
-                  {scheduledDays.length}
+            {/* Inline Program Metrics */}
+            <div className="grid grid-cols-3 divide-x divide-outline-variant pt-2.5 border-t border-outline-variant">
+              <div className="pr-2 flex flex-col">
+                <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                  Split
                 </span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'recipes'}
-                onClick={() => setActiveTab('recipes')}
-                className={`min-h-[40px] px-3 rounded-full font-label text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all ${
-                  activeTab === 'recipes'
-                    ? 'bg-primary text-on-primary shadow-xs'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                <Utensils className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Recipes</span>
-                <span
-                  className={`font-mono text-[11px] px-1.5 py-0.5 rounded-full ${
-                    activeTab === 'recipes'
-                      ? 'bg-white/15 text-on-primary'
-                      : 'bg-surface border border-outline-variant text-on-surface-variant'
-                  }`}
-                >
-                  {trainerRecipes.length}
+                <span className="font-mono text-xs font-medium text-primary tabular-nums">
+                  {scheduledDays.length} days/wk
                 </span>
-              </button>
+              </div>
+              <div className="px-2 flex flex-col">
+                <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                  Session
+                </span>
+                <span className="font-mono text-xs font-medium text-accent-coral tabular-nums">
+                  ~{trainerWorkoutPlan.sessionMinutes} min
+                </span>
+              </div>
+              <div className="pl-2 flex flex-col">
+                <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                  Goal
+                </span>
+                <span className="font-mono text-xs font-medium text-accent-emerald tabular-nums truncate">
+                  {trainerWorkoutPlan.goal}
+                </span>
+              </div>
             </div>
           </section>
 
-          {/* WORKOUTS TAB */}
+          {/* Plan View Switcher */}
+          <nav aria-label="Plan view switcher" className="flex flex-col items-center gap-2">
+            <div className="w-full grid grid-cols-2 gap-1 bg-surface-container-low p-1 rounded-full border border-outline-variant">
+              <button
+                type="button"
+                aria-pressed={activeTab === 'workouts'}
+                onClick={() => goToTab('workouts')}
+                className={`py-2 px-3 rounded-full font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-100 ${
+                  activeTab === 'workouts'
+                    ? 'bg-primary text-on-primary'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                <Dumbbell className="w-[15px] h-[15px]" aria-hidden="true" />
+                <span>Workout Plan</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={activeTab === 'recipes'}
+                onClick={() => goToTab('recipes')}
+                className={`py-2 px-3 rounded-full font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-100 ${
+                  activeTab === 'recipes'
+                    ? 'bg-primary text-on-primary'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                <Utensils className="w-[15px] h-[15px]" aria-hidden="true" />
+                <span>Recipe Plan</span>
+              </button>
+            </div>
+          </nav>
+
+          {/* Weekly Schedule Strip (Workout tab only) */}
           {activeTab === 'workouts' && (
-            <div role="tabpanel" aria-label="Suggested workouts" className="flex flex-col gap-4">
-              {/* Program Summary & Apply CTA */}
-              <section className="rounded-[22px] bg-surface border border-outline-variant p-4 flex flex-col gap-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <span className="font-label text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">
-                      Coach suggested split
-                    </span>
-                    <h3 className="font-headline text-[20px] leading-[26px] font-bold text-on-surface">
-                      {trainerWorkoutPlan.split}
-                    </h3>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-label text-xs text-on-surface-variant mt-0.5">
-                      <span>{trainerWorkoutPlan.goal}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{scheduledDays.length} days/wk</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                        ~{trainerWorkoutPlan.sessionMinutes} min
-                      </span>
-                    </div>
-                  </div>
-
-                  {isPlanApplied && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-green-soft text-brand-green font-label text-[11px] font-semibold shrink-0">
-                      <Check className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
-                      Active
-                    </span>
-                  )}
+            <section aria-label="Weekly schedule" className="flex flex-col gap-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-label text-[11px] font-medium uppercase tracking-wider text-on-surface-variant">
+                    Weekly Schedule
+                  </span>
+                  <h3 className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
+                    {trainerWorkoutPlan.split}
+                  </h3>
                 </div>
-
-                {trainerWorkoutNote && (
-                  <div className="rounded-2xl bg-surface-container-low px-3.5 py-2.5 flex items-start gap-2.5">
-                    <Sparkles
-                      className="w-4 h-4 text-on-surface-variant shrink-0 mt-0.5"
-                      aria-hidden="true"
-                    />
-                    <p className="font-body text-xs text-on-surface-variant leading-relaxed">
-                      {trainerWorkoutNote}
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex items-center gap-2">
-                  {!isPlanApplied ? (
-                    <button
-                      type="button"
-                      onClick={handleApplyWorkoutPlan}
-                      className="flex-1 h-11 rounded-full bg-primary text-on-primary font-label text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-[0.98] transition-all"
-                    >
-                      <Check className="w-4 h-4" aria-hidden="true" />
-                      <span>Use this workout plan</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleOpenInWorkout}
-                      className="flex-1 h-11 rounded-full bg-primary text-on-primary font-label text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-[0.98] transition-all"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                      <span>Open in Workout</span>
-                    </button>
-                  )}
-
-                  {!isPlanApplied && (
-                    <button
-                      type="button"
-                      onClick={handleOpenInWorkout}
-                      className="h-11 px-4 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs sm:text-sm font-semibold flex items-center justify-center gap-1 hover:bg-surface-container-low active:scale-[0.98] transition-all shrink-0"
-                    >
-                      <span>Open Workout</span>
-                      <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  )}
+                <div className="flex flex-col items-end gap-0.5 shrink-0">
+                  <span className="font-mono text-xs font-medium text-primary tabular-nums">
+                    Week 4
+                  </span>
+                  <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
+                    {scheduledDays.length} training · {restDaysCount} rest
+                  </span>
                 </div>
-              </section>
+              </div>
 
-              {/* 7-Day Selector */}
-              <section
-                aria-label="Weekly training schedule"
-                className="grid grid-cols-7 gap-1 text-center bg-surface px-3 py-3 rounded-2xl border border-outline-variant"
+              <div
+                className="grid grid-cols-7 gap-1 text-center"
+                role="group"
+                aria-label="Select workout day"
               >
                 {trainerWorkoutPlan.days.map((day) => {
-                  const hasExercises = !day.isRest && day.exercises.length > 0;
-                  const isSelected = day.dayIndex === selectedPlanDay.dayIndex;
-                  const isToday = day.dayIndex === todayDate.getDay();
-
+                  const isRestDay = day.isRest || day.exercises.length === 0;
+                  const isActive = day.dayIndex === selectedPlanDay.dayIndex;
                   return (
                     <button
                       key={day.dayIndex}
                       type="button"
                       onClick={() => setSelectedDayIdx(day.dayIndex)}
-                      aria-pressed={isSelected}
-                      aria-label={`${day.dayName}: ${
-                        hasExercises ? day.focus : 'Rest day'
+                      aria-pressed={isActive}
+                      aria-label={`${day.dayName}: ${isRestDay ? 'Rest day' : day.focus}`}
+                      className={`py-2 rounded-[16px] flex flex-col items-center gap-1 transition-colors duration-100 ${
+                        isActive
+                          ? 'bg-primary text-on-primary'
+                          : isRestDay
+                          ? 'text-on-surface-variant hover:bg-surface-container-low'
+                          : 'text-on-surface hover:bg-surface-container-low'
                       }`}
-                      className="flex flex-col items-center gap-1 py-0.5 group"
                     >
                       <span
-                        className={`font-label text-[11px] leading-[14px] ${
-                          isSelected
-                            ? 'font-semibold text-primary'
-                            : 'font-medium text-on-surface-variant'
+                        className={`font-label text-[11px] font-medium ${
+                          isActive
+                            ? 'text-on-primary'
+                            : isRestDay
+                            ? ''
+                            : 'text-on-surface-variant'
                         }`}
                       >
                         {day.dayShort}
                       </span>
-                      <span
-                        className={`w-9 h-9 rounded-full flex items-center justify-center font-label text-xs font-semibold transition-colors ${
-                          isSelected
-                            ? 'bg-primary text-on-primary'
-                            : hasExercises
-                            ? 'border border-outline-variant bg-surface text-on-surface group-hover:bg-surface-container-low'
-                            : 'bg-surface-container-low text-on-surface-variant group-hover:bg-surface-container'
-                        }`}
-                      >
-                        {hasExercises ? day.exercises.length : 'R'}
+                      <span className="font-mono text-xs font-medium tabular-nums">
+                        {isRestDay ? 'R' : day.exercises.length}
                       </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Swipeable Plan Details: Workout Plan & Recipe Plan */}
+          <section
+            aria-label="Plan details"
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="pt-4 border-t border-outline-variant overflow-x-clip"
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {activeTab === 'workouts' ? (
+              <motion.div
+                key="workouts"
+                initial={{ opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 16 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+                className="w-full flex flex-col gap-2"
+              >
+                <div className="flex items-start justify-between gap-2 pb-1">
+                  <div className="flex flex-col gap-1 min-w-0">
+                    <div className="flex items-center gap-2">
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          isToday
-                            ? 'bg-brand-lime ring-1 ring-primary/30'
-                            : hasExercises
-                            ? 'bg-primary/40'
-                            : 'bg-transparent'
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0
+                            ? 'bg-accent-emerald'
+                            : 'bg-accent-coral'
                         }`}
                         aria-hidden="true"
                       />
-                    </button>
-                  );
-                })}
-              </section>
-
-              {/* Selected Day Exercises */}
-              {selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0 ? (
-                <section className="rounded-[22px] border border-dashed border-outline-variant bg-surface-container-low/70 p-6 text-center flex flex-col items-center gap-2.5">
-                  <span className="w-11 h-11 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface">
-                    <Moon className="w-5 h-5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="font-title text-[15px] font-semibold text-on-surface">
-                      {selectedPlanDay.dayName} · Rest &amp; Recovery
-                    </p>
-                    <p className="font-body text-xs text-on-surface-variant mt-1 max-w-[260px]">
-                      {selectedPlanDay.focus || 'Light walk, stretching, and hydration focus.'}
-                    </p>
-                  </div>
-                </section>
-              ) : (
-                <section aria-label="Selected day exercises" className="flex flex-col gap-2.5">
-                  <div className="flex items-start justify-between gap-3 px-0.5">
-                    <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="font-label text-xs text-on-surface-variant">
-                        {selectedPlanDay.dayName}
-                        {selectedPlanDay.dayIndex === todayDate.getDay() ? ' · Today' : ''}
-                      </span>
-                      <h3 className="font-headline text-[20px] leading-[26px] font-bold text-on-surface">
-                        {selectedPlanDay.focus}
-                      </h3>
-                      <span className="font-label text-xs text-on-surface-variant">
-                        {selectedPlanDay.exercises.length}{' '}
-                        {selectedPlanDay.exercises.length === 1 ? 'exercise' : 'exercises'} ·{' '}
-                        {selectedDaySets} sets · ~
-                        {selectedPlanDay.durationMin > 0
-                          ? selectedPlanDay.durationMin
-                          : trainerWorkoutPlan.sessionMinutes}{' '}
-                        min
+                      <span className="font-label text-[11px] font-medium uppercase tracking-wider text-primary truncate">
+                        {selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0
+                          ? `Rest Day · ${selectedPlanDay.dayName}`
+                          : `Workout Plan · ${selectedPlanDay.dayName}`}
                       </span>
                     </div>
+                    <h3 className="font-headline text-[20px] leading-[26px] tracking-[-0.15px] font-semibold text-on-surface">
+                      {selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0
+                        ? 'Rest & Recovery'
+                        : selectedPlanDay.focus}
+                    </h3>
+                    <p className="font-body text-sm text-on-surface-variant tabular-nums">
+                      {selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0
+                        ? selectedPlanDay.focus || 'Active recovery · 8–10k steps'
+                        : `${selectedPlanDay.exercises.length} ${
+                            selectedPlanDay.exercises.length === 1 ? 'exercise' : 'exercises'
+                          } · ${selectedDaySets} sets · ~${selectedDuration} min`}
+                    </p>
                   </div>
 
-                  {selectedDayMuscles.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {selectedDayMuscles.map((muscle) => (
-                        <span
-                          key={muscle}
-                          className="px-2.5 py-0.5 rounded-full bg-brand-green-soft text-brand-green font-label text-[11px] font-semibold"
-                        >
-                          {muscle}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="flex flex-col gap-2 mt-0.5">
-                    {selectedPlanDay.exercises.map((ex, idx) => {
-                      const guide = resolveExerciseGuide(ex.name);
-                      const thumbUrl =
-                        userProfile.gender === 'Female'
-                          ? guide.female?.start ?? guide.male?.start
-                          : guide.male?.start ?? guide.female?.start;
-                      return (
-                        <button
-                          key={ex.id}
-                          type="button"
-                          onClick={() =>
-                            setActiveExerciseGuide({
-                              exercise: ex,
-                              dayFocus: selectedPlanDay.focus,
-                              dayExercises: selectedPlanDay.exercises,
-                            })
-                          }
-                          className="w-full rounded-[20px] border border-outline-variant bg-surface px-3.5 py-3 flex items-center gap-3 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all"
-                        >
-                          {thumbUrl ? (
-                            <img
-                              src={thumbUrl}
-                              alt={ex.name}
-                              className="w-12 h-12 rounded-xl object-cover border border-outline-variant/80 shrink-0 bg-surface-container-low"
-                            />
-                          ) : (
-                            <span className="w-12 h-12 rounded-xl bg-surface-container-low border border-outline-variant/80 flex items-center justify-center shrink-0 font-mono text-xs font-semibold text-on-surface-variant">
-                              {idx + 1}
-                            </span>
-                          )}
-
-                          <div className="flex-1 min-w-0">
-                            <p className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
-                              {ex.name}
-                            </p>
-                            <p className="font-label text-xs text-on-surface-variant truncate mt-0.5">
-                              {ex.muscleGroup} · {ex.setsReps}
-                              {ex.weightKg ? ` · ${ex.weightKg} kg` : ''}
-                            </p>
-                          </div>
-
-                          <ChevronRight
-                            className="w-4 h-4 text-on-surface-variant shrink-0"
-                            aria-hidden="true"
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-              )}
-            </div>
-          )}
-
-          {/* RECIPES TAB */}
-          {activeTab === 'recipes' && (
-            <div role="tabpanel" aria-label="Suggested recipes" className="flex flex-col gap-3">
-              {/* Slot Filter Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                <button
-                  type="button"
-                  onClick={() => setSlotFilter('all')}
-                  className={`min-h-8 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                    slotFilter === 'all'
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  All ({trainerRecipes.length})
-                </button>
-                {SLOT_OPTIONS.map((opt) => {
-                  const count = trainerRecipes.filter(
-                    (r) => inferRecipeSlot(r) === opt.slot
-                  ).length;
-                  if (count === 0) return null;
-                  const active = slotFilter === opt.slot;
-                  return (
+                  {!selectedPlanDay.isRest && selectedPlanDay.exercises.length > 0 && (
                     <button
-                      key={opt.slot}
                       type="button"
-                      onClick={() => setSlotFilter(opt.slot)}
-                      className={`min-h-8 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                        active
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
-                      }`}
+                      onClick={handleStartWorkout}
+                      className="px-3.5 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary"
                     >
-                      {opt.label} ({count})
+                      <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                      <span>Start</span>
                     </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-baseline justify-between gap-2 px-0.5">
-                <h3 className="font-title text-[15px] font-semibold text-on-surface">
-                  {slotFilter === 'all'
-                    ? 'Suggested meals & recipes'
-                    : `${getSlotLabel(slotFilter)} suggestions`}
-                </h3>
-                <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
-                  {filteredRecipes.length} {filteredRecipes.length === 1 ? 'recipe' : 'recipes'}
-                </span>
-              </div>
-
-              {filteredRecipes.length === 0 ? (
-                <div className="rounded-[20px] border border-dashed border-outline-variant bg-surface-container-low/60 p-6 text-center">
-                  <p className="font-body text-sm text-on-surface-variant">
-                    No recipes suggested for this meal slot yet.
-                  </p>
+                  )}
                 </div>
-              ) : (
-                <div className="flex flex-col gap-2.5">
-                  {filteredRecipes.map((recipe) => {
-                    const isJustAdded = justLoggedId === recipe.id;
-                    const safeYoutubeUrl = normalizeExternalHttpUrl(recipe.youtubeUrl);
-                    const slot = inferRecipeSlot(recipe);
 
-                    return (
-                      <article
-                        key={recipe.id}
-                        className="rounded-[20px] bg-surface border border-outline-variant p-4 flex flex-col gap-2.5 transition-all"
+                {selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0 ? (
+                  <div className="py-4 flex items-start gap-3">
+                    <Sparkles
+                      className="w-[18px] h-[18px] text-accent-emerald pt-0.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <p className="font-body text-sm text-on-surface-variant">
+                      Rest day — focus on hydration, light stretching, and 8–10k steps.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-outline-variant">
+                    {selectedPlanDay.exercises.map((ex, idx) => (
+                      <button
+                        key={ex.id}
+                        type="button"
+                        onClick={() =>
+                          setActiveExerciseGuide({
+                            exercise: ex,
+                            dayFocus: selectedPlanDay.focus,
+                            dayExercises: selectedPlanDay.exercises,
+                          })
+                        }
+                        className="w-full py-3 flex items-center justify-between gap-2 text-left hover:opacity-80 active:scale-[0.99] transition-all duration-100"
                       >
-                        <div className="flex items-start justify-between gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDetailFood({
-                                slot,
-                                item: {
-                                  id: recipe.id,
-                                  name: recipe.name,
-                                  serving: recipe.serving,
-                                  kcal: recipe.kcal,
-                                  protein: recipe.protein,
-                                  carbs: recipe.carbs,
-                                  fat: recipe.fat,
-                                  fibre: recipe.fibre,
-                                  verified: true,
-                                  brand: `${trainerProfile.name} · Recipe`,
-                                  imageUrl: recipe.imageUrl,
-                                  ingredientsSummary: recipe.ingredientsSummary,
-                                  prepSteps: recipe.prepSteps,
-                                  youtubeUrl: recipe.youtubeUrl,
-                                },
-                              })
-                            }
-                            className="flex items-start gap-3 min-w-0 flex-1 text-left rounded-xl hover:opacity-85 active:scale-[0.99] transition-all duration-100"
-                          >
-                            {recipe.imageUrl && (
-                              <img
-                                src={recipe.imageUrl}
-                                alt={recipe.name}
-                                referrerPolicy="no-referrer"
-                                className="w-16 h-16 rounded-2xl object-cover border border-outline-variant/80 shrink-0"
-                              />
-                            )}
-                            <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                              <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wide">
-                                {recipe.tag}
-                              </span>
-                              <h4 className="font-title text-[15px] font-semibold text-on-surface truncate">
-                                {recipe.name}
-                              </h4>
-                              <p className="font-body text-xs sm:text-sm text-on-surface-variant line-clamp-2">
-                                {recipe.coachNote}
-                              </p>
-                            </div>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleQuickLogRecipe(recipe)}
-                            aria-label={`Log ${recipe.name} to ${getSlotLabel(slot)}`}
-                            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
-                              isJustAdded
-                                ? 'bg-primary text-brand-lime'
-                                : 'bg-surface-container-low text-on-surface hover:bg-primary hover:text-on-primary'
-                            }`}
-                          >
-                            {isJustAdded ? (
-                              <Check className="w-4 h-4" aria-hidden="true" />
-                            ) : (
-                              <Plus className="w-4 h-4" aria-hidden="true" />
-                            )}
-                          </button>
+                        <div className="flex items-start gap-3 min-w-0">
+                          <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums pt-0.5 w-5 shrink-0">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
+                              {ex.name}
+                            </span>
+                            <span className="font-body text-sm text-on-surface-variant truncate">
+                              {ex.muscleGroup}
+                            </span>
+                          </div>
                         </div>
 
-                        {safeYoutubeUrl && (
-                          <a
-                            href={safeYoutubeUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline w-fit"
-                          >
-                            <Play className="w-3.5 h-3.5 text-brand-coral fill-current" aria-hidden="true" />
-                            <span>Watch recipe video</span>
-                            <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                          </a>
-                        )}
-
-                        <div className="pt-2 border-t border-outline-variant flex items-center justify-between gap-2 flex-wrap">
-                          <div className="flex items-center gap-2 font-mono text-xs tabular-nums flex-wrap">
-                            <span className="font-semibold text-on-surface">
-                              {recipe.kcal} kcal
-                            </span>
-                            <span className="text-on-surface-variant">·</span>
-                            <span className="text-on-surface-variant">
-                              P {recipe.protein}g
-                            </span>
-                            <span className="text-on-surface-variant">
-                              C {recipe.carbs}g
-                            </span>
-                            <span className="text-on-surface-variant">
-                              F {recipe.fat}g
-                            </span>
-                            <span className="text-on-surface-variant">
-                              Fibre {recipe.fibre}g
-                            </span>
-                          </div>
-                          <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                            Tap card for steps
+                        <div className="flex flex-col items-end gap-0.5 shrink-0">
+                          <span className="font-mono text-xs font-medium text-primary tabular-nums">
+                            {ex.setsReps}
+                          </span>
+                          <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
+                            {ex.weightKg ? `${ex.weightKg} kg` : 'BW'}
                           </span>
                         </div>
-                      </article>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+              ) : (
+              <motion.div
+                key="recipes"
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+                className="w-full flex flex-col gap-4"
+              >
+                {/* Category Filter Pills */}
+                <div
+                  className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
+                  role="group"
+                  aria-label="Recipe categories"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={slotFilter === 'all'}
+                    onClick={() => setSlotFilter('all')}
+                    className={`px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 ${
+                      slotFilter === 'all'
+                        ? 'bg-primary text-on-primary'
+                        : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
+                    }`}
+                  >
+                    All ({trainerRecipes.length})
+                  </button>
+                  {SLOT_OPTIONS.map((opt) => {
+                    const count = trainerRecipes.filter(
+                      (r) => inferRecipeSlot(r) === opt.slot
+                    ).length;
+                    if (count === 0) return null;
+                    const isSelected = slotFilter === opt.slot;
+                    return (
+                      <button
+                        key={opt.slot}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setSlotFilter(opt.slot)}
+                        className={`px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 ${
+                          isSelected
+                            ? 'bg-primary text-on-primary'
+                            : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
+                        }`}
+                      >
+                        {opt.label} ({count})
+                      </button>
                     );
                   })}
                 </div>
+
+                {/* Section Header */}
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="font-title text-[18px] leading-6 font-semibold text-on-surface">
+                    Suggested meals &amp; recipes
+                  </h3>
+                  <span className="font-body text-sm text-on-surface-variant tabular-nums shrink-0">
+                    {filteredRecipes.length}{' '}
+                    {filteredRecipes.length === 1 ? 'recipe' : 'recipes'}
+                  </span>
+                </div>
+
+                {/* Recipe Cards */}
+                {filteredRecipes.length === 0 ? (
+                  <div className="rounded-[24px] border border-dashed border-outline-variant bg-surface-container-low/60 p-6 text-center">
+                    <p className="font-body text-sm text-on-surface-variant">
+                      No recipes suggested for this meal slot yet.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {filteredRecipes.map((recipe) => {
+                      const isJustAdded = justLoggedId === recipe.id;
+                      const safeYoutubeUrl = normalizeExternalHttpUrl(recipe.youtubeUrl);
+                      const slot = inferRecipeSlot(recipe);
+
+                      const openDetail = () =>
+                        setDetailFood({
+                          slot,
+                          item: {
+                            id: recipe.id,
+                            name: recipe.name,
+                            serving: recipe.serving,
+                            kcal: recipe.kcal,
+                            protein: recipe.protein,
+                            carbs: recipe.carbs,
+                            fat: recipe.fat,
+                            fibre: recipe.fibre,
+                            verified: true,
+                            brand: `${trainerProfile.name} · Recipe`,
+                            imageUrl: recipe.imageUrl,
+                            ingredientsSummary: recipe.ingredientsSummary,
+                            prepSteps: recipe.prepSteps,
+                            youtubeUrl: recipe.youtubeUrl,
+                          },
+                        });
+
+                      return (
+                        <article
+                          key={recipe.id}
+                          className="bg-surface border border-outline-variant rounded-[24px] p-4 flex flex-col gap-3"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={openDetail}
+                              className="flex items-center gap-3 min-w-0 flex-1 text-left hover:opacity-85 active:scale-[0.99] transition-all duration-100"
+                            >
+                              {recipe.imageUrl && (
+                                <img
+                                  src={recipe.imageUrl}
+                                  alt={recipe.name}
+                                  referrerPolicy="no-referrer"
+                                  className="w-14 h-14 rounded-[16px] object-cover shrink-0 bg-surface-container-low"
+                                />
+                              )}
+                              <div className="flex flex-col min-w-0 gap-0.5">
+                                <span className="font-label text-[11px] font-medium uppercase tracking-wider text-on-surface-variant truncate">
+                                  {recipe.tag}
+                                </span>
+                                <h4 className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
+                                  {recipe.name}
+                                </h4>
+                              </div>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleQuickLogRecipe(recipe)}
+                              aria-label={`Add ${recipe.name} to ${getSlotLabel(slot)}`}
+                              className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                                isJustAdded
+                                  ? 'bg-primary text-brand-lime border border-primary'
+                                  : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-primary hover:text-on-primary hover:border-primary'
+                              }`}
+                            >
+                              {isJustAdded ? (
+                                <Check className="w-[18px] h-[18px]" aria-hidden="true" />
+                              ) : (
+                                <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
+
+                          {safeYoutubeUrl && (
+                            <a
+                              href={safeYoutubeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline w-fit"
+                            >
+                              <Play className="w-3.5 h-3.5 text-brand-coral fill-current" aria-hidden="true" />
+                              <span>Watch recipe video</span>
+                              <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                            </a>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={openDetail}
+                            className="pt-2.5 border-t border-outline-variant flex flex-col gap-1.5 text-left w-full hover:opacity-80 transition-opacity duration-100"
+                          >
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+                                {recipe.kcal} kcal
+                              </span>
+                              <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
+                                P {recipe.protein}g · C {recipe.carbs}g · F {recipe.fat}g · Fibre{' '}
+                                {recipe.fibre}g
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between text-on-surface-variant w-full">
+                              <span className="font-body text-sm">Tap card for steps</span>
+                              <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            </div>
+                          </button>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </motion.div>
               )}
-            </div>
-          )}
+            </AnimatePresence>
+          </section>
         </main>
       </div>
     </div>
