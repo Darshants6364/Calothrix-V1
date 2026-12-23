@@ -1,7 +1,24 @@
-import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, GripVertical, Moon, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  GripVertical,
+  Moon,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import type { WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
 import { ExerciseGuideView } from './ExerciseGuideView';
+import {
+  BODY_MUSCLE_META,
+  WorkoutBodyMap,
+  focusToBodyMuscles,
+  getCoveredBodyMuscles,
+  suggestExercisesForBodyMuscles,
+  type BodyMuscleId,
+} from '../coach/WorkoutBodyMap';
 import {
   SPLIT_PILL_OPTIONS,
   createExercisesForSplit,
@@ -19,7 +36,7 @@ interface EditDayViewProps {
   onDone: () => void;
   doneLabel?: string;
   onUpdateDay: (updated: WorkoutPlanDay) => void;
-  onAddExercise: () => void;
+  onAddExercise: (selectedMuscles?: BodyMuscleId[]) => void;
 }
 
 const SETS_REPS_PRESETS = [
@@ -65,9 +82,14 @@ export function EditDayView({
     setsReps?: string;
     muscleGroup?: string;
   } | null>(null);
+  const [bodyMapOpen, setBodyMapOpen] = useState(false);
+  const [selectedMuscles, setSelectedMuscles] = useState<BodyMuscleId[]>(() =>
+    focusToBodyMuscles(day.focus)
+  );
 
   useEffect(() => {
     setActiveSplit(resolveSplitPill(day.focus));
+    setSelectedMuscles(focusToBodyMuscles(day.focus));
     setRevealedDeleteId(null);
     setEditingSetsId(null);
   }, [day.dayIndex, day.focus]);
@@ -188,6 +210,47 @@ export function EditDayView({
   const isRestDay = day.isRest || day.exercises.length === 0;
   const muscleBreakdown = summarizeMuscleGroups(day.exercises);
 
+  const coveredBodyMuscles = useMemo(
+    () => getCoveredBodyMuscles(day.exercises),
+    [day.exercises]
+  );
+
+  const suggestedBodyLifts = useMemo(
+    () =>
+      suggestExercisesForBodyMuscles(
+        selectedMuscles,
+        day.exercises.map((e) => e.name),
+        'All'
+      ),
+    [selectedMuscles, day.exercises]
+  );
+
+  const handleToggleBodyMuscle = (muscleId: BodyMuscleId) => {
+    setSelectedMuscles((prev) =>
+      prev.includes(muscleId) ? prev.filter((m) => m !== muscleId) : [...prev, muscleId]
+    );
+  };
+
+  const handleAutoAddBodyLifts = () => {
+    if (suggestedBodyLifts.length === 0) return;
+    const additions: WorkoutPlanExercise[] = suggestedBodyLifts.map((ex, idx) => ({
+      id: `edit-bm-${ex.id}-${Date.now()}-${idx}`,
+      name: ex.name,
+      muscleGroup: ex.subMuscle,
+      setsReps: ex.defaultSetsReps,
+    }));
+    const focusLabel =
+      isRestDay || day.focus === 'Rest'
+        ? selectedMuscles.map((id) => BODY_MUSCLE_META[id].label).slice(0, 2).join(' & ')
+        : day.focus;
+    onUpdateDay({
+      ...day,
+      isRest: false,
+      focus: focusLabel || 'Custom',
+      exercises: [...day.exercises, ...additions],
+    });
+  };
+
   if (inspectedExercise) {
     return (
       <ExerciseGuideView
@@ -283,35 +346,78 @@ export function EditDayView({
             </div>
           )}
 
-          {/* Dynamic Muscle Breakdown for Current Day */}
-          {!isRestDay && (
-            <section
-              aria-label="Muscle breakdown"
-              className="rounded-2xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 flex flex-col gap-1.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-label text-xs font-semibold text-on-surface">
-                  {day.dayName} · {day.focus}
+          {/* Muscle Coverage & Interactive 3D Body Map */}
+          <section
+            aria-label="Muscle breakdown and 3D body map"
+            className="rounded-2xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 flex flex-col gap-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="font-label text-xs font-semibold text-on-surface block truncate">
+                  {isRestDay ? `${day.dayName} · Rest day` : `${day.dayName} · ${day.focus}`}
                 </span>
-                <span className="font-label text-xs text-on-surface-variant tabular-nums">
-                  {day.exercises.length}{' '}
-                  {day.exercises.length === 1 ? 'exercise' : 'exercises'}
+                <span className="font-label text-[11px] text-on-surface-variant tabular-nums">
+                  {isRestDay
+                    ? 'Tap 3D map to pick muscles'
+                    : `${day.exercises.length} ${day.exercises.length === 1 ? 'exercise' : 'exercises'}`}
                 </span>
               </div>
-              {muscleBreakdown.length > 0 && (
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {muscleBreakdown.map((item) => (
-                    <span
-                      key={item.muscle}
-                      className="px-2.5 py-0.5 rounded-full bg-surface border border-outline-variant font-label text-[11px] font-semibold text-on-surface tabular-nums"
-                    >
-                      {item.count} {item.muscle}
+              <button
+                type="button"
+                onClick={() => setBodyMapOpen((v) => !v)}
+                aria-expanded={bodyMapOpen}
+                className={`px-3 py-1.5 rounded-full font-label text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors ${
+                  bodyMapOpen
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface border border-outline-variant text-on-surface hover:bg-surface-container'
+                }`}
+              >
+                <span>{bodyMapOpen ? 'Hide map' : '3D Body Map'}</span>
+                {bodyMapOpen ? (
+                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+            {!isRestDay && muscleBreakdown.length > 0 && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {muscleBreakdown.map((item) => (
+                  <span
+                    key={item.muscle}
+                    className="px-2.5 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/25 font-label text-[11px] font-semibold text-brand-green tabular-nums"
+                  >
+                    {item.count} {item.muscle}
+                  </span>
+                ))}
+              </div>
+            )}
+            {bodyMapOpen && (
+              <div className="pt-1 flex flex-col gap-2">
+                <WorkoutBodyMap
+                  compact
+                  selectedMuscles={selectedMuscles}
+                  onToggleMuscle={handleToggleBodyMuscle}
+                  onReset={() => setSelectedMuscles([])}
+                  coveredMuscles={coveredBodyMuscles}
+                  onAutoAddSelected={handleAutoAddBodyLifts}
+                  autoAddCount={suggestedBodyLifts.length}
+                />
+                {selectedMuscles.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onAddExercise(selectedMuscles)}
+                    className="h-10 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-surface-container transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                    <span>
+                      Browse {selectedMuscles.map((id) => BODY_MUSCLE_META[id].label).slice(0, 2).join(' & ')} lifts
                     </span>
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
 
           {/* Split Focus Pills (dynamically switch day focus & preset lifts, or set Rest day) */}
           <div
@@ -530,7 +636,7 @@ export function EditDayView({
           {/* Add Exercise Dashed Button */}
           <button
             type="button"
-            onClick={onAddExercise}
+            onClick={() => onAddExercise(selectedMuscles.length > 0 ? selectedMuscles : undefined)}
             className="h-[52px] rounded-2xl border border-dashed border-surface-container-highest bg-surface font-label text-sm font-semibold text-on-surface flex items-center justify-center gap-2 hover:bg-surface-container-low active:scale-[0.98] transition-all"
           >
             <Plus className="w-[18px] h-[18px]" aria-hidden="true" />

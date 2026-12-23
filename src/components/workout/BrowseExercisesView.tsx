@@ -1,6 +1,25 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Check, ChevronLeft, Moon, Plus, Search, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Moon,
+  Plus,
+  Search,
+  X,
+} from 'lucide-react';
 import type { WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
+import { ExerciseGuideView } from './ExerciseGuideView';
+import {
+  BODY_MUSCLE_META,
+  WorkoutBodyMap,
+  filterCatalogByBodyMuscles,
+  focusToBodyMuscles,
+  getCoveredBodyMuscles,
+  suggestExercisesForBodyMuscles,
+  type BodyMuscleId,
+} from '../coach/WorkoutBodyMap';
 import {
   EQUIPMENT_FILTERS,
   EXERCISE_CATALOG,
@@ -15,6 +34,7 @@ interface BrowseExercisesViewProps {
   day: WorkoutPlanDay;
   planDays?: WorkoutPlanDay[];
   stepByStep?: boolean;
+  initialMuscles?: BodyMuscleId[];
   onSelectPlanDay?: (dayIndex: number, currentExercises: WorkoutPlanExercise[]) => void;
   onOpenBuildDay?: (currentExercises: WorkoutPlanExercise[]) => void;
   onClose: () => void;
@@ -22,22 +42,11 @@ interface BrowseExercisesViewProps {
   commitLabel?: string;
 }
 
-function getDefaultCategoryForFocus(focus: string): MuscleCategory {
-  const lower = focus.toLowerCase();
-  if (lower.includes('pull') || lower.includes('back')) return 'Back';
-  if (lower.includes('leg') || lower.includes('lower')) return 'Legs';
-  if (lower.includes('shoulder')) return 'Shoulders';
-  if (lower.includes('bicep') || lower.includes('arm')) return 'Biceps';
-  if (lower.includes('tricep')) return 'Triceps';
-  if (lower.includes('glute')) return 'Glutes';
-  if (lower.includes('core') || lower.includes('cardio')) return 'Core';
-  return 'Chest';
-}
-
 export function BrowseExercisesView({
   day,
   planDays,
   stepByStep = false,
+  initialMuscles,
   onSelectPlanDay,
   onOpenBuildDay,
   onClose,
@@ -45,13 +54,25 @@ export function BrowseExercisesView({
   commitLabel,
 }: BrowseExercisesViewProps) {
   const [viewMode, setViewMode] = useState<'selected' | 'category'>(() =>
-    stepByStep || day.isRest ? 'selected' : 'category'
+    initialMuscles && initialMuscles.length > 0
+      ? 'category'
+      : stepByStep || day.isRest
+      ? 'selected'
+      : 'category'
   );
-  const [activeCat, setActiveCat] = useState<MuscleCategory>(() =>
-    getDefaultCategoryForFocus(day.focus)
+  const [selectedMuscles, setSelectedMuscles] = useState<BodyMuscleId[]>(() =>
+    initialMuscles && initialMuscles.length > 0
+      ? initialMuscles
+      : focusToBodyMuscles(day.focus)
   );
+  const [activeCat, setActiveCat] = useState<'All' | MuscleCategory>('All');
   const [activeEq, setActiveEq] = useState<EquipmentFilter>('All');
   const [query, setQuery] = useState('');
+  const [inspectedExercise, setInspectedExercise] = useState<{
+    name: string;
+    setsReps?: string;
+    muscleGroup?: string;
+  } | null>(null);
 
   // Pre-seed selected items with exercises already on this day (matching by name)
   const [selectedList, setSelectedList] = useState<
@@ -81,6 +102,21 @@ export function BrowseExercisesView({
 
   const trimmedQuery = query.trim().toLowerCase();
 
+  const coveredBodyMuscles = useMemo(
+    () => getCoveredBodyMuscles(selectedList),
+    [selectedList]
+  );
+
+  const suggestedBodyLifts = useMemo(
+    () =>
+      suggestExercisesForBodyMuscles(
+        selectedMuscles,
+        selectedList.map((s) => s.name),
+        activeEq
+      ),
+    [selectedMuscles, selectedList, activeEq]
+  );
+
   const categoryCounts = useMemo(() => {
     const totals = new Map<MuscleCategory, number>();
     for (const cat of MUSCLE_CATEGORIES) {
@@ -98,17 +134,15 @@ export function BrowseExercisesView({
   }, [selectedList]);
 
   const filteredCatalog = useMemo(() => {
-    return EXERCISE_CATALOG.filter((ex) => {
-      const matchCat = trimmedQuery ? true : ex.category === activeCat;
-      const matchEq = activeEq === 'All' || ex.equipment === activeEq;
-      const matchQ =
-        !trimmedQuery ||
-        ex.name.toLowerCase().includes(trimmedQuery) ||
-        ex.category.toLowerCase().includes(trimmedQuery) ||
-        ex.equipment.toLowerCase().includes(trimmedQuery);
-      return matchCat && matchEq && matchQ;
-    });
-  }, [activeCat, activeEq, trimmedQuery]);
+    const base = filterCatalogByBodyMuscles(
+      EXERCISE_CATALOG,
+      trimmedQuery || activeCat !== 'All' ? [] : selectedMuscles,
+      activeEq,
+      query
+    );
+    if (activeCat === 'All') return base;
+    return base.filter((ex) => ex.category === activeCat);
+  }, [activeCat, activeEq, query, selectedMuscles, trimmedQuery]);
 
   const filteredSelected = useMemo(() => {
     return selectedList.filter((item) => {
@@ -154,6 +188,41 @@ export function BrowseExercisesView({
     );
   };
 
+  const handleToggleBodyMuscle = (muscleId: BodyMuscleId) => {
+    setQuery('');
+    setActiveCat('All');
+    setViewMode('category');
+    setSelectedMuscles((prev) =>
+      prev.includes(muscleId) ? prev.filter((m) => m !== muscleId) : [...prev, muscleId]
+    );
+  };
+
+  const handleAutoAddBodyLifts = () => {
+    if (suggestedBodyLifts.length === 0) return;
+    setSelectedList((prev) => {
+      const existing = new Set(prev.map((s) => s.name.trim().toLowerCase()));
+      const additions = suggestedBodyLifts
+        .filter((ex) => !existing.has(ex.name.trim().toLowerCase()))
+        .map((ex, idx) => ({
+          id: `browse-bm-${ex.id}-${Date.now()}-${idx}`,
+          name: ex.name,
+          shortName: ex.shortName,
+          muscleGroup: ex.subMuscle,
+          setsReps: ex.defaultSetsReps,
+          equipment: ex.equipment,
+        }));
+      return [...prev, ...additions];
+    });
+    setViewMode('category');
+  };
+
+  const handleResetFilters = () => {
+    setQuery('');
+    setActiveCat('All');
+    setActiveEq('All');
+    setSelectedMuscles([]);
+  };
+
   const buildCurrentExercises = (): WorkoutPlanExercise[] =>
     selectedList.map((s) => ({
       id: s.id,
@@ -173,6 +242,19 @@ export function BrowseExercisesView({
     stepByStep && planDays && currentPlanIdx >= 0 && currentPlanIdx < planDays.length - 1
       ? planDays[currentPlanIdx + 1]
       : null;
+
+  if (inspectedExercise) {
+    return (
+      <ExerciseGuideView
+        initialExerciseName={inspectedExercise.name}
+        setsRepsOverride={inspectedExercise.setsReps}
+        muscleGroupOverride={inspectedExercise.muscleGroup}
+        dayExercises={buildCurrentExercises()}
+        contextLabel={`${day.dayName} · ${day.focus || 'Workout'}`}
+        onBack={() => setInspectedExercise(null)}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col">
@@ -282,13 +364,30 @@ export function BrowseExercisesView({
               </div>
             )}
 
+            {/* Interactive 3D Body Map */}
+            <WorkoutBodyMap
+              compact
+              selectedMuscles={selectedMuscles}
+              onToggleMuscle={handleToggleBodyMuscle}
+              onReset={() => {
+                setSelectedMuscles([]);
+                setActiveCat('All');
+              }}
+              coveredMuscles={coveredBodyMuscles}
+              onAutoAddSelected={handleAutoAddBodyLifts}
+              autoAddCount={suggestedBodyLifts.length}
+            />
+
             {/* Search Bar */}
-            <div className="h-11 rounded-2xl bg-surface-container-low px-3.5 flex items-center gap-2.5">
+            <div className="h-11 rounded-2xl bg-surface-container-low px-3.5 flex items-center gap-2.5 border border-outline-variant/60 focus-within:border-primary focus-within:bg-surface transition-colors">
               <Search className="w-[18px] h-[18px] text-on-surface-variant shrink-0" aria-hidden="true" />
               <input
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (e.target.value.trim()) setViewMode('category');
+                }}
                 placeholder="Search exercises by name or muscle"
                 className="flex-1 min-w-0 border-0 bg-transparent p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
               />
@@ -304,13 +403,19 @@ export function BrowseExercisesView({
               )}
             </div>
 
-            {/* 4x2 Muscle Category Grid */}
-            <div className="grid grid-cols-4 gap-2" role="group" aria-label="Muscle categories">
-              {MUSCLE_CATEGORIES.map((cat) => {
+            {/* Muscle Category Filter Pills */}
+            <div
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
+              role="group"
+              aria-label="Muscle categories"
+            >
+              {(['All', ...MUSCLE_CATEGORIES] as const).map((cat) => {
                 const active =
                   viewMode === 'category' && activeCat === cat && !trimmedQuery;
-                const total = categoryCounts.totals.get(cat) ?? 0;
-                const ticked = categoryCounts.selectedByCat.get(cat) ?? 0;
+                const ticked =
+                  cat === 'All'
+                    ? selectedList.length
+                    : categoryCounts.selectedByCat.get(cat) ?? 0;
                 return (
                   <button
                     key={cat}
@@ -321,26 +426,24 @@ export function BrowseExercisesView({
                       setActiveCat(cat);
                     }}
                     aria-pressed={active}
-                    className={`h-14 rounded-xl flex flex-col items-center justify-center px-1 transition-colors ${
+                    className={`px-3 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
                     }`}
                   >
-                    <span className="font-label text-xs font-semibold leading-4 truncate max-w-full">
-                      {cat}
-                    </span>
-                    <span
-                      className={`font-label text-[11px] font-medium leading-[14px] tabular-nums mt-0.5 ${
-                        active
-                          ? 'opacity-85'
-                          : ticked > 0
-                          ? 'text-primary font-semibold'
-                          : 'text-on-surface-variant'
-                      }`}
-                    >
-                      {ticked > 0 ? `${ticked} ✓ · ${total}` : `${total} lifts`}
-                    </span>
+                    <span>{cat}</span>
+                    {ticked > 0 && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums leading-none ${
+                          active
+                            ? 'bg-secondary text-on-primary'
+                            : 'bg-surface-container-low text-primary'
+                        }`}
+                      >
+                        {ticked}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -395,7 +498,10 @@ export function BrowseExercisesView({
                       type="button"
                       onClick={() => {
                         setViewMode('category');
-                        setActiveCat(getDefaultCategoryForFocus(day.focus));
+                        setActiveCat('All');
+                        if (selectedMuscles.length === 0) {
+                          setSelectedMuscles(focusToBodyMuscles(day.focus));
+                        }
                       }}
                       className="font-label text-xs font-semibold text-primary hover:underline"
                     >
@@ -431,16 +537,33 @@ export function BrowseExercisesView({
                     return (
                       <div
                         key={item.id}
-                        className="h-[56px] rounded-[20px] border border-primary/40 bg-surface px-3.5 flex items-center gap-3"
+                        className="min-h-[58px] rounded-[20px] border border-primary/40 bg-surface px-3.5 py-2 flex items-center gap-2.5"
                       >
-                        <div className="flex-1 min-w-0">
-                          <p className="font-title text-[15px] font-semibold text-on-surface truncate">
-                            {item.name}
-                          </p>
-                          <p className="font-label text-xs text-on-surface-variant font-normal truncate">
-                            {primary} · {item.setsReps}
-                          </p>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setInspectedExercise({
+                              name: item.name,
+                              setsReps: item.setsReps,
+                              muscleGroup: item.muscleGroup,
+                            })
+                          }
+                          aria-label={`Open exercise guide for ${item.name}`}
+                          className="flex-1 min-w-0 text-left group flex items-center gap-2 rounded-lg py-0.5 hover:bg-surface-container-low/70 transition-colors"
+                        >
+                          <div className="flex-1 min-w-0">
+                            <p className="font-title text-[15px] font-semibold text-on-surface group-hover:text-brand-green transition-colors truncate">
+                              {item.name}
+                            </p>
+                            <p className="font-label text-xs text-on-surface-variant font-normal truncate">
+                              {primary} · {item.setsReps} · View guide
+                            </p>
+                          </div>
+                          <ChevronRight
+                            className="w-4 h-4 text-on-surface-variant/70 group-hover:text-brand-green shrink-0 transition-colors"
+                            aria-hidden="true"
+                          />
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleRemoveChip(item.name)}
@@ -457,30 +580,52 @@ export function BrowseExercisesView({
             ) : (
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-xs font-semibold text-on-surface-variant">
+                  <span className="font-label text-xs font-semibold text-on-surface-variant truncate">
                     {trimmedQuery
                       ? `${filteredCatalog.length} results`
-                      : `${activeCat} · ${filteredCatalog.length} exercises`}
+                      : activeCat !== 'All'
+                      ? `${activeCat} · ${filteredCatalog.length} exercises`
+                      : selectedMuscles.length > 0
+                      ? `${selectedMuscles.map((id) => BODY_MUSCLE_META[id].label).join(' + ')} · ${filteredCatalog.length} lifts`
+                      : `All muscles · ${filteredCatalog.length} lifts`}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuery('');
-                      setViewMode('selected');
-                    }}
-                    className="font-label text-xs font-semibold text-primary hover:underline"
-                  >
-                    {selectedList.length === 0
-                      ? 'Rest day view'
-                      : `Selected (${selectedList.length})`}
-                  </button>
+                  <div className="flex items-center gap-3 shrink-0">
+                    {(selectedMuscles.length > 0 || activeCat !== 'All' || activeEq !== 'All' || trimmedQuery) && (
+                      <button
+                        type="button"
+                        onClick={handleResetFilters}
+                        className="font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+                      >
+                        Show all
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery('');
+                        setViewMode('selected');
+                      }}
+                      className="font-label text-xs font-semibold text-primary hover:underline"
+                    >
+                      {selectedList.length === 0
+                        ? 'Rest day'
+                        : `Selected (${selectedList.length})`}
+                    </button>
+                  </div>
                 </div>
                 <div className="flex flex-col gap-2">
                   {filteredCatalog.length === 0 ? (
-                    <div className="rounded-[20px] border border-outline-variant bg-surface-container-low p-4 text-center">
+                    <div className="rounded-[20px] border border-outline-variant bg-surface-container-low p-4 text-center flex flex-col items-center gap-2">
                       <p className="font-body text-sm text-on-surface-variant">
                         No matching exercises for this filter.
                       </p>
+                      <button
+                        type="button"
+                        onClick={handleResetFilters}
+                        className="px-4 py-1.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container"
+                      >
+                        Reset filters
+                      </button>
                     </div>
                   ) : (
                     filteredCatalog.map((ex) => {
@@ -488,34 +633,57 @@ export function BrowseExercisesView({
                       return (
                         <div
                           key={ex.id}
-                          className={`h-[56px] rounded-[20px] border bg-surface px-3.5 flex items-center gap-3 transition-colors ${
+                          className={`min-h-[58px] rounded-[20px] border bg-surface px-3.5 py-2 flex items-center gap-2.5 transition-colors ${
                             selected ? 'border-primary/50 bg-surface-container-low/40' : 'border-outline-variant'
                           }`}
                         >
-                          <div className="flex-1 min-w-0">
-                            <p className="font-title text-[15px] font-semibold text-on-surface truncate">
-                              {ex.name}
-                            </p>
-                            <p className="font-label text-xs text-on-surface-variant font-normal truncate">
-                              {ex.category} · {ex.equipment}
-                            </p>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setInspectedExercise({
+                                name: ex.name,
+                                setsReps: ex.defaultSetsReps,
+                                muscleGroup: ex.subMuscle,
+                              })
+                            }
+                            aria-label={`Open exercise guide for ${ex.name}`}
+                            className="flex-1 min-w-0 text-left group flex items-center gap-2 rounded-lg py-0.5 hover:bg-surface-container-low/70 transition-colors"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <p className="font-title text-[15px] font-semibold text-on-surface group-hover:text-brand-green transition-colors truncate">
+                                {ex.name}
+                              </p>
+                              <p className="font-label text-xs text-on-surface-variant font-normal truncate">
+                                {ex.subMuscle} · {ex.equipment} · View guide
+                              </p>
+                            </div>
+                            <ChevronRight
+                              className="w-4 h-4 text-on-surface-variant/70 group-hover:text-brand-green shrink-0 transition-colors"
+                              aria-hidden="true"
+                            />
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleToggleCatalogItem(ex)}
                             aria-label={
                               selected ? `Deselect ${ex.name}` : `Select ${ex.name}`
                             }
-                            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-all ${
+                            className={`min-h-9 px-3 rounded-full inline-flex items-center justify-center gap-1 font-label text-xs font-semibold shrink-0 active:scale-95 transition-all ${
                               selected
                                 ? 'bg-primary text-on-primary'
                                 : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
                             }`}
                           >
                             {selected ? (
-                              <Check className="w-4 h-4" aria-hidden="true" />
+                              <>
+                                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Added</span>
+                              </>
                             ) : (
-                              <Plus className="w-4 h-4" aria-hidden="true" />
+                              <>
+                                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Add</span>
+                              </>
                             )}
                           </button>
                         </div>
