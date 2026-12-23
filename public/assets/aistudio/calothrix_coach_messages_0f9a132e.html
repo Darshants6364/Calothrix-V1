@@ -1,0 +1,305 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Coach Messages</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-coral': '#FC7059',
+            'accent-sky': '#1E2025',
+            'accent-coral': '#C2361F',
+            'accent-emerald': '#047857',
+            'emerald-tint': '#ECFDF5',
+            'surface-page': '#FFFFFF',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'primary-container': '#141619',
+            'on-primary-container': '#FFFFFF',
+            'secondary': '#2D3038',
+            'on-secondary': '#FFFFFF',
+            'surface': '#F6F7F9',
+            'surface-container-low': '#F6F7F9',
+            'surface-container': '#EDEEF2',
+            'surface-container-high': '#E2E4E9',
+            'surface-container-highest': '#D4D7DF',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline': '#686D78',
+            'outline-variant': '#E2E4E9',
+            'scrim': '#000000',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '24px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section': '28px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'display': ['"Wix Madefor Display"', 'sans-serif'],
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+            'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '500' }],
+            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'state-change': '100ms',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-surface-page text-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-surface-page text-on-surface max-w-md mx-auto flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-surface-page border-b border-outline-variant px-page-margin pt-gutter-md pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <a href="YourTrainer.html" aria-label="Back to Your Trainer" class="w-10 h-10 rounded-full bg-surface flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="relative shrink-0">
+          <div class="w-10 h-10 rounded-full bg-accent-sky text-on-primary font-title text-title-md flex items-center justify-center">MP</div>
+          <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-accent-emerald ring-2 ring-surface-page"></span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Maya Patel</h1>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant truncate">Coach Updates &amp; Messages</span>
+        </div>
+      </div>
+      <a href="YourTrainer.html" class="px-3 py-1.5 rounded-full border border-outline-variant bg-surface-page font-label text-label-md text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">
+        View Plan
+      </a>
+    </header>
+
+    <!-- Filter Pills -->
+    <div class="sticky top-18 z-10 bg-surface-page border-b border-outline-variant px-page-margin py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Filter coach updates">
+      <button type="button" onclick="filterFeed(&#39;all&#39;)" data-feed-filter="all" class="feed-filter-btn px-3.5 py-1.5 rounded-full bg-accent-sky text-on-primary font-label text-label-md shrink-0 transition-colors duration-state-change">All (6)</button>
+      <button type="button" onclick="filterFeed(&#39;recipe&#39;)" data-feed-filter="recipe" class="feed-filter-btn px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-page text-on-surface font-label text-label-md shrink-0 transition-colors duration-state-change">Recipes (2)</button>
+      <button type="button" onclick="filterFeed(&#39;workout&#39;)" data-feed-filter="workout" class="feed-filter-btn px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-page text-on-surface font-label text-label-md shrink-0 transition-colors duration-state-change">Workouts (2)</button>
+      <button type="button" onclick="filterFeed(&#39;message&#39;)" data-feed-filter="message" class="feed-filter-btn px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-page text-on-surface font-label text-label-md shrink-0 transition-colors duration-state-change">Messages (2)</button>
+    </div>
+
+    <!-- Activity & Chat Feed -->
+    <main id="chat-thread" class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md">
+      <div class="flex justify-center">
+        <span data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-surface font-label text-label-sm text-on-surface-variant">Today</span>
+      </div>
+
+      <!-- Trainer Added Recipe -->
+      <article data-feed-type="recipe" class="bg-surface-page border border-outline-variant rounded-xl p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 font-label text-label-sm uppercase tracking-wider text-accent-emerald">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_circle</span>
+            New Recipe Added
+          </span>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">9:40 AM</span>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="images/image_1.png" alt="Oats meals" class="w-12 h-12 rounded-md object-cover shrink-0">
+            <div class="flex flex-col min-w-0 gap-0.5">
+              <h2 class="font-title text-title-md text-on-surface truncate">Oats meals</h2>
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums truncate">452 kcal · P 42g · C 44g · F 12g</span>
+            </div>
+          </div>
+          <a href="YourTrainer.html" class="px-3 py-1.5 rounded-full bg-surface border border-outline-variant font-label text-label-md text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">View</a>
+        </div>
+      </article>
+
+      <!-- Trainer Edited Workout -->
+      <article data-feed-type="workout" class="bg-surface-page border border-outline-variant rounded-xl p-3.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 font-label text-label-sm uppercase tracking-wider text-accent-coral">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit_note</span>
+            Workout Edited
+          </span>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">9:15 AM</span>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex flex-col min-w-0 gap-0.5">
+            <h2 class="font-title text-title-md text-on-surface">Wednesday · Legs &amp; Core</h2>
+            <p class="font-body text-body-md text-on-surface-variant">Updated Back Squat to 4 × 8 @ 80 kg (3s eccentric).</p>
+          </div>
+          <a href="YourTrainer.html" class="px-3 py-1.5 rounded-full bg-surface border border-outline-variant font-label text-label-md text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">Open</a>
+        </div>
+      </article>
+
+      <!-- Coach Message -->
+      <div data-feed-type="message" class="flex items-end gap-2 max-w-[85%]">
+        <div class="bg-surface border border-outline-variant rounded-xl rounded-bl-sm px-3.5 py-2.5 flex flex-col gap-1">
+          <p class="font-body text-body-md text-on-surface">Morning! Week 4 Push / Pull / Legs is live. Focus on controlled 3-second eccentrics on Back Squat today.</p>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">9:12 AM</span>
+        </div>
+      </div>
+
+      <!-- User Reply -->
+      <div data-feed-type="message" class="flex items-end justify-end self-end max-w-[85%]">
+        <div class="bg-accent-sky text-on-primary rounded-xl rounded-br-sm px-3.5 py-2.5 flex flex-col gap-1">
+          <p class="font-body text-body-md">Got it! Should I keep 80 kg on Back Squat or drop slightly for the slower tempo?</p>
+          <span class="font-mono text-mono-sm text-on-primary/70 tabular-nums self-end">9:18 AM</span>
+        </div>
+      </div>
+
+      <div class="flex justify-center pt-1">
+        <span data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-surface font-label text-label-sm text-on-surface-variant">Yesterday</span>
+      </div>
+
+      <!-- Trainer Added Recipe -->
+      <article data-feed-type="recipe" class="bg-surface-page border border-outline-variant rounded-xl p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 font-label text-label-sm uppercase tracking-wider text-accent-emerald">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_circle</span>
+            New Recipe Added
+          </span>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">6:30 PM</span>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="images/image_2.png" alt="Peri-Peri Chicken and Sweet Potato" class="w-12 h-12 rounded-md object-cover shrink-0">
+            <div class="flex flex-col min-w-0 gap-0.5">
+              <h2 class="font-title text-title-md text-on-surface truncate">Peri-Peri Chicken &amp; Sweet Potato</h2>
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums truncate">540 kcal · P 48g · C 56g · F 12g</span>
+            </div>
+          </div>
+          <a href="YourTrainer.html" class="px-3 py-1.5 rounded-full bg-surface border border-outline-variant font-label text-label-md text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">View</a>
+        </div>
+      </article>
+
+      <!-- Trainer Edited Schedule -->
+      <article data-feed-type="workout" class="bg-surface-page border border-outline-variant rounded-xl p-3.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 font-label text-label-sm uppercase tracking-wider text-accent-sky">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_today</span>
+            Schedule Updated
+          </span>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">4:10 PM</span>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex flex-col min-w-0 gap-0.5">
+            <h2 class="font-title text-title-md text-on-surface">Week 4 · Push / Pull / Legs</h2>
+            <p class="font-body text-body-md text-on-surface-variant">Set Thursday to Rest &amp; Recovery (20 min mobility).</p>
+          </div>
+          <a href="YourTrainer.html" class="px-3 py-1.5 rounded-full bg-surface border border-outline-variant font-label text-label-md text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">Open</a>
+        </div>
+      </article>
+    </main>
+
+    <!-- Quick Replies + Composer -->
+    <footer class="sticky bottom-0 z-20 bg-surface-page border-t border-outline-variant px-page-margin pt-2.5 pb-gutter-md flex flex-col gap-2.5">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar" aria-label="Quick replies">
+        <button type="button" onclick="sendQuickReply(&#39;Finished today\&#39;s session!&#39;)" class="px-3 py-1.5 rounded-full border border-outline-variant bg-surface font-label text-label-md text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">Finished today&#39;s session!</button>
+        <button type="button" onclick="sendQuickReply(&#39;Can we swap dinner recipe?&#39;)" class="px-3 py-1.5 rounded-full border border-outline-variant bg-surface font-label text-label-md text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">Can we swap dinner recipe?</button>
+        <button type="button" onclick="sendQuickReply(&#39;Feeling great on Week 4&#39;)" class="px-3 py-1.5 rounded-full border border-outline-variant bg-surface font-label text-label-md text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">Feeling great on Week 4</button>
+      </div>
+
+      <form onsubmit="handleSend(event)" class="flex items-center gap-2">
+        <input id="message-input" type="text" placeholder="Message Maya Patel..." aria-label="Message Maya Patel" class="flex-1 rounded-full border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-accent-sky focus:ring-0">
+        <button type="submit" aria-label="Send message" class="w-10 h-10 rounded-full bg-accent-sky text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span>
+        </button>
+      </form>
+    </footer>
+  </div>
+
+  <script>
+    function filterFeed(type) {
+      document.querySelectorAll('[data-feed-type]').forEach((item) => {
+        item.hidden = type !== 'all' && item.dataset.feedType !== type;
+      });
+
+      document.querySelectorAll('.feed-filter-btn').forEach((btn) => {
+        const isSelected = btn.dataset.feedFilter === type;
+        btn.className = isSelected
+          ? 'feed-filter-btn px-3.5 py-1.5 rounded-full bg-accent-sky text-on-primary font-label text-label-md shrink-0 transition-colors duration-state-change'
+          : 'feed-filter-btn px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-page text-on-surface font-label text-label-md shrink-0 transition-colors duration-state-change';
+      });
+    }
+
+    function appendUserMessage(text) {
+      const thread = document.getElementById('chat-thread');
+      if (!thread || !text.trim()) return;
+
+      const wrap = document.createElement('div');
+      wrap.dataset.feedType = 'message';
+      wrap.className = 'flex items-end justify-end self-end max-w-[85%]';
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bg-accent-sky text-on-primary rounded-xl rounded-br-sm px-3.5 py-2.5 flex flex-col gap-1';
+
+      const body = document.createElement('p');
+      body.className = 'font-body text-body-md';
+      body.textContent = text.trim();
+
+      const time = document.createElement('span');
+      time.className = 'font-mono text-mono-sm text-on-primary/70 tabular-nums self-end';
+      time.textContent = 'Just now';
+
+      bubble.appendChild(body);
+      bubble.appendChild(time);
+      wrap.appendChild(bubble);
+      thread.appendChild(wrap);
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function sendQuickReply(text) {
+      appendUserMessage(text);
+    }
+
+    function handleSend(event) {
+      event.preventDefault();
+      const input = document.getElementById('message-input');
+      if (!input || !input.value.trim()) return;
+      appendUserMessage(input.value);
+      input.value = '';
+    }
+  </script>
+
+
+</body></html>
