@@ -8,6 +8,7 @@ import {
   PlusCircle,
   Send,
 } from 'lucide-react';
+import { TrainerAvatar } from '../TrainerAvatar';
 import type { TrainerProfile, TrainerRecipe, WorkoutPlan } from '../../types/calothrix';
 
 export type CoachFeedFilter = 'all' | 'recipe' | 'workout' | 'message';
@@ -63,6 +64,7 @@ export function CoachMessagesView({
   const displayName = getDisplayCoachName(trainerProfile.name);
   const [filter, setFilter] = useState<CoachFeedFilter>('all');
   const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
   const { userId, showToast } = useCalothrix();
   const [version, setVersion] = useState(0);
   const rows = useRemoteList(userId && trainerProfile.id ? `${userId}/${trainerProfile.id}` : null, () => listMessages(userId!, 'client'), version);
@@ -112,14 +114,19 @@ export function CoachMessagesView({
 
   const appendUserMessage = async (rawText: string) => {
     const text = rawText.trim();
-    if (!text || !userId) return;
+    if (!text || !userId || sending) return;
+    setSending(true);
     try {
       await sendMessage(userId, trainerProfile.id, text);
       setDraft((current) => current.trim() === text ? '' : current);
       setVersion((previous) => previous + 1);
       if (filter !== 'all' && filter !== 'message') setFilter('all');
       window.setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 60);
-    } catch (error) { showToast(errorText(error)); }
+    } catch (error) {
+      showToast(errorText(error));
+    } finally {
+      setSending(false);
+    }
   };
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -272,9 +279,13 @@ export function CoachMessagesView({
               </button>
 
               <div className="relative shrink-0">
-                <div className="w-10 h-10 rounded-full bg-primary text-on-primary font-title text-[15px] font-semibold flex items-center justify-center">
-                  {trainerProfile.initials}
-                </div>
+                <TrainerAvatar
+                  name={displayName}
+                  initials={trainerProfile.initials}
+                  avatarUrl={trainerProfile.avatarUrl}
+                  className="w-10 h-10 rounded-full"
+                  textClassName="font-title text-[15px] font-semibold"
+                />
                 <span
                   className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-accent-emerald ring-2 ring-surface"
                   aria-hidden="true"
@@ -382,8 +393,9 @@ export function CoachMessagesView({
               <button
                 key={text}
                 type="button"
+                disabled={sending}
                 onClick={() => appendUserMessage(text)}
-                className="px-3 py-1.5 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container"
+                className="px-3 py-1.5 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container disabled:opacity-60"
               >
                 {text}
               </button>
@@ -393,6 +405,7 @@ export function CoachMessagesView({
           <form onSubmit={handleSubmit} className="flex items-center gap-2">
             <input
               type="text"
+              maxLength={4000}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder={`Message ${displayName}...`}
@@ -401,8 +414,9 @@ export function CoachMessagesView({
             />
             <button
               type="submit"
+              disabled={sending || !draft.trim()}
               aria-label="Send message"
-              className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary"
+              className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary disabled:opacity-60"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
             </button>

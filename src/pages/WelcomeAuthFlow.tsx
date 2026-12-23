@@ -33,6 +33,7 @@ export function WelcomeAuthFlow() {
   const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const scrollTimerRef = useRef<number | null>(null);
@@ -74,8 +75,9 @@ export function WelcomeAuthFlow() {
     }
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loginSubmitting) return;
     const trimmedEmail = loginEmail.trim();
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
       setLoginError('Enter a valid email address to log in.');
@@ -86,7 +88,14 @@ export function WelcomeAuthFlow() {
       return;
     }
     setLoginError('');
-    void completeAuth({ email: trimmedEmail, password: loginPassword, toast: 'Welcome back to Calothrix' }).catch((error) => setLoginError(errorText(error)));
+    setLoginSubmitting(true);
+    try {
+      await completeAuth({ email: trimmedEmail, password: loginPassword, toast: 'Welcome back to Calothrix' });
+    } catch (error) {
+      setLoginError(errorText(error));
+    } finally {
+      setLoginSubmitting(false);
+    }
   };
 
   if (authStep.startsWith('onboarding-')) {
@@ -319,9 +328,10 @@ export function WelcomeAuthFlow() {
 
               <button
                 type="submit"
-                className="w-full min-h-12 mt-1 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
+                disabled={loginSubmitting}
+                className="w-full min-h-12 mt-1 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all disabled:opacity-60"
               >
-                Log In
+                {loginSubmitting ? 'Logging in…' : 'Log In'}
               </button>
 
               <div className="flex items-center justify-center py-1">

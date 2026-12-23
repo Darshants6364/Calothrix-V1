@@ -7,7 +7,6 @@ import {
   Loader2,
   MoreHorizontal,
   Share,
-  Star,
   X,
 } from 'lucide-react';
 import type { CoachClient } from '../../types/coach';
@@ -88,30 +87,6 @@ function drawImageCoverTop(
   ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
 }
 
-function drawStar(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  outerR: number,
-  innerR: number,
-  color: string
-) {
-  ctx.save();
-  ctx.beginPath();
-  for (let i = 0; i < 10; i += 1) {
-    const angle = (Math.PI / 5) * i - Math.PI / 2;
-    const rad = i % 2 === 0 ? outerR : innerR;
-    const px = cx + Math.cos(angle) * rad;
-    const py = cy + Math.sin(angle) * rad;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
-  ctx.restore();
-}
-
 function wrapTextLines(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -154,20 +129,20 @@ function getWeekNumber(weekText: string): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 4;
 }
 
-function getClientQuote(
+function getProgressSummary(
   deltaKg: number,
   weekNumber: number,
   coachName: string
 ): string {
-  const firstName = coachName.trim().split(/\s+/)[0] || 'Alex';
+  const name = coachName.trim() || 'Coach';
   const absDelta = Math.abs(deltaKg).toFixed(1);
   if (deltaKg < -0.05) {
-    return `"Dropped ${absDelta} kg in ${weekNumber} weeks without feeling restricted. Coach ${firstName}'s macro targets kept me locked in."`;
+    return `Down ${absDelta} kg across ${weekNumber} weeks of tracked training and nutrition with Coach ${name}.`;
   }
   if (deltaKg > 0.05) {
-    return `"Added ${absDelta} kg of solid progress in ${weekNumber} weeks. Coach ${firstName}'s plan kept my training and macros locked in."`;
+    return `Up ${absDelta} kg across ${weekNumber} weeks of tracked training and nutrition with Coach ${name}.`;
   }
-  return `"Stayed dialed in for ${weekNumber} straight weeks. Coach ${firstName}'s macro targets and check-ins kept me consistent."`;
+  return `Consistent across ${weekNumber} weeks of tracked training and nutrition with Coach ${name}.`;
 }
 
 function truncateText(
@@ -250,31 +225,8 @@ function drawFooter(
   ctx.font = '700 32px "Wix Madefor Display", system-ui, -apple-system, sans-serif';
   ctx.fillText('Calothrix', logoX + logoSize + 16, rowCenterY);
 
-  // Horizontal pill rating badge ([★ 4.9]) on the far right
-  const pillW = 112;
-  const pillH = 44;
-  const pillX = x + w - pillW;
-  const pillY = rowCenterY - pillH / 2;
-
-  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
-  ctx.fillStyle = '#FFFBEB';
-  ctx.fill();
-  ctx.strokeStyle = '#FDE68A';
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-
-  // Amber 5-point star on the left inside the pill
-  drawStar(ctx, pillX + 28, rowCenterY, 10.5, 4.8, '#F59E0B');
-
-  // Crisp dark mono "4.9" on the right inside the pill
-  ctx.fillStyle = '#141619';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.font = '700 22px "Source Code Pro", ui-monospace, monospace';
-  ctx.fillText('4.9', pillX + 49, rowCenterY + 1);
-
-  // Coach name right before the pill badge
-  const textRightX = pillX - 16;
+  // Coach name on the far right
+  const textRightX = x + w;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#525660';
@@ -486,7 +438,7 @@ async function renderProgressCardBlob({
     ctx.font = '500 26px "Instrument Sans", system-ui, sans-serif';
     ctx.fillText('Macros Hit', hInnerX + hInnerW, metricLblY);
 
-    // Client Review Quote Card
+    // Progress Summary Card
     const quoteX = innerX;
     const quoteY = heroY + heroH + 36;
     const quoteW = innerW;
@@ -503,33 +455,35 @@ async function renderProgressCardBlob({
     const qPad = 42;
     const qInnerX = quoteX + qPad;
     const qInnerW = quoteW - qPad * 2;
-    const starsY = quoteY + 62;
+    const metaY = quoteY + 62;
 
-    for (let i = 0; i < 5; i += 1) {
-      drawStar(ctx, qInnerX + 16 + i * 36, starsY, 14.5, 6.6, '#15803D');
-    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#15803D';
+    ctx.font = '700 24px "Instrument Sans", system-ui, sans-serif';
+    ctx.fillText('PROGRESS SUMMARY', qInnerX, metaY + 1);
 
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#525660';
     ctx.font = '600 26px "Instrument Sans", system-ui, sans-serif';
     ctx.fillText(
-      truncateText(ctx, `${client.name} · Client`, qInnerW - 210),
+      truncateText(ctx, `${client.name} · Client`, qInnerW - 280),
       qInnerX + qInnerW,
-      starsY + 1
+      metaY + 1
     );
 
-    const quoteStr = getClientQuote(metrics.deltaKg, weekNumber, coachName);
+    const summaryStr = getProgressSummary(metrics.deltaKg, weekNumber, coachName);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#141619';
     ctx.font = '500 34px "Instrument Sans", system-ui, -apple-system, sans-serif';
-    const qLines = wrapTextLines(ctx, quoteStr, qInnerW, 3);
+    const qLines = wrapTextLines(ctx, summaryStr, qInnerW, 3);
     qLines.forEach((line, idx) => {
       ctx.fillText(line, qInnerX, quoteY + 114 + idx * 50);
     });
 
-    // Footer: Real Calothrix logo + Coach name + green-tinted [★ 4.9] pill
+    // Footer: Real Calothrix logo + Coach name
     const footCenterY = cardY + cardH - 84;
     const logoSize = 52;
     const logoX = innerX + 8;
@@ -562,34 +516,14 @@ async function renderProgressCardBlob({
     const calothrixW = ctx.measureText('Calothrix').width;
     ctx.fillText('Calothrix', logoX + logoSize + 18, footCenterY);
 
-    // Green-tinted [★ 4.9] pill
-    const pillW = 114;
-    const pillH = 48;
-    const pillX = innerX + innerW - pillW - 8;
-    const pillY = footCenterY - pillH / 2;
-
-    drawRoundedRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
-    ctx.fillStyle = '#E8F5EC';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(21, 128, 61, 0.2)';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    drawStar(ctx, pillX + 29, footCenterY, 11, 5, '#15803D');
-
-    ctx.fillStyle = '#141619';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 24px "Source Code Pro", ui-monospace, monospace';
-    ctx.fillText('4.9', pillX + 50, footCenterY + 1);
-
     ctx.textAlign = 'right';
     ctx.fillStyle = '#525660';
     ctx.font = '500 26px "Instrument Sans", system-ui, sans-serif';
-    const maxCoachNameW = Math.max(80, pillX - 20 - (logoX + logoSize + 18 + calothrixW + 24));
+    const rightEdgeX = innerX + innerW - 8;
+    const maxCoachNameW = Math.max(80, rightEdgeX - (logoX + logoSize + 18 + calothrixW + 24));
     ctx.fillText(
       truncateText(ctx, `Coach ${coachName}`, maxCoachNameW),
-      pillX - 20,
+      rightEdgeX,
       footCenterY
     );
   } else if (slideIdx === 2) {
@@ -751,7 +685,7 @@ async function renderProgressCardBlob({
     ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
     ctx.fillRect(gInnerX, glassY + 162, gInnerW, 2);
 
-    // Bottom coach attribution + translucent [★ 4.9] pill
+    // Bottom coach attribution
     const rowY = glassY + 212;
     const avSize = 46;
     const avX = gInnerX;
@@ -781,36 +715,16 @@ async function renderProgressCardBlob({
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    const rPillW = 110;
-    const rPillH = 44;
-    const rPillX = gInnerX + gInnerW - rPillW;
-    const rPillY = rowY - rPillH / 2;
-
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
     ctx.font = '600 28px "Instrument Sans", system-ui, sans-serif';
-    const maxSpotlightCoachW = Math.max(80, rPillX - 18 - (avX + avSize + 16));
+    const maxSpotlightCoachW = Math.max(80, gInnerX + gInnerW - (avX + avSize + 16));
     ctx.fillText(
       truncateText(ctx, `Coach ${coachName}`, maxSpotlightCoachW),
       avX + avSize + 16,
       rowY
     );
-
-    drawRoundedRect(ctx, rPillX, rPillY, rPillW, rPillH, rPillH / 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    drawStar(ctx, rPillX + 27, rowY, 10, 4.6, '#FFFFFF');
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 22px "Source Code Pro", ui-monospace, monospace';
-    ctx.fillText('4.9', rPillX + 47, rowY + 1);
 
     ctx.restore();
   } else {
@@ -949,22 +863,8 @@ function ShareCardFooter({
         <span>Calothrix</span>
       </span>
 
-      <span className="inline-flex items-center gap-1.5 min-w-0">
-        <span className="font-label text-[11px] font-medium text-on-surface-variant truncate max-w-[122px]">
-          Coach {coachName}
-        </span>
-        <span
-          aria-label="Coach rating 4.9 out of 5"
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFBEB] border border-[#FDE68A] shrink-0"
-        >
-          <Star
-            className="w-3 h-3 fill-[#F59E0B] text-[#F59E0B]"
-            aria-hidden="true"
-          />
-          <span className="font-mono text-[11px] font-bold text-on-surface tabular-nums leading-none">
-            4.9
-          </span>
-        </span>
+      <span className="font-label text-[11px] font-medium text-on-surface-variant truncate max-w-[140px]">
+        Coach {coachName}
       </span>
     </div>
   );
@@ -1140,7 +1040,7 @@ export function CoachShareProgressModal({
     100,
     Math.max(0, Math.round((metrics.macroDaysHit / 7) * 100))
   );
-  const clientQuote = getClientQuote(metrics.deltaKg, weekNumber, coachName);
+  const progressSummary = getProgressSummary(metrics.deltaKg, weekNumber, coachName);
 
   const shareSummaryText = `${client.name}${weekText ? ` · ${totalWeeks > 0 ? `${weekText} of ${totalWeeks}` : weekText}` : ''} with Coach ${coachName} on Calothrix — ${metrics.deltaLabel} (${metrics.pctToGoal}% to goal) · Workouts ${metrics.workoutsDone}/${metrics.plannedWorkouts}`;
 
@@ -1440,31 +1340,22 @@ export function CoachShareProgressModal({
                   </div>
                 </div>
 
-                {/* Client Review Quote Card */}
+                {/* Progress Summary Card */}
                 <div className="rounded-[14px] bg-white p-3 border border-[#E5E7EB] flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <div
-                      className="flex items-center gap-0.5 shrink-0"
-                      aria-label="5 out of 5 stars"
-                    >
-                      {[0, 1, 2, 3, 4].map((starIdx) => (
-                        <Star
-                          key={starIdx}
-                          className="w-3 h-3 fill-[#15803D] text-[#15803D]"
-                          aria-hidden="true"
-                        />
-                      ))}
-                    </div>
+                    <span className="font-label text-[10px] font-bold uppercase tracking-wider text-[#15803D] shrink-0">
+                      Progress Summary
+                    </span>
                     <span className="font-label text-[10px] font-semibold text-[#525660] truncate">
                       {client.name} · Client
                     </span>
                   </div>
                   <p className="font-body text-[12px] leading-[17px] text-[#141619] text-pretty">
-                    {clientQuote}
+                    {progressSummary}
                   </p>
                 </div>
 
-                {/* Brand & Coach Rating Footer */}
+                {/* Brand & Coach Footer */}
                 <div className="px-0.5 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 shrink-0">
                     <CalothrixLogo className="w-5 h-5" />
@@ -1472,23 +1363,9 @@ export function CoachShareProgressModal({
                       Calothrix
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-label text-[11px] font-medium text-[#525660] truncate max-w-[108px]">
-                      Coach {coachName}
-                    </span>
-                    <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F5EC] border border-[#15803D]/20 shrink-0"
-                      aria-label="Coach rating 4.9 out of 5"
-                    >
-                      <Star
-                        className="w-3 h-3 fill-[#15803D] text-[#15803D]"
-                        aria-hidden="true"
-                      />
-                      <span className="font-mono text-[11px] font-bold text-[#141619] tabular-nums leading-none">
-                        4.9
-                      </span>
-                    </span>
-                  </div>
+                  <span className="font-label text-[11px] font-medium text-[#525660] truncate max-w-[140px]">
+                    Coach {coachName}
+                  </span>
                 </div>
               </div>
             )}
@@ -1548,37 +1425,23 @@ export function CoachShareProgressModal({
                     </span>
                   </div>
 
-                  {/* Coach Attribution & 4.9 Pill */}
-                  <div className="pt-1.5 border-t border-white/10 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      {coachAvatarUrl && !coachAvatarFailed ? (
-                        <img
-                          src={coachAvatarUrl}
-                          alt={`Coach ${coachName}`}
-                          referrerPolicy="no-referrer"
-                          onError={() => setCoachAvatarFailed(true)}
-                          className="w-4 h-4 rounded-full object-cover object-top border border-white/20 shrink-0"
-                        />
-                      ) : (
-                        <span className="w-4 h-4 rounded-full bg-[#2A2D34] border border-white/20 text-[8px] font-headline font-bold text-white flex items-center justify-center shrink-0">
-                          {getInitials(coachName)}
-                        </span>
-                      )}
-                      <span className="font-label text-[11px] font-semibold text-white/90 truncate">
-                        Coach {coachName}
-                      </span>
-                    </div>
-                    <span
-                      className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/15"
-                      aria-label="Coach rating 4.9 out of 5"
-                    >
-                      <Star
-                        className="w-2.5 h-2.5 fill-white text-white"
-                        aria-hidden="true"
+                  {/* Coach Attribution */}
+                  <div className="pt-1.5 border-t border-white/10 flex items-center gap-1.5 min-w-0">
+                    {coachAvatarUrl && !coachAvatarFailed ? (
+                      <img
+                        src={coachAvatarUrl}
+                        alt={`Coach ${coachName}`}
+                        referrerPolicy="no-referrer"
+                        onError={() => setCoachAvatarFailed(true)}
+                        className="w-4 h-4 rounded-full object-cover object-top border border-white/20 shrink-0"
                       />
-                      <span className="font-mono text-[10px] font-bold text-white tabular-nums leading-none">
-                        4.9
+                    ) : (
+                      <span className="w-4 h-4 rounded-full bg-[#2A2D34] border border-white/20 text-[8px] font-headline font-bold text-white flex items-center justify-center shrink-0">
+                        {getInitials(coachName)}
                       </span>
+                    )}
+                    <span className="font-label text-[11px] font-semibold text-white/90 truncate">
+                      Coach {coachName}
                     </span>
                   </div>
                 </div>

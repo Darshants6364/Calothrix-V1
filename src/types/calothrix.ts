@@ -126,6 +126,7 @@ export interface TrainerProfile {
   name: string;
   initials: string;
   program: string;
+  avatarUrl?: string;
 }
 
 export interface TrainerRecipe {

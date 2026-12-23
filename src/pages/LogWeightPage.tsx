@@ -141,7 +141,16 @@ export function LogWeightPage() {
 
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('Please choose an image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Photo must be 10 MB or less');
+      return;
+    }
     try {
       const compressed = await compressWeightPhoto(file);
       setPhotoDataUrl(compressed);

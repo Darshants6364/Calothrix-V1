@@ -94,11 +94,28 @@ export async function flushState(userId: string): Promise<boolean> {
   const results = await Promise.allSettled(pending);
   return results.every((result) => result.status === 'fulfilled');
 }
-export type NetworkLink = { client_id: string; coach_id: string; client_name: string; coach_name: string; tracking: any };
+export type NetworkLink = {
+  client_id: string;
+  coach_id: string;
+  client_name: string;
+  coach_name: string;
+  tracking: any;
+  client_avatar?: string | null;
+  coach_avatar?: string | null;
+};
 export async function getNetwork(): Promise<NetworkLink[]> {
   const { data, error } = await backend().rpc('calothrix_network');
   if (error) throw error;
-  return data ?? [];
+  const rows = (data ?? []) as NetworkLink[];
+  return Promise.all(
+    rows.map(async (row) => {
+      const [client_avatar, coach_avatar] = await Promise.all([
+        row.client_avatar ? unpackMedia(row.client_avatar) : Promise.resolve(null),
+        row.coach_avatar ? unpackMedia(row.coach_avatar) : Promise.resolve(null),
+      ]);
+      return { ...row, client_avatar, coach_avatar };
+    })
+  );
 }
 export type RemoteMessage = { id: string; client_id: string; coach_id: string; sender_id: string; body: string; created_at: string };
 export async function listMessages(userId: string, role: 'client' | 'coach'): Promise<RemoteMessage[]> {

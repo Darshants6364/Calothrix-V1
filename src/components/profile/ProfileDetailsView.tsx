@@ -36,7 +36,6 @@ export function ProfileDetailsView({
 
   const [name, setName] = useState(userProfile.name);
   const [username, setUsername] = useState(userProfile.handle);
-  const [email, setEmail] = useState(userProfile.email);
   const [gender, setGender] = useState<UserProfile['gender']>(userProfile.gender);
   const [dob, setDob] = useState(userProfile.dob);
   const [height, setHeight] = useState(userProfile.height);
@@ -47,7 +46,6 @@ export function ProfileDetailsView({
     if (!isEditing) {
       setName(userProfile.name);
       setUsername(userProfile.handle);
-      setEmail(userProfile.email);
       setGender(userProfile.gender);
       setDob(userProfile.dob);
       setHeight(userProfile.height);
@@ -83,14 +81,12 @@ export function ProfileDetailsView({
     const trimmedName = name.trim() || userProfile.name;
     const rawHandle = username.trim() || userProfile.handle;
     const normalizedHandle = rawHandle.startsWith('@') ? rawHandle : `@${rawHandle}`;
-    const trimmedEmail = email.trim() || userProfile.email;
-    const trimmedDob = dob.trim() || userProfile.dob;
-    const trimmedHeight = height.trim() || userProfile.height;
+    const trimmedDob = dob.trim();
+    const trimmedHeight = height.trim();
 
     updateUserProfile({
       name: trimmedName,
       handle: normalizedHandle,
-      email: trimmedEmail,
       gender,
       dob: trimmedDob,
       height: trimmedHeight,
@@ -109,7 +105,6 @@ export function ProfileDetailsView({
 
     setName(trimmedName);
     setUsername(normalizedHandle);
-    setEmail(trimmedEmail);
     setDob(trimmedDob);
     setHeight(trimmedHeight);
     if (Number.isFinite(parsedWeight) && parsedWeight >= 25 && parsedWeight <= 350) {
@@ -124,17 +119,43 @@ export function ProfileDetailsView({
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('Please choose an image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Profile photo must be 10 MB or less');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        updateUserProfile({ avatarUrl: reader.result });
+      const raw = typeof reader.result === 'string' ? reader.result : '';
+      if (!raw) return;
+      const img = new Image();
+      img.onerror = () => {
+        updateUserProfile({ avatarUrl: raw });
         setAvatarFailed(false);
         showToast('Profile photo updated');
-      }
+      };
+      img.onload = () => {
+        const maxSide = 512;
+        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = canvas.getContext('2d');
+        const nextUrl = ctx
+          ? (ctx.drawImage(img, 0, 0, canvas.width, canvas.height), canvas.toDataURL('image/jpeg', 0.8))
+          : raw;
+        updateUserProfile({ avatarUrl: nextUrl });
+        setAvatarFailed(false);
+        showToast('Profile photo updated');
+      };
+      img.src = raw;
     };
     reader.readAsDataURL(file);
-    e.target.value = '';
   };
 
   return (
@@ -277,19 +298,9 @@ export function ProfileDetailsView({
                 <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
                   Email
                 </span>
-                {isEditing ? (
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    aria-label="Email"
-                    className="min-w-0 flex-1 max-w-[58%] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
-                  />
-                ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
-                    {userProfile.email}
-                  </span>
-                )}
+                <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
+                  {userProfile.email}
+                </span>
               </div>
 
               <div className="px-4 py-3 flex items-center justify-between gap-4">
@@ -341,12 +352,13 @@ export function ProfileDetailsView({
                     type="text"
                     value={dob}
                     onChange={(e) => setDob(e.target.value)}
+                    placeholder="e.g. 14 Aug 1996"
                     aria-label="Date of birth"
                     className="w-36 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                    {userProfile.dob}
+                    {userProfile.dob || 'Not set'}
                   </span>
                 )}
               </div>
@@ -360,12 +372,13 @@ export function ProfileDetailsView({
                     type="text"
                     value={height}
                     onChange={(e) => setHeight(e.target.value)}
+                    placeholder="e.g. 178 cm"
                     aria-label="Height"
                     className="w-28 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                    {userProfile.height}
+                    {userProfile.height || 'Not set'}
                   </span>
                 )}
               </div>
@@ -401,6 +414,10 @@ export function ProfileDetailsView({
                     aria-label="Activity level"
                     className="min-w-0 max-w-[58%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
                   >
+                    <option value="">Not set</option>
+                    {activityLevel && !ACTIVITY_OPTIONS.includes(activityLevel) && (
+                      <option value={activityLevel}>{activityLevel}</option>
+                    )}
                     {ACTIVITY_OPTIONS.map((option) => (
                       <option key={option} value={option}>
                         {option}
@@ -409,7 +426,7 @@ export function ProfileDetailsView({
                   </select>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right">
-                    {userProfile.activityLevel}
+                    {userProfile.activityLevel || 'Not set'}
                   </span>
                 )}
               </div>

@@ -24,42 +24,7 @@ import type {
 } from '../../context/CalothrixContext';
 import type { UserProfile } from '../../types/calothrix';
 
-export const DEFAULT_COACH_TITLE = 'Strength & Nutrition Coach';
-export const DEFAULT_COACH_EXPERIENCE = '4 years';
-export const DEFAULT_COACH_LOCATION = 'San Francisco, CA';
-export const DEFAULT_COACH_PHONE = '+1 (415) 890-2341';
-export const DEFAULT_COACH_BIO =
-  'I help busy professionals build lean muscle and sustainable nutrition habits with structured 4-day splits and flexible macro targets.';
-
-export const DEFAULT_COACH_CERTIFICATIONS: CoachCertification[] = [
-  {
-    id: 'nasm-cpt',
-    title: 'NASM Certified Personal Trainer',
-    issuer: 'National Academy of Sports Medicine',
-    credentialId: 'NASM-884120',
-    validity: 'Valid thru 2028',
-    status: 'Verified',
-    icon: 'verified',
-  },
-  {
-    id: 'pn-l1',
-    title: 'Precision Nutrition Level 1',
-    issuer: 'Precision Nutrition',
-    credentialId: 'PN1-40921',
-    validity: 'Active',
-    status: 'Verified',
-    icon: 'nutrition',
-  },
-  {
-    id: 'cpr-aed',
-    title: 'CPR / AED Certified',
-    issuer: 'American Red Cross',
-    credentialId: 'ARC-229104',
-    validity: 'Valid thru 2027',
-    status: 'Verified',
-    icon: 'medical',
-  },
-];
+export const DEFAULT_COACH_TITLE = 'Coach';
 
 export const SPECIALTY_CHIP_OPTIONS: {
   id: string;
@@ -76,11 +41,12 @@ export const SPECIALTY_CHIP_OPTIONS: {
 ];
 
 export function formatShortExperience(experience?: string): string {
-  const raw = (experience || DEFAULT_COACH_EXPERIENCE).trim();
+  const raw = (experience || '').trim();
+  if (!raw) return '—';
   const match = raw.match(/^(\d+(?:\.\d+)?)\s*(?:years?|yrs?)$/i);
   if (match) return `${match[1]} yrs`;
   if (raw.length > 8) return raw.replace(/\byears?\b/i, 'yrs');
-  return raw || '4 yrs';
+  return raw;
 }
 
 export function formatCompactCertSummary(certs: CoachCertification[]): string {
@@ -94,8 +60,8 @@ export function formatCompactCertSummary(certs: CoachCertification[]): string {
 }
 
 export function formatCompactSpecialtiesSummary(specialties: string[]): string {
-  const list = specialties.length > 0 ? specialties : ['Strength Training', 'Muscle Gain', 'Macro Coaching'];
-  return list
+  if (specialties.length === 0) return 'Add specialties & bio';
+  return specialties
     .slice(0, 3)
     .map((item) => {
       const match = SPECIALTY_CHIP_OPTIONS.find(
@@ -129,9 +95,6 @@ export function normalizeInitialSpecialties(specialties: string[]): string[] {
       if (!mapped.includes('Mobility')) mapped.push('Mobility');
     }
   }
-  if (mapped.length === 0) {
-    return ['Strength Training', 'Muscle Gain', 'Macro Coaching'];
-  }
   return mapped.slice(0, 4);
 }
 
@@ -139,16 +102,21 @@ export function getEffectiveCertifications(coachInfo: CoachProfileInfo): CoachCe
   if (coachInfo.certifications && coachInfo.certifications.length > 0) {
     return coachInfo.certifications;
   }
-  if (coachInfo.certIssuer || coachInfo.certLicense) {
-    const customFirst: CoachCertification = {
-      ...DEFAULT_COACH_CERTIFICATIONS[0],
-      title: coachInfo.certIssuer || DEFAULT_COACH_CERTIFICATIONS[0].title,
-      credentialId: coachInfo.certLicense || DEFAULT_COACH_CERTIFICATIONS[0].credentialId,
-      fileName: coachInfo.certFileName,
-    };
-    return [customFirst, ...DEFAULT_COACH_CERTIFICATIONS.slice(1)];
+  if (coachInfo.certIssuer || coachInfo.certLicense || coachInfo.certFileName) {
+    return [
+      {
+        id: 'onboarding-cert',
+        title: coachInfo.certIssuer?.trim() || coachInfo.certFileName || 'Submitted Certificate',
+        issuer: coachInfo.certIssuer?.trim() || '',
+        credentialId: coachInfo.certLicense?.trim() || '',
+        validity: 'Pending review',
+        status: 'Pending',
+        icon: 'award',
+        fileName: coachInfo.certFileName,
+      },
+    ];
   }
-  return DEFAULT_COACH_CERTIFICATIONS;
+  return [];
 }
 
 function formatValidityShort(validity: string): string {
@@ -200,13 +168,10 @@ export function CoachPersonalDetailsView({
   onShowToast,
 }: CoachPersonalDetailsViewProps) {
   const [name, setName] = useState(coachDisplayName);
-  const [title, setTitle] = useState(coachInfo.title ?? DEFAULT_COACH_TITLE);
-  const [experience, setExperience] = useState(
-    coachInfo.experience ?? DEFAULT_COACH_EXPERIENCE
-  );
-  const [location, setLocation] = useState(coachInfo.location ?? DEFAULT_COACH_LOCATION);
-  const [emailInput, setEmailInput] = useState(email ?? 'alex.rivera@calothrix.app');
-  const [phone, setPhone] = useState(coachInfo.phone ?? DEFAULT_COACH_PHONE);
+  const [title, setTitle] = useState(coachInfo.title ?? '');
+  const [experience, setExperience] = useState(coachInfo.experience ?? '');
+  const [location, setLocation] = useState(coachInfo.location ?? '');
+  const [phone, setPhone] = useState(coachInfo.phone ?? '');
   const [previewAvatar, setPreviewAvatar] = useState<string | undefined>(avatarUrl);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const { toastLabel, showInlineToast } = useInlineToast();
@@ -257,19 +222,17 @@ export function CoachPersonalDetailsView({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmedName = name.trim() || 'Alex Rivera';
-    const trimmedEmail = emailInput.trim() || email || 'alex.rivera@calothrix.app';
+    const trimmedName = name.trim() || coachDisplayName;
 
     onUpdateUserProfile?.({
       name: trimmedName,
-      email: trimmedEmail,
       avatarUrl: previewAvatar,
     });
     onUpdateCoachInfo({
-      title: title.trim() || DEFAULT_COACH_TITLE,
-      experience: experience.trim() || DEFAULT_COACH_EXPERIENCE,
-      location: location.trim() || DEFAULT_COACH_LOCATION,
-      phone: phone.trim() || DEFAULT_COACH_PHONE,
+      title: title.trim() || undefined,
+      experience: experience.trim() || undefined,
+      location: location.trim() || undefined,
+      phone: phone.trim() || undefined,
     });
     showInlineToast('Saved');
     onShowToast('Personal details saved');
@@ -342,7 +305,7 @@ export function CoachPersonalDetailsView({
                   Profile Photo
                 </span>
                 <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant">
-                  Shown on invite pass &amp; reviews
+                  Shown on your profile &amp; invite pass
                 </span>
               </div>
             </div>
@@ -391,6 +354,7 @@ export function CoachPersonalDetailsView({
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., Strength & Nutrition Coach"
                 className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
               />
             </div>
@@ -408,6 +372,7 @@ export function CoachPersonalDetailsView({
                   type="text"
                   value={experience}
                   onChange={(e) => setExperience(e.target.value)}
+                  placeholder="e.g., 4 years"
                   className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
@@ -423,6 +388,7 @@ export function CoachPersonalDetailsView({
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
+                  placeholder="City, Country"
                   className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
@@ -438,9 +404,10 @@ export function CoachPersonalDetailsView({
               <input
                 id="coach-email"
                 type="email"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                value={email || ''}
+                readOnly
+                placeholder="—"
+                className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low/70 border border-outline-variant/70 text-on-surface-variant font-body text-[14px] outline-none cursor-default"
               />
             </div>
 
@@ -456,6 +423,7 @@ export function CoachPersonalDetailsView({
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
+                placeholder="Phone number"
                 className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
               />
             </div>
@@ -479,92 +447,12 @@ export function CoachPersonalDetailsView({
 /* 2. CLIENT REVIEWS SUB-PAGE                                         */
 /* ------------------------------------------------------------------ */
 
-type ReviewFilter = 'all' | 'workout' | 'nutrition' | '5star';
-
-interface ReviewItem {
-  id: string;
-  initials: string;
-  avatarClass: string;
-  name: string;
-  subtitle: string;
-  tags: ReviewFilter[];
-  quote: string;
-}
-
-const RATING_BREAKDOWN = [
-  { star: 5, widthClass: 'w-[89%]', barClass: 'bg-amber-500' },
-  { star: 4, widthClass: 'w-[11%]', barClass: 'bg-amber-500' },
-  { star: 3, widthClass: 'w-0', barClass: 'bg-surface-container-high' },
-  { star: 2, widthClass: 'w-0', barClass: 'bg-surface-container-high' },
-  { star: 1, widthClass: 'w-0', barClass: 'bg-surface-container-high' },
-];
-
-function FiveStars() {
-  return (
-    <div className="flex items-center gap-0.5 text-amber-500" aria-label="5 out of 5 stars">
-      {[0, 1, 2, 3, 4].map((idx) => (
-        <Star
-          key={idx}
-          className="w-3.5 h-3.5 fill-amber-500 text-amber-500"
-          aria-hidden="true"
-        />
-      ))}
-    </div>
-  );
-}
-
 export function CoachClientReviewsView({
-  coachDisplayName,
   onBack,
 }: {
-  coachDisplayName: string;
+  coachDisplayName?: string;
   onBack: () => void;
 }) {
-  const [filter, setFilter] = useState<ReviewFilter>('all');
-  const firstName = coachDisplayName.trim().split(/\s+/)[0] || 'Alex';
-
-  const reviews: ReviewItem[] = [
-    {
-      id: 'maya',
-      initials: 'MK',
-      avatarClass: 'bg-[#EAF5FE] text-[#2B8FD4]',
-      name: 'Maya K.',
-      subtitle: '12-Week Cut · 2 days ago',
-      tags: ['workout', 'nutrition', '5star'],
-      quote: `"Lost 6 kg in 8 weeks without feeling starved. ${firstName}'s macro targets and push/pull split were super easy to follow."`,
-    },
-    {
-      id: 'jordan',
-      initials: 'JT',
-      avatarClass: 'bg-[#E8F5EC] text-[#15803D]',
-      name: 'Jordan T.',
-      subtitle: 'Muscle Gain Block · 1 week ago',
-      tags: ['workout', '5star'],
-      quote:
-        '"Weekly check-ins keep me locked in. Added 15 kg to my bench press and my shoulder mobility is way better."',
-    },
-    {
-      id: 'priya',
-      initials: 'PS',
-      avatarClass: 'bg-surface-container text-on-surface',
-      name: 'Priya S.',
-      subtitle: 'Meal Coaching · 2 weeks ago',
-      tags: ['nutrition', '5star'],
-      quote:
-        '"The high-protein meal swaps fit my vegetarian diet perfectly. Hitting 130g protein daily feels effortless now."',
-    },
-  ];
-
-  const filterChips: { id: ReviewFilter; label: string }[] = [
-    { id: 'all', label: 'All (28)' },
-    { id: 'workout', label: 'Workout' },
-    { id: 'nutrition', label: 'Nutrition' },
-    { id: '5star', label: '5 Stars' },
-  ];
-
-  const visibleReviews =
-    filter === 'all' ? reviews : reviews.filter((item) => item.tags.includes(filter));
-
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
@@ -594,84 +482,48 @@ export function CoachClientReviewsView({
         >
           <div className="flex flex-col items-center justify-center shrink-0 pl-1">
             <span className="font-headline text-[32px] leading-9 tracking-[-0.5px] font-bold text-on-surface tabular-nums">
-              4.9
+              —
             </span>
-            <div className="mt-1">
-              <FiveStars />
+            <div className="flex items-center gap-0.5 text-outline-variant mt-1" aria-label="No ratings yet">
+              {[0, 1, 2, 3, 4].map((idx) => (
+                <Star
+                  key={idx}
+                  className="w-3.5 h-3.5 text-outline-variant"
+                  aria-hidden="true"
+                />
+              ))}
             </div>
             <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant mt-1">
-              28 reviews
+              0 reviews
             </span>
           </div>
 
           <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-            {RATING_BREAKDOWN.map((row) => (
-              <div key={row.star} className="flex items-center gap-2">
+            {[5, 4, 3, 2, 1].map((star) => (
+              <div key={star} className="flex items-center gap-2">
                 <span className="font-label text-[11px] font-medium text-on-surface-variant w-3">
-                  {row.star}
+                  {star}
                 </span>
-                <div className="flex-1 h-1.5 rounded-full bg-surface-container-low overflow-hidden">
-                  <div className={`h-full rounded-full ${row.barClass} ${row.widthClass}`} />
-                </div>
+                <div className="flex-1 h-1.5 rounded-full bg-surface-container-low overflow-hidden" />
               </div>
             ))}
           </div>
         </section>
 
-        {/* Filter Chips */}
-        <section aria-label="Filter reviews" className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          {filterChips.map((chip) => {
-            const active = filter === chip.id;
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setFilter(chip.id)}
-                className={`px-3.5 py-1.5 rounded-full font-label text-[12px] font-semibold shrink-0 transition-colors ${
-                  active
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface border border-outline-variant text-on-surface-variant hover:bg-surface-container-low'
-                }`}
-              >
-                {chip.label}
-              </button>
-            );
-          })}
-        </section>
-
-        {/* Reviews List */}
-        <section aria-label="Client testimonials" className="flex flex-col gap-3">
-          {visibleReviews.map((review) => (
-            <article
-              key={review.id}
-              className="rounded-[20px] bg-surface p-4 shadow-[0_4px_16px_rgba(17,24,39,0.05)] border border-outline-variant/70 flex flex-col gap-2.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span
-                    className={`w-9 h-9 rounded-full font-label text-[12px] font-bold flex items-center justify-center shrink-0 ${review.avatarClass}`}
-                  >
-                    {review.initials}
-                  </span>
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
-                      {review.name}
-                    </span>
-                    <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant truncate">
-                      {review.subtitle}
-                    </span>
-                  </div>
-                </div>
-                <div className="shrink-0">
-                  <FiveStars />
-                </div>
-              </div>
-              <p className="font-body text-[14px] leading-5 text-on-surface-variant">
-                {review.quote}
-              </p>
-            </article>
-          ))}
+        {/* Empty State */}
+        <section
+          aria-label="No client reviews"
+          className="rounded-[20px] bg-surface p-6 shadow-[0_4px_16px_rgba(17,24,39,0.05)] border border-outline-variant/70 flex flex-col items-center text-center gap-2"
+        >
+          <span className="w-11 h-11 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center">
+            <Star className="w-5 h-5" aria-hidden="true" />
+          </span>
+          <h2 className="font-title text-[15px] leading-5 font-semibold text-on-surface">
+            No client reviews yet
+          </h2>
+          <p className="font-body text-[13px] leading-5 text-on-surface-variant max-w-xs">
+            Reviews from your connected clients will appear here once they share feedback on your coaching.
+          </p>
         </section>
       </main>
     </div>
@@ -748,9 +600,13 @@ export function CoachCertificationsView({
 
   const handleSubmitCert = (e: React.FormEvent) => {
     e.preventDefault();
-    const title = newTitle.trim() || 'CSCS Strength & Conditioning';
-    const issuer = newIssuer.trim() || 'NSCA';
-    const credentialId = newId.trim() || 'NSCA-9921';
+    const title = newTitle.trim();
+    if (!title) {
+      onShowToast('Enter a certificate name');
+      return;
+    }
+    const issuer = newIssuer.trim();
+    const credentialId = newId.trim();
 
     const nextCert: CoachCertification = {
       id: `cert-${Date.now()}`,
@@ -816,53 +672,69 @@ export function CoachCertificationsView({
           </p>
 
           {/* Credential Cards */}
-          <section aria-label="Verified credentials" className="flex flex-col gap-3">
-            {certs.map((cert) => (
-              <article
-                key={cert.id}
-                className="rounded-[20px] bg-surface p-4 shadow-[0_4px_16px_rgba(17,24,39,0.05)] border border-outline-variant/70 flex flex-col gap-3"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <CertBadgeIcon icon={cert.icon} />
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-title text-[15px] leading-5 font-semibold text-on-surface">
-                        {cert.title}
-                      </span>
-                      <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant">
-                        {cert.issuer}
-                      </span>
+          <section aria-label="Credentials" className="flex flex-col gap-3">
+            {certs.length === 0 ? (
+              <div className="rounded-[20px] bg-surface p-6 shadow-[0_4px_16px_rgba(17,24,39,0.05)] border border-outline-variant/70 flex flex-col items-center text-center gap-2">
+                <span className="w-11 h-11 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center">
+                  <Award className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <h2 className="font-title text-[15px] leading-5 font-semibold text-on-surface">
+                  No certifications added yet
+                </h2>
+                <p className="font-body text-[13px] leading-5 text-on-surface-variant max-w-xs">
+                  Upload your coaching credentials or licenses to display them on your profile.
+                </p>
+              </div>
+            ) : (
+              certs.map((cert) => (
+                <article
+                  key={cert.id}
+                  className="rounded-[20px] bg-surface p-4 shadow-[0_4px_16px_rgba(17,24,39,0.05)] border border-outline-variant/70 flex flex-col gap-3"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <CertBadgeIcon icon={cert.icon} />
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-title text-[15px] leading-5 font-semibold text-on-surface">
+                          {cert.title}
+                        </span>
+                        {cert.issuer && (
+                          <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant">
+                            {cert.issuer}
+                          </span>
+                        )}
+                      </div>
                     </div>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full font-label text-[11px] font-semibold shrink-0 ${
+                        cert.status === 'Verified'
+                          ? 'bg-[#E8F5EC] text-[#15803D]'
+                          : 'bg-surface-container-low text-on-surface-variant'
+                      }`}
+                    >
+                      {cert.status}
+                    </span>
                   </div>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full font-label text-[11px] font-semibold shrink-0 ${
-                      cert.status === 'Verified'
-                        ? 'bg-[#E8F5EC] text-[#15803D]'
-                        : 'bg-surface-container-low text-on-surface-variant'
-                    }`}
-                  >
-                    {cert.status}
-                  </span>
-                </div>
 
-                <div className="rounded-[14px] bg-surface-container-low border border-outline-variant/60 px-3 py-2 flex items-center justify-between gap-2">
-                  <span className="font-mono text-[12px] leading-4 font-semibold text-on-surface truncate">
-                    {cert.credentialId} ·{' '}
-                    {cert.status === 'Pending'
-                      ? 'Uploaded'
-                      : formatValidityShort(cert.validity)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setViewingCert(cert)}
-                    className="inline-flex items-center gap-1 min-h-9 px-2.5 py-1 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors shrink-0"
-                  >
-                    <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>View</span>
-                  </button>
-                </div>
-              </article>
-            ))}
+                  <div className="rounded-[14px] bg-surface-container-low border border-outline-variant/60 px-3 py-2 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[12px] leading-4 font-semibold text-on-surface truncate">
+                      {cert.credentialId ? `${cert.credentialId} · ` : ''}
+                      {cert.status === 'Pending'
+                        ? 'Uploaded'
+                        : formatValidityShort(cert.validity)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setViewingCert(cert)}
+                      className="inline-flex items-center gap-1 min-h-9 px-2.5 py-1 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors shrink-0"
+                    >
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>View</span>
+                    </button>
+                  </div>
+                </article>
+              ))
+            )}
           </section>
         </div>
 
@@ -1115,7 +987,7 @@ export function CoachSpecialtiesView({
   const [selected, setSelected] = useState<string[]>(() =>
     normalizeInitialSpecialties(coachInfo.specialties)
   );
-  const [bio, setBio] = useState(coachInfo.bio ?? DEFAULT_COACH_BIO);
+  const [bio, setBio] = useState(coachInfo.bio ?? '');
   const { toastLabel, showInlineToast } = useInlineToast();
 
   const toggleChip = (label: string) => {
@@ -1133,11 +1005,9 @@ export function CoachSpecialtiesView({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const nextSpecialties =
-      selected.length > 0 ? selected : ['Strength Training'];
     onUpdateCoachInfo({
-      specialties: nextSpecialties,
-      bio: bio.trim() || DEFAULT_COACH_BIO,
+      specialties: selected,
+      bio: bio.trim() || undefined,
     });
     showInlineToast('Saved');
     onShowToast('Coaching specialties saved');
@@ -1231,6 +1101,7 @@ export function CoachSpecialtiesView({
               rows={4}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
+              placeholder="Share your coaching style, experience, and who you help..."
               className="w-full p-3 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] leading-5 focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none transition-colors"
             />
           </section>

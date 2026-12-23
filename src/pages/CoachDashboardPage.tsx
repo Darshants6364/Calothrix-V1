@@ -162,7 +162,7 @@ function createEmptyCoachWorkspace(email: string): StoredCoachWorkspace {
     clientRequestsSeedVersion: 2,
     recipes: [],
     welcomeDismissed: false,
-    lastCoachEmail: email || 'new.coach@calothrix.app',
+    lastCoachEmail: email || '',
     isEmptyNewCoach: true,
     liveClientComments: {},
   };
@@ -177,6 +177,10 @@ function ClientAvatar({
   sizeClass?: string;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [client.avatarUrl]);
 
   if (client.avatarUrl && !imgFailed) {
     return (
@@ -291,10 +295,27 @@ export function CoachDashboardPage() {
       void loadState<StoredCoachWorkspace>(userId, 'workspace').then((saved) => {
         if (cancelled) return;
         loaded = true;
-        if (saved) {
+        if (saved && typeof saved === 'object') {
+          const base = createEmptyCoachWorkspace(userProfile.email);
+          const merged: StoredCoachWorkspace = {
+            ...base,
+            ...saved,
+            plans: Array.isArray(saved.plans) ? saved.plans : base.plans,
+            rosterClients: Array.isArray(saved.rosterClients)
+              ? saved.rosterClients
+              : base.rosterClients,
+            clientRequests: Array.isArray(saved.clientRequests)
+              ? saved.clientRequests
+              : base.clientRequests,
+            recipes: Array.isArray(saved.recipes) ? saved.recipes : base.recipes,
+            liveClientComments:
+              saved.liveClientComments && typeof saved.liveClientComments === 'object'
+                ? saved.liveClientComments
+                : base.liveClientComments,
+          };
           skipNextWorkspaceSaveRef.current = true;
-          latestWorkspaceRef.current = saved;
-          setWorkspace(saved);
+          latestWorkspaceRef.current = merged;
+          setWorkspace(merged);
         }
         setWorkspaceReady(true);
       }).catch((error) => { if (!cancelled) showToast(errorText(error)); })
@@ -326,78 +347,19 @@ export function CoachDashboardPage() {
     };
   }, [userId, workspace, workspaceReady]);
 
-  // Live synced client reflecting real entries made on the user side
-  const liveUserClient = useMemo(() => {
-    const built = buildLiveUserClient({
-      todayDate,
-      goals,
-      mealsByDate,
-      waterDays,
-      weightEntries,
-      completedWorkoutsByDate,
-      workoutMinutesByDate,
-      caloriesBurnedByDate,
-      todayExercises,
-      workoutPlan,
-      trackedExercises,
-      clientDisplayName: 'Arjun Mehta (App Client)',
-      coachNote: workspace.liveClientCoachNote,
-    });
-    const liveReviewedToday = workspace.liveClientReviewedDateISO === todayISO;
-    return {
-      ...built,
-      status: liveReviewedToday ? 'ontrack' : built.status,
-      statusLabel: liveReviewedToday ? 'On Track' : built.statusLabel,
-      planName: workspace.liveClientPlanName || built.planName,
-      mealsPerDay: workspace.liveClientMealsPerDay ?? built.mealsPerDay,
-      prescribedMeals:
-        workspace.liveClientPrescribedMeals && workspace.liveClientPrescribedMeals.length > 0
-          ? workspace.liveClientPrescribedMeals
-          : built.prescribedMeals,
-      photoRequested: workspace.liveClientPhotoRequested ?? built.photoRequested,
-      messages:
-        workspace.liveClientMessages && workspace.liveClientMessages.length > 0
-          ? workspace.liveClientMessages
-          : built.messages,
-      days7: built.days7.map((d) => ({
-        ...d,
-        coachDayComment: workspace.liveClientComments[d.dateISO] ?? d.coachDayComment,
-      })),
-    };
-  }, [
-    todayDate,
-    goals,
-    mealsByDate,
-    waterDays,
-    weightEntries,
-    completedWorkoutsByDate,
-    workoutMinutesByDate,
-    caloriesBurnedByDate,
-    todayExercises,
-    workoutPlan,
-    trackedExercises,
-    workspace.liveClientCoachNote,
-    workspace.liveClientComments,
-    workspace.liveClientPlanName,
-    workspace.liveClientMealsPerDay,
-    workspace.liveClientPrescribedMeals,
-    workspace.liveClientPhotoRequested,
-    workspace.liveClientMessages,
-    workspace.liveClientReviewedDateISO,
-  ]);
-
   const allClients: CoachClient[] = useMemo(() => cloudNetwork.filter((link) => link.coach_id === userId).map((link) => {
     const own = workspace.rosterClients.find((client) => client.id === link.client_id);
     const tracking = link.tracking;
-    const hasSharedData = Boolean(tracking && typeof tracking === 'object');
+    const hasTrackingObject = Boolean(tracking && typeof tracking === 'object');
     const sharedNutrition = Boolean(
-      hasSharedData &&
+      hasTrackingObject &&
       ('goals' in tracking || 'mealsByDate' in tracking || 'waterDays' in tracking || 'weightEntries' in tracking)
     );
     const sharedWorkouts = Boolean(
-      hasSharedData &&
+      hasTrackingObject &&
       ('completedWorkoutsByDate' in tracking || 'workoutPlan' in tracking || 'trackedExercises' in tracking)
     );
+    const hasSharedData = sharedNutrition || sharedWorkouts;
     const emptyGoals: CalothrixGoals = {
       kcal: 0,
       protein: 0,
@@ -452,6 +414,7 @@ export function CoachDashboardPage() {
       ...client,
       id: link.client_id,
       name: link.client_name,
+      avatarUrl: link.client_avatar || undefined,
       isLiveUserSync: false,
       hasSharedData,
       sharedNutrition,
@@ -521,17 +484,15 @@ export function CoachDashboardPage() {
   const toTrainerMeals = (meals: CoachPrescribedMeal[]) => meals.map((meal) => ({ ...meal, name: meal.title, tag: meal.slot, serving: meal.serving ?? '1 serving', ingredientsSummary: meal.itemsSummary, coachNote: meal.coachTip ?? '' }));
 
   const inviteCode = coachInfo.inviteCode || '';
-  const coachDisplayName =
-    (userProfile.name || '').trim() || (workspace.isEmptyNewCoach ? 'Coach' : 'Alex Rivera');
+  const coachDisplayName = (userProfile.name || '').trim() || 'Coach';
   const greeting = getCoachGreeting();
 
   const coachInitials = useMemo(() => {
-    const baseName =
-      (userProfile.name || '').trim() || (workspace.isEmptyNewCoach ? 'Coach' : 'Alex Rivera');
+    const baseName = (userProfile.name || '').trim() || 'Coach';
     const parts = baseName.split(/\s+/);
     if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
     return (parts[0]?.slice(0, 2) || 'CO').toUpperCase();
-  }, [userProfile.name, workspace.isEmptyNewCoach]);
+  }, [userProfile.name]);
 
   const rosterMetrics = useMemo(() => {
     const review = allClients.filter((c) => c.status === 'review').length;
@@ -1194,7 +1155,9 @@ export function CoachDashboardPage() {
       };
     });
     if (assignClientId) {
-      handleAssignPlanToClient(newPlan, assignClientId);
+      void handleAssignPlanToClient(newPlan, assignClientId).catch((error) =>
+        showToast(errorText(error))
+      );
     }
     showToast(`Saved ${newPlan.name}`);
   };
@@ -1218,7 +1181,16 @@ export function CoachDashboardPage() {
       : assignClientIds
       ? [assignClientIds]
       : [];
-    idsToAssign.forEach((cid) => handleAssignPlanToClient(newPlan, cid));
+    if (idsToAssign.length > 0) {
+      void Promise.allSettled(
+        idsToAssign.map((cid) => handleAssignPlanToClient(newPlan, cid))
+      ).then((results) => {
+        const failed = results.find((r) => r.status === 'rejected');
+        if (failed && failed.status === 'rejected') {
+          showToast(errorText(failed.reason));
+        }
+      });
+    }
     setPlanBuilderMode(null);
     setActiveTab('plans');
     if (targetSubView) {

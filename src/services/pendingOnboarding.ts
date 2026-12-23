@@ -18,7 +18,7 @@ async function transact<T>(run: (store: IDBObjectStore) => IDBRequest<T>): Promi
       cursor.onsuccess = () => {
         const row = cursor.result;
         if (!row) return;
-        if (row.value.expiresAt <= Date.now()) row.delete();
+        if (typeof row.value?.expiresAt !== 'number' || row.value.expiresAt <= Date.now()) row.delete();
         row.continue();
       };
       tx.oncomplete = () => resolve(request.result);

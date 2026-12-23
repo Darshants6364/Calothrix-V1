@@ -97,10 +97,22 @@ function ProgressSegments({
 }
 
 export function OnboardingWizard() {
-  const { authStep, setAuthStep, completeAuth, oauth } = useCalothrix();
+  const {
+    authStep,
+    setAuthStep,
+    completeAuth,
+    finishPendingOnboarding,
+    cancelPendingOnboarding,
+    isOAuthOnboarding,
+    userProfile,
+    oauth,
+  } = useCalothrix();
 
   // Collected Onboarding State
-  const [name, setName] = useState('');
+  const [name, setName] = useState(() => {
+    const candidate = userProfile.name?.trim() ?? '';
+    return isOAuthOnboarding && candidate && candidate !== 'Member' ? candidate : '';
+  });
   const [nameError, setNameError] = useState('');
 
   const [selectedGoals, setSelectedGoals] = useState<GoalOption[]>(['Gain Muscle']);
@@ -129,6 +141,7 @@ export function OnboardingWizard() {
   const [showPassword, setShowPassword] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(true);
   const [accountError, setAccountError] = useState('');
+  const [accountSubmitting, setAccountSubmitting] = useState(false);
   const [legalDialog, setLegalDialog] = useState<'terms' | 'privacy' | null>(null);
 
   const toggleGoal = (goal: GoalOption) => {
@@ -311,6 +324,7 @@ export function OnboardingWizard() {
 
     const options = {
       isNewAccount: true,
+      onboardingCompleted: true,
       name: name.trim() || undefined,
       email: opts.email,
       password: opts.provider ? undefined : password,
@@ -337,8 +351,27 @@ export function OnboardingWizard() {
         ? `Account created with ${opts.provider}`
         : `Welcome to Calothrix${name.trim() ? `, ${name.trim()}` : ''}!`,
     };
-    if (opts.provider) void oauth(opts.provider, 'client', options);
-    else void completeAuth(options).catch((error) => setAccountError(errorText(error)));
+    if (isOAuthOnboarding) {
+      if (accountSubmitting) return;
+      setAccountSubmitting(true);
+      setAccountError('');
+      void finishPendingOnboarding({
+        ...options,
+        toast: `Welcome to Calothrix${name.trim() ? `, ${name.trim()}` : ''}!`,
+      })
+        .catch((error) => setAccountError(errorText(error)))
+        .finally(() => setAccountSubmitting(false));
+      return;
+    }
+    if (opts.provider) {
+      void oauth(opts.provider, 'client', options);
+    } else {
+      if (accountSubmitting) return;
+      setAccountSubmitting(true);
+      void completeAuth(options)
+        .catch((error) => setAccountError(errorText(error)))
+        .finally(() => setAccountSubmitting(false));
+    }
   };
 
   // Step 0: Name entry (after Sign Up -> Continue)
@@ -351,7 +384,13 @@ export function OnboardingWizard() {
               <div className="justify-self-start">
                 <button
                   type="button"
-                  onClick={() => setAuthStep('signup')}
+                  onClick={() => {
+                    if (isOAuthOnboarding) {
+                      void cancelPendingOnboarding('signup');
+                    } else {
+                      setAuthStep('signup');
+                    }
+                  }}
                   aria-label="Back to sign up"
                   className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
                 >
@@ -407,7 +446,13 @@ export function OnboardingWizard() {
           <footer className="flex items-center gap-3 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
-              onClick={() => setAuthStep('signup')}
+              onClick={() => {
+                if (isOAuthOnboarding) {
+                  void cancelPendingOnboarding('signup');
+                } else {
+                  setAuthStep('signup');
+                }
+              }}
               aria-label="Back to sign up"
               className="inline-flex items-center justify-center w-12 h-12 shrink-0 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low transition-colors"
             >
@@ -434,7 +479,7 @@ export function OnboardingWizard() {
 
   // Step 1/7: Goals
   if (authStep === 'onboarding-goals') {
-    const displayName = name.trim() || 'Darshan';
+    const displayName = name.trim() || 'there';
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
         <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
@@ -1264,22 +1309,36 @@ export function OnboardingWizard() {
             </main>
           </div>
 
-          <footer className="flex items-center gap-3 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-            <button
-              type="button"
-              onClick={() => setAuthStep('onboarding-training')}
-              aria-label="Back to training"
-              className="inline-flex items-center justify-center w-12 h-12 shrink-0 rounded-full bg-secondary border border-on-primary/15 text-on-primary hover:bg-on-primary/15 transition-colors"
-            >
-              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setAuthStep('onboarding-account')}
-              className="flex-1 min-h-12 rounded-full bg-surface text-on-surface font-label text-sm font-semibold flex items-center justify-center hover:bg-[#34D399] transition-colors"
-            >
-              Continue
-            </button>
+          <footer className="flex flex-col gap-2 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            {isOAuthOnboarding && accountError && (
+              <p role="alert" className="font-label text-xs font-medium text-brand-coral text-center px-1">
+                {accountError}
+              </p>
+            )}
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setAuthStep('onboarding-training')}
+                aria-label="Back to training"
+                className="inline-flex items-center justify-center w-12 h-12 shrink-0 rounded-full bg-secondary border border-on-primary/15 text-on-primary hover:bg-on-primary/15 transition-colors"
+              >
+                <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                disabled={accountSubmitting}
+                onClick={() => {
+                  if (isOAuthOnboarding) {
+                    finalizeOnboarding({});
+                  } else {
+                    setAuthStep('onboarding-account');
+                  }
+                }}
+                className="flex-1 min-h-12 rounded-full bg-surface text-on-surface font-label text-sm font-semibold flex items-center justify-center hover:bg-[#34D399] transition-colors disabled:opacity-60"
+              >
+                {isOAuthOnboarding && accountSubmitting ? 'Setting up…' : 'Continue'}
+              </button>
+            </div>
           </footer>
         </div>
       </div>
@@ -1410,9 +1469,10 @@ export function OnboardingWizard() {
 
             <button
               type="submit"
-              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
+              disabled={accountSubmitting}
+              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all disabled:opacity-60"
             >
-              Create Account
+              {accountSubmitting ? 'Creating Account…' : 'Create Account'}
             </button>
 
             <div className="flex items-center justify-center py-1">
@@ -1460,18 +1520,21 @@ export function OnboardingWizard() {
               </button>
             </div>
 
-            <label className="flex items-start gap-3 pt-1 cursor-pointer">
+            <div className="flex items-start gap-3 pt-1">
               <input
+                id="onboarding-terms-checkbox"
                 type="checkbox"
                 checked={termsAccepted}
                 onChange={(e) => {
                   setTermsAccepted(e.target.checked);
                   if (accountError) setAccountError('');
                 }}
-                className="mt-0.5 w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary"
+                className="mt-0.5 w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary cursor-pointer shrink-0"
               />
               <span className="font-body text-sm leading-5 text-on-surface-variant text-pretty">
-                I agree to Calothrix&apos;s{' '}
+                <label htmlFor="onboarding-terms-checkbox" className="cursor-pointer">
+                  I agree to Calothrix&apos;s{' '}
+                </label>
                 <button
                   type="button"
                   onClick={() => setLegalDialog('terms')}
@@ -1489,7 +1552,7 @@ export function OnboardingWizard() {
                 </button>
                 .
               </span>
-            </label>
+            </div>
           </form>
         </div>
       </div>
