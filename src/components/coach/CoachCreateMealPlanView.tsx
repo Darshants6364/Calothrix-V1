@@ -735,7 +735,7 @@ export function CoachCreateMealPlanView({
       : undefined;
 
     return (
-      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
+      <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
         <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
           <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
             <button
@@ -771,7 +771,7 @@ export function CoachCreateMealPlanView({
 
           <main
             className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-3.5 ${
-              isSelectorEmpty ? 'pb-0' : 'pb-[max(2.5rem,env(safe-area-inset-bottom))]'
+              isSelectorEmpty ? 'pb-0' : 'pb-[max(1.75rem,env(safe-area-inset-bottom))]'
             }`}
           >
             {/* Search & Category Filters */}
@@ -960,10 +960,10 @@ export function CoachCreateMealPlanView({
   }
 
   return (
-    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
         {/* Contextual Sticky Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-2.5 grid grid-cols-3 items-center border-b border-outline-variant/70">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-2.5 grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b border-outline-variant/70">
           <div className="justify-self-start">
             <button
               type="button"
@@ -975,7 +975,7 @@ export function CoachCreateMealPlanView({
             </button>
           </div>
 
-          <h1 className="justify-self-center font-headline text-[18px] sm:text-xl font-bold tracking-[-0.2px] text-on-surface whitespace-nowrap">
+          <h1 className="justify-self-center font-headline text-[18px] sm:text-xl font-bold tracking-[-0.2px] text-on-surface truncate max-w-full">
             New Meal Plan
           </h1>
 
@@ -993,7 +993,7 @@ export function CoachCreateMealPlanView({
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] flex flex-col gap-4">
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] flex flex-col gap-4">
           {/* Collapsible AI Meal Plan Builder */}
           {aiOpen && (
             <section
@@ -1141,11 +1141,11 @@ export function CoachCreateMealPlanView({
                   />
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5">
-                  <label className="flex flex-col gap-1">
-                    <span className="flex items-center gap-1.5 font-label text-[11px] font-medium text-on-surface-variant">
-                      <span className="w-2 h-2 rounded-full bg-macro-protein" aria-hidden="true" />
-                      Protein (g)
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
+                  <label className="flex flex-col gap-1 min-w-0">
+                    <span className="flex items-center gap-1 font-label text-[10.5px] sm:text-[11px] font-medium text-on-surface-variant truncate">
+                      <span className="w-2 h-2 rounded-full bg-macro-protein shrink-0" aria-hidden="true" />
+                      <span className="truncate">Protein (g)</span>
                     </span>
                     <input
                       type="number"
@@ -1156,13 +1156,13 @@ export function CoachCreateMealPlanView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setProtein(e.target.value)}
-                      className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
+                      className="w-full min-w-0 min-h-11 px-2.5 sm:px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
                   </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="flex items-center gap-1.5 font-label text-[11px] font-medium text-on-surface-variant">
-                      <span className="w-2 h-2 rounded-full bg-macro-carbs" aria-hidden="true" />
-                      Carbs (g)
+                  <label className="flex flex-col gap-1 min-w-0">
+                    <span className="flex items-center gap-1 font-label text-[10.5px] sm:text-[11px] font-medium text-on-surface-variant truncate">
+                      <span className="w-2 h-2 rounded-full bg-macro-carbs shrink-0" aria-hidden="true" />
+                      <span className="truncate">Carbs (g)</span>
                     </span>
                     <input
                       type="number"
@@ -1173,13 +1173,13 @@ export function CoachCreateMealPlanView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setCarbs(e.target.value)}
-                      className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
+                      className="w-full min-w-0 min-h-11 px-2.5 sm:px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
                   </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="flex items-center gap-1.5 font-label text-[11px] font-medium text-on-surface-variant">
-                      <span className="w-2 h-2 rounded-full bg-macro-fat" aria-hidden="true" />
-                      Fat (g)
+                  <label className="flex flex-col gap-1 min-w-0">
+                    <span className="flex items-center gap-1 font-label text-[10.5px] sm:text-[11px] font-medium text-on-surface-variant truncate">
+                      <span className="w-2 h-2 rounded-full bg-macro-fat shrink-0" aria-hidden="true" />
+                      <span className="truncate">Fat (g)</span>
                     </span>
                     <input
                       type="number"
@@ -1190,13 +1190,13 @@ export function CoachCreateMealPlanView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setFat(e.target.value)}
-                      className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
+                      className="w-full min-w-0 min-h-11 px-2.5 sm:px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
                   </label>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-outline-variant/60">
-                  <label className="flex flex-col gap-1">
+                  <label className="flex flex-col gap-1 min-w-0">
                     <span className="font-label text-[11px] font-medium text-on-surface-variant">
                       Fibre Target (g)
                     </span>
@@ -1212,7 +1212,7 @@ export function CoachCreateMealPlanView({
                       className="w-full min-h-10 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-xs text-on-surface tabular-nums outline-none"
                     />
                   </label>
-                  <label className="flex flex-col gap-1">
+                  <label className="flex flex-col gap-1 min-w-0">
                     <span className="font-label text-[11px] font-medium text-on-surface-variant">
                       Hydration (ml)
                     </span>

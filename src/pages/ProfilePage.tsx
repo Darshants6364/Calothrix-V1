@@ -97,8 +97,8 @@ export function ProfilePage() {
 
   if (activeSubView === 'trainer-connect') {
     return (
-      <div className="fixed inset-0 z-30 h-[100dvh] overflow-hidden bg-surface-page flex flex-col text-on-surface lg:static lg:inset-auto lg:z-auto lg:h-auto lg:min-h-screen lg:bg-surface-container-low">
-        <div className="h-full lg:h-auto lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
+      <div className="fixed inset-0 z-30 h-[100dvh] overflow-hidden bg-surface-page flex flex-col text-on-surface lg:static lg:inset-auto lg:z-auto lg:h-auto lg:min-h-[100dvh] lg:bg-surface-container-low">
+        <div className="h-full lg:h-auto lg:min-h-[calc(100dvh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
           <ConnectTrainerView
             onBack={() => setActiveSubView(null)}
             onSkip={() => setActiveSubView(null)}
@@ -113,8 +113,8 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col">
-      <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
         <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
           <button
@@ -139,7 +139,7 @@ export function ProfilePage() {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-8 flex flex-col gap-4">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
           {/* User Profile Header Card */}
           <button
             type="button"

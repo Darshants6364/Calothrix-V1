@@ -261,8 +261,8 @@ export function ShareWorkoutModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#141619] text-white flex flex-col overflow-y-auto">
-      <div className="min-h-screen w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 pt-6 pb-8">
+    <div className="fixed inset-0 z-50 bg-[#141619] text-white flex flex-col overflow-y-auto overflow-x-clip">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {/* Top Header */}
         <header className="flex items-center justify-between">
           <button
@@ -298,7 +298,7 @@ export function ShareWorkoutModal({
               </button>
 
               {/* Transparent Sticker Box */}
-              <div className="w-full max-w-[274px] aspect-square rounded-[20px] checkerboard-dark p-5 flex flex-col justify-between text-white select-none">
+              <div className="w-full max-w-[min(274px,calc(100vw-8.5rem))] aspect-square rounded-[20px] checkerboard-dark p-4 sm:p-5 flex flex-col justify-between text-white select-none">
                 {/* Format 1: Side-by-side Calories & Duration with Calothrix tightly below */}
                 {shareSlideIdx === 0 && (
                   <div className="flex-1 flex flex-col justify-center gap-4">
@@ -475,7 +475,7 @@ export function ShareWorkoutModal({
 
             {/* Slide Format Dots */}
             <div
-              className="flex items-center justify-center gap-1.5"
+              className="flex items-center justify-center gap-0.5"
               aria-label="Sticker layout selector"
             >
               {[0, 1, 2, 3].map((idx) => (
@@ -485,12 +485,16 @@ export function ShareWorkoutModal({
                   onClick={() => setShareSlideIdx(idx)}
                   aria-label={`Sticker layout ${idx + 1}`}
                   aria-pressed={shareSlideIdx === idx}
-                  className={`h-1.5 rounded-full transition-all ${
-                    shareSlideIdx === idx
-                      ? 'w-5 bg-white'
-                      : 'w-1.5 bg-white/30 hover:bg-white/50'
-                  }`}
-                />
+                  className="min-h-7 px-1 flex items-center justify-center"
+                >
+                  <span
+                    className={`h-1.5 rounded-full transition-all ${
+                      shareSlideIdx === idx
+                        ? 'w-5 bg-white'
+                        : 'w-1.5 bg-white/30 hover:bg-white/50'
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           </div>

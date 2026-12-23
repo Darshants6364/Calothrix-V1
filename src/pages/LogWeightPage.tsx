@@ -158,7 +158,7 @@ export function LogWeightPage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col max-w-md mx-auto lg:my-6 lg:min-h-[680px] lg:rounded-3xl lg:border lg:border-outline-variant lg:overflow-hidden lg:shadow-sm">
+    <div className="min-h-[100dvh] overflow-x-clip pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-surface-page text-on-surface flex flex-col max-w-md mx-auto lg:my-6 lg:min-h-[680px] lg:rounded-3xl lg:border lg:border-outline-variant lg:overflow-hidden lg:shadow-sm">
       {/* Top Header + Form */}
       <div>
         <header className="bg-surface px-5 py-3.5 flex items-center justify-between border-b border-outline-variant">
@@ -210,7 +210,7 @@ export function LogWeightPage() {
                 }}
                 placeholder="0.0"
                 aria-label="Weight value"
-                className="w-20 text-right bg-transparent border-0 p-0 font-body text-[17px] leading-none font-medium text-on-surface tabular-nums focus:outline-none focus:ring-0"
+                className="w-24 text-right bg-transparent border-0 p-0 font-body text-[17px] leading-none font-medium text-on-surface tabular-nums focus:outline-none focus:ring-0"
               />
               <button
                 type="button"
@@ -298,7 +298,7 @@ export function LogWeightPage() {
                 type="button"
                 onClick={handleRemovePhoto}
                 aria-label="Remove photo"
-                className="w-8 h-8 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                className="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

@@ -603,7 +603,7 @@ export function CoachEditWorkoutPlanView({
       <form
         onSubmit={handleAddCustomExercise}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3.5"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3.5"
       >
         <div className="flex items-center justify-between">
           <h2 className="font-title text-lg font-semibold text-on-surface">
@@ -630,7 +630,7 @@ export function CoachEditWorkoutPlanView({
             placeholder="e.g. Chest-Supported Dumbbell Row"
             value={customName}
             onChange={(e) => setCustomName(e.target.value)}
-            className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+            className="w-full min-w-0 min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
           />
         </div>
 
@@ -657,7 +657,7 @@ export function CoachEditWorkoutPlanView({
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 min-w-0">
             <label htmlFor="ew-ex-sets" className="font-label text-xs font-semibold text-on-surface">
               Sets
             </label>
@@ -684,10 +684,10 @@ export function CoachEditWorkoutPlanView({
               max={10}
               value={customSets}
               onChange={(e) => setCustomSets(e.target.value)}
-              className="min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums text-on-surface outline-none"
+              className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums text-on-surface outline-none"
             />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 min-w-0">
             <label htmlFor="ew-ex-reps" className="font-label text-xs font-semibold text-on-surface">
               Reps / Time
             </label>
@@ -713,7 +713,7 @@ export function CoachEditWorkoutPlanView({
               value={customReps}
               onChange={(e) => setCustomReps(e.target.value)}
               placeholder="12 or 45s"
-              className="min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums text-on-surface outline-none"
+              className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums text-on-surface outline-none"
             />
           </div>
         </div>
@@ -730,7 +730,7 @@ export function CoachEditWorkoutPlanView({
             value={customWeightKg}
             onChange={(e) => setCustomWeightKg(e.target.value)}
             placeholder="e.g. 25"
-            className="min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums text-on-surface outline-none focus:bg-surface focus:border-primary"
+            className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums text-on-surface outline-none focus:bg-surface focus:border-primary"
           />
         </div>
 
@@ -749,7 +749,7 @@ export function CoachEditWorkoutPlanView({
   // =========================================================================
   if (step === 'browse-exercises') {
     return (
-      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
+      <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
         <div className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 flex flex-col">
           <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 flex items-center justify-between gap-2 border-b border-outline-variant/80">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -780,7 +780,7 @@ export function CoachEditWorkoutPlanView({
             </button>
           </header>
 
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-28 flex flex-col gap-3.5">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-4 flex flex-col gap-3.5">
             {/* Mon–Sun Quick Day Switcher right inside the Library */}
             <div className="grid grid-cols-7 gap-1 min-w-0" aria-label="Switch workout day">
               {orderedDays.map((dayObj) => {
@@ -1046,7 +1046,7 @@ export function CoachEditWorkoutPlanView({
   // STEP 1: EDIT WORKOUT PLAN (Matches Add New Workout UI + Mon–Sun Rail)
   // =========================================================================
   return (
-    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
+    <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
         {/* Sticky App Header */}
         <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 flex items-center justify-between gap-2 border-b border-outline-variant/80">
@@ -1085,7 +1085,7 @@ export function CoachEditWorkoutPlanView({
           </button>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-28 flex flex-col gap-3.5">
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-4 flex flex-col gap-3.5">
           {/* AI Workout Copilot Drawer */}
           {aiPanelOpen && (
             <section
@@ -1508,11 +1508,11 @@ export function CoachEditWorkoutPlanView({
                               onChange={(e) => setCustomWeightDraft(e.target.value)}
                               placeholder="kg"
                               aria-label="Target weight in kg"
-                              className="w-20 rounded-xl border border-outline-variant bg-surface px-2.5 py-1.5 font-mono text-xs tabular-nums text-on-surface focus:outline-none focus:border-primary"
+                              className="w-16 sm:w-20 min-w-0 rounded-xl border border-outline-variant bg-surface px-2.5 py-1.5 font-mono text-xs tabular-nums text-on-surface focus:outline-none focus:border-primary"
                             />
                             <button
                               type="submit"
-                              className="px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                              className="min-h-9 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
                             >
                               Apply
                             </button>
@@ -1591,7 +1591,7 @@ export function CoachEditWorkoutPlanView({
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-20 left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 w-[calc(100%-40px)] max-w-[340px] h-11 rounded-full bg-primary text-on-primary px-4 flex items-center justify-between shadow-lg z-30"
+            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 w-[calc(100%-40px)] max-w-[340px] h-11 rounded-full bg-primary text-on-primary px-4 flex items-center justify-between shadow-lg z-30"
           >
             <span className="font-body text-xs truncate pr-3">
               Removed {lastRemovedEx.item.name}

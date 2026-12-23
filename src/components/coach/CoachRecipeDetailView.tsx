@@ -188,7 +188,7 @@ export function CoachRecipeDetailView({
   };
 
   return (
-    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
+    <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
         {/* Sticky Separate-Page Top Bar */}
         <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 flex items-center justify-between gap-2.5 border-b border-outline-variant/80">
@@ -223,7 +223,7 @@ export function CoachRecipeDetailView({
           )}
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           {/* Left Column: Hero Photo & Macros */}
           <div className="lg:col-span-5 flex flex-col gap-4">
             {/* Recipe Image Card */}
@@ -255,13 +255,13 @@ export function CoachRecipeDetailView({
                 )}
               </div>
 
-              <div className="p-3.5 flex items-center justify-between gap-2 border-t border-outline-variant/70">
+              <div className="p-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant/70">
                 <span className="font-label text-xs text-on-surface-variant inline-flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                   <span className="tabular-nums">{recipe.prepMinutes} min prep</span>
                 </span>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -403,32 +403,32 @@ export function CoachRecipeDetailView({
                 />
               </div>
 
-              <div className="grid grid-cols-5 gap-1.5 text-center tabular-nums">
-                <div className="rounded-2xl bg-macro-calories/20 py-2.5 px-1">
-                  <div className="font-mono text-sm font-bold text-on-surface">{recipe.kcal}</div>
-                  <div className="font-label text-[10px] font-medium text-macro-carbs-text">kcal</div>
+              <div className="grid grid-cols-5 gap-1 sm:gap-1.5 text-center tabular-nums">
+                <div className="min-w-0 rounded-2xl bg-macro-calories/20 py-2.5 px-1">
+                  <div className="font-mono text-xs sm:text-sm font-bold text-on-surface truncate">{recipe.kcal}</div>
+                  <div className="font-label text-[10px] font-medium text-macro-carbs-text truncate">kcal</div>
                 </div>
-                <div className="rounded-2xl bg-surface-container-low py-2.5 px-1">
-                  <div className="font-mono text-sm font-bold text-on-surface">
+                <div className="min-w-0 rounded-2xl bg-surface-container-low py-2.5 px-1">
+                  <div className="font-mono text-xs sm:text-sm font-bold text-on-surface truncate">
                     {recipe.protein}g
                   </div>
-                  <div className="font-label text-[10px] font-medium text-macro-protein-text">Protein</div>
+                  <div className="font-label text-[10px] font-medium text-macro-protein-text truncate">Protein</div>
                 </div>
-                <div className="rounded-2xl bg-surface-container-low py-2.5 px-1">
-                  <div className="font-mono text-sm font-bold text-on-surface">
+                <div className="min-w-0 rounded-2xl bg-surface-container-low py-2.5 px-1">
+                  <div className="font-mono text-xs sm:text-sm font-bold text-on-surface truncate">
                     {recipe.carbs}g
                   </div>
-                  <div className="font-label text-[10px] font-medium text-macro-carbs-text">Carbs</div>
+                  <div className="font-label text-[10px] font-medium text-macro-carbs-text truncate">Carbs</div>
                 </div>
-                <div className="rounded-2xl bg-surface-container-low py-2.5 px-1">
-                  <div className="font-mono text-sm font-bold text-on-surface">{recipe.fat}g</div>
-                  <div className="font-label text-[10px] font-medium text-macro-fat-text">Fat</div>
+                <div className="min-w-0 rounded-2xl bg-surface-container-low py-2.5 px-1">
+                  <div className="font-mono text-xs sm:text-sm font-bold text-on-surface truncate">{recipe.fat}g</div>
+                  <div className="font-label text-[10px] font-medium text-macro-fat-text truncate">Fat</div>
                 </div>
-                <div className="rounded-2xl bg-surface-container-low py-2.5 px-1">
-                  <div className="font-mono text-sm font-bold text-on-surface">
+                <div className="min-w-0 rounded-2xl bg-surface-container-low py-2.5 px-1">
+                  <div className="font-mono text-xs sm:text-sm font-bold text-on-surface truncate">
                     {recipe.fibre}g
                   </div>
-                  <div className="font-label text-[10px] text-on-surface-variant">Fibre</div>
+                  <div className="font-label text-[10px] text-on-surface-variant truncate">Fibre</div>
                 </div>
               </div>
             </section>
@@ -452,7 +452,7 @@ export function CoachRecipeDetailView({
                     setLinkDraft(recipe.youtubeUrl ?? '');
                     setEditingLink((v) => !v);
                   }}
-                  className="font-label text-xs font-semibold text-primary hover:underline"
+                  className="min-h-8 px-2 font-label text-xs font-semibold text-primary hover:underline shrink-0"
                 >
                   {editingLink ? 'Cancel' : safeYoutubeUrl ? 'Edit Link' : '+ Add Link'}
                 </button>
@@ -517,8 +517,8 @@ export function CoachRecipeDetailView({
               className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex flex-col">
-                  <h2 className="font-title text-[16px] font-semibold text-on-surface">
+                <div className="flex flex-col min-w-0">
+                  <h2 className="font-title text-[16px] font-semibold text-on-surface truncate">
                     Ingredients &amp; Preparation
                   </h2>
                   <span className="font-label text-[11px] text-on-surface-variant">

@@ -54,7 +54,7 @@ export function CoachQuickActionSheet({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-surface px-6 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col gap-5 border-t lg:border border-outline-variant shadow-[0_-12px_36px_rgba(20,22,25,0.14)]"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto overflow-x-clip rounded-t-3xl lg:rounded-3xl bg-surface px-5 sm:px-6 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 sm:gap-5 border-t lg:border border-outline-variant shadow-[0_-12px_36px_rgba(20,22,25,0.14)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-2 relative">
@@ -81,16 +81,16 @@ export function CoachQuickActionSheet({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 pt-1">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-0.5">
           <button
             type="button"
             onClick={() => {
               onClose();
               onBuildPlanManual();
             }}
-            className="group rounded-2xl bg-surface-container-low/75 border border-outline-variant/65 py-4 px-3 flex flex-col items-center justify-center gap-2.5 hover:bg-surface-container transition-colors"
+            className="group rounded-2xl bg-surface-container-low/75 border border-outline-variant/65 py-3 sm:py-4 px-3 flex flex-col items-center justify-center gap-2 hover:bg-surface-container transition-colors min-w-0"
           >
-            <span className="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
+            <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
               <Dumbbell className="w-5 h-5" aria-hidden="true" />
             </span>
             <span className="font-title text-[14px] font-semibold text-on-surface leading-tight">
@@ -104,9 +104,9 @@ export function CoachQuickActionSheet({
               onClose();
               onBuildPlanAI();
             }}
-            className="group rounded-2xl bg-surface-container-low/75 border border-outline-variant/65 py-4 px-3 flex flex-col items-center justify-center gap-2.5 hover:bg-surface-container transition-colors"
+            className="group rounded-2xl bg-surface-container-low/75 border border-outline-variant/65 py-3 sm:py-4 px-3 flex flex-col items-center justify-center gap-2 hover:bg-surface-container transition-colors min-w-0"
           >
-            <span className="w-12 h-12 rounded-full bg-brand-coral text-white flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
+            <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-brand-coral text-white flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
               <Utensils className="w-5 h-5" aria-hidden="true" />
             </span>
             <span className="font-title text-[14px] font-semibold text-on-surface leading-tight">
@@ -121,9 +121,9 @@ export function CoachQuickActionSheet({
                 onClose();
                 onCreateRecipe();
               }}
-              className="group rounded-2xl bg-surface-container-low/75 border border-outline-variant/65 py-4 px-3 flex flex-col items-center justify-center gap-2.5 hover:bg-surface-container transition-colors"
+              className="group rounded-2xl bg-surface-container-low/75 border border-outline-variant/65 py-3 sm:py-4 px-3 flex flex-col items-center justify-center gap-2 hover:bg-surface-container transition-colors min-w-0"
             >
-              <span className="w-12 h-12 rounded-full bg-brand-green text-white flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
+              <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-brand-green text-white flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
                 <BookOpen className="w-5 h-5" aria-hidden="true" />
               </span>
               <span className="font-title text-[14px] font-semibold text-on-surface leading-tight">
@@ -138,9 +138,9 @@ export function CoachQuickActionSheet({
               onClose();
               onOpenInvite();
             }}
-            className="group rounded-2xl bg-surface-container-low/75 border border-outline-variant/65 py-4 px-3 flex flex-col items-center justify-center gap-2.5 hover:bg-surface-container transition-colors"
+            className="group rounded-2xl bg-surface-container-low/75 border border-outline-variant/65 py-3 sm:py-4 px-3 flex flex-col items-center justify-center gap-2 hover:bg-surface-container transition-colors min-w-0"
           >
-            <span className="w-12 h-12 rounded-full bg-brand-sky text-on-surface flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
+            <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-brand-sky text-on-surface flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
               <UserPlus className="w-5 h-5" aria-hidden="true" />
             </span>
             <span className="font-title text-[14px] font-semibold text-on-surface leading-tight">
@@ -157,15 +157,15 @@ export function CoachQuickActionSheet({
                 onClose();
                 onCreateProgram();
               }}
-              className="w-full flex items-center justify-between py-3.5 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
+              className="w-full flex items-center justify-between gap-2 py-3 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
             >
-              <span className="flex items-center gap-3">
-                <Layers className="w-5 h-5 text-primary" aria-hidden="true" />
-                <span className="font-title text-[15px] font-semibold text-on-surface">
+              <span className="flex items-center gap-3 min-w-0">
+                <Layers className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+                <span className="font-title text-[15px] font-semibold text-on-surface truncate">
                   Program Template
                 </span>
               </span>
-              <span className="font-label text-xs text-on-surface-variant">
+              <span className="font-label text-xs text-on-surface-variant shrink-0">
                 Combine workout &amp; meals
               </span>
             </button>
@@ -177,15 +177,15 @@ export function CoachQuickActionSheet({
               onClose();
               onOpenPlans();
             }}
-            className="w-full flex items-center justify-between py-3.5 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
+            className="w-full flex items-center justify-between gap-2 py-3 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
           >
-            <span className="flex items-center gap-3">
-              <ClipboardList className="w-5 h-5 text-primary" aria-hidden="true" />
-              <span className="font-title text-[15px] font-semibold text-on-surface">
+            <span className="flex items-center gap-3 min-w-0">
+              <ClipboardList className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+              <span className="font-title text-[15px] font-semibold text-on-surface truncate">
                 Coaching Plans
               </span>
             </span>
-            <span className="font-label text-xs text-on-surface-variant">Open library</span>
+            <span className="font-label text-xs text-on-surface-variant shrink-0">Open library</span>
           </button>
 
           {onOpenCheckins && (
@@ -195,15 +195,15 @@ export function CoachQuickActionSheet({
                 onClose();
                 onOpenCheckins();
               }}
-              className="w-full flex items-center justify-between py-3.5 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
+              className="w-full flex items-center justify-between gap-2 py-3 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
             >
-              <span className="flex items-center gap-3">
-                <ClipboardCheck className="w-5 h-5 text-brand-coral" aria-hidden="true" />
-                <span className="font-title text-[15px] font-semibold text-on-surface">
+              <span className="flex items-center gap-3 min-w-0">
+                <ClipboardCheck className="w-5 h-5 text-brand-coral shrink-0" aria-hidden="true" />
+                <span className="font-title text-[15px] font-semibold text-on-surface truncate">
                   Check-ins
                 </span>
               </span>
-              <span className="font-label text-xs text-on-surface-variant">Review queue</span>
+              <span className="font-label text-xs text-on-surface-variant shrink-0">Review queue</span>
             </button>
           )}
         </div>

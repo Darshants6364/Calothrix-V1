@@ -55,7 +55,7 @@ function AppShell() {
             activePage === 'log-weight'
               ? ''
               : 'lg:left-[calc(50%+8rem)]'
-          } -translate-x-1/2 z-50 rounded-full bg-primary text-on-primary px-4 py-2 font-label text-xs font-semibold shadow-lg whitespace-nowrap pointer-events-none`}
+          } -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] truncate text-center rounded-full bg-primary text-on-primary px-4 py-2 font-label text-xs font-semibold shadow-lg pointer-events-none`}
         >
           {toastMessage}
         </motion.div>
@@ -65,7 +65,7 @@ function AppShell() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-[100svh] bg-surface text-on-surface">
+      <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface">
         <WelcomeAuthFlow />
         {toastOverlay}
       </div>
@@ -74,7 +74,7 @@ function AppShell() {
 
   if (accountRole === 'coach') {
     return (
-      <div className="min-h-[100svh] bg-surface-page text-on-surface">
+      <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface">
         <CoachDashboardPage />
         {toastOverlay}
       </div>
@@ -117,7 +117,7 @@ function AppShell() {
 
   return (
     <div
-      className={`min-h-[100svh] bg-surface lg:bg-surface-container-low text-on-surface ${
+      className={`min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface ${
         isFullScreenSession ? '' : 'lg:pl-64'
       }`}
     >
@@ -128,6 +128,7 @@ function AppShell() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.16, ease: 'easeOut' }}
+          className="overflow-x-clip"
         >
           {renderPage()}
         </motion.div>

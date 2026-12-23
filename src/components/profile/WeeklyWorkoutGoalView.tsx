@@ -86,8 +86,8 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
   const doneCount = Math.min(completedWorkoutDays, goals.weeklyWorkoutDays);
 
   return (
-    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col">
-      <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
         <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
           <button
@@ -117,7 +117,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-8 flex flex-col gap-4">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
           {/* Summary Header */}
           <section
             aria-label="Weekly workout summary"
@@ -148,7 +148,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     value={daysPerWeekInput}
                     onChange={(e) => setDaysPerWeekInput(e.target.value)}
                     aria-label="Workouts per week"
-                    className="font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                    className="min-w-0 max-w-[56%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
                   >
                     <option value="3 days / week">3 days / week</option>
                     <option value="4 days / week">4 days / week</option>
@@ -210,7 +210,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     value={splitInput}
                     onChange={(e) => setSplitInput(e.target.value as SplitOption)}
                     aria-label="Preferred split"
-                    className="font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                    className="min-w-0 max-w-[56%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
                   >
                     <option value="AI Hybrid Split">AI Hybrid Split</option>
                     <option value="Push / Pull / Legs">Push / Pull / Legs</option>
@@ -231,7 +231,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
           <section aria-label="Training days" className="flex flex-col gap-1.5">
             <h3 className="font-title text-lg font-semibold text-on-surface">Training days</h3>
 
-            <div className="rounded-[20px] bg-surface border border-outline-variant p-4 flex items-center justify-between gap-2">
+            <div className="rounded-[20px] bg-surface border border-outline-variant p-3 sm:p-4 grid grid-cols-7 gap-1">
               {DAY_LABELS.map((label, idx) => {
                 const active = trainingDays[idx];
                 return (
@@ -241,7 +241,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     onClick={() => handleToggleDay(idx)}
                     aria-label={`Toggle ${DAY_FULL_NAMES[idx]}`}
                     aria-pressed={active}
-                    className={`w-10 h-10 rounded-full font-label text-xs font-semibold transition-colors ${
+                    className={`w-9 h-9 min-[380px]:w-10 min-[380px]:h-10 mx-auto rounded-full font-label text-xs font-semibold transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface-container-low text-on-surface-variant border border-outline-variant hover:text-on-surface'

@@ -509,7 +509,7 @@ export function WorkoutBodyMap({
           <svg
             viewBox={svgViewBox}
             className={`w-full select-none touch-manipulation transition-all ${
-              compact ? 'max-h-[215px]' : 'max-h-[272px]'
+              compact ? 'max-h-[200px] sm:max-h-[215px]' : 'max-h-[245px] sm:max-h-[272px]'
             }`}
             role="img"
             aria-label="Interactive front and back 3D anatomical muscle map"

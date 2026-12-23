@@ -284,9 +284,9 @@ export function CoachPersonalDetailsView({
       .join('') || coachInitials;
 
   return (
-    <div className="min-h-[100svh] bg-[#F4F6F9] text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-4 pb-2 grid grid-cols-3 items-center">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-4 pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
         <div className="justify-self-start">
           <button
             type="button"
@@ -297,7 +297,7 @@ export function CoachPersonalDetailsView({
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
-        <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface whitespace-nowrap">
+        <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
           Personal Details
         </h1>
         <div className="justify-self-end">
@@ -315,7 +315,7 @@ export function CoachPersonalDetailsView({
       {/* Main Content */}
       <form
         onSubmit={handleSave}
-        className="flex-1 px-5 pt-2 pb-8 flex flex-col justify-between gap-5"
+        className="flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5"
       >
         <div className="flex flex-col gap-4">
           {/* Profile Photo Card */}
@@ -346,7 +346,7 @@ export function CoachPersonalDetailsView({
                 </span>
               </div>
             </div>
-            <label className="cursor-pointer shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container transition-colors">
+            <label className="cursor-pointer shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container transition-colors">
               <Camera className="w-[15px] h-[15px]" aria-hidden="true" />
               <span>Change</span>
               <input
@@ -396,7 +396,7 @@ export function CoachPersonalDetailsView({
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 min-w-0">
                 <label
                   htmlFor="coach-exp"
                   className="font-label text-[12px] font-semibold text-on-surface-variant"
@@ -411,7 +411,7 @@ export function CoachPersonalDetailsView({
                   className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 min-w-0">
                 <label
                   htmlFor="coach-city"
                   className="font-label text-[12px] font-semibold text-on-surface-variant"
@@ -566,9 +566,9 @@ export function CoachClientReviewsView({
     filter === 'all' ? reviews : reviews.filter((item) => item.tags.includes(filter));
 
   return (
-    <div className="min-h-[100svh] bg-[#F4F6F9] text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-4 pb-2 grid grid-cols-3 items-center">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-4 pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
         <div className="justify-self-start">
           <button
             type="button"
@@ -579,18 +579,18 @@ export function CoachClientReviewsView({
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
-        <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface whitespace-nowrap">
+        <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
           Client Reviews
         </h1>
         <span className="w-10 justify-self-end" aria-hidden="true" />
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-5 pt-2 pb-8 flex flex-col gap-4">
+      <main className="flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
         {/* Rating Summary Card */}
         <section
           aria-label="Rating summary"
-          className="rounded-[26px] bg-surface p-4 shadow-[0_8px_28px_rgba(17,24,39,0.06)] border border-outline-variant/70 flex items-center gap-5"
+          className="rounded-[26px] bg-surface p-4 shadow-[0_8px_28px_rgba(17,24,39,0.06)] border border-outline-variant/70 flex items-center gap-3.5 sm:gap-5"
         >
           <div className="flex flex-col items-center justify-center shrink-0 pl-1">
             <span className="font-headline text-[32px] leading-9 tracking-[-0.5px] font-bold text-on-surface tabular-nums">
@@ -604,7 +604,7 @@ export function CoachClientReviewsView({
             </span>
           </div>
 
-          <div className="flex-1 flex flex-col gap-1.5">
+          <div className="flex-1 min-w-0 flex flex-col gap-1.5">
             {RATING_BREAKDOWN.map((row) => (
               <div key={row.star} className="flex items-center gap-2">
                 <span className="font-label text-[11px] font-medium text-on-surface-variant w-3">
@@ -779,9 +779,9 @@ export function CoachCertificationsView({
   };
 
   return (
-    <div className="min-h-[100svh] bg-[#F4F6F9] text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-4 pb-2 grid grid-cols-3 items-center">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-4 pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
         <div className="justify-self-start">
           <button
             type="button"
@@ -792,7 +792,7 @@ export function CoachCertificationsView({
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
-        <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface whitespace-nowrap">
+        <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
           Certifications
         </h1>
         <div className="justify-self-end">
@@ -808,7 +808,7 @@ export function CoachCertificationsView({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-5 pt-2 pb-8 flex flex-col justify-between gap-5">
+      <main className="flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5">
         <div className="flex flex-col gap-3">
           <p className="font-body text-[14px] leading-5 text-on-surface-variant">
             View your verified certificates or upload a new credential to display on your
@@ -855,7 +855,7 @@ export function CoachCertificationsView({
                   <button
                     type="button"
                     onClick={() => setViewingCert(cert)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors shrink-0"
+                    className="inline-flex items-center gap-1 min-h-9 px-2.5 py-1 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors shrink-0"
                   >
                     <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>View</span>
@@ -982,7 +982,7 @@ export function CoachCertificationsView({
           <form
             onSubmit={handleSubmitCert}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-[26px] bg-surface px-6 pt-4 pb-8 flex flex-col gap-4 border-t border-outline-variant shadow-[0_-12px_36px_rgba(20,22,25,0.14)]"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-[26px] bg-surface px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 border-t border-outline-variant shadow-[0_-12px_36px_rgba(20,22,25,0.14)]"
           >
             <div className="flex items-center justify-between">
               <h2
@@ -1020,7 +1020,7 @@ export function CoachCertificationsView({
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label
                     htmlFor="new-cert-issuer"
                     className="font-label text-[12px] font-semibold text-on-surface-variant"
@@ -1036,7 +1036,7 @@ export function CoachCertificationsView({
                     className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                   />
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label
                     htmlFor="new-cert-id"
                     className="font-label text-[12px] font-semibold text-on-surface-variant"
@@ -1144,9 +1144,9 @@ export function CoachSpecialtiesView({
   };
 
   return (
-    <div className="min-h-[100svh] bg-[#F4F6F9] text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-4 pb-2 grid grid-cols-3 items-center">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-4 pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
         <div className="justify-self-start">
           <button
             type="button"
@@ -1157,7 +1157,7 @@ export function CoachSpecialtiesView({
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
-        <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface whitespace-nowrap">
+        <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
           Specialties
         </h1>
         <div className="justify-self-end">
@@ -1175,7 +1175,7 @@ export function CoachSpecialtiesView({
       {/* Main Content */}
       <form
         onSubmit={handleSave}
-        className="flex-1 px-5 pt-2 pb-8 flex flex-col justify-between gap-5"
+        className="flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5"
       >
         <div className="flex flex-col gap-4">
           {/* Selectable Specialties Card */}
@@ -1201,7 +1201,7 @@ export function CoachSpecialtiesView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => toggleChip(label)}
-                    className={`px-3.5 py-2 rounded-full font-label text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                    className={`min-h-9 px-3.5 py-2 rounded-full font-label text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'

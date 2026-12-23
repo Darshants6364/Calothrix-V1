@@ -316,9 +316,9 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-food-title"
-      className="fixed inset-0 z-50 bg-[#141619] text-white flex flex-col overflow-y-auto"
+      className="fixed inset-0 z-50 bg-[#141619] text-white flex flex-col overflow-y-auto overflow-x-clip"
     >
-      <div className="min-h-screen w-full max-w-md mx-auto flex flex-col px-4 pt-6 pb-8">
+      <div className="min-h-[100dvh] w-full max-w-md mx-auto flex flex-col px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {/* Top Header */}
         <header className="flex items-center justify-between">
           <button
@@ -354,7 +354,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
             </button>
 
             {/* Transparent Sticker Box */}
-            <div className="w-full max-w-[274px] rounded-[20px] checkerboard-dark p-5 flex flex-col text-white select-none">
+            <div className="w-full max-w-[min(274px,calc(100vw-8.5rem))] rounded-[20px] checkerboard-dark p-4 sm:p-5 flex flex-col text-white select-none">
               {/* Slide 1: Calories + P / C / F Breakdown */}
               {slideIdx === 0 && (
                 <div className="flex flex-col gap-4">
@@ -513,7 +513,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
           </div>
 
           {/* Slide Dots */}
-          <div className="flex items-center gap-2 -mt-2" aria-label="Sticker style indicator">
+          <div className="flex items-center gap-0.5 -mt-2" aria-label="Sticker style indicator">
             {[0, 1, 2].map((idx) => (
               <button
                 key={idx}
@@ -521,10 +521,14 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
                 onClick={() => setSlideIdx(idx)}
                 aria-label={`Sticker layout ${idx + 1}`}
                 aria-pressed={slideIdx === idx}
-                className={`w-2 h-2 rounded-full transition-opacity ${
-                  slideIdx === idx ? 'bg-white' : 'bg-white/30 hover:bg-white/50'
-                }`}
-              />
+                className="min-h-7 px-1.5 flex items-center justify-center"
+              >
+                <span
+                  className={`w-2 h-2 rounded-full transition-opacity ${
+                    slideIdx === idx ? 'bg-white' : 'bg-white/30 hover:bg-white/50'
+                  }`}
+                />
+              </button>
             ))}
           </div>
 

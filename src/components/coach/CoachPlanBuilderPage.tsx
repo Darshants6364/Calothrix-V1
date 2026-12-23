@@ -326,9 +326,9 @@ export function CoachPlanBuilderPage({
   // SCREEN: OPTIONAL AI HELPER PAGE (Only if user tapped AI Draft)
   if (screen === 'ai-helper') {
     return (
-      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
         <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
-          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
+          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
@@ -357,7 +357,7 @@ export function CoachPlanBuilderPage({
             </button>
           </header>
 
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-4">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
             <form
               onSubmit={handleGenerateWithAI}
               className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3.5"
@@ -402,8 +402,8 @@ export function CoachPlanBuilderPage({
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
-                <div className="flex flex-col gap-1 col-span-1">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <div className="flex flex-col gap-1 col-span-2 sm:col-span-1 min-w-0">
                   <label htmlFor="ai-equip" className="font-label text-xs font-semibold text-on-surface-variant">
                     Equipment
                   </label>
@@ -413,14 +413,14 @@ export function CoachPlanBuilderPage({
                     onChange={(e) =>
                       setAiEquipment(e.target.value as 'Full gym' | 'Dumbbells only' | 'Bodyweight')
                     }
-                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-xs text-on-surface outline-none"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-xs text-on-surface outline-none"
                   >
                     <option value="Full gym">Full gym</option>
                     <option value="Dumbbells only">Dumbbells</option>
                     <option value="Bodyweight">Bodyweight</option>
                   </select>
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label htmlFor="ai-days" className="font-label text-xs font-semibold text-on-surface-variant">
                     Days / Wk
                   </label>
@@ -428,7 +428,7 @@ export function CoachPlanBuilderPage({
                     id="ai-days"
                     value={aiDaysPerWeek}
                     onChange={(e) => setAiDaysPerWeek(Number(e.target.value))}
-                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs"
                   >
                     {[3, 4, 5, 6].map((n) => (
                       <option key={n} value={n}>
@@ -437,7 +437,7 @@ export function CoachPlanBuilderPage({
                     ))}
                   </select>
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label htmlFor="ai-kcal" className="font-label text-xs font-semibold text-on-surface-variant">
                     Target kcal
                   </label>
@@ -447,7 +447,7 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={aiTargetKcal}
                     onChange={(e) => setAiTargetKcal(e.target.value)}
-                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs tabular-nums"
                   />
                 </div>
               </div>
@@ -488,9 +488,9 @@ export function CoachPlanBuilderPage({
 
   // SCREEN: CLEAN SIMPLE NEW PLAN FORM (Default App Screen)
   return (
-    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -520,7 +520,7 @@ export function CoachPlanBuilderPage({
           </button>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-4">
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
           <form onSubmit={handleSaveManualOrGenerated} className="flex flex-col gap-4">
             <div className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3.5">
               <div className="flex items-center justify-between gap-2">
@@ -578,8 +578,8 @@ export function CoachPlanBuilderPage({
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
-                <div className="flex flex-col gap-1">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label htmlFor="b-kcal" className="font-label text-[11px] text-on-surface-variant">
                     Calories
                   </label>
@@ -589,10 +589,10 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={planKcal}
                     onChange={(e) => setPlanKcal(e.target.value)}
-                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
                   />
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label htmlFor="b-pro" className="font-label text-[11px] text-on-surface-variant">
                     Protein (g)
                   </label>
@@ -602,10 +602,10 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={planProtein}
                     onChange={(e) => setPlanProtein(e.target.value)}
-                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
                   />
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label htmlFor="b-carbs" className="font-label text-[11px] text-on-surface-variant">
                     Carbs (g)
                   </label>
@@ -615,10 +615,10 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={planCarbs}
                     onChange={(e) => setPlanCarbs(e.target.value)}
-                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
                   />
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label htmlFor="b-fat" className="font-label text-[11px] text-on-surface-variant">
                     Fat (g)
                   </label>
@@ -628,10 +628,10 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={planFat}
                     onChange={(e) => setPlanFat(e.target.value)}
-                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
                   />
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label htmlFor="b-fibre" className="font-label text-[11px] text-on-surface-variant">
                     Fibre (g)
                   </label>
@@ -641,10 +641,10 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={planFibre}
                     onChange={(e) => setPlanFibre(e.target.value)}
-                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
                   />
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label htmlFor="b-water" className="font-label text-[11px] text-on-surface-variant">
                     Water (ml)
                   </label>
@@ -654,7 +654,7 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={planWater}
                     onChange={(e) => setPlanWater(e.target.value)}
-                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
                   />
                 </div>
               </div>

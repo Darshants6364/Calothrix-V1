@@ -402,7 +402,7 @@ export function ProgressPage() {
     <button
       type="button"
       onClick={() => navigateTo('log-weight', { returnTo: 'progress' })}
-      className="-mx-4 -mb-4 mt-4 w-[calc(100%+2rem)] flex items-center justify-between px-4 py-4 bg-brand-lime/25 border-t border-brand-lime/60 font-label text-sm font-semibold text-on-surface hover:bg-brand-lime/35 active:bg-brand-lime/45 transition-colors text-left"
+      className="w-full flex items-center justify-between px-4 py-3.5 bg-brand-lime/25 border-t border-brand-lime/60 font-label text-sm font-semibold text-on-surface hover:bg-brand-lime/35 active:bg-brand-lime/45 transition-colors text-left"
     >
       <span>Log my weight</span>
       <ChevronRight className="w-[18px] h-[18px] text-on-surface" aria-hidden="true" />
@@ -413,11 +413,11 @@ export function ProgressPage() {
     selectedCheckInId ? checkInEntries.find((c) => c.id === selectedCheckInId) ?? null : null;
 
   return (
-    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       {/* Sticky Header + Section Tabs */}
       <div className="sticky top-0 z-20 bg-surface border-b border-outline-variant">
         <div className="max-w-md lg:max-w-5xl mx-auto">
-          <header className="px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between">
+          <header className="px-4 sm:px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between">
             <h1 className="font-headline text-[24px] leading-[30px] tracking-[-0.25px] font-bold text-on-surface">
               Progress
             </h1>
@@ -464,10 +464,10 @@ export function ProgressPage() {
 
       {/* Main Content */}
       <main
-        className={`flex-1 w-full max-w-md lg:max-w-5xl mx-auto px-5 lg:px-8 pt-4 lg:pb-12 ${
+        className={`flex-1 w-full max-w-md lg:max-w-5xl mx-auto px-4 sm:px-5 lg:px-8 pt-4 lg:pb-12 ${
           activeSection === 'photos'
-            ? 'pb-[max(2rem,env(safe-area-inset-bottom))]'
-            : 'pb-32'
+            ? 'pb-[max(1.5rem,env(safe-area-inset-bottom))]'
+            : 'pb-[calc(6.75rem+env(safe-area-inset-bottom))]'
         }`}
       >
         {/* OVERVIEW TAB */}
@@ -509,61 +509,63 @@ export function ProgressPage() {
             </article>
 
             {/* Weight Summary Card + Log my weight strip */}
-            <article className="w-full rounded-[20px] bg-surface border border-outline-variant p-4 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => selectTab('weight')}
-                className="w-full flex items-center justify-between mb-4 text-left group"
-              >
-                <h2 className="font-title text-lg font-semibold text-on-surface">Weight</h2>
-                <ChevronRight
-                  className="w-[18px] h-[18px] text-on-surface-variant group-hover:text-on-surface transition-colors"
-                  aria-hidden="true"
-                />
-              </button>
-              <div className="flex items-center gap-4">
-                <div className="flex flex-col gap-2 shrink-0">
-                  <div>
-                    <div className="font-label text-[11px] font-medium text-on-surface-variant">
-                      Start
-                    </div>
-                    <div className="font-title text-[15px] font-semibold tabular-nums text-on-surface">
-                      {startWeightKg.toFixed(1)} kg
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-label text-[11px] font-medium text-on-surface-variant">
-                      Current ({latestWeightDateText})
-                    </div>
-                    <div className="font-title text-[15px] font-semibold tabular-nums text-on-surface">
-                      {latestWeight.toFixed(1)} kg
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-label text-[11px] font-medium text-on-surface-variant">
-                      Change
-                    </div>
-                    <div
-                      className={`font-title text-[15px] font-semibold tabular-nums flex items-center gap-1 ${
-                        overviewDelta <= 0 ? 'text-brand-green' : 'text-brand-coral'
-                      }`}
-                    >
-                      {overviewDelta <= 0 ? (
-                        <ArrowDownRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>{Math.abs(overviewDelta).toFixed(1)} kg</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <WeightSparkline
-                    values={overviewWeightSeries.map((w) => w.weight)}
-                    goalKg={goals.weightGoalKg}
-                    width={200}
-                    height={90}
+            <article className="w-full rounded-[20px] bg-surface border border-outline-variant overflow-hidden">
+              <div className="p-4">
+                <button
+                  type="button"
+                  onClick={() => selectTab('weight')}
+                  className="w-full flex items-center justify-between mb-4 text-left group"
+                >
+                  <h2 className="font-title text-lg font-semibold text-on-surface">Weight</h2>
+                  <ChevronRight
+                    className="w-[18px] h-[18px] text-on-surface-variant group-hover:text-on-surface transition-colors"
+                    aria-hidden="true"
                   />
+                </button>
+                <div className="flex items-center gap-4">
+                  <div className="flex flex-col gap-2 shrink-0">
+                    <div>
+                      <div className="font-label text-[11px] font-medium text-on-surface-variant">
+                        Start
+                      </div>
+                      <div className="font-title text-[15px] font-semibold tabular-nums text-on-surface">
+                        {startWeightKg.toFixed(1)} kg
+                      </div>
+                    </div>
+                    <div>
+                      <div className="font-label text-[11px] font-medium text-on-surface-variant">
+                        Current ({latestWeightDateText})
+                      </div>
+                      <div className="font-title text-[15px] font-semibold tabular-nums text-on-surface">
+                        {latestWeight.toFixed(1)} kg
+                      </div>
+                    </div>
+                    <div>
+                      <div className="font-label text-[11px] font-medium text-on-surface-variant">
+                        Change
+                      </div>
+                      <div
+                        className={`font-title text-[15px] font-semibold tabular-nums flex items-center gap-1 ${
+                          overviewDelta <= 0 ? 'text-brand-green' : 'text-brand-coral'
+                        }`}
+                      >
+                        {overviewDelta <= 0 ? (
+                          <ArrowDownRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>{Math.abs(overviewDelta).toFixed(1)} kg</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <WeightSparkline
+                      values={overviewWeightSeries.map((w) => w.weight)}
+                      goalKg={goals.weightGoalKg}
+                      width={200}
+                      height={90}
+                    />
+                  </div>
                 </div>
               </div>
               {LogWeightStrip}
@@ -736,7 +738,7 @@ export function ProgressPage() {
                 </span>
               </div>
 
-              <div className="relative aspect-[4/5] rounded-2xl overflow-hidden border border-outline-variant select-none">
+              <div className="relative aspect-[4/4.3] max-h-[42dvh] rounded-2xl overflow-hidden border border-outline-variant select-none">
                 <svg
                   viewBox="0 0 400 500"
                   className="w-full h-full block"
@@ -917,7 +919,7 @@ export function ProgressPage() {
           onClick={() => setSelectedCheckInId(null)}
         >
           <div
-            className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
@@ -942,7 +944,7 @@ export function ProgressPage() {
               </button>
             </div>
 
-            <div className="aspect-[4/5] rounded-2xl bg-surface-container-low border border-outline-variant overflow-hidden flex items-center justify-center">
+            <div className="aspect-[4/5] max-h-[48dvh] rounded-2xl bg-surface-container-low border border-outline-variant overflow-hidden flex items-center justify-center">
               {selectedCheckIn.photoDataUrl ? (
                 <img
                   src={selectedCheckIn.photoDataUrl}

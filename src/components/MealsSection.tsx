@@ -154,7 +154,7 @@ function MealSlotCard({
               onClick={onToggleMenu}
               aria-label={`${slotDef.label} options`}
               aria-expanded={menuOpen}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant/60 hover:text-on-surface hover:bg-surface-container-low transition-colors"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant/60 hover:text-on-surface hover:bg-surface-container-low transition-colors"
             >
               <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -162,7 +162,7 @@ function MealSlotCard({
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-1 w-52 rounded-2xl bg-surface border border-outline-variant p-1.5 shadow-lg z-30 flex flex-col gap-0.5"
+                className="absolute right-0 top-full mt-1 w-52 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface border border-outline-variant p-1.5 shadow-lg z-30 flex flex-col gap-0.5"
               >
                 <button
                   type="button"

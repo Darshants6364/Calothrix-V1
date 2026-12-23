@@ -125,7 +125,7 @@ export function CreateMealView({
   };
 
   return (
-    <div className="flex flex-col flex-1 bg-surface lg:rounded-3xl text-on-surface relative">
+    <div className="flex flex-col flex-1 bg-surface lg:rounded-3xl text-on-surface relative overflow-x-clip">
       {/* Top Hero Header */}
       <div className="relative bg-primary text-on-primary lg:rounded-t-3xl overflow-hidden shrink-0">
         {photoDataUrl ? (
@@ -233,7 +233,7 @@ export function CreateMealView({
       </div>
 
       {/* Scrollable Page Form Body */}
-      <main className="flex-1 flex flex-col pt-2 pb-28">
+      <main className="flex-1 flex flex-col pt-2 pb-6">
         {/* Name Your Meal */}
         <div className="px-5 py-3.5 border-b border-outline-variant bg-surface">
           <input
@@ -268,7 +268,7 @@ export function CreateMealView({
             <div
               role="listbox"
               aria-label="Default meal slot"
-              className="absolute right-5 top-full mt-1 w-44 rounded-2xl bg-surface border border-outline-variant p-1 shadow-lg flex flex-col gap-0.5 z-30"
+              className="absolute right-4 sm:right-5 top-full mt-1 w-[min(11rem,calc(100vw-2rem))] rounded-2xl bg-surface border border-outline-variant p-1 shadow-lg flex flex-col gap-0.5 z-30"
             >
               {SLOT_CHOICES.map((opt) => {
                 const isSelected = opt.slot === slot;
@@ -434,7 +434,7 @@ export function CreateMealView({
       </main>
 
       {/* Sticky Bottom Full-Width Action Bar */}
-      <div className="sticky bottom-0 z-20 bg-surface border-t border-outline-variant px-5 py-3 lg:rounded-b-3xl">
+      <div className="sticky bottom-0 z-20 bg-surface border-t border-outline-variant px-4 sm:px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:rounded-b-3xl">
         {items.length === 0 ? (
           <button
             type="button"

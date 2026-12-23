@@ -179,7 +179,7 @@ export function TrainerOnboardingFlow() {
       onClick={() => setLegalDialog(null)}
     >
       <div
-        className="w-full max-w-md max-h-[85svh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-3"
+        className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-3"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2">
@@ -396,7 +396,7 @@ export function TrainerOnboardingFlow() {
           </main>
 
           {/* Bottom Sign Up Link */}
-          <footer className="pt-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-center">
+          <footer className="pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
             <p className="font-body text-sm text-on-surface-variant">
               New to Calothrix?{' '}
               <button
@@ -505,7 +505,7 @@ export function TrainerOnboardingFlow() {
           </main>
 
           {/* Bottom Legal Notice */}
-          <footer className="pb-[max(0.25rem,env(safe-area-inset-bottom))] px-2">
+          <footer className="pb-[max(0.75rem,env(safe-area-inset-bottom))] px-2">
             <p className="font-body text-xs leading-4 text-on-surface-variant text-center text-pretty">
               By continuing as a trainer, you agree to our{' '}
               <button
@@ -784,7 +784,7 @@ export function TrainerOnboardingFlow() {
             </main>
           </div>
 
-          <footer className="flex flex-col items-center gap-2 pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+          <footer className="flex flex-col items-center gap-2 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <button
               type="submit"
               className="w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
@@ -902,7 +902,7 @@ export function TrainerOnboardingFlow() {
             </main>
           </div>
 
-          <footer className="pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+          <footer className="pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('trainer-onboarding-clients')}
@@ -997,7 +997,7 @@ export function TrainerOnboardingFlow() {
             </main>
           </div>
 
-          <footer className="pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+          <footer className="pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('trainer-onboarding-certification')}
@@ -1151,7 +1151,7 @@ export function TrainerOnboardingFlow() {
             </main>
           </div>
 
-          <footer className="pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+          <footer className="pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setAuthStep('trainer-onboarding-code')}
@@ -1259,7 +1259,7 @@ export function TrainerOnboardingFlow() {
           </main>
         </div>
 
-        <footer className="pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+        <footer className="pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={() => finishTrainerSignup(`Coach workspace ready (${generatedInviteCode})`)}

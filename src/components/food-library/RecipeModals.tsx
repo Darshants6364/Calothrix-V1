@@ -191,7 +191,7 @@ export function CreateRecipeModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg max-h-[90svh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-lg max-h-[90dvh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
         <header className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
           <h2 id="create-recipe-title" className="font-headline text-lg font-bold text-on-surface">
             Create recipe
@@ -328,7 +328,7 @@ export function CreateRecipeModal({
 
             {customOpen && (
               <div className="rounded-2xl bg-surface-container-low border border-outline-variant p-3 flex flex-col gap-2">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
                     type="text"
                     value={ingName}
@@ -344,7 +344,7 @@ export function CreateRecipeModal({
                     className="h-10 px-3 rounded-xl bg-surface border border-outline-variant font-body text-sm text-on-surface focus:outline-none focus:border-primary"
                   />
                 </div>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <input
                     type="number"
                     min="0"
@@ -450,7 +450,7 @@ export function CreateRecipeModal({
           {error && <p className="font-label text-xs text-brand-coral">{error}</p>}
         </div>
 
-        <footer className="px-5 py-3.5 border-t border-outline-variant bg-surface flex items-center gap-2.5 shrink-0">
+        <footer className="px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-outline-variant bg-surface flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => handleSubmit(false)}
@@ -535,7 +535,7 @@ export function DiscoverRecipesModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg max-h-[88svh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-lg max-h-[88dvh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
         <header className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
           <div>
             <h2 id="discover-recipes-title" className="font-headline text-lg font-bold text-on-surface">
@@ -812,7 +812,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg max-h-[90svh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-lg max-h-[90dvh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
         <header className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
           <div>
             <h2 id="import-recipe-title" className="font-headline text-lg font-bold text-on-surface">
@@ -977,7 +977,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
           {error && <p className="font-label text-xs text-brand-coral">{error}</p>}
         </div>
 
-        <footer className="px-5 py-3.5 border-t border-outline-variant bg-surface flex items-center gap-2.5 shrink-0">
+        <footer className="px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-outline-variant bg-surface flex items-center gap-2.5 shrink-0">
           {!parsedIngredients ? (
             <button
               type="button"
@@ -1067,7 +1067,7 @@ export function RecipeDetailModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg max-h-[88svh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-lg max-h-[88dvh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
         <header className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <h2 id="recipe-detail-title" className="font-headline text-lg font-bold text-on-surface truncate">
@@ -1116,7 +1116,7 @@ export function RecipeDetailModal({
                 {scaledKcal} kcal · {scaledP}g P · {scaledC}g C · {scaledF}g F
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {MULTIPLIERS.map((m) => {
                 const active = multiplier === m;
                 return (
@@ -1170,7 +1170,7 @@ export function RecipeDetailModal({
           )}
         </div>
 
-        <footer className="px-5 py-3.5 border-t border-outline-variant bg-surface shrink-0">
+        <footer className="px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-outline-variant bg-surface shrink-0">
           <button
             type="button"
             onClick={() => {

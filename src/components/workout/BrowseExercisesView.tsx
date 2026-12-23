@@ -257,10 +257,10 @@ export function BrowseExercisesView({
   }
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex flex-col">
-      <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col relative">
+    <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col relative">
         {/* Header */}
-        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -312,7 +312,7 @@ export function BrowseExercisesView({
           </div>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-1 pb-6 flex flex-col gap-3">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-1 pb-4 flex flex-col gap-3">
           <div className="flex flex-col gap-3">
             {/* Multi-Day Plan Switcher */}
             {planDays && planDays.length > 0 && onSelectPlanDay && (
@@ -396,7 +396,7 @@ export function BrowseExercisesView({
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label="Clear search"
-                  className="text-on-surface-variant hover:text-on-surface"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -697,7 +697,7 @@ export function BrowseExercisesView({
         </main>
 
         {/* Docked Page Footer */}
-        <footer className="sticky bottom-0 z-20 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-5 lg:px-8 py-3.5 flex flex-col gap-2.5">
+        <footer className="sticky bottom-0 z-20 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-4 sm:px-5 lg:px-8 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] flex flex-col gap-2.5">
           {selectedList.length > 0 && (
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               {selectedList.map((item) => (
@@ -729,13 +729,13 @@ export function BrowseExercisesView({
                   onClick={() =>
                     onSelectPlanDay(nextPlanDay.dayIndex, buildCurrentExercises())
                   }
-                  className="flex-1 h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-[0.98] transition-all"
+                  className="flex-1 min-w-0 h-12 px-3 rounded-full bg-primary text-on-primary font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-[0.98] transition-all"
                 >
-                  <span>
+                  <span className="truncate">
                     Next: {nextPlanDay.dayName} (
                     {selectedList.length === 0 ? 'Rest' : selectedList.length})
                   </span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                 </button>
               </>
             ) : (

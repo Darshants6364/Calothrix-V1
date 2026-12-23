@@ -51,9 +51,9 @@ export function ProPaywallModal() {
       className="fixed inset-0 z-50 bg-[#16171B] text-white overflow-y-auto"
     >
       {step === 'intro' ? (
-        <div className="min-h-[100svh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between px-5 py-6">
+        <div className="min-h-[100dvh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between px-4 sm:px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {/* Top Headline */}
-          <header className="pt-3 flex flex-col items-center text-center gap-2.5">
+          <header className="pt-2 flex flex-col items-center text-center gap-2">
             <div className="inline-flex items-center gap-2">
               <CalothrixLogo className="w-7 h-7 rounded-lg" />
               <span className="font-headline text-sm font-bold tracking-tight text-white">
@@ -67,14 +67,14 @@ export function ProPaywallModal() {
           </header>
 
           {/* Hero Illustration & Feature List */}
-          <main className="flex flex-col items-center justify-center gap-5 my-auto py-3 w-full">
+          <main className="flex flex-col items-center justify-center gap-4 sm:gap-5 my-auto py-2 sm:py-3 w-full">
             <img
               src="/assets/aistudio/paywall_rocket_illustration-Photoroom_31805624.png"
               alt="Calothrix nutrition rocket illustration"
-              className="w-full max-w-[250px] aspect-[4/3] object-contain mx-auto"
+              className="w-full max-w-[200px] sm:max-w-[240px] aspect-[4/3] object-contain mx-auto"
             />
 
-            <ul className="w-fit max-w-full mx-auto flex flex-col gap-4" aria-label="Pro tracking tools">
+            <ul className="w-fit max-w-full mx-auto flex flex-col gap-3 sm:gap-4" aria-label="Pro tracking tools">
               <li className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
                   <QrCode className="w-[18px] h-[18px] text-brand-lime" aria-hidden="true" />
@@ -139,7 +139,7 @@ export function ProPaywallModal() {
           </footer>
         </div>
       ) : (
-        <div className="min-h-[100dvh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between px-5 py-6">
+        <div className="min-h-[100dvh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between px-4 sm:px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {/* Top Bar */}
           <header className="flex items-center justify-between">
             <button
@@ -160,8 +160,8 @@ export function ProPaywallModal() {
           </header>
 
           {/* Headline & Plan Radio Cards */}
-          <div className="flex flex-col gap-6 my-auto py-4">
-            <div className="flex flex-col items-center text-center gap-2">
+          <div className="flex flex-col gap-4 sm:gap-6 my-auto py-2 sm:py-4">
+            <div className="flex flex-col items-center text-center gap-1.5 sm:gap-2">
               <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-white text-balance max-w-[260px]">
                 Your first <span className="text-brand-lime">week</span> is free
               </h1>
@@ -170,33 +170,33 @@ export function ProPaywallModal() {
               </p>
             </div>
 
-            <main className="flex flex-col gap-4" role="radiogroup" aria-label="Subscription plans">
+            <main className="flex flex-col gap-3 sm:gap-4" role="radiogroup" aria-label="Subscription plans">
               {/* Annual Plan (₹999 / year) */}
               <button
                 type="button"
                 role="radio"
                 aria-checked={selectedPlan === 'annual'}
                 onClick={() => setSelectedPlan('annual')}
-                className={`w-full rounded-[20px] bg-[#1E2025] px-4 py-4.5 flex items-center justify-between gap-2 text-left transition-colors duration-100 ${
+                className={`w-full rounded-[20px] bg-[#1E2025] px-4 py-4 flex items-center justify-between gap-2 text-left transition-colors duration-100 ${
                   selectedPlan === 'annual'
                     ? 'border-2 border-brand-lime'
                     : 'border border-[#2C3038] hover:bg-[#24272E]'
                 }`}
               >
-                <div className="flex flex-col items-start gap-1">
+                <div className="flex flex-col items-start gap-1 min-w-0">
                   <span className="px-2.5 py-0.5 rounded-full bg-brand-lime text-[#16171B] font-label text-[11px] font-semibold leading-[14px] tracking-[0.25px]">
                     Save 16%
                   </span>
-                  <span className="font-title text-lg font-semibold leading-6 text-white mt-0.5">
+                  <span className="font-title text-base sm:text-lg font-semibold leading-6 text-white mt-0.5">
                     Annual Plan
                   </span>
-                  <span className="font-body text-sm leading-5 text-[#A1A6B0] tabular-nums">
+                  <span className="font-body text-xs sm:text-sm leading-5 text-[#A1A6B0] tabular-nums">
                     ₹999 billed annually
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <span className="font-title text-[15px] font-semibold text-white tabular-nums">
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="font-title text-sm sm:text-[15px] font-semibold text-white tabular-nums">
                     ₹83.25 / month
                   </span>
                   <span
@@ -219,23 +219,23 @@ export function ProPaywallModal() {
                 role="radio"
                 aria-checked={selectedPlan === 'monthly'}
                 onClick={() => setSelectedPlan('monthly')}
-                className={`w-full rounded-[20px] bg-[#1E2025] px-4 py-4.5 flex items-center justify-between gap-2 text-left transition-colors duration-100 ${
+                className={`w-full rounded-[20px] bg-[#1E2025] px-4 py-4 flex items-center justify-between gap-2 text-left transition-colors duration-100 ${
                   selectedPlan === 'monthly'
                     ? 'border-2 border-brand-lime'
                     : 'border border-[#2C3038] hover:bg-[#24272E]'
                 }`}
               >
-                <div className="flex flex-col items-start gap-1">
-                  <span className="font-title text-lg font-semibold leading-6 text-white">
+                <div className="flex flex-col items-start gap-1 min-w-0">
+                  <span className="font-title text-base sm:text-lg font-semibold leading-6 text-white">
                     Monthly Plan
                   </span>
-                  <span className="font-body text-sm leading-5 text-[#A1A6B0]">
+                  <span className="font-body text-xs sm:text-sm leading-5 text-[#A1A6B0]">
                     Billed monthly
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <span className="font-title text-[15px] font-semibold text-white tabular-nums">
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="font-title text-sm sm:text-[15px] font-semibold text-white tabular-nums">
                     ₹99 / month
                   </span>
                   <span

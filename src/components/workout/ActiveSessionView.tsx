@@ -708,8 +708,8 @@ export function ActiveSessionView({
     }
 
     return (
-      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
-        <div className="w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-5 pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] gap-4">
+      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+        <div className="w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 sm:px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] gap-4">
           <div className="flex flex-col gap-3.5">
             {/* Checkmark & Title */}
             <section className="flex flex-col items-center text-center gap-1.5">
@@ -943,8 +943,8 @@ export function ActiveSessionView({
     );
 
     return (
-      <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100svh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] gap-3.5 relative">
+      <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+        <div className="min-h-[100dvh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 sm:px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] gap-3.5 relative">
           {topSessionBar}
           {renderProgressSegments(`${currentGroup.muscle} complete`, true)}
 
@@ -1001,7 +1001,7 @@ export function ActiveSessionView({
                   type="button"
                   onClick={() => setAddExerciseOpen(false)}
                   aria-label="Close exercise picker"
-                  className="w-7 h-7 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface"
+                  className="w-8 h-8 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -1027,7 +1027,7 @@ export function ActiveSessionView({
                           {cat.equipment} · {cat.defaultSetsReps}
                         </p>
                       </div>
-                      <span className="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                      <span className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
                         <Plus className="w-4 h-4" aria-hidden="true" />
                       </span>
                     </button>
@@ -1132,8 +1132,8 @@ export function ActiveSessionView({
   );
 
   return (
-    <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
-      <div className="min-h-[100svh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] gap-2.5">
+    <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 sm:px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] gap-2.5">
         {topSessionBar}
 
         {renderProgressSegments(
@@ -1397,18 +1397,18 @@ export function ActiveSessionView({
                           setWeightInput((prev) => Math.max(0, prev - 2.5))
                         }
                         aria-label="Decrease weight"
-                        className="w-8 h-8 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
                         <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
-                      <span className="font-headline text-[19px] leading-none font-bold text-on-surface tabular-nums">
+                      <span className="font-headline text-[19px] leading-none font-bold text-on-surface tabular-nums min-w-0">
                         {formatKg(weightInput)}
                       </span>
                       <button
                         type="button"
                         onClick={() => setWeightInput((prev) => prev + 2.5)}
                         aria-label="Increase weight"
-                        className="w-8 h-8 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -1427,18 +1427,18 @@ export function ActiveSessionView({
                           setRepsInput((prev) => Math.max(1, prev - 1))
                         }
                         aria-label="Decrease reps"
-                        className="w-8 h-8 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
                         <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
-                      <span className="font-headline text-[19px] leading-none font-bold text-on-surface tabular-nums">
+                      <span className="font-headline text-[19px] leading-none font-bold text-on-surface tabular-nums min-w-0">
                         {repsInput}
                       </span>
                       <button
                         type="button"
                         onClick={() => setRepsInput((prev) => prev + 1)}
                         aria-label="Increase reps"
-                        className="w-8 h-8 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>

@@ -140,7 +140,7 @@ export function WeekStreakStrip({ className = '' }: WeekStreakStripProps) {
       {weekPages.map((week, wIdx) => (
         <div
           key={week[0]?.dateISO ?? wIdx}
-          className="w-full shrink-0 snap-center grid grid-cols-7 gap-1 py-0.5"
+          className="w-full shrink-0 snap-center grid grid-cols-7 gap-0.5 min-[380px]:gap-1 py-0.5"
         >
           {week.map((d) => {
             const isFuture = d.dateISO > todayISO;
@@ -180,7 +180,7 @@ export function WeekStreakStrip({ className = '' }: WeekStreakStripProps) {
                 </span>
 
                 <span
-                  className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-colors ${circleClass}`}
+                  className={`relative w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 rounded-full flex items-center justify-center transition-colors ${circleClass}`}
                 >
                   {streak.status === 'complete' ? (
                     <Check className="w-4 h-4 text-white" strokeWidth={2.75} aria-hidden="true" />

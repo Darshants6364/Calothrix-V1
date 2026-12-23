@@ -638,7 +638,7 @@ export function CoachEditNutritionPlanView({
   }
 
   return (
-    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
         {/* Contextual Header */}
         <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b border-outline-variant/70">
@@ -676,7 +676,7 @@ export function CoachEditNutritionPlanView({
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-8 flex flex-col gap-3.5">
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-4 flex flex-col gap-3.5">
           {/* Daily Macro & Calorie Targets */}
           <section
             aria-label="Daily targets"
@@ -754,14 +754,14 @@ export function CoachEditNutritionPlanView({
                   key={row.key}
                   className="flex items-center justify-between gap-2 rounded-2xl bg-surface-container-low border border-outline-variant/80 px-3.5 py-2"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span className={`w-2.5 h-2.5 rounded-full ${row.dotClass} shrink-0`} />
-                    <span className="font-label text-xs font-semibold text-on-surface">
+                    <span className="font-label text-xs font-semibold text-on-surface truncate">
                       {row.label}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => row.onChange(Math.max(row.min, row.value - 5))}
@@ -771,7 +771,7 @@ export function CoachEditNutritionPlanView({
                       <Minus className="w-4 h-4" aria-hidden="true" />
                     </button>
 
-                    <div className="flex items-baseline gap-0.5 w-16 justify-center">
+                    <div className="flex items-baseline gap-0.5 w-14 sm:w-16 justify-center">
                       <input
                         type="number"
                         aria-label={`${row.label} grams`}
@@ -781,7 +781,7 @@ export function CoachEditNutritionPlanView({
                         onChange={(e) =>
                           row.onChange(Math.max(0, Number(e.target.value) || 0))
                         }
-                        className="w-12 text-center bg-transparent border-0 p-0 font-mono text-[15px] font-semibold text-on-surface tabular-nums focus:ring-0 outline-none"
+                        className="w-11 sm:w-12 text-center bg-transparent border-0 p-0 font-mono text-[15px] font-semibold text-on-surface tabular-nums focus:ring-0 outline-none"
                       />
                       <span className="font-label text-xs text-on-surface-variant">g</span>
                     </div>
@@ -801,7 +801,7 @@ export function CoachEditNutritionPlanView({
 
             {/* Fibre & Hydration Secondary Row */}
             <div className="grid grid-cols-2 gap-2.5 pt-1 border-t border-outline-variant/60">
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 min-w-0">
                 <label htmlFor="nut-fibre" className="font-label text-[11px] font-medium text-on-surface-variant">
                   Fibre Target (g)
                 </label>
@@ -812,10 +812,10 @@ export function CoachEditNutritionPlanView({
                   max={80}
                   value={fibre}
                   onChange={(e) => setFibre(Math.max(10, Number(e.target.value) || 30))}
-                  className="min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
+                  className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 min-w-0">
                 <label htmlFor="nut-water" className="font-label text-[11px] font-medium text-on-surface-variant">
                   Hydration Goal (ml)
                 </label>
@@ -827,7 +827,7 @@ export function CoachEditNutritionPlanView({
                   max={6000}
                   value={waterMl}
                   onChange={(e) => setWaterMl(Math.max(1000, Number(e.target.value) || 2500))}
-                  className="min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
+                  className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -835,8 +835,8 @@ export function CoachEditNutritionPlanView({
 
           {/* Assigned Meals (Multiple Options per Meal Time) */}
           <section aria-label="Assigned meal options" className="flex flex-col gap-2.5">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex flex-col">
+            <div className="flex items-start justify-between gap-2 flex-wrap">
+              <div className="flex flex-col min-w-0">
                 <h2 className="font-title text-[16px] font-semibold text-on-surface">
                   Assigned Meals
                 </h2>
@@ -1007,7 +1007,7 @@ export function CoachEditNutritionPlanView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 border-t sm:border border-outline-variant shadow-xl max-h-[88svh] overflow-y-auto"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 border-t sm:border border-outline-variant shadow-xl max-h-[88dvh] overflow-y-auto"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -1201,7 +1201,7 @@ export function CoachEditNutritionPlanView({
                 className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-xs text-on-surface outline-none focus:border-primary"
               />
               <div className="grid grid-cols-2 gap-2">
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label htmlFor="opt-kcal" className="font-label text-[11px] text-on-surface-variant">
                     Calories (kcal)
                   </label>
@@ -1212,10 +1212,10 @@ export function CoachEditNutritionPlanView({
                     max={2000}
                     value={customKcal}
                     onChange={(e) => setCustomKcal(e.target.value)}
-                    className="min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums outline-none focus:border-primary"
+                    className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums outline-none focus:border-primary"
                   />
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label htmlFor="opt-pro" className="font-label text-[11px] text-on-surface-variant">
                     Protein (g)
                   </label>
@@ -1226,7 +1226,7 @@ export function CoachEditNutritionPlanView({
                     max={200}
                     value={customProtein}
                     onChange={(e) => setCustomProtein(e.target.value)}
-                    className="min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums outline-none focus:border-primary"
+                    className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums outline-none focus:border-primary"
                   />
                 </div>
               </div>

@@ -330,11 +330,11 @@ export function ExerciseGuideView({
   return (
     <div
       ref={scrollContainerRef}
-      className="min-h-[100svh] bg-surface lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip"
+      className="min-h-[100dvh] bg-surface lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip"
     >
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col bg-surface lg:my-4 lg:rounded-3xl lg:border lg:border-outline-variant/70 lg:shadow-[0_4px_20px_rgba(20,22,25,0.05)] lg:overflow-hidden">
         {/* Contextual Header */}
-        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-5 lg:px-8 pt-4 pb-2.5 flex items-center gap-3 border-b border-outline-variant/60">
+        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-4 pb-2.5 flex items-center gap-3 border-b border-outline-variant/60">
           <button
             type="button"
             onClick={onBack}
@@ -372,7 +372,7 @@ export function ExerciseGuideView({
           </button>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-10 flex flex-col gap-5">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-5">
           {/* Main 2-col Desktop / 1-col Mobile Content Grid */}
           <div className="flex flex-col lg:grid lg:grid-cols-12 gap-5 lg:gap-7 items-start">
             {/* Left Column: Demonstration Player & Timeline */}
@@ -491,7 +491,7 @@ export function ExerciseGuideView({
                 </div>
 
                 {/* Phase Scrubber / Timeline Controls */}
-                <div className="rounded-2xl bg-surface-container-low border border-outline-variant px-3.5 py-2.5 flex items-center gap-3">
+                <div className="rounded-2xl bg-surface-container-low border border-outline-variant px-3.5 py-1.5 flex items-center gap-3">
                   <span className="font-mono text-xs font-semibold text-on-surface-variant tabular-nums shrink-0">
                     {isPull ? '0:03 / 0:04' : '0:01 / 0:04'}
                   </span>
@@ -500,18 +500,26 @@ export function ExerciseGuideView({
                       type="button"
                       onClick={() => setPhase(0)}
                       aria-label={`Jump to ${guide.phase1}`}
-                      className={`h-2.5 rounded-full transition-colors ${
-                        !isPull ? 'bg-primary' : 'bg-surface-container-highest hover:bg-on-surface-variant/40'
-                      }`}
-                    />
+                      className="min-h-7 py-2 flex items-center"
+                    >
+                      <span
+                        className={`w-full h-2.5 rounded-full transition-colors ${
+                          !isPull ? 'bg-primary' : 'bg-surface-container-highest hover:bg-on-surface-variant/40'
+                        }`}
+                      />
+                    </button>
                     <button
                       type="button"
                       onClick={() => setPhase(1)}
                       aria-label={`Jump to ${guide.phase2}`}
-                      className={`h-2.5 rounded-full transition-colors ${
-                        isPull ? 'bg-primary' : 'bg-surface-container-highest hover:bg-on-surface-variant/40'
-                      }`}
-                    />
+                      className="min-h-7 py-2 flex items-center"
+                    >
+                      <span
+                        className={`w-full h-2.5 rounded-full transition-colors ${
+                          isPull ? 'bg-primary' : 'bg-surface-container-highest hover:bg-on-surface-variant/40'
+                        }`}
+                      />
+                    </button>
                   </div>
                   <span className="font-label text-[11px] font-semibold text-on-surface shrink-0">
                     {isPull ? phase2ShortLabel : 'Start'}

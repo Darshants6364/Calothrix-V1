@@ -94,7 +94,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg max-h-[90svh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-lg max-h-[90dvh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
         <header className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
           <div>
             <h2 id="create-food-title" className="font-headline text-lg font-bold text-on-surface">
@@ -132,7 +132,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="food-brand-input" className="font-label text-xs font-semibold text-on-surface-variant">
                 Brand (optional)
@@ -270,7 +270,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
           {error && <p className="font-label text-xs text-brand-coral">{error}</p>}
         </div>
 
-        <footer className="px-5 py-3.5 border-t border-outline-variant bg-surface flex items-center gap-2.5 shrink-0">
+        <footer className="px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-outline-variant bg-surface flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => handleSubmit(false)}

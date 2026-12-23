@@ -1262,7 +1262,7 @@ export function CoachShareProgressModal({
       role="dialog"
       aria-modal="true"
       aria-label="Share client progress"
-      className="fixed inset-0 z-50 bg-surface-page text-on-surface flex flex-col overflow-y-auto"
+      className="fixed inset-0 z-50 bg-surface-page text-on-surface flex flex-col overflow-y-auto overflow-x-clip"
     >
       <div className="w-full max-w-md mx-auto flex-1 flex flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
         {/* Top Header */}
@@ -1282,21 +1282,21 @@ export function CoachShareProgressModal({
         </header>
 
         {/* Main Centered Content */}
-        <main className="flex-1 flex flex-col items-center justify-center gap-6 py-6">
+        <main className="flex-1 flex flex-col items-center justify-center gap-4 sm:gap-6 py-4 sm:py-6">
           {/* Card Carousel Row */}
-          <div className="w-full flex items-center justify-center gap-2.5">
+          <div className="w-full flex items-center justify-center gap-1.5 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setSlideIdx((prev) => (prev + 2) % 3)}
               aria-label="Previous share layout"
-              className="w-10 h-10 rounded-full bg-surface border border-outline-variant/80 text-on-surface flex items-center justify-center shrink-0 hover:bg-surface-container-low active:scale-95 transition-all"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-surface border border-outline-variant/80 text-on-surface flex items-center justify-center shrink-0 hover:bg-surface-container-low active:scale-95 transition-all"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
 
             {/* Slide 0: Before & After Transformation Photos (unchanged) */}
             {slideIdx === 0 && (
-              <div className="w-full max-w-[292px] rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col justify-between text-on-surface select-none shadow-[0_8px_24px_rgba(20,22,25,0.08)]">
+              <div className="flex-1 min-w-0 max-w-[292px] rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col justify-between text-on-surface select-none shadow-[0_8px_24px_rgba(20,22,25,0.08)]">
                 {/* Calothrix 3-ring accent bar */}
                 <div className="grid grid-cols-3 gap-1 mb-3" aria-hidden="true">
                   <span className="h-1 rounded-full bg-brand-green" />
@@ -1373,7 +1373,7 @@ export function CoachShareProgressModal({
 
             {/* Slide 1: Stat Poster */}
             {slideIdx === 1 && (
-              <div className="w-full max-w-[292px] min-h-[348px] rounded-[20px] bg-[#F4F6F9] p-3.5 border border-[#E5E7EB] shadow-[0_10px_28px_rgba(17,24,39,0.08)] flex flex-col justify-between gap-2.5 text-[#141619] select-none">
+              <div className="flex-1 min-w-0 max-w-[292px] min-h-[332px] sm:min-h-[348px] rounded-[20px] bg-[#F4F6F9] p-3.5 border border-[#E5E7EB] shadow-[0_10px_28px_rgba(17,24,39,0.08)] flex flex-col justify-between gap-2.5 text-[#141619] select-none">
                 {/* Bold Dark Stat Hero Block */}
                 <div className="rounded-[14px] bg-[#1E2025] p-3.5 text-white flex flex-col gap-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -1495,7 +1495,7 @@ export function CoachShareProgressModal({
 
             {/* Slide 2: Hero Spotlight */}
             {slideIdx === 2 && (
-              <div className="relative w-full max-w-[292px] h-[352px] rounded-[20px] overflow-hidden bg-[#141619] shadow-[0_14px_34px_rgba(14,17,22,0.28)] text-white select-none">
+              <div className="relative flex-1 min-w-0 max-w-[292px] h-[332px] sm:h-[352px] rounded-[20px] overflow-hidden bg-[#141619] shadow-[0_14px_34px_rgba(14,17,22,0.28)] text-white select-none">
                 {/* Full-Bleed Portrait Photo */}
                 {afterPhoto && !afterFailed ? (
                   <img
@@ -1589,7 +1589,7 @@ export function CoachShareProgressModal({
               type="button"
               onClick={() => setSlideIdx((prev) => (prev + 1) % 3)}
               aria-label="Next share layout"
-              className="w-10 h-10 rounded-full bg-surface border border-outline-variant/80 text-on-surface flex items-center justify-center shrink-0 hover:bg-surface-container-low active:scale-95 transition-all"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-surface border border-outline-variant/80 text-on-surface flex items-center justify-center shrink-0 hover:bg-surface-container-low active:scale-95 transition-all"
             >
               <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -1597,7 +1597,7 @@ export function CoachShareProgressModal({
 
           {/* Slide Dots */}
           <div
-            className="flex items-center justify-center gap-2"
+            className="flex items-center justify-center gap-0.5"
             role="tablist"
             aria-label="Share card layout"
           >
@@ -1609,12 +1609,16 @@ export function CoachShareProgressModal({
                 aria-selected={slideIdx === idx}
                 aria-label={`Layout ${idx + 1}`}
                 onClick={() => setSlideIdx(idx)}
-                className={`h-1.5 rounded-full transition-all ${
-                  slideIdx === idx
-                    ? 'w-5 bg-primary'
-                    : 'w-2 bg-outline-variant hover:bg-on-surface-variant'
-                }`}
-              />
+                className="p-2 inline-flex items-center justify-center"
+              >
+                <span
+                  className={`block h-1.5 rounded-full transition-all ${
+                    slideIdx === idx
+                      ? 'w-5 bg-primary'
+                      : 'w-2 bg-outline-variant hover:bg-on-surface-variant'
+                  }`}
+                />
+              </button>
             ))}
           </div>
 

@@ -133,7 +133,7 @@ export function WeightPage() {
       : 'Go back';
 
   return (
-    <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
       <TrackerHeader
         title="Weight"
         currentPage="weight"
@@ -145,7 +145,7 @@ export function WeightPage() {
               type="button"
               onClick={handleShare}
               aria-label="Share weight progress"
-              className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-100"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-100"
             >
               <Share className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -153,7 +153,7 @@ export function WeightPage() {
               type="button"
               onClick={handleOpenAddWeight}
               aria-label="Add weight"
-              className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100"
+              className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -161,7 +161,7 @@ export function WeightPage() {
         }
       />
 
-      <main className="flex-1 px-5 lg:px-8 pt-2 pb-28 lg:pb-10 flex flex-col gap-4 max-w-md lg:max-w-4xl w-full mx-auto">
+      <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4 max-w-md lg:max-w-4xl w-full mx-auto">
         {/* Weight & Timeframe Strip */}
         <section
           aria-label="Weight timeframe"
@@ -188,10 +188,10 @@ export function WeightPage() {
         {/* Summary KPI Strip (Start / Current / Change) */}
         <section
           aria-label="Weight summary"
-          className="grid grid-cols-3 rounded-2xl border border-outline-variant bg-surface py-4 px-2"
+          className="grid grid-cols-3 rounded-2xl border border-outline-variant bg-surface py-3.5 px-1 sm:px-2"
         >
-          <div className="flex flex-col items-start px-3 border-r border-outline-variant">
-            <span className="font-title text-lg font-semibold text-on-surface tabular-nums">
+          <div className="flex flex-col items-start px-2.5 sm:px-3 border-r border-outline-variant min-w-0">
+            <span className="font-title text-base sm:text-lg font-semibold text-on-surface tabular-nums">
               {startKg.toFixed(1)} kg
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1">
@@ -199,8 +199,8 @@ export function WeightPage() {
             </span>
           </div>
 
-          <div className="flex flex-col items-start px-3 border-r border-outline-variant">
-            <span className="font-title text-lg font-semibold text-on-surface tabular-nums">
+          <div className="flex flex-col items-start px-2.5 sm:px-3 border-r border-outline-variant min-w-0">
+            <span className="font-title text-base sm:text-lg font-semibold text-on-surface tabular-nums">
               {latestWeight.toFixed(1)} kg
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1">
@@ -208,9 +208,9 @@ export function WeightPage() {
             </span>
           </div>
 
-          <div className="flex flex-col items-start px-3 min-w-0">
+          <div className="flex flex-col items-start px-2.5 sm:px-3 min-w-0">
             <span
-              className={`font-title text-lg font-semibold tabular-nums ${
+              className={`font-title text-base sm:text-lg font-semibold tabular-nums ${
                 diffKg <= 0 ? 'text-brand-green' : 'text-brand-coral'
               }`}
             >
@@ -442,7 +442,7 @@ export function WeightPage() {
           onClick={() => setRangePickerOpen(false)}
         >
           <div
-            className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">

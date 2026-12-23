@@ -210,10 +210,10 @@ export function BuildDayView({
   }
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex flex-col">
-      <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col relative">
+    <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col relative">
         {/* Header */}
-        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-5 lg:px-8 pt-4 pb-2 flex items-center gap-3">
+        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-4 pb-2 flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
@@ -222,12 +222,12 @@ export function BuildDayView({
           >
             <ChevronLeft className="w-5 h-5" aria-hidden="true" />
           </button>
-          <h1 className="font-headline text-xl leading-[26px] font-semibold text-on-surface flex-1">
+          <h1 className="font-headline text-xl leading-[26px] font-semibold text-on-surface flex-1 truncate">
             {day.dayName}
           </h1>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-1 pb-6 flex flex-col justify-between gap-4">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-4">
           <div className="flex flex-col gap-3.5">
             {/* Split Filter Pills */}
             <div

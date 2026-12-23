@@ -47,7 +47,7 @@ export function PlusActionSheet() {
       onClick={() => setPlusSheetOpen(false)}
     >
       <div
-        className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-surface px-6 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col gap-6 border border-outline-variant shadow-[0_-12px_36px_rgba(20,22,25,0.14)]"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-surface px-5 sm:px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 sm:gap-5 border border-outline-variant shadow-[0_-12px_36px_rgba(20,22,25,0.14)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-2 relative">

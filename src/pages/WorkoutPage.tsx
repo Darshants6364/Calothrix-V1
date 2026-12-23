@@ -120,8 +120,8 @@ export function WorkoutPage() {
 
   if (workoutSubView === 'connect-trainer') {
     return (
-      <div className="fixed inset-0 z-30 h-[100dvh] overflow-hidden bg-surface-page flex flex-col text-on-surface lg:static lg:inset-auto lg:z-auto lg:h-auto lg:min-h-screen lg:bg-surface-container-low">
-        <div className="h-full lg:h-auto lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
+      <div className="fixed inset-0 z-30 h-[100dvh] overflow-hidden bg-surface-page flex flex-col text-on-surface lg:static lg:inset-auto lg:z-auto lg:h-auto lg:min-h-[100dvh] lg:bg-surface-container-low">
+        <div className="h-full lg:h-auto lg:min-h-[calc(100dvh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
           <ConnectTrainerView
             onBack={() => setWorkoutSubView('setup')}
             onSkip={() => setWorkoutSubView('setup')}
@@ -243,10 +243,10 @@ export function WorkoutPage() {
       : 45;
 
     return (
-      <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
-        <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
+      <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
+        <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
           {/* Header */}
-          <header className="sticky top-0 z-20 bg-surface/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2">
+          <header className="sticky top-0 z-20 bg-surface/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2">
             <h1 className="font-headline text-[28px] leading-[34px] tracking-[-0.25px] font-bold text-on-surface">
               Workout
             </h1>
@@ -265,7 +265,7 @@ export function WorkoutPage() {
           </header>
 
           {/* Main Content */}
-          <main className="flex-1 px-5 lg:px-8 pt-1 pb-28 lg:pb-12 flex flex-col gap-4">
+          <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-1 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col gap-4">
             {/* Week Calendar Strip (Sun–Sat) */}
             <section
               aria-label="Weekly schedule"
@@ -619,10 +619,10 @@ export function WorkoutPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
-      <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Header */}
-        <header className="sticky top-0 z-20 bg-surface/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2">
           <h1 className="font-headline text-2xl leading-[30px] tracking-[-0.25px] font-bold text-on-surface">
             Workout
           </h1>
@@ -642,7 +642,7 @@ export function WorkoutPage() {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-1 pb-28 lg:pb-12 flex flex-col gap-4">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-1 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col gap-4">
           {/* Week Strip */}
           <section
             aria-label="Unscheduled week"
@@ -673,9 +673,9 @@ export function WorkoutPage() {
           {/* Hero Prompt */}
           <section
             aria-label="Setup prompt"
-            className="flex flex-col items-center text-center gap-2 pt-3 pb-2"
+            className="flex flex-col items-center text-center gap-2 pt-2 pb-1"
           >
-            <WorkoutIllustrationSVG className="w-28 h-28" />
+            <WorkoutIllustrationSVG className="w-24 h-24 sm:w-28 sm:h-28" />
             <h2 className="font-headline text-[22px] leading-[28px] tracking-[-0.2px] font-bold text-on-surface text-balance">
               Set up your training week.
             </h2>

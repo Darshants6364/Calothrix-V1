@@ -170,7 +170,7 @@ export function CoachClientProgressView({
   const totalWeeks = client.totalWeeks || 12;
 
   return (
-    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
       <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
         {/* Contextual Header */}
         <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 grid grid-cols-[auto_1fr_auto] items-center gap-3 border-b border-outline-variant/70">
@@ -206,7 +206,7 @@ export function CoachClientProgressView({
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5">
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5">
           {/* Goal & Phase Summary Card */}
           <section
             aria-label="Client fitness goal"
@@ -387,7 +387,7 @@ export function CoachClientProgressView({
               aria-label="Progress photos"
               className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex flex-col min-w-0">
                   <h2 className="font-title text-[16px] font-semibold text-on-surface">
                     Progress Photos
@@ -484,40 +484,40 @@ export function CoachClientProgressView({
           {/* Weekly Tracking Summary Grid */}
           <section
             aria-label="Tracking adherence"
-            className="grid grid-cols-3 gap-2.5 items-stretch"
+            className="grid grid-cols-3 gap-2 sm:gap-2.5 items-stretch"
           >
-            <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex flex-col justify-between gap-1">
-              <span className="font-label text-[11px] font-medium text-on-surface-variant">
+            <div className="min-w-0 rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3 sm:p-3.5 flex flex-col justify-between gap-1">
+              <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
                 Macros
               </span>
-              <span className="font-headline text-xl font-bold text-on-surface tabular-nums">
+              <span className="font-headline text-lg sm:text-xl font-bold text-on-surface tabular-nums">
                 {stats.loggedDaysCount}/7
               </span>
-              <span className="font-label text-[11px] text-on-surface-variant">
+              <span className="font-label text-[11px] text-on-surface-variant truncate">
                 Days logged
               </span>
             </div>
 
-            <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex flex-col justify-between gap-1">
-              <span className="font-label text-[11px] font-medium text-on-surface-variant">
+            <div className="min-w-0 rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3 sm:p-3.5 flex flex-col justify-between gap-1">
+              <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
                 Hydration
               </span>
-              <span className="font-headline text-xl font-bold text-on-surface tabular-nums">
+              <span className="font-headline text-lg sm:text-xl font-bold text-on-surface tabular-nums">
                 {stats.avgWaterL} L
               </span>
-              <span className="font-label text-[11px] text-on-surface-variant">
+              <span className="font-label text-[11px] text-on-surface-variant truncate">
                 Daily avg
               </span>
             </div>
 
-            <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex flex-col justify-between gap-1">
-              <span className="font-label text-[11px] font-medium text-on-surface-variant">
+            <div className="min-w-0 rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3 sm:p-3.5 flex flex-col justify-between gap-1">
+              <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
                 Workouts
               </span>
-              <span className="font-headline text-xl font-bold text-on-surface tabular-nums">
+              <span className="font-headline text-lg sm:text-xl font-bold text-on-surface tabular-nums">
                 {stats.workoutsDone}/{stats.plannedWorkouts}
               </span>
-              <span className="font-label text-[11px] text-on-surface-variant">
+              <span className="font-label text-[11px] text-on-surface-variant truncate">
                 Completed
               </span>
             </div>
@@ -612,12 +612,12 @@ export function CoachClientProgressView({
                 </button>
               </div>
 
-              <div className="grid grid-cols-7 gap-1.5">
+              <div className="grid grid-cols-7 gap-1 sm:gap-1.5 min-w-0">
                 {client.days7.map((d, idx) => {
                   const hasWorkout = Boolean(d.workout);
                   const isToday = idx === client.days7.length - 1;
                   return (
-                    <div key={d.dateISO} className="flex flex-col items-center gap-1">
+                    <div key={d.dateISO} className="min-w-0 flex flex-col items-center gap-1">
                       <span
                         className={`font-label text-[11px] ${
                           isToday
@@ -628,11 +628,11 @@ export function CoachClientProgressView({
                         {d.weekdayShort[0]}
                       </span>
                       {hasWorkout ? (
-                        <span className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center">
+                        <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary text-on-primary flex items-center justify-center">
                           <Check className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
                         </span>
                       ) : (
-                        <span className="w-8 h-8 rounded-full bg-surface-container-low border border-dashed border-outline-variant font-label text-[11px] font-semibold text-on-surface-variant flex items-center justify-center">
+                        <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-surface-container-low border border-dashed border-outline-variant font-label text-[11px] font-semibold text-on-surface-variant flex items-center justify-center">
                           R
                         </span>
                       )}
@@ -664,7 +664,7 @@ export function CoachClientProgressView({
             </h2>
 
             <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="font-label text-xs font-semibold text-on-surface">
                   Today · {weekText}
                 </span>

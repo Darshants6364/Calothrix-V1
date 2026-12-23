@@ -277,7 +277,7 @@ export function EmptyIllustration({
     setImgFailed(false);
   }, [kind]);
 
-  const sizeClass = compact ? 'w-24 h-24' : 'w-32 h-32';
+  const sizeClass = compact ? 'w-20 h-20 sm:w-24 sm:h-24' : 'w-24 h-24 sm:w-32 sm:h-32';
 
   if (kind === 'workout') {
     return <WorkoutIllustrationSVG className={sizeClass} />;
@@ -351,8 +351,8 @@ export function CoachEmptyState({
         isSheet
           ? `relative flex-1 -mx-5 lg:-mx-8 mt-1 bg-surface rounded-t-[160px_48px] sm:rounded-t-[240px_52px] lg:rounded-t-[440px_60px] border-t border-outline-variant/80 px-6 lg:px-10 flex flex-col items-center justify-start text-center ${
               compact
-                ? 'pt-8 pb-[max(2.5rem,env(safe-area-inset-bottom))] gap-3'
-                : 'pt-9 sm:pt-11 pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-12 gap-3.5'
+                ? 'pt-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] gap-2.5'
+                : 'pt-7 sm:pt-10 pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-12 gap-3'
             } ${className}`
           : `text-center flex flex-col items-center justify-center px-3 py-4 gap-2.5 ${className}`
       }

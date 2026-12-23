@@ -506,10 +506,10 @@ export function CoachCreateRecipeView({
   };
 
   return (
-    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
         {/* Clean Full-Page Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-2.5 grid grid-cols-3 items-center border-b border-outline-variant/70">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-2.5 grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b border-outline-variant/70">
           <div className="justify-self-start">
             <button
               type="button"
@@ -521,7 +521,7 @@ export function CoachCreateRecipeView({
             </button>
           </div>
 
-          <h1 className="justify-self-center font-headline text-[18px] sm:text-xl font-bold tracking-[-0.2px] text-on-surface whitespace-nowrap">
+          <h1 className="justify-self-center font-headline text-[18px] sm:text-xl font-bold tracking-[-0.2px] text-on-surface truncate max-w-full">
             {isEditing ? 'Edit Recipe' : 'Create Recipe'}
           </h1>
 
@@ -539,7 +539,7 @@ export function CoachCreateRecipeView({
         </header>
 
         {/* Main Form Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] flex flex-col gap-4">
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] flex flex-col gap-4">
           {/* Collapsible Gemini AI Recipe Assistant */}
           {aiOpen && (
             <section
@@ -865,7 +865,7 @@ export function CoachCreateRecipeView({
 
                 {/* Prep Time & Serving */}
                 <div className="grid grid-cols-2 gap-2.5">
-                  <div className="flex flex-col gap-1">
+                  <div className="flex flex-col gap-1 min-w-0">
                     <span className="font-label text-xs font-semibold text-on-surface-variant flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Prep Time</span>
@@ -875,7 +875,7 @@ export function CoachCreateRecipeView({
                         type="button"
                         onClick={() => setPrepMinutes((m) => Math.max(1, m - 5))}
                         aria-label="Decrease prep time"
-                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
+                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 shrink-0"
                       >
                         <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -886,14 +886,14 @@ export function CoachCreateRecipeView({
                         type="button"
                         onClick={() => setPrepMinutes((m) => Math.min(180, m + 5))}
                         aria-label="Increase prep time"
-                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95"
+                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-1">
+                  <div className="flex flex-col gap-1 min-w-0">
                     <label
                       htmlFor="recipe-serving"
                       className="font-label text-xs font-semibold text-on-surface-variant"
@@ -950,7 +950,7 @@ export function CoachCreateRecipeView({
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <label className="flex flex-col gap-1">
+                  <label className="flex flex-col gap-1 min-w-0">
                     <span className="flex items-center gap-1.5 font-label text-[11px] font-semibold text-on-surface-variant">
                       <span className="w-2 h-2 rounded-full bg-macro-protein" aria-hidden="true" />
                       Protein (g)
@@ -967,7 +967,7 @@ export function CoachCreateRecipeView({
                       className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
                   </label>
-                  <label className="flex flex-col gap-1">
+                  <label className="flex flex-col gap-1 min-w-0">
                     <span className="flex items-center gap-1.5 font-label text-[11px] font-semibold text-on-surface-variant">
                       <span className="w-2 h-2 rounded-full bg-macro-carbs" aria-hidden="true" />
                       Carbs (g)
@@ -984,7 +984,7 @@ export function CoachCreateRecipeView({
                       className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
                   </label>
-                  <label className="flex flex-col gap-1">
+                  <label className="flex flex-col gap-1 min-w-0">
                     <span className="flex items-center gap-1.5 font-label text-[11px] font-semibold text-on-surface-variant">
                       <span className="w-2 h-2 rounded-full bg-macro-fat" aria-hidden="true" />
                       Fat (g)
@@ -1001,7 +1001,7 @@ export function CoachCreateRecipeView({
                       className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
                   </label>
-                  <label className="flex flex-col gap-1">
+                  <label className="flex flex-col gap-1 min-w-0">
                     <span className="font-label text-[11px] font-semibold text-on-surface-variant">
                       Fibre (g)
                     </span>
@@ -1120,7 +1120,7 @@ export function CoachCreateRecipeView({
                     placeholder="Type or speak your ingredients — e.g., 180g chicken breast, 1 cup cooked jasmine rice, 1 tbsp olive oil, spinach..."
                     className="w-full bg-transparent px-3.5 pt-3 pb-2 text-sm text-on-surface placeholder:text-on-surface-variant/60 font-body leading-relaxed resize-none outline-none"
                   />
-                  <div className="px-2.5 pb-2.5 pt-1 flex items-center justify-between gap-2">
+                  <div className="px-2.5 pb-2.5 pt-1 flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <button
                         type="button"
@@ -1268,7 +1268,7 @@ export function CoachCreateRecipeView({
                     placeholder="Type or speak how you cooked it — e.g., marinated chicken with garlic and lemon, seared 6 min per side, served over warm rice..."
                     className="w-full bg-transparent px-3.5 pt-3 pb-2 text-sm text-on-surface placeholder:text-on-surface-variant/60 font-body leading-relaxed resize-none outline-none"
                   />
-                  <div className="px-2.5 pb-2.5 pt-1 flex items-center justify-between gap-2">
+                  <div className="px-2.5 pb-2.5 pt-1 flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <button
                         type="button"

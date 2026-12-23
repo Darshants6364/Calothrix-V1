@@ -789,8 +789,8 @@ export function AddFoodPage() {
     <div
       className={`${
         subView === 'connect-trainer'
-          ? 'fixed inset-0 z-30 h-[100dvh] overflow-hidden lg:static lg:inset-auto lg:z-auto lg:h-auto lg:min-h-screen'
-          : 'min-h-screen'
+          ? 'fixed inset-0 z-30 h-[100dvh] overflow-hidden lg:static lg:inset-auto lg:z-auto lg:h-auto lg:min-h-[100dvh]'
+          : 'min-h-[100dvh] overflow-x-clip'
       } flex flex-col text-on-surface ${
         isLibraryView || subView === 'connect-trainer' || subView === 'food-detail'
           ? 'bg-surface-page lg:bg-surface-container-low'
@@ -799,8 +799,8 @@ export function AddFoodPage() {
     >
       <div
         className={`${
-          subView === 'connect-trainer' ? 'h-full lg:h-auto' : 'min-h-screen'
-        } lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden ${
+          subView === 'connect-trainer' ? 'h-full lg:h-auto' : 'min-h-[100dvh]'
+        } lg:min-h-[calc(100dvh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden ${
           subView === 'connect-trainer' || subView === 'food-detail'
             ? 'bg-surface-page'
             : subView !== 'add-food' || !isLibraryView
@@ -1041,7 +1041,7 @@ export function AddFoodPage() {
                         type="button"
                         onClick={() => setQuery('')}
                         aria-label="Clear search"
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                        className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                       >
                         <X className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -1084,7 +1084,7 @@ export function AddFoodPage() {
                 {usesCurvedSheet ? (
                   /* Curved Bottom Sheet (My meals, Unconnected trainer, Empty favorites) */
                   <main className="flex-1 flex flex-col justify-end pt-1">
-                    <div className="relative flex-1 bg-surface rounded-t-[160px_48px] border-t border-outline-variant px-5 lg:px-8 pt-8 pb-24 flex flex-col">
+                    <div className="relative flex-1 bg-surface rounded-t-[160px_48px] border-t border-outline-variant px-4 sm:px-5 lg:px-8 pt-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col">
                       {/* Tab 1: My Meals Content */}
                       {activeTab === 1 && (
                         <>
@@ -1228,7 +1228,7 @@ export function AddFoodPage() {
                               <img
                                 src="/assets/illustrations/connect-trainer.png"
                                 alt="Connect with your personal trainer illustration"
-                                className="w-40 h-40 object-contain mix-blend-multiply"
+                                className="w-32 h-32 object-contain mix-blend-multiply"
                               />
                               <div className="flex flex-col items-center gap-1 max-w-[300px]">
                                 <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
@@ -1252,7 +1252,7 @@ export function AddFoodPage() {
                               <img
                                 src="/assets/illustrations/trainer-recipes-empty.png"
                                 alt="No trainer recipes available yet"
-                                className="w-40 h-40 object-contain mix-blend-multiply"
+                                className="w-32 h-32 object-contain mix-blend-multiply"
                               />
                               <div className="flex flex-col items-center gap-1 max-w-[300px]">
                                 <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
@@ -1269,11 +1269,11 @@ export function AddFoodPage() {
 
                       {/* Tab 3: Empty Favorite Foods State */}
                       {activeTab === 3 && (
-                        <div className="flex-1 flex flex-col items-center justify-start text-center gap-4 pt-4">
+                        <div className="flex-1 flex flex-col items-center justify-start text-center gap-2.5 pt-2">
                           <img
                             src={activeLibraryMeta.imageSrc}
                             alt={activeLibraryMeta.imageAlt}
-                            className="w-40 h-40 object-contain mix-blend-multiply"
+                            className="w-32 h-32 object-contain mix-blend-multiply"
                           />
                           <div className="flex flex-col items-center gap-1 max-w-[290px]">
                             <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
@@ -1289,7 +1289,7 @@ export function AddFoodPage() {
                   </main>
                 ) : (
                   /* Direct Surface-Page Layout (Connected Trainer Recipes & Populated My Favorite) */
-                  <main className="flex-1 px-5 lg:px-8 pt-1 pb-24 flex flex-col gap-4">
+                  <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
                     {/* Tab 2: Connected Trainer Recipes */}
                     {activeTab === 2 && (
                       <>
@@ -1556,7 +1556,7 @@ export function AddFoodPage() {
                                         onClick={() => removeFavoriteFood(food.id)}
                                         aria-label={`Remove ${food.name} from favorites`}
                                         title="Remove from favorites"
-                                        className="w-8 h-8 rounded-full flex items-center justify-center text-brand-coral hover:bg-surface-container-low active:scale-95 transition-colors"
+                                        className="w-9 h-9 rounded-full flex items-center justify-center text-brand-coral hover:bg-surface-container-low active:scale-95 transition-colors"
                                       >
                                         <Heart className="w-4 h-4 fill-current" aria-hidden="true" />
                                       </button>
@@ -1608,7 +1608,7 @@ export function AddFoodPage() {
               </>
             ) : (
               /* Tab 0: All Foods & Quick Capture View */
-              <main className="flex-1 px-5 lg:px-8 pt-1 pb-24 flex flex-col gap-4">
+              <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
                 {/* Search Input */}
                 <div className="flex items-center gap-2 h-12 px-4 rounded-2xl bg-surface-container-low">
                   <Search className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
@@ -1626,7 +1626,7 @@ export function AddFoodPage() {
                       type="button"
                       onClick={() => setQuery('')}
                       aria-label="Clear search"
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                      className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -1721,7 +1721,7 @@ export function AddFoodPage() {
                         type="button"
                         onClick={() => setDescribeOpen(false)}
                         aria-label="Close voice log"
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                        className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                       >
                         <X className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -1884,7 +1884,7 @@ export function AddFoodPage() {
                     onClick={() => setVerifiedOnly((prev) => !prev)}
                     aria-label="Filter verified foods"
                     aria-pressed={verifiedOnly}
-                    className={`w-8 h-8 rounded-full border flex items-center justify-center active:scale-95 transition-colors duration-100 shrink-0 ${
+                    className={`w-9 h-9 rounded-full border flex items-center justify-center active:scale-95 transition-colors duration-100 shrink-0 ${
                       verifiedOnly
                         ? 'bg-primary text-on-primary border-primary'
                         : 'bg-surface text-on-surface border-outline-variant hover:bg-surface-container-low'
@@ -2066,7 +2066,7 @@ export function AddFoodPage() {
             if (e.target === e.currentTarget) setPendingLog(null);
           }}
         >
-          <div className="w-full max-w-sm max-h-[90svh] overflow-y-auto bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+          <div className="w-full max-w-sm max-h-[90dvh] overflow-y-auto bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h2 id="choose-meal-slot-title" className="font-headline text-lg font-bold text-on-surface">

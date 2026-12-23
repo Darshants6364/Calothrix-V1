@@ -116,7 +116,7 @@ export function QuickAddView({
   };
 
   return (
-    <div className="flex flex-col flex-1 bg-surface lg:rounded-3xl text-on-surface">
+    <div className="flex flex-col flex-1 bg-surface lg:rounded-3xl text-on-surface overflow-x-clip">
       {/* Top Header */}
       <header className="sticky top-0 z-20 bg-surface lg:rounded-t-3xl px-5 pt-4 pb-2 flex items-center justify-between gap-2">
         <button
@@ -147,7 +147,7 @@ export function QuickAddView({
       </header>
 
       {/* Main Form */}
-      <div className="flex-1 px-5 pt-3 pb-8 flex flex-col gap-6">
+      <div className="flex-1 px-4 sm:px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-5">
         {/* Core Entry Card: Meal + Calories */}
         <section
           aria-label="Meal and calories"
@@ -188,7 +188,7 @@ export function QuickAddView({
                 <div
                   role="listbox"
                   aria-label="Choose meal"
-                  className="absolute right-4 top-full mt-1 w-44 rounded-2xl bg-surface border border-outline-variant p-1 shadow-lg flex flex-col gap-0.5 z-30"
+                  className="absolute right-4 top-full mt-1 w-[min(11rem,calc(100vw-2rem))] rounded-2xl bg-surface border border-outline-variant p-1 shadow-lg flex flex-col gap-0.5 z-30"
                 >
                   {SLOT_OPTIONS.map((opt) => {
                     const isSelected = opt.slot === slot;
@@ -237,7 +237,7 @@ export function QuickAddView({
                 value={calories}
                 onChange={(e) => handleNumericChange(e.target.value, setCalories)}
                 placeholder="Enter calorie amount"
-                className="w-full max-w-[190px] bg-transparent border-0 p-0 text-right font-mono text-sm font-semibold text-on-surface placeholder:font-body placeholder:font-normal placeholder:text-on-surface-variant tabular-nums focus:outline-none"
+                className="w-full max-w-[160px] sm:max-w-[190px] bg-transparent border-0 p-0 text-right font-mono text-sm font-semibold text-on-surface placeholder:font-body placeholder:font-normal placeholder:text-on-surface-variant tabular-nums focus:outline-none"
               />
               {isValid && (
                 <span className="font-label text-xs font-semibold text-on-surface-variant shrink-0">
@@ -281,7 +281,7 @@ export function QuickAddView({
                   value={fat}
                   onChange={(e) => handleNumericChange(e.target.value, setFat)}
                   placeholder="0"
-                  className="w-20 bg-transparent border-0 p-0 text-right font-mono text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/70 tabular-nums focus:outline-none"
+                  className="w-24 bg-transparent border-0 p-0 text-right font-mono text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/70 tabular-nums focus:outline-none"
                 />
                 <span
                   className={`font-mono text-sm font-semibold select-none ${
@@ -314,7 +314,7 @@ export function QuickAddView({
                   value={carbs}
                   onChange={(e) => handleNumericChange(e.target.value, setCarbs)}
                   placeholder="0"
-                  className="w-20 bg-transparent border-0 p-0 text-right font-mono text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/70 tabular-nums focus:outline-none"
+                  className="w-24 bg-transparent border-0 p-0 text-right font-mono text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/70 tabular-nums focus:outline-none"
                 />
                 <span
                   className={`font-mono text-sm font-semibold select-none ${
@@ -347,7 +347,7 @@ export function QuickAddView({
                   value={protein}
                   onChange={(e) => handleNumericChange(e.target.value, setProtein)}
                   placeholder="0"
-                  className="w-20 bg-transparent border-0 p-0 text-right font-mono text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/70 tabular-nums focus:outline-none"
+                  className="w-24 bg-transparent border-0 p-0 text-right font-mono text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/70 tabular-nums focus:outline-none"
                 />
                 <span
                   className={`font-mono text-sm font-semibold select-none ${

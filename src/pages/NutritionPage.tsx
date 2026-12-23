@@ -345,7 +345,7 @@ export function NutritionPage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
       <TrackerHeader
         title="Nutrition"
         currentPage="nutrition"
@@ -373,7 +373,7 @@ export function NutritionPage() {
         }
       />
 
-      <main className="flex-1 px-5 lg:px-8 pt-2 pb-28 lg:pb-10 flex flex-col gap-4 max-w-md lg:max-w-4xl w-full mx-auto">
+      <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4 max-w-md lg:max-w-4xl w-full mx-auto">
         {/* Timeframe-Aware Top Strip (Days / Weeks / Months) */}
         {timeframe === 'day' && (
           <section
@@ -967,7 +967,7 @@ export function NutritionPage() {
           onClick={() => setCalendarOpen(false)}
         >
           <div
-            className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 border border-outline-variant shadow-2xl"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 border border-outline-variant shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">

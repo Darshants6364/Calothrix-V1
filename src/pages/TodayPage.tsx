@@ -571,8 +571,8 @@ export function TodayPage() {
 
   if (todayTrainerOpen) {
     return (
-      <div className="fixed inset-0 z-30 h-[100dvh] overflow-hidden bg-surface-page flex flex-col text-on-surface lg:static lg:inset-auto lg:z-auto lg:h-auto lg:min-h-screen lg:bg-surface-container-low">
-        <div className="h-full lg:h-auto lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
+      <div className="fixed inset-0 z-30 h-[100dvh] overflow-hidden bg-surface-page flex flex-col text-on-surface lg:static lg:inset-auto lg:z-auto lg:h-auto lg:min-h-[100dvh] lg:bg-surface-container-low">
+        <div className="h-full lg:h-auto lg:min-h-[calc(100dvh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface-page">
           <ConnectTrainerView
             onBack={() => setTodayTrainerOpen(false)}
             onSkip={() => setTodayTrainerOpen(false)}
@@ -587,9 +587,9 @@ export function TodayPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       {/* Top Header */}
-      <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -633,7 +633,7 @@ export function TodayPage() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-5 lg:px-8 pt-1 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-5 max-w-5xl w-full mx-auto">
+      <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-1 pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4 lg:gap-5 max-w-5xl w-full mx-auto">
         {/* Scrollable Sunday-to-Saturday Streak Strip */}
         <section
           aria-label="Weekly progress strip"
@@ -678,7 +678,7 @@ export function TodayPage() {
           <div
             role="tablist"
             aria-label="Daily tracker views"
-            className="flex items-center justify-center gap-2 py-1"
+            className="flex items-center justify-center gap-0.5"
           >
             {[
               nutritionTitle,
@@ -695,12 +695,16 @@ export function TodayPage() {
                   aria-selected={isActive}
                   aria-label={label}
                   onClick={() => scrollToSlide(idx)}
-                  className={`h-2 rounded-full transition-all duration-150 ${
-                    isActive
-                      ? 'w-5 bg-primary'
-                      : 'w-2 bg-surface-container-highest hover:bg-outline'
-                  }`}
-                />
+                  className="min-h-7 px-1.5 flex items-center justify-center"
+                >
+                  <span
+                    className={`h-2 rounded-full transition-all duration-150 ${
+                      isActive
+                        ? 'w-5 bg-primary'
+                        : 'w-2 bg-surface-container-highest hover:bg-outline'
+                    }`}
+                  />
+                </button>
               );
             })}
           </div>
@@ -889,7 +893,7 @@ export function TodayPage() {
                     setCalMonthDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))
                   }
                   aria-label="Previous month"
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface hover:bg-surface-container-low"
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface hover:bg-surface-container-low"
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -899,7 +903,7 @@ export function TodayPage() {
                     setCalMonthDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))
                   }
                   aria-label="Next month"
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface hover:bg-surface-container-low"
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface hover:bg-surface-container-low"
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </button>

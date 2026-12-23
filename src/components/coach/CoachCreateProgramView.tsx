@@ -682,7 +682,7 @@ export function CoachCreateProgramView({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 min-w-0">
                 <label htmlFor="nt-kcal" className="font-label text-xs text-on-surface-variant">
                   Calories (kcal)
                 </label>
@@ -695,10 +695,10 @@ export function CoachCreateProgramView({
                     setKcal(Math.max(0, Number(e.target.value) || 0));
                     setNutritionCustomized(true);
                   }}
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 min-w-0">
                 <label htmlFor="nt-pro" className="font-label text-xs text-on-surface-variant">
                   Protein (g)
                 </label>
@@ -711,10 +711,10 @@ export function CoachCreateProgramView({
                     setProtein(Math.max(0, Number(e.target.value) || 0));
                     setNutritionCustomized(true);
                   }}
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 min-w-0">
                 <label htmlFor="nt-carbs" className="font-label text-xs text-on-surface-variant">
                   Carbs (g)
                 </label>
@@ -727,10 +727,10 @@ export function CoachCreateProgramView({
                     setCarbs(Math.max(0, Number(e.target.value) || 0));
                     setNutritionCustomized(true);
                   }}
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 min-w-0">
                 <label htmlFor="nt-fat" className="font-label text-xs text-on-surface-variant">
                   Fat (g)
                 </label>
@@ -743,10 +743,10 @@ export function CoachCreateProgramView({
                     setFat(Math.max(0, Number(e.target.value) || 0));
                     setNutritionCustomized(true);
                   }}
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 min-w-0">
                 <label htmlFor="nt-fibre" className="font-label text-xs text-on-surface-variant">
                   Fibre (g)
                 </label>
@@ -759,10 +759,10 @@ export function CoachCreateProgramView({
                     setFibre(Math.max(0, Number(e.target.value) || 0));
                     setNutritionCustomized(true);
                   }}
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 min-w-0">
                 <label htmlFor="nt-water" className="font-label text-xs text-on-surface-variant">
                   Water (ml)
                 </label>
@@ -775,7 +775,7 @@ export function CoachCreateProgramView({
                     setWaterGoalMl(Math.max(0, Number(e.target.value) || 0));
                     setNutritionCustomized(true);
                   }}
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
             </div>
@@ -1060,20 +1060,20 @@ export function CoachCreateProgramView({
           </div>
 
           {selectedWorkoutPlan && (
-            <div className="grid grid-cols-7 gap-1 pt-0.5">
+            <div className="grid grid-cols-7 gap-1 pt-0.5 min-w-0">
               {WEEKDAY_ORDER.map((dayIdx) => {
                 const dayObj = selectedWorkoutPlan.weeklySchedule.find((d) => d.dayIndex === dayIdx);
                 const isRest = !dayObj || dayObj.isRest || dayObj.exercises.length === 0;
                 return (
                   <div
                     key={dayIdx}
-                    className={`rounded-xl py-1.5 px-1 text-center ${
+                    className={`min-w-0 rounded-xl py-1.5 px-0.5 text-center overflow-hidden ${
                       isRest
                         ? 'bg-surface-container-low text-on-surface-variant'
                         : 'bg-primary text-on-primary'
                     }`}
                   >
-                    <div className="font-label text-[10px] font-semibold">
+                    <div className="font-label text-[10px] font-semibold truncate">
                       {dayObj?.dayShort ?? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dayIdx]}
                     </div>
                   </div>
@@ -1134,22 +1134,22 @@ export function CoachCreateProgramView({
             <div className="h-full bg-macro-fat" style={{ width: `${macroPct.f}%` }} />
           </div>
 
-          <div className="grid grid-cols-3 gap-2 tabular-nums">
-            <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2 tabular-nums">
+            <div className="min-w-0 rounded-2xl bg-surface-container-low py-2 px-2 sm:px-3 flex flex-col">
               <span className="font-mono text-sm font-semibold text-on-surface">{protein}g</span>
-              <span className="font-label text-[11px] text-macro-protein-text font-medium">
+              <span className="font-label text-[10.5px] sm:text-[11px] text-macro-protein-text font-medium truncate">
                 Protein ({macroPct.p}%)
               </span>
             </div>
-            <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
+            <div className="min-w-0 rounded-2xl bg-surface-container-low py-2 px-2 sm:px-3 flex flex-col">
               <span className="font-mono text-sm font-semibold text-on-surface">{carbs}g</span>
-              <span className="font-label text-[11px] text-macro-carbs-text font-medium">
+              <span className="font-label text-[10.5px] sm:text-[11px] text-macro-carbs-text font-medium truncate">
                 Carbs ({macroPct.c}%)
               </span>
             </div>
-            <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
+            <div className="min-w-0 rounded-2xl bg-surface-container-low py-2 px-2 sm:px-3 flex flex-col">
               <span className="font-mono text-sm font-semibold text-on-surface">{fat}g</span>
-              <span className="font-label text-[11px] text-macro-fat-text font-medium">
+              <span className="font-label text-[10.5px] sm:text-[11px] text-macro-fat-text font-medium truncate">
                 Fat ({macroPct.f}%)
               </span>
             </div>
@@ -1212,10 +1212,10 @@ function BuilderShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
+    <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={onBack}
@@ -1225,7 +1225,7 @@ function BuilderShell({
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
             <div className="flex flex-col min-w-0">
-              <h1 className="font-headline text-xl font-bold text-on-surface truncate leading-tight">
+              <h1 className="font-headline text-lg sm:text-xl font-bold text-on-surface truncate leading-tight">
                 {title}
               </h1>
               <p className="font-body text-xs text-on-surface-variant truncate">{subtitle}</p>
@@ -1237,7 +1237,7 @@ function BuilderShell({
 
         <main
           className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-4 ${
-            flushBottom ? 'pb-0' : 'pb-[max(2.5rem,env(safe-area-inset-bottom))]'
+            flushBottom ? 'pb-0' : 'pb-[max(1.75rem,env(safe-area-inset-bottom))]'
           }`}
         >
           {children}

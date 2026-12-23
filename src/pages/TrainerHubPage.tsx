@@ -223,8 +223,8 @@ export function TrainerHubPage() {
 
   if (!trainerConnected) {
     return (
-      <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
-        <div className="min-h-screen lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface">
+      <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
+        <div className="min-h-[100dvh] lg:min-h-[calc(100dvh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface">
           <ConnectTrainerView
             onBack={() => navigateTo('today')}
             onSkip={() => navigateTo('today')}
@@ -280,8 +280,8 @@ export function TrainerHubPage() {
 
   if (activeExerciseGuide) {
     return (
-      <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
-        <div className="min-h-screen lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface">
+      <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
+        <div className="min-h-[100dvh] lg:min-h-[calc(100dvh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface">
           <ExerciseGuideView
             initialExerciseName={activeExerciseGuide.exercise.name}
             setsRepsOverride={activeExerciseGuide.exercise.setsReps}
@@ -302,8 +302,8 @@ export function TrainerHubPage() {
 
   if (detailFood) {
     return (
-      <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
-        <div className="min-h-screen lg:min-h-[calc(100vh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface">
+      <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
+        <div className="min-h-[100dvh] lg:min-h-[calc(100dvh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden bg-surface">
           <FoodDetailView
             food={detailFood.item}
             initialSlot={detailFood.slot}
@@ -341,8 +341,8 @@ export function TrainerHubPage() {
       : trainerWorkoutPlan.sessionMinutes;
 
   return (
-    <div className="min-h-[100svh] bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
-      <div className="min-h-[100svh] lg:min-h-[calc(100svh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative bg-surface lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] lg:min-h-[calc(100dvh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative bg-surface lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden">
         {/* Top Header */}
         <header className="sticky top-0 z-20 bg-surface px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
@@ -379,7 +379,7 @@ export function TrainerHubPage() {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-1 pb-8 flex flex-col gap-6">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-5">
           {/* Highlighted Connected Coach Card */}
           <section
             aria-label="Connected trainer"

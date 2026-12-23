@@ -148,7 +148,7 @@ export function CoachProfileTabView({
       avatarUrl!.startsWith('blob:'));
 
   return (
-    <main className="flex-1 px-5 lg:px-8 pt-3 pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
+    <main className="flex-1 px-5 lg:px-8 pt-3 pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
       {/* Elevated Coach Identity & Stats Card */}
       <section
         aria-label="Coach identity"
@@ -195,23 +195,23 @@ export function CoachProfileTabView({
           <button
             type="button"
             onClick={() => setActiveSubView('personal-details')}
-            className="px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container transition-colors shrink-0"
+            className="min-h-9 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container transition-colors shrink-0"
           >
             Edit
           </button>
         </div>
 
         {/* 3-Column Coach Metrics Strip */}
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onNavigateToClients}
-            className="rounded-[14px] bg-surface-container-low border border-outline-variant/60 py-2.5 px-2 flex flex-col items-center text-center hover:bg-surface-container transition-colors"
+            className="min-w-0 rounded-[14px] bg-surface-container-low border border-outline-variant/60 py-2.5 px-2 flex flex-col items-center text-center hover:bg-surface-container transition-colors"
           >
             <span className="font-headline text-[18px] leading-6 font-bold text-on-surface tabular-nums">
               {clientCount}
             </span>
-            <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant">
+            <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant truncate max-w-full">
               Clients
             </span>
           </button>
@@ -219,27 +219,27 @@ export function CoachProfileTabView({
           <button
             type="button"
             onClick={() => setActiveSubView('reviews')}
-            className="rounded-[14px] bg-surface-container-low border border-outline-variant/60 py-2.5 px-2 flex flex-col items-center text-center hover:bg-surface-container transition-colors"
+            className="min-w-0 rounded-[14px] bg-surface-container-low border border-outline-variant/60 py-2.5 px-2 flex flex-col items-center text-center hover:bg-surface-container transition-colors"
           >
             <span className="inline-flex items-center gap-1">
               <Star
-                className="w-[15px] h-[15px] text-amber-500 fill-amber-500"
+                className="w-[15px] h-[15px] text-amber-500 fill-amber-500 shrink-0"
                 aria-hidden="true"
               />
               <span className="font-headline text-[18px] leading-6 font-bold text-on-surface tabular-nums">
                 4.9
               </span>
             </span>
-            <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant">
+            <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant truncate max-w-full">
               28 Reviews
             </span>
           </button>
 
-          <div className="rounded-[14px] bg-surface-container-low border border-outline-variant/60 py-2.5 px-2 flex flex-col items-center text-center">
+          <div className="min-w-0 rounded-[14px] bg-surface-container-low border border-outline-variant/60 py-2.5 px-2 flex flex-col items-center text-center">
             <span className="font-headline text-[18px] leading-6 font-bold text-on-surface tabular-nums truncate max-w-full">
               {shortExp}
             </span>
-            <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant">
+            <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant truncate max-w-full">
               Experience
             </span>
           </div>
@@ -263,7 +263,7 @@ export function CoachProfileTabView({
           <button
             type="button"
             onClick={onOpenInvite}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary text-on-primary font-label text-[12px] font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
+            className="min-h-9 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary text-on-primary font-label text-[12px] font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
           >
             <Share className="w-[15px] h-[15px]" aria-hidden="true" />
             <span>Share</span>
@@ -271,13 +271,13 @@ export function CoachProfileTabView({
         </div>
 
         <div className="flex items-center justify-between gap-3 rounded-[14px] bg-surface-container-low border border-outline-variant/60 px-3.5 py-2.5">
-          <span className="font-mono text-[15px] leading-5 font-bold text-on-surface tracking-wider">
+          <span className="font-mono text-[15px] leading-5 font-bold text-on-surface tracking-wider min-w-0 truncate">
             {inviteCode}
           </span>
           <button
             type="button"
             onClick={onCopyCode}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container active:scale-95 transition-all shrink-0"
+            className="min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container active:scale-95 transition-all shrink-0"
           >
             {codeCopied ? (
               <>

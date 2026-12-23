@@ -298,7 +298,7 @@ export function FoodDetailView({
     : 'Log';
 
   return (
-    <div className="flex-1 flex flex-col bg-surface-page text-on-surface relative">
+    <div className="flex-1 flex flex-col bg-surface-page text-on-surface relative overflow-x-clip">
       {/* Top Header */}
       <header className="sticky top-0 z-20 bg-surface border-b border-outline-variant px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2 lg:rounded-t-3xl">
         <button
@@ -324,7 +324,7 @@ export function FoodDetailView({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col gap-2 pb-8">
+      <main className="flex-1 flex flex-col gap-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {/* Food Title + Serving Controls + Calorie Ring Card */}
         <section
           aria-label="Food details and nutrition summary"
@@ -396,12 +396,12 @@ export function FoodDetailView({
               <label htmlFor="serving-size-select" className="font-body text-sm text-on-surface">
                 Serving size
               </label>
-              <div className="relative">
+              <div className="relative max-w-[58%] min-w-0">
                 <select
                   id="serving-size-select"
                   value={selectedServingIdx}
                   onChange={(e) => setSelectedServingIdx(Number(e.target.value) || 0)}
-                  className="appearance-none h-9 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
+                  className="appearance-none w-full max-w-full truncate h-9 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
                 >
                   {servingOptions.map((opt, idx) => (
                     <option key={`${opt.label}-${idx}`} value={idx}>
@@ -778,7 +778,7 @@ export function FoodDetailView({
             if (e.target === e.currentTarget) setReportOpen(false);
           }}
         >
-          <div className="w-full max-w-md h-full sm:h-auto sm:max-h-[85svh] pb-[env(safe-area-inset-bottom)] bg-surface sm:rounded-3xl sm:border sm:border-outline-variant sm:shadow-xl flex flex-col overflow-hidden">
+          <div className="w-full max-w-md h-full sm:h-auto sm:max-h-[88dvh] pb-[env(safe-area-inset-bottom)] bg-surface sm:rounded-3xl sm:border sm:border-outline-variant sm:shadow-xl flex flex-col overflow-hidden">
             {/* Header */}
             <header className="bg-surface border-b border-outline-variant px-5 pt-4 pb-2.5 flex items-center justify-between gap-2 shrink-0">
               <button

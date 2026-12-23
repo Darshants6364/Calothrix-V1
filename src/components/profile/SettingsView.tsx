@@ -29,8 +29,8 @@ export function SettingsView({ onBack }: SettingsViewProps) {
   };
 
   return (
-    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col">
-      <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
         <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
           <button
@@ -48,7 +48,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-8 flex flex-col gap-4">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
           {/* Units & Display Section */}
           <section aria-label="Units and display" className="flex flex-col gap-1.5">
             <h2 className="font-title text-lg font-semibold text-on-surface">
@@ -70,7 +70,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                     showToast(`Measurement system: ${value}`);
                   }}
                   aria-label="Measurement system"
-                  className="font-title text-[15px] font-semibold text-on-surface-variant bg-transparent border-0 text-right pr-6 py-0 focus:ring-0 focus:outline-none cursor-pointer"
+                  className="min-w-0 max-w-[55%] truncate font-title text-[15px] font-semibold text-on-surface-variant bg-transparent border-0 text-right pr-6 py-0 focus:ring-0 focus:outline-none cursor-pointer"
                 >
                   <option value="Metric (kg, ml)">Metric (kg, ml)</option>
                   <option value="Imperial (lb, oz)">Imperial (lb, oz)</option>
@@ -89,7 +89,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                     showToast(`Energy unit: ${value}`);
                   }}
                   aria-label="Energy unit"
-                  className="font-title text-[15px] font-semibold text-on-surface-variant bg-transparent border-0 text-right pr-6 py-0 focus:ring-0 focus:outline-none cursor-pointer"
+                  className="min-w-0 max-w-[55%] truncate font-title text-[15px] font-semibold text-on-surface-variant bg-transparent border-0 text-right pr-6 py-0 focus:ring-0 focus:outline-none cursor-pointer"
                 >
                   <option value="kcal">kcal</option>
                   <option value="kJ">kJ</option>
@@ -108,7 +108,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                     showToast(`Appearance: ${value}`);
                   }}
                   aria-label="Appearance"
-                  className="font-title text-[15px] font-semibold text-on-surface-variant bg-transparent border-0 text-right pr-6 py-0 focus:ring-0 focus:outline-none cursor-pointer"
+                  className="min-w-0 max-w-[55%] truncate font-title text-[15px] font-semibold text-on-surface-variant bg-transparent border-0 text-right pr-6 py-0 focus:ring-0 focus:outline-none cursor-pointer"
                 >
                   <option value="Light">Light</option>
                   <option value="Dark">Dark</option>
@@ -137,7 +137,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                     showToast(`Start of week: ${value}`);
                   }}
                   aria-label="Start of week"
-                  className="font-title text-[15px] font-semibold text-on-surface-variant bg-transparent border-0 text-right pr-6 py-0 focus:ring-0 focus:outline-none cursor-pointer"
+                  className="min-w-0 max-w-[55%] truncate font-title text-[15px] font-semibold text-on-surface-variant bg-transparent border-0 text-right pr-6 py-0 focus:ring-0 focus:outline-none cursor-pointer"
                 >
                   <option value="Sunday">Sunday</option>
                   <option value="Monday">Monday</option>

@@ -616,7 +616,7 @@ export function CoachCreateWorkoutView({
       <form
         onSubmit={handleAddCustomExercise}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3.5"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3.5"
       >
         <div className="flex items-center justify-between">
           <h2 className="font-title text-lg font-semibold text-on-surface">
@@ -643,7 +643,7 @@ export function CoachCreateWorkoutView({
             placeholder="e.g. Chest-Supported Dumbbell Row"
             value={customName}
             onChange={(e) => setCustomName(e.target.value)}
-            className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+            className="w-full min-w-0 min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
           />
         </div>
 
@@ -670,7 +670,7 @@ export function CoachCreateWorkoutView({
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 min-w-0">
             <label htmlFor="cw-ex-sets" className="font-label text-xs font-semibold text-on-surface">
               Sets
             </label>
@@ -697,10 +697,10 @@ export function CoachCreateWorkoutView({
               max={10}
               value={customSets}
               onChange={(e) => setCustomSets(e.target.value)}
-              className="min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums text-on-surface outline-none"
+              className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums text-on-surface outline-none"
             />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 min-w-0">
             <label htmlFor="cw-ex-reps" className="font-label text-xs font-semibold text-on-surface">
               Reps / Time
             </label>
@@ -726,7 +726,7 @@ export function CoachCreateWorkoutView({
               value={customReps}
               onChange={(e) => setCustomReps(e.target.value)}
               placeholder="12 or 45s"
-              className="min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums text-on-surface outline-none"
+              className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums text-on-surface outline-none"
             />
           </div>
         </div>
@@ -748,8 +748,8 @@ export function CoachCreateWorkoutView({
     const restCount = 7 - activeTrainingDays.length;
 
     return (
-      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100svh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col px-5 lg:px-8 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] justify-between gap-5">
+      <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
+        <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col px-5 lg:px-8 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] justify-between gap-5">
           <div className="flex flex-col gap-4">
             <div className="flex flex-col items-center text-center gap-1.5 pt-2">
               <span className="w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm">
@@ -855,7 +855,7 @@ export function CoachCreateWorkoutView({
   // =========================================================================
   if (step === 'browse-exercises') {
     return (
-      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
+      <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
         <div className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 flex flex-col">
           <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 flex items-center justify-between gap-2 border-b border-outline-variant/80">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -886,7 +886,7 @@ export function CoachCreateWorkoutView({
             </button>
           </header>
 
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-28 flex flex-col gap-3.5">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-4 flex flex-col gap-3.5">
             {/* Mon-Sun Quick Day Switcher right inside the Library */}
             <div className="grid grid-cols-7 gap-1 min-w-0" aria-label="Switch workout day">
               {orderedDays.map((dayObj) => {
@@ -1152,7 +1152,7 @@ export function CoachCreateWorkoutView({
   // STEP 1: NEW WORKOUT BUILDER (Mon–Sun Top Rail + Direct Day Editor)
   // =========================================================================
   return (
-    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
+    <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
         {/* Sticky App Header */}
         <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 flex items-center justify-between gap-2 border-b border-outline-variant/80">
@@ -1190,7 +1190,7 @@ export function CoachCreateWorkoutView({
           </button>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-28 flex flex-col gap-3.5">
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-4 flex flex-col gap-3.5">
           {/* AI Workout Copilot Drawer */}
           {aiPanelOpen && (
             <section
@@ -1607,7 +1607,7 @@ export function CoachCreateWorkoutView({
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-20 left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 w-[calc(100%-40px)] max-w-[340px] h-11 rounded-full bg-primary text-on-primary px-4 flex items-center justify-between shadow-lg z-30"
+            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 lg:left-[calc(50%+8rem)] -translate-x-1/2 w-[calc(100%-40px)] max-w-[340px] h-11 rounded-full bg-primary text-on-primary px-4 flex items-center justify-between shadow-lg z-30"
           >
             <span className="font-body text-xs truncate pr-3">
               Removed {lastRemovedEx.item.name}

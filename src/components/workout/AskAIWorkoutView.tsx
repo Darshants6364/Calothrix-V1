@@ -1495,10 +1495,10 @@ export function AskAIWorkoutView({
   }
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex flex-col">
-      <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col relative">
+    <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col relative">
         {/* Header */}
-        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -1557,7 +1557,7 @@ export function AskAIWorkoutView({
 
         {/* SINGLE-PAGE CONVERSATIONAL CHAT FLOW */}
         {panelMode === 'chat' && (
-          <main className="flex-1 px-5 lg:px-8 pt-1 pb-6 flex flex-col justify-between gap-4">
+          <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-4">
             <div className="flex flex-col gap-3">
               {/* Progressive Chat Message History */}
               {messages.map((msg) =>
@@ -1776,7 +1776,7 @@ export function AskAIWorkoutView({
             {/* Persistent Sticky Bottom Input Bar */}
             <form
               onSubmit={handleChatSubmit}
-              className="sticky bottom-4 z-10 flex items-center gap-2 h-[52px] rounded-full border border-outline-variant bg-surface pl-4 pr-1.5 shadow-[0_6px_20px_rgba(17,24,39,0.06)] focus-within:border-primary transition-colors"
+              className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex items-center gap-2 h-[52px] rounded-full border border-outline-variant bg-surface pl-4 pr-1.5 shadow-[0_6px_20px_rgba(17,24,39,0.06)] focus-within:border-primary transition-colors"
             >
               <input
                 type="text"
@@ -1798,7 +1798,7 @@ export function AskAIWorkoutView({
 
         {/* FULL 7-DAY CUSTOMIZE VIEW */}
         {panelMode === 'customize' && (
-          <main className="flex-1 px-5 lg:px-8 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-6">
+          <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-4">
             <div className="flex flex-col gap-3">
               <section className="rounded-[20px] border border-outline-variant bg-surface p-3.5 flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
@@ -1809,7 +1809,7 @@ export function AskAIWorkoutView({
                     {orderedActiveDays.length} training days
                   </span>
                 </div>
-                <div className="grid grid-cols-7 gap-1.5 text-center">
+                <div className="grid grid-cols-7 gap-1 text-center">
                   {SUN_TO_SAT_INDICES.map((sunSatIdx) => {
                     const day = draftDays.find((d) => d.dayIndex === sunSatIdx);
                     if (!day) return null;
@@ -1825,7 +1825,7 @@ export function AskAIWorkoutView({
                           {day.dayShort}
                         </span>
                         <span
-                          className={`w-9 h-9 rounded-full flex items-center justify-center font-label text-xs font-semibold transition-colors ${
+                          className={`w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 rounded-full flex items-center justify-center font-label text-xs font-semibold transition-colors ${
                             day.isRest
                               ? 'border border-dashed border-surface-container-highest text-on-surface-variant/60'
                               : 'bg-primary text-on-primary'

@@ -49,7 +49,7 @@ export function WaterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
       <TrackerHeader
         title="Water"
         currentPage="water"
@@ -78,19 +78,19 @@ export function WaterPage() {
         }
       />
 
-      <main className="flex-1 px-5 lg:px-8 pt-3 pb-28 lg:pb-10 flex flex-col gap-6 max-w-md lg:max-w-4xl w-full mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
+      <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4 lg:gap-6 max-w-md lg:max-w-4xl w-full mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-center">
           {/* Hero Bottle + Stats Split */}
           <section
             aria-label="Daily hydration progress"
-            className="flex flex-col gap-4 lg:bg-surface lg:p-6 lg:rounded-3xl lg:border lg:border-outline-variant"
+            className="flex flex-col gap-3 lg:bg-surface lg:p-6 lg:rounded-3xl lg:border lg:border-outline-variant"
           >
-            <div className="grid grid-cols-[auto_1fr] items-center gap-4 min-[380px]:gap-6 py-2">
+            <div className="grid grid-cols-[auto_1fr] items-center gap-4 min-[380px]:gap-5 py-1">
               {/* Left: Calothrix Bottle Graphic */}
               <div className="flex items-center justify-center pl-1">
                 <svg
                   viewBox="0 0 156 300"
-                  className="w-32 h-60 min-[380px]:w-40 min-[380px]:h-72"
+                  className="w-28 h-52 min-[380px]:w-36 min-[380px]:h-64"
                   role="img"
                   aria-label="Calothrix water bottle level"
                 >
@@ -218,7 +218,7 @@ export function WaterPage() {
               </div>
 
               {/* Right: Stacked Hydration Stats */}
-              <div className="flex flex-col items-end text-right gap-6 pr-1">
+              <div className="flex flex-col items-end text-right gap-4 pr-1">
                 <div className="flex flex-col items-end">
                   <div className="flex items-baseline gap-1">
                     <span className="font-display text-[32px] font-bold text-on-surface tabular-nums leading-none">
@@ -267,7 +267,7 @@ export function WaterPage() {
           {/* Sip Selector & Add Water Card */}
           <section
             aria-label="Add water intake"
-            className="rounded-3xl border border-outline-variant bg-surface-container-low lg:bg-surface p-6 flex flex-col gap-4"
+            className="rounded-3xl border border-outline-variant bg-surface-container-low lg:bg-surface p-4 sm:p-5 flex flex-col gap-3.5"
           >
             <div className="flex items-baseline justify-center gap-1">
               <span className="font-display text-[32px] font-bold text-brand-blue tabular-nums leading-none">
@@ -357,7 +357,7 @@ export function WaterPage() {
           onClick={() => setGoalModalOpen(false)}
         >
           <div
-            className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
@@ -411,7 +411,7 @@ export function WaterPage() {
           onClick={() => setHistoryOpen(false)}
         >
           <div
-            className="w-full max-w-md max-h-[90svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-10 h-1 rounded-full bg-outline-variant mx-auto -mt-1 sm:hidden" aria-hidden="true" />

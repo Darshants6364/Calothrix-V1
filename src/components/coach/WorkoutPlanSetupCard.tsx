@@ -155,7 +155,7 @@ export function WorkoutPlanSetupCard({
           value={planName}
           onChange={(e) => onPlanNameChange(e.target.value)}
           placeholder={planNamePlaceholder}
-          className="min-h-10 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm font-medium text-on-surface outline-none focus:bg-surface focus:border-primary"
+          className="w-full min-w-0 min-h-10 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm font-medium text-on-surface outline-none focus:bg-surface focus:border-primary"
         />
       </div>
 
@@ -213,7 +213,7 @@ export function WorkoutPlanSetupCard({
               key={eq}
               type="button"
               onClick={() => onEquipmentChange(eq)}
-              className={`min-h-9 px-2 rounded-xl font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap truncate transition-colors ${
+              className={`min-w-0 min-h-9 px-2 rounded-xl font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap truncate transition-colors ${
                 equipment === eq
                   ? 'bg-primary text-on-primary'
                   : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'
@@ -235,7 +235,7 @@ export function WorkoutPlanSetupCard({
               key={mins}
               type="button"
               onClick={() => onSessionMinutesChange(mins)}
-              className={`min-h-9 px-1.5 rounded-xl font-mono text-[11px] sm:text-xs font-semibold tabular-nums whitespace-nowrap transition-colors ${
+              className={`min-w-0 min-h-9 px-1.5 rounded-xl font-mono text-[11px] sm:text-xs font-semibold tabular-nums whitespace-nowrap transition-colors ${
                 sessionMinutes === mins
                   ? 'bg-primary text-on-primary'
                   : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'

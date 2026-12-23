@@ -204,10 +204,10 @@ export function CoachInviteClientsView({
       avatarUrl!.startsWith('blob:'));
 
   return (
-    <div className="min-h-[100svh] bg-[#F4F6F9] lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
-      <div className="min-h-[100svh] w-full max-w-md mx-auto bg-[#F4F6F9] lg:bg-transparent flex flex-col relative">
+    <div className="min-h-[100dvh] bg-[#F4F6F9] lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
+      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-[#F4F6F9] lg:bg-transparent flex flex-col relative">
         {/* Contextual Header */}
-        <header className="sticky top-0 z-20 bg-[#F4F6F9]/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 pt-4 pb-2 grid grid-cols-3 items-center">
+        <header className="sticky top-0 z-20 bg-[#F4F6F9]/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 pt-4 pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
           <div className="justify-self-start">
             <button
               type="button"
@@ -218,10 +218,10 @@ export function CoachInviteClientsView({
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
-          <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface whitespace-nowrap">
+          <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
             Invite Clients
           </h1>
-          <div className="justify-self-end">
+          <div className="justify-self-end min-w-10 flex justify-end">
             <span
               role="status"
               aria-live="polite"
@@ -235,7 +235,7 @@ export function CoachInviteClientsView({
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-4">
+        <main className="flex-1 px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-3.5">
           <div className="flex flex-col gap-4">
             {/* Value Prop Subtitle */}
             <p className="font-body text-sm leading-5 text-on-surface-variant text-center px-2">
@@ -294,7 +294,7 @@ export function CoachInviteClientsView({
                 <button
                   type="button"
                   onClick={() => setShowQrView((v) => !v)}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all"
+                  className="shrink-0 min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all"
                 >
                   {showQrView ? (
                     <>
@@ -314,7 +314,7 @@ export function CoachInviteClientsView({
 
               {showQrView ? (
                 <div className="flex flex-col items-center gap-3 py-1">
-                  <div className="w-44 h-44 rounded-[20px] bg-surface border border-outline-variant/80 p-3 shadow-xs flex items-center justify-center">
+                  <div className="w-40 h-40 sm:w-44 sm:h-44 rounded-[20px] bg-surface border border-outline-variant/80 p-3 shadow-xs flex items-center justify-center">
                     <svg
                       viewBox="0 0 21 21"
                       className="w-full h-full text-primary"
@@ -363,7 +363,7 @@ export function CoachInviteClientsView({
                     <button
                       type="button"
                       onClick={handleCopyCode}
-                      className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold shadow-xs hover:bg-surface-container active:scale-95 transition-all"
+                      className="shrink-0 min-h-9 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold shadow-xs hover:bg-surface-container active:scale-95 transition-all"
                     >
                       {codeCopied ? (
                         <>
@@ -421,7 +421,7 @@ export function CoachInviteClientsView({
                 <button
                   type="button"
                   onClick={() => setIsEditingMessage((prev) => !prev)}
-                  className="font-label text-xs font-semibold text-[#2B8FD4] hover:underline"
+                  className="min-h-8 px-2 font-label text-xs font-semibold text-[#2B8FD4] hover:underline"
                 >
                   {isEditingMessage ? 'Done' : 'Edit'}
                 </button>
@@ -448,13 +448,13 @@ export function CoachInviteClientsView({
           </div>
 
           {/* Bottom Action Dock */}
-          <section aria-label="Share actions" className="flex flex-col gap-3 pt-2">
-            <div className="grid grid-cols-3 gap-2.5">
+          <section aria-label="Share actions" className="flex flex-col gap-3 pt-1">
+            <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
               <a
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-[20px] bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-3 px-2 flex flex-col items-center gap-1.5 hover:bg-surface-container-low active:scale-95 transition-all"
+                className="min-w-0 rounded-[20px] bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-2.5 sm:py-3 px-2 flex flex-col items-center gap-1.5 hover:bg-surface-container-low active:scale-95 transition-all"
               >
                 <span className="w-10 h-10 rounded-full bg-[#E8F5EC] flex items-center justify-center text-[#15803D]">
                   <MessageCircle className="w-5 h-5" aria-hidden="true" />
@@ -466,7 +466,7 @@ export function CoachInviteClientsView({
 
               <a
                 href={smsHref}
-                className="rounded-[20px] bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-3 px-2 flex flex-col items-center gap-1.5 hover:bg-surface-container-low active:scale-95 transition-all"
+                className="min-w-0 rounded-[20px] bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-2.5 sm:py-3 px-2 flex flex-col items-center gap-1.5 hover:bg-surface-container-low active:scale-95 transition-all"
               >
                 <span className="w-10 h-10 rounded-full bg-[#EAF5FE] flex items-center justify-center text-[#2B8FD4]">
                   <MessageSquare className="w-5 h-5" aria-hidden="true" />
@@ -478,7 +478,7 @@ export function CoachInviteClientsView({
 
               <a
                 href={emailHref}
-                className="rounded-[20px] bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-3 px-2 flex flex-col items-center gap-1.5 hover:bg-surface-container-low active:scale-95 transition-all"
+                className="min-w-0 rounded-[20px] bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-2.5 sm:py-3 px-2 flex flex-col items-center gap-1.5 hover:bg-surface-container-low active:scale-95 transition-all"
               >
                 <span className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface">
                   <Mail className="w-5 h-5" aria-hidden="true" />

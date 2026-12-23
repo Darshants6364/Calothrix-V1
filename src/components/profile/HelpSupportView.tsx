@@ -36,8 +36,8 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
   };
 
   return (
-    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col">
-      <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
         <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
           <button
@@ -57,7 +57,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-8 flex flex-col gap-4">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
           {/* Support Section */}
           <section aria-label="Support" className="flex flex-col gap-1.5">
             <h2 className="font-title text-lg font-semibold text-on-surface">Support</h2>

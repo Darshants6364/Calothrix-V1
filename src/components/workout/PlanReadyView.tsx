@@ -34,13 +34,13 @@ export function PlanReadyView({
     : orderedWeekDays.find((d) => !d.isRest && d.exercises.length > 0)?.dayIndex;
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex flex-col">
-      <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col px-5 lg:px-8 pt-6 pb-5 justify-between gap-4">
-        <div className="flex flex-col gap-3.5">
+    <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col px-4 sm:px-5 lg:px-8 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] justify-between gap-3">
+        <div className="flex flex-col gap-3">
           {/* Checkmark & Title */}
-          <div className="flex flex-col items-center text-center gap-1.5">
-            <span className="w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center">
-              <Check className="w-7 h-7" aria-hidden="true" />
+          <div className="flex flex-col items-center text-center gap-1">
+            <span className="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center">
+              <Check className="w-6 h-6" aria-hidden="true" />
             </span>
             <h1 className="font-headline text-[22px] leading-[28px] tracking-[-0.25px] font-bold text-on-surface mt-0.5">
               Your plan is ready

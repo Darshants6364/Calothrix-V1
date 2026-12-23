@@ -453,8 +453,8 @@ export function DailyDiaryPage() {
   const firstDayOffset = new Date(calYear, calMonth, 1).getDay();
 
   return (
-    <div className="min-h-screen bg-surface-page text-on-surface flex flex-col">
-      <div className="min-h-screen w-full max-w-md lg:max-w-2xl mx-auto flex flex-col relative">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-2xl mx-auto flex flex-col relative">
         {/* Top Header: View Mode vs Edit Mode */}
         {!isEditMode ? (
           <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 pt-4 pb-2 flex items-center justify-between gap-2">
@@ -473,7 +473,7 @@ export function DailyDiaryPage() {
                 onClick={() => slideToDayIndex(selectedDayIndex - 1)}
                 disabled={selectedDayIndex <= 0}
                 aria-label="Previous day"
-                className="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100"
+                className="w-9 h-9 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -508,7 +508,7 @@ export function DailyDiaryPage() {
                 onClick={() => slideToDayIndex(selectedDayIndex + 1)}
                 disabled={selectedDayIndex >= diaryDays.length - 1}
                 aria-label="Next day"
-                className="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100"
+                className="w-9 h-9 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100"
               >
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -518,7 +518,7 @@ export function DailyDiaryPage() {
                 <div
                   role="dialog"
                   aria-label="Pick a day"
-                  className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-64 rounded-2xl bg-surface border border-outline-variant p-3 shadow-lg z-40 flex flex-col gap-2"
+                  className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-[min(16rem,calc(100vw-2rem))] rounded-2xl bg-surface border border-outline-variant p-3 shadow-lg z-40 flex flex-col gap-2"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <button
@@ -532,7 +532,7 @@ export function DailyDiaryPage() {
                           setCalMonth((m) => m - 1);
                         }
                       }}
-                      className="w-7 h-7 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface"
+                      className="w-8 h-8 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface"
                     >
                       <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -550,7 +550,7 @@ export function DailyDiaryPage() {
                           setCalMonth((m) => m + 1);
                         }
                       }}
-                      className="w-7 h-7 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface"
+                      className="w-8 h-8 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface"
                     >
                       <ChevronRight className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -635,7 +635,7 @@ export function DailyDiaryPage() {
 
         {/* Main Content */}
         {isEditMode ? (
-          <main className="flex-1 px-5 pt-1 pb-24 lg:pb-12 flex flex-col gap-4">
+          <main className="flex-1 px-4 sm:px-5 pt-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col gap-4">
             <section aria-label="Meals" className="flex flex-col gap-2.5">
               {MEAL_SLOTS.map((slotDef) => {
                 const items = currentDayMeals.filter((m) => m.slot === slotDef.slot);
@@ -773,7 +773,7 @@ export function DailyDiaryPage() {
               return (
                 <div
                   key={day.dateISO}
-                  className="w-full shrink-0 snap-center px-5 pt-1 pb-24 lg:pb-12 flex flex-col gap-4"
+                  className="w-full shrink-0 snap-center px-4 sm:px-5 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:pb-12 flex flex-col gap-4"
                 >
                   {/* Daily Macro Summary Card & Actions */}
                   <section aria-label={`${day.label} macro summary`} className="flex flex-col gap-2.5">
@@ -905,7 +905,7 @@ export function DailyDiaryPage() {
                           <div
                             role="menu"
                             aria-label="Copy meals from"
-                            className="absolute top-full left-0 mt-1.5 w-64 rounded-2xl bg-surface border border-outline-variant p-1.5 shadow-lg z-30 flex flex-col gap-0.5"
+                            className="absolute top-full left-0 mt-1.5 w-[min(16rem,calc(100vw-2rem))] rounded-2xl bg-surface border border-outline-variant p-1.5 shadow-lg z-30 flex flex-col gap-0.5"
                           >
                             <button
                               type="button"
@@ -1215,7 +1215,7 @@ export function DailyDiaryPage() {
                                       })
                                     }
                                     aria-label={`Share ${item.itemsSummary}`}
-                                    className="w-8 h-8 rounded-full hover:bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-all duration-100"
+                                    className="w-9 h-9 rounded-full hover:bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-all duration-100"
                                   >
                                     <Share className="w-4 h-4" aria-hidden="true" />
                                   </button>

@@ -472,7 +472,7 @@ export function MealScannerModal({
             <div
               role="listbox"
               aria-label="Select meal"
-              className="absolute right-0 top-full mt-2 w-44 rounded-2xl bg-white border border-black/10 p-1.5 shadow-2xl flex flex-col gap-0.5 z-30"
+              className="absolute right-0 top-full mt-2 w-[min(11rem,calc(100vw-2rem))] rounded-2xl bg-white border border-black/10 p-1.5 shadow-2xl flex flex-col gap-0.5 z-30"
             >
               {SLOT_OPTIONS.map((opt) => {
                 const isSelected = opt.slot === slot;
@@ -503,10 +503,12 @@ export function MealScannerModal({
       </header>
 
       {/* Center Viewfinder Frame */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-8 pointer-events-none">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 sm:px-8 pointer-events-none">
         <div
-          className={`relative w-full max-w-[300px] transition-all duration-200 ${
-            mode === 'barcode' ? 'h-44' : 'aspect-[4/4.3]'
+          className={`relative w-full transition-all duration-200 ${
+            mode === 'barcode'
+              ? 'max-w-[min(300px,80vw)] h-36 sm:h-44'
+              : 'max-w-[min(260px,68vw)] sm:max-w-[300px] aspect-square sm:aspect-[4/4.3]'
           }`}
         >
           {/* 4 Rounded Corner Brackets matching reference */}
@@ -539,9 +541,9 @@ export function MealScannerModal({
       </div>
 
       {/* Detected Result Sheet OR Bottom Controls */}
-      <div className="relative z-20 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-8 flex flex-col gap-5 max-w-md w-full mx-auto">
+      <div className="relative z-20 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-8 flex flex-col gap-3.5 sm:gap-5 max-w-md w-full mx-auto">
         {detectedItems ? (
-          <div className="max-h-[55svh] overflow-y-auto rounded-3xl bg-[#1B1D22]/95 backdrop-blur-md border border-white/15 p-4 flex flex-col gap-3.5 shadow-2xl">
+          <div className="max-h-[55dvh] overflow-y-auto rounded-3xl bg-[#1B1D22]/95 backdrop-blur-md border border-white/15 p-4 flex flex-col gap-3.5 shadow-2xl">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-full bg-brand-lime text-[#16171B] flex items-center justify-center shrink-0">
@@ -601,13 +603,13 @@ export function MealScannerModal({
         ) : (
           <>
             {/* 4 Scan Mode Selector Cards matching screenshot */}
-            <div className="grid grid-cols-4 gap-2.5" role="tablist" aria-label="Scanner modes">
+            <div className="grid grid-cols-4 gap-2 sm:gap-2.5" role="tablist" aria-label="Scanner modes">
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'food'}
                 onClick={() => setMode('food')}
-                className={`rounded-2xl py-3 px-1.5 flex flex-col items-center justify-center gap-1.5 backdrop-blur-md transition-all active:scale-95 ${
+                className={`rounded-2xl py-2.5 sm:py-3 px-1 flex flex-col items-center justify-center gap-1.5 backdrop-blur-md transition-all active:scale-95 ${
                   mode === 'food'
                     ? 'bg-black/65 border-2 border-white text-white shadow-lg'
                     : 'bg-black/45 border border-white/15 text-white/85 hover:bg-black/60'

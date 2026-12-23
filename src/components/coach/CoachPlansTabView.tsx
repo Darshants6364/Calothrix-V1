@@ -283,7 +283,7 @@ export function CoachPlansTabView({
   if (subView === 'workout-plans' || subView === 'meal-plans') {
     const isWorkouts = subView === 'workout-plans';
     return (
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col overflow-x-clip">
         <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -318,7 +318,7 @@ export function CoachPlansTabView({
           className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-3 ${
             filteredSubPlans.length === 0
               ? 'pb-0'
-              : 'pb-[max(2.5rem,env(safe-area-inset-bottom))]'
+              : 'pb-[max(1.75rem,env(safe-area-inset-bottom))]'
           }`}
         >
           <div className="relative flex items-center">
@@ -412,7 +412,7 @@ export function CoachPlansTabView({
 
   if (subView === 'coach-recipes') {
     return (
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col overflow-x-clip">
         <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -447,7 +447,7 @@ export function CoachPlansTabView({
           className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-3 ${
             filteredRecipes.length === 0
               ? 'pb-0'
-              : 'pb-[max(2.5rem,env(safe-area-inset-bottom))]'
+              : 'pb-[max(1.75rem,env(safe-area-inset-bottom))]'
           }`}
         >
           <div className="relative flex items-center">
@@ -585,26 +585,26 @@ export function CoachPlansTabView({
       className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-4 ${
         activeCombinedPlans.length === 0
           ? 'pb-0'
-          : 'pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10'
+          : 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-10'
       }`}
     >
       {/* 3-Column Library Categories */}
-      <section aria-label="Plan categories" className="grid grid-cols-3 gap-2.5">
+      <section aria-label="Plan categories" className="grid grid-cols-3 gap-2 sm:gap-2.5">
         <button
           type="button"
           onClick={() => onChangeSubView('workout-plans')}
-          className="text-left rounded-[22px] sm:rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_4px_rgba(20,22,25,0.05)] p-3 sm:p-3.5 flex flex-col justify-between gap-3 hover:bg-surface-container-low/60 active:scale-[0.98] transition-all min-w-0"
+          className="text-left rounded-[22px] sm:rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_4px_rgba(20,22,25,0.05)] p-2.5 sm:p-3.5 flex flex-col justify-between gap-2.5 sm:gap-3 hover:bg-surface-container-low/60 active:scale-[0.98] transition-all min-w-0"
         >
-          <div className="flex items-center justify-between gap-1.5 w-full">
-            <span className="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant/70 flex items-center justify-center text-primary shrink-0">
+          <div className="flex items-center justify-between gap-1 w-full">
+            <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-surface-container-low border border-outline-variant/70 flex items-center justify-center text-primary shrink-0">
               <Dumbbell className="w-4 h-4" aria-hidden="true" />
             </span>
-            <span className="w-7 h-7 rounded-full bg-surface-container-low flex items-center justify-center font-mono text-xs font-semibold text-on-surface-variant tabular-nums shrink-0">
+            <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-surface-container-low flex items-center justify-center font-mono text-[11px] sm:text-xs font-semibold text-on-surface-variant tabular-nums shrink-0">
               {workoutPlans.length}
             </span>
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="font-title text-[13px] sm:text-[14px] font-semibold text-on-surface leading-tight truncate">
+            <span className="font-title text-[12.5px] sm:text-[14px] font-semibold text-on-surface leading-tight truncate">
               Workouts
             </span>
             <span className="font-label text-[11px] text-on-surface-variant tabular-nums truncate mt-0.5">
@@ -616,18 +616,18 @@ export function CoachPlansTabView({
         <button
           type="button"
           onClick={() => onChangeSubView('meal-plans')}
-          className="text-left rounded-[22px] sm:rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_4px_rgba(20,22,25,0.05)] p-3 sm:p-3.5 flex flex-col justify-between gap-3 hover:bg-surface-container-low/60 active:scale-[0.98] transition-all min-w-0"
+          className="text-left rounded-[22px] sm:rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_4px_rgba(20,22,25,0.05)] p-2.5 sm:p-3.5 flex flex-col justify-between gap-2.5 sm:gap-3 hover:bg-surface-container-low/60 active:scale-[0.98] transition-all min-w-0"
         >
-          <div className="flex items-center justify-between gap-1.5 w-full">
-            <span className="w-9 h-9 rounded-full bg-water-tint border border-brand-sky/40 flex items-center justify-center text-brand-blue-dark shrink-0">
+          <div className="flex items-center justify-between gap-1 w-full">
+            <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-water-tint border border-brand-sky/40 flex items-center justify-center text-brand-blue-dark shrink-0">
               <Utensils className="w-4 h-4" aria-hidden="true" />
             </span>
-            <span className="w-7 h-7 rounded-full bg-water-tint flex items-center justify-center font-mono text-xs font-semibold text-brand-blue-dark tabular-nums shrink-0">
+            <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-water-tint flex items-center justify-center font-mono text-[11px] sm:text-xs font-semibold text-brand-blue-dark tabular-nums shrink-0">
               {mealPlans.length}
             </span>
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="font-title text-[13px] sm:text-[14px] font-semibold text-on-surface leading-tight truncate">
+            <span className="font-title text-[12.5px] sm:text-[14px] font-semibold text-on-surface leading-tight truncate">
               Meal Plans
             </span>
             <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
@@ -646,18 +646,18 @@ export function CoachPlansTabView({
         <button
           type="button"
           onClick={() => onChangeSubView('coach-recipes')}
-          className="text-left rounded-[22px] sm:rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_4px_rgba(20,22,25,0.05)] p-3 sm:p-3.5 flex flex-col justify-between gap-3 hover:bg-surface-container-low/60 active:scale-[0.98] transition-all min-w-0"
+          className="text-left rounded-[22px] sm:rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_4px_rgba(20,22,25,0.05)] p-2.5 sm:p-3.5 flex flex-col justify-between gap-2.5 sm:gap-3 hover:bg-surface-container-low/60 active:scale-[0.98] transition-all min-w-0"
         >
-          <div className="flex items-center justify-between gap-1.5 w-full">
-            <span className="w-9 h-9 rounded-full bg-brand-green/10 border border-brand-green/25 flex items-center justify-center text-brand-green shrink-0">
+          <div className="flex items-center justify-between gap-1 w-full">
+            <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-brand-green/10 border border-brand-green/25 flex items-center justify-center text-brand-green shrink-0">
               <BookOpen className="w-4 h-4" aria-hidden="true" />
             </span>
-            <span className="w-7 h-7 rounded-full bg-brand-green/10 flex items-center justify-center font-mono text-xs font-semibold text-brand-green tabular-nums shrink-0">
+            <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-brand-green/10 flex items-center justify-center font-mono text-[11px] sm:text-xs font-semibold text-brand-green tabular-nums shrink-0">
               {recipes.length}
             </span>
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="font-title text-[13px] sm:text-[14px] font-semibold text-on-surface leading-tight truncate">
+            <span className="font-title text-[12.5px] sm:text-[14px] font-semibold text-on-surface leading-tight truncate">
               Recipes
             </span>
             <span className="font-label text-[11px] text-on-surface-variant truncate mt-0.5">

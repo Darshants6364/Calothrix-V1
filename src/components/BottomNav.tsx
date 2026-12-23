@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { BarChart3, Droplets, Dumbbell, Home, Plus, Utensils } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
 import type { AppPage } from '../types/calothrix';
@@ -5,6 +6,38 @@ import { CalothrixLogo } from './Icons';
 
 export function BottomNav() {
   const { activePage, workoutSubView, todayTrainerOpen, progressTab, navigateTo, setPlusSheetOpen, setProfileOpen } = useCalothrix();
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const isTextInput = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if (tag === 'INPUT') {
+        const type = (target as HTMLInputElement).type;
+        return !['checkbox', 'radio', 'range', 'file', 'button', 'submit'].includes(type);
+      }
+      return target.isContentEditable;
+    };
+
+    const handleFocusIn = (e: FocusEvent) => {
+      if (isTextInput(e.target)) setKeyboardOpen(true);
+    };
+    const handleFocusOut = () => {
+      window.setTimeout(() => {
+        if (!isTextInput(document.activeElement)) {
+          setKeyboardOpen(false);
+        }
+      }, 60);
+    };
+
+    window.addEventListener('focusin', handleFocusIn);
+    window.addEventListener('focusout', handleFocusOut);
+    return () => {
+      window.removeEventListener('focusin', handleFocusIn);
+      window.removeEventListener('focusout', handleFocusOut);
+    };
+  }, []);
 
   if ((activePage === 'workout' && workoutSubView === 'active-session') || activePage === 'log-weight') {
     return null;
@@ -131,12 +164,13 @@ export function BottomNav() {
       </aside>
 
       {/* Mobile Floating 5-Slot Bottom Navigation (< lg) — Today, Workout setup & Progress (Overview) */}
-      {((activePage === 'today' && !todayTrainerOpen) ||
-        (activePage === 'progress' && progressTab !== 'photos') ||
-        (activePage === 'workout' && workoutSubView === 'setup')) && (
+      {!keyboardOpen &&
+        ((activePage === 'today' && !todayTrainerOpen) ||
+          (activePage === 'progress' && progressTab !== 'photos') ||
+          (activePage === 'workout' && workoutSubView === 'setup')) && (
         <nav
           aria-label="Primary navigation"
-          className="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md z-20 px-5 pointer-events-none"
+          className="lg:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-full max-w-md z-20 px-4 sm:px-5 pointer-events-none"
         >
           <div className="pointer-events-auto relative grid grid-cols-5 items-center p-1.5 rounded-full bg-surface/95 backdrop-blur-md border border-outline-variant shadow-[0_8px_24px_rgba(17,24,39,0.08)]">
             <button

@@ -611,7 +611,7 @@ export function CoachPlanDetailView({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <div className="flex flex-col gap-1">
+              <div className="min-w-0 flex flex-col gap-1">
                 <label htmlFor="p-kcal" className="font-label text-xs text-on-surface-variant">
                   Calories (kcal)
                 </label>
@@ -623,10 +623,10 @@ export function CoachPlanDetailView({
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, kcal: Math.max(0, Number(e.target.value) || 0) }))
                   }
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="min-w-0 flex flex-col gap-1">
                 <label htmlFor="p-pro" className="font-label text-xs text-on-surface-variant">
                   Protein (g)
                 </label>
@@ -638,10 +638,10 @@ export function CoachPlanDetailView({
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, protein: Math.max(0, Number(e.target.value) || 0) }))
                   }
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="min-w-0 flex flex-col gap-1">
                 <label htmlFor="p-carbs" className="font-label text-xs text-on-surface-variant">
                   Carbs (g)
                 </label>
@@ -653,10 +653,10 @@ export function CoachPlanDetailView({
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, carbs: Math.max(0, Number(e.target.value) || 0) }))
                   }
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="min-w-0 flex flex-col gap-1">
                 <label htmlFor="p-fat" className="font-label text-xs text-on-surface-variant">
                   Fat (g)
                 </label>
@@ -668,10 +668,10 @@ export function CoachPlanDetailView({
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, fat: Math.max(0, Number(e.target.value) || 0) }))
                   }
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="min-w-0 flex flex-col gap-1">
                 <label htmlFor="p-fibre" className="font-label text-xs text-on-surface-variant">
                   Fibre (g)
                 </label>
@@ -683,10 +683,10 @@ export function CoachPlanDetailView({
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, fibre: Math.max(0, Number(e.target.value) || 0) }))
                   }
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="min-w-0 flex flex-col gap-1">
                 <label htmlFor="p-water" className="font-label text-xs text-on-surface-variant">
                   Water (ml)
                 </label>
@@ -701,7 +701,7 @@ export function CoachPlanDetailView({
                       waterGoalMl: Math.max(0, Number(e.target.value) || 0),
                     }))
                   }
-                  className="min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
             </div>
@@ -715,7 +715,7 @@ export function CoachPlanDetailView({
                 rows={3}
                 value={draft.dietaryNotes}
                 onChange={(e) => setDraft((d) => ({ ...d, dietaryNotes: e.target.value }))}
-                className="px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary resize-none"
+                className="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary resize-none"
               />
             </div>
           </div>
@@ -756,8 +756,8 @@ export function CoachPlanDetailView({
         <div className="flex flex-col gap-3">
           {planKind === 'meal' && (
             <section className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex flex-col flex-1 min-w-0 gap-1">
+              <div className="flex items-end justify-between gap-2 flex-wrap">
+                <div className="flex flex-col flex-1 min-w-[160px] gap-1">
                   <label
                     htmlFor="mp-detail-name"
                     className="font-label text-[11px] font-semibold text-on-surface-variant"
@@ -769,13 +769,13 @@ export function CoachPlanDetailView({
                     type="text"
                     value={draft.name}
                     onChange={(e) => persistDraft({ ...draft, name: e.target.value })}
-                    className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/80 font-title text-sm font-semibold text-on-surface outline-none focus:bg-surface focus:border-primary"
+                    className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/80 font-title text-sm font-semibold text-on-surface outline-none focus:bg-surface focus:border-primary"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => setScreen('nutrition-targets')}
-                  className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container shrink-0 self-end whitespace-nowrap"
+                  className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container shrink-0 whitespace-nowrap"
                 >
                   Edit Macros
                 </button>
@@ -787,7 +787,7 @@ export function CoachPlanDetailView({
                 <div className="h-full bg-macro-fat" style={{ width: `${macroPct.f}%` }} />
               </div>
 
-              <div className="flex items-center justify-between gap-2 text-xs font-label tabular-nums text-on-surface-variant">
+              <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-label tabular-nums text-on-surface-variant">
                 <div className="flex items-center gap-3">
                   <span className="font-semibold text-macro-protein-text">{draft.protein}g P</span>
                   <span className="font-semibold text-macro-carbs-text">{draft.carbs}g C</span>
@@ -1102,7 +1102,7 @@ export function CoachPlanDetailView({
                   {draft.prescribedMeals.filter((m) => m.slot === newMealSlot).length} selected in {slotLabel}
                 </span>
               </div>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-2 min-[380px]:grid-cols-4 gap-1.5">
                 {SLOT_OPTIONS.map((opt) => {
                   const active = newMealSlot === opt.slot;
                   const slotCount = draft.prescribedMeals.filter((m) => m.slot === opt.slot).length;
@@ -1111,7 +1111,7 @@ export function CoachPlanDetailView({
                       key={opt.slot}
                       type="button"
                       onClick={() => setNewMealSlot(opt.slot)}
-                      className={`min-h-11 px-2 py-1.5 rounded-2xl border font-label text-xs font-semibold flex flex-col items-center justify-center transition-colors ${
+                      className={`min-w-0 min-h-11 px-2 py-1.5 rounded-2xl border font-label text-xs font-semibold flex flex-col items-center justify-center transition-colors ${
                         active
                           ? 'bg-primary text-on-primary border-primary shadow-xs'
                           : 'bg-surface-container-low border-outline-variant/70 text-on-surface hover:bg-surface-container'
@@ -1392,11 +1392,11 @@ export function CoachPlanDetailView({
           <form onSubmit={handleAddMeal} className="flex flex-col gap-4">
             {/* Optional Meal Photo Card */}
             <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="font-label text-xs font-semibold text-on-surface-variant">
                   Meal Photo (Optional)
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <input
                     ref={mealPhotoInputRef}
                     type="file"
@@ -1409,7 +1409,7 @@ export function CoachPlanDetailView({
                     type="button"
                     disabled={newMealUploadingPhoto}
                     onClick={() => mealPhotoInputRef.current?.click()}
-                    className="min-h-8 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface inline-flex items-center gap-1 hover:bg-surface-container"
+                    className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface inline-flex items-center gap-1 hover:bg-surface-container"
                   >
                     {newMealUploadingPhoto ? (
                       <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
@@ -1421,7 +1421,7 @@ export function CoachPlanDetailView({
                   <button
                     type="button"
                     onClick={() => setNewMealShowGallery((v) => !v)}
-                    className="min-h-8 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface inline-flex items-center gap-1 hover:bg-surface-container"
+                    className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface inline-flex items-center gap-1 hover:bg-surface-container"
                   >
                     <ImagePlus className="w-3 h-3" aria-hidden="true" />
                     <span>Gallery</span>
@@ -1433,7 +1433,7 @@ export function CoachPlanDetailView({
                         setNewMealImageUrl('');
                         setNewMealImageError(false);
                       }}
-                      className="min-h-8 px-2.5 rounded-full text-brand-coral font-label text-[11px] font-semibold hover:bg-brand-coral/10"
+                      className="min-h-9 px-2.5 rounded-full text-brand-coral font-label text-[11px] font-semibold hover:bg-brand-coral/10"
                     >
                       Remove
                     </button>
@@ -1492,7 +1492,7 @@ export function CoachPlanDetailView({
                 <span className="font-label text-xs font-semibold text-on-surface-variant">
                   Meal Slot
                 </span>
-                <div className="grid grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-2 min-[380px]:grid-cols-4 gap-1.5">
                   {SLOT_OPTIONS.map((opt) => {
                     const active = newMealSlot === opt.slot;
                     return (
@@ -1500,7 +1500,7 @@ export function CoachPlanDetailView({
                         key={opt.slot}
                         type="button"
                         onClick={() => setNewMealSlot(opt.slot)}
-                        className={`min-h-10 px-2 rounded-xl border font-label text-xs font-semibold transition-colors ${
+                        className={`min-w-0 min-h-10 px-2 rounded-xl border font-label text-xs font-semibold transition-colors ${
                           active
                             ? 'bg-primary text-on-primary border-primary'
                             : 'bg-surface-container-low border-outline-variant/70 text-on-surface'
@@ -1586,7 +1586,7 @@ export function CoachPlanDetailView({
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="flex flex-col gap-1">
+                <div className="min-w-0 flex flex-col gap-1">
                   <label htmlFor="m-kcal" className="font-label text-[11px] text-on-surface-variant">
                     kcal
                   </label>
@@ -1596,10 +1596,10 @@ export function CoachPlanDetailView({
                     inputMode="numeric"
                     value={newMealKcal}
                     onChange={(e) => setNewMealKcal(e.target.value)}
-                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
                   />
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="min-w-0 flex flex-col gap-1">
                   <label htmlFor="m-p" className="font-label text-[11px] text-on-surface-variant">
                     Protein
                   </label>
@@ -1609,10 +1609,10 @@ export function CoachPlanDetailView({
                     inputMode="numeric"
                     value={newMealProtein}
                     onChange={(e) => setNewMealProtein(e.target.value)}
-                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
                   />
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="min-w-0 flex flex-col gap-1">
                   <label htmlFor="m-c" className="font-label text-[11px] text-on-surface-variant">
                     Carbs
                   </label>
@@ -1622,10 +1622,10 @@ export function CoachPlanDetailView({
                     inputMode="numeric"
                     value={newMealCarbs}
                     onChange={(e) => setNewMealCarbs(e.target.value)}
-                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
                   />
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="min-w-0 flex flex-col gap-1">
                   <label htmlFor="m-f" className="font-label text-[11px] text-on-surface-variant">
                     Fat
                   </label>
@@ -1635,7 +1635,7 @@ export function CoachPlanDetailView({
                     inputMode="numeric"
                     value={newMealFat}
                     onChange={(e) => setNewMealFat(e.target.value)}
-                    className="min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
                   />
                 </div>
               </div>
@@ -2347,28 +2347,28 @@ export function CoachPlanDetailView({
         <div className="h-full bg-macro-fat" style={{ width: `${macroPct.f}%` }} />
       </div>
 
-      <div className="grid grid-cols-3 gap-2 tabular-nums">
-        <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2 tabular-nums">
+        <div className="min-w-0 rounded-2xl bg-surface-container-low py-2 px-2 sm:px-3 flex flex-col">
           <span className="font-mono text-sm font-semibold text-on-surface">
             {draft.protein}g
           </span>
-          <span className="font-label text-[11px] text-macro-protein-text font-medium">
+          <span className="font-label text-[10.5px] sm:text-[11px] text-macro-protein-text font-medium truncate">
             Protein ({macroPct.p}%)
           </span>
         </div>
-        <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
+        <div className="min-w-0 rounded-2xl bg-surface-container-low py-2 px-2 sm:px-3 flex flex-col">
           <span className="font-mono text-sm font-semibold text-on-surface">
             {draft.carbs}g
           </span>
-          <span className="font-label text-[11px] text-macro-carbs-text font-medium">
+          <span className="font-label text-[10.5px] sm:text-[11px] text-macro-carbs-text font-medium truncate">
             Carbs ({macroPct.c}%)
           </span>
         </div>
-        <div className="rounded-2xl bg-surface-container-low py-2 px-3 flex flex-col">
+        <div className="min-w-0 rounded-2xl bg-surface-container-low py-2 px-2 sm:px-3 flex flex-col">
           <span className="font-mono text-sm font-semibold text-on-surface">
             {draft.fat}g
           </span>
-          <span className="font-label text-[11px] text-macro-fat-text font-medium">
+          <span className="font-label text-[10.5px] sm:text-[11px] text-macro-fat-text font-medium truncate">
             Fat ({macroPct.f}%)
           </span>
         </div>
@@ -2494,9 +2494,9 @@ function PlanShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -2507,7 +2507,7 @@ function PlanShell({
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
             <div className="flex flex-col min-w-0">
-              <h1 className="font-headline text-xl font-bold text-on-surface truncate leading-tight">
+              <h1 className="font-headline text-lg sm:text-xl font-bold text-on-surface truncate leading-tight">
                 {title}
               </h1>
               <p className="font-body text-xs text-on-surface-variant truncate">{subtitle}</p>
@@ -2517,7 +2517,7 @@ function PlanShell({
           {rightSlot}
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">{children}</main>
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">{children}</main>
       </div>
     </div>
   );

@@ -1735,7 +1735,7 @@ export function CoachDashboardPage() {
   const hideChromeForSubPage = isPlansSubPage || isProfileSubPage;
 
   return (
-    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col lg:pl-64 overflow-x-clip">
+    <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col lg:pl-64 overflow-x-clip">
       <CoachSidebar
         activeTab={activeTab}
         setActiveTab={(tab) => {
@@ -1790,7 +1790,7 @@ export function CoachDashboardPage() {
                 type="button"
                 onClick={handleOpenInviteQrPage}
                 aria-label="Open coach QR code"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.05)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+                className="inline-flex items-center gap-1.5 min-h-9 px-3 py-1.5 rounded-full bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.05)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
               >
                 <QrCode className="w-4 h-4" aria-hidden="true" />
                 <span>QR Pass</span>
@@ -1805,27 +1805,27 @@ export function CoachDashboardPage() {
             className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-4 ${
               filteredClients.length === 0
                 ? 'pb-0'
-                : 'pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10'
+                : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-10'
             }`}
           >
             {/* Summary KPI Strip (All 3 KPIs Interactive) */}
-            <section aria-label="Coaching summary" className="grid grid-cols-3 gap-2.5 items-stretch">
+            <section aria-label="Coaching summary" className="grid grid-cols-3 gap-2 sm:gap-2.5 items-stretch">
               <button
                 type="button"
                 onClick={() => setStatusFilter('all')}
-                className={`rounded-3xl bg-surface border shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex flex-col justify-between gap-1 text-left hover:bg-surface-container-low/60 active:scale-[0.98] transition-all ${
+                className={`min-w-0 rounded-3xl bg-surface border shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-2.5 sm:p-3.5 flex flex-col justify-between gap-1 text-left hover:bg-surface-container-low/60 active:scale-[0.98] transition-all ${
                   statusFilter === 'all' ? 'border-primary/45 ring-1 ring-primary/15' : 'border-outline-variant/80'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                <div className="flex items-center justify-between gap-1 min-w-0">
+                  <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
                     Active
                   </span>
-                  <span className="font-label text-[10px] font-semibold text-brand-green tabular-nums">
+                  <span className="font-label text-[10px] font-semibold text-brand-green tabular-nums shrink-0">
                     {rosterMetrics.onTrack} ok
                   </span>
                 </div>
-                <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-tight">
+                <span className="font-headline text-lg sm:text-xl font-bold text-on-surface tabular-nums leading-tight">
                   {rosterMetrics.all}
                 </span>
               </button>
@@ -1833,17 +1833,17 @@ export function CoachDashboardPage() {
               <button
                 type="button"
                 onClick={() => setStatusFilter('ontrack')}
-                className={`rounded-3xl bg-surface border shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex flex-col justify-between gap-1 text-left hover:bg-surface-container-low/60 active:scale-[0.98] transition-all ${
+                className={`min-w-0 rounded-3xl bg-surface border shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-2.5 sm:p-3.5 flex flex-col justify-between gap-1 text-left hover:bg-surface-container-low/60 active:scale-[0.98] transition-all ${
                   statusFilter === 'ontrack' ? 'border-primary/45 ring-1 ring-primary/15' : 'border-outline-variant/80'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                <div className="flex items-center justify-between gap-1 min-w-0">
+                  <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
                     Adherence
                   </span>
-                  <TrendingUp className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
+                  <TrendingUp className="w-3.5 h-3.5 text-brand-green shrink-0" aria-hidden="true" />
                 </div>
-                <span className="font-headline text-xl font-bold text-brand-green tabular-nums leading-tight">
+                <span className="font-headline text-lg sm:text-xl font-bold text-brand-green tabular-nums leading-tight">
                   {rosterMetrics.avgAdherence}%
                 </span>
               </button>
@@ -1851,17 +1851,17 @@ export function CoachDashboardPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('checkins')}
-                className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex flex-col justify-between gap-1 text-left hover:bg-surface-container-low/60 active:scale-[0.98] transition-all"
+                className="min-w-0 rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-2.5 sm:p-3.5 flex flex-col justify-between gap-1 text-left hover:bg-surface-container-low/60 active:scale-[0.98] transition-all"
               >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                <div className="flex items-center justify-between gap-1 min-w-0">
+                  <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
                     Check-ins
                   </span>
                   {rosterMetrics.review > 0 && (
-                    <span className="w-2 h-2 rounded-full bg-brand-coral" aria-hidden="true" />
+                    <span className="w-2 h-2 rounded-full bg-brand-coral shrink-0" aria-hidden="true" />
                   )}
                 </div>
-                <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-tight">
+                <span className="font-headline text-lg sm:text-xl font-bold text-on-surface tabular-nums leading-tight">
                   {rosterMetrics.review}
                 </span>
               </button>
@@ -1870,7 +1870,7 @@ export function CoachDashboardPage() {
             {/* Search & Filter Pills */}
             <section aria-label="Filter clients" className="flex flex-col gap-2.5">
               <div className="flex items-center gap-2">
-                <div className="relative flex items-center flex-1">
+                <div className="relative flex items-center flex-1 min-w-0">
                   <Search
                     className="w-[18px] h-[18px] text-on-surface-variant absolute left-3.5 pointer-events-none"
                     aria-hidden="true"
@@ -2068,7 +2068,7 @@ export function CoachDashboardPage() {
             className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-5 ${
               allClients.length === 0
                 ? 'pb-0'
-                : 'pb-[calc(7.25rem+env(safe-area-inset-bottom))] lg:pb-10'
+                : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-10'
             }`}
           >
             {lastDeclinedRequestUndo && (
@@ -2178,7 +2178,7 @@ export function CoachDashboardPage() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 text-xs font-label text-on-surface-variant tabular-nums">
+                      <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-label text-on-surface-variant tabular-nums">
                         <span>
                           {req.currentWeightKg.toFixed(1)} kg → {req.targetWeightKg.toFixed(1)} kg ·{' '}
                           {req.kcalTarget.toLocaleString()} kcal · {req.proteinTarget}g P
@@ -2356,7 +2356,7 @@ export function CoachDashboardPage() {
                             {client.lastCheckIn}
                           </p>
 
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <button
                               type="button"
                               onClick={() => handleOpenClient(client.id)}

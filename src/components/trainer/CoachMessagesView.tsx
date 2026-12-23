@@ -395,77 +395,78 @@ export function CoachMessagesView({
   ];
 
   return (
-    <div className="min-h-[100svh] bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
-      <div className="min-h-[100svh] lg:min-h-[calc(100svh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative bg-surface lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden">
-        {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface border-b border-outline-variant px-5 pt-4 pb-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] lg:min-h-[calc(100dvh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative bg-surface lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden">
+        {/* Sticky Top Header + Filter Pills */}
+        <div className="sticky top-0 z-20 bg-surface">
+          <header className="border-b border-outline-variant px-4 sm:px-5 pt-4 pb-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Back to Your Trainer"
+                className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
+              >
+                <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              </button>
+
+              <div className="relative shrink-0">
+                <div className="w-10 h-10 rounded-full bg-primary text-on-primary font-title text-[15px] font-semibold flex items-center justify-center">
+                  {trainerProfile.initials}
+                </div>
+                <span
+                  className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-accent-emerald ring-2 ring-surface"
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="flex flex-col min-w-0">
+                <h1 className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
+                  {displayName}
+                </h1>
+                <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
+                  Coach Updates &amp; Messages
+                </span>
+              </div>
+            </div>
+
             <button
               type="button"
-              onClick={onBack}
-              aria-label="Back to Your Trainer"
-              className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
+              onClick={() => onViewPlan()}
+              className="px-3 py-1.5 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container-low"
             >
-              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              View Plan
             </button>
+          </header>
 
-            <div className="relative shrink-0">
-              <div className="w-10 h-10 rounded-full bg-primary text-on-primary font-title text-[15px] font-semibold flex items-center justify-center">
-                {trainerProfile.initials}
-              </div>
-              <span
-                className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-accent-emerald ring-2 ring-surface"
-                aria-hidden="true"
-              />
-            </div>
-
-            <div className="flex flex-col min-w-0">
-              <h1 className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
-                {displayName}
-              </h1>
-              <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
-                Coach Updates &amp; Messages
-              </span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onViewPlan()}
-            className="px-3 py-1.5 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container-low"
+          <div
+            className="border-b border-outline-variant px-4 sm:px-5 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar"
+            role="group"
+            aria-label="Filter coach updates"
           >
-            View Plan
-          </button>
-        </header>
-
-        {/* Filter Pills */}
-        <div
-          className="sticky top-[67px] z-10 bg-surface border-b border-outline-variant px-5 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar"
-          role="group"
-          aria-label="Filter coach updates"
-        >
-          {filterButtons.map((btn) => {
-            const isSelected = filter === btn.id;
-            return (
-              <button
-                key={btn.id}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setFilter(btn.id)}
-                className={`px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 ${
-                  isSelected
-                    ? 'bg-primary text-on-primary'
-                    : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
-                }`}
-              >
-                {btn.label}
-              </button>
-            );
-          })}
+            {filterButtons.map((btn) => {
+              const isSelected = filter === btn.id;
+              return (
+                <button
+                  key={btn.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setFilter(btn.id)}
+                  className={`px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 ${
+                    isSelected
+                      ? 'bg-primary text-on-primary'
+                      : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
+                  }`}
+                >
+                  {btn.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Activity & Chat Feed */}
-        <main className="flex-1 px-5 py-4 flex flex-col gap-4">
+        <main className="flex-1 px-4 sm:px-5 py-4 flex flex-col gap-4">
           {yesterdayVisible.length > 0 && (
             <>
               <div className="flex justify-center">
@@ -500,7 +501,7 @@ export function CoachMessagesView({
         </main>
 
         {/* Quick Replies + Composer */}
-        <footer className="sticky bottom-0 z-20 bg-surface border-t border-outline-variant px-5 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-2.5">
+        <footer className="sticky bottom-0 z-20 bg-surface border-t border-outline-variant px-4 sm:px-5 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-2.5">
           <div
             className="flex items-center gap-2 overflow-x-auto no-scrollbar"
             aria-label="Quick replies"
@@ -524,7 +525,7 @@ export function CoachMessagesView({
               onChange={(e) => setDraft(e.target.value)}
               placeholder={`Message ${displayName}...`}
               aria-label={`Message ${displayName}`}
-              className="flex-1 rounded-full border border-outline-variant bg-surface-container-low px-4 py-2.5 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none"
+              className="flex-1 min-w-0 rounded-full border border-outline-variant bg-surface-container-low px-4 py-2.5 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none"
             />
             <button
               type="submit"

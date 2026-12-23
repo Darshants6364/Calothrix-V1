@@ -265,10 +265,10 @@ export function EditDayView({
   }
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex flex-col">
-      <div className="min-h-screen w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col relative">
+    <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col relative">
         {/* Header */}
-        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-5 lg:px-8 pt-4 pb-2 flex items-center gap-3">
+        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-4 pb-2 flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
@@ -298,7 +298,13 @@ export function EditDayView({
           </button>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-1 pb-24 flex flex-col gap-3.5">
+        <main
+          className={`flex-1 px-4 sm:px-5 lg:px-8 pt-1 flex flex-col gap-3.5 ${
+            lastRemoved || lastSplitSnapshot
+              ? 'pb-20'
+              : 'pb-[max(1.25rem,env(safe-area-inset-bottom))]'
+          }`}
+        >
           {/* Multi-Day Switcher (when reviewing full plan) */}
           {planDays && planDays.length > 0 && onSelectPlanDay && (
             <div

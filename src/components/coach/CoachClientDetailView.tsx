@@ -480,7 +480,7 @@ export function CoachClientDetailView({
   };
 
   const DaySelectorStrip = (
-    <div className="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+    <div className="grid grid-cols-7 gap-1 min-w-0 py-0.5">
       {client.days7.map((d, idx) => {
         const isSelected = idx === selectedDayIdx;
         const isToday = idx === client.days7.length - 1;
@@ -491,7 +491,7 @@ export function CoachClientDetailView({
             key={d.dateISO}
             type="button"
             onClick={() => handleSelectDay(idx)}
-            className={`min-w-[46px] flex-1 py-2 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors ${
+            className={`min-w-0 w-full py-1.5 px-0.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors ${
               isSelected
                 ? 'bg-primary text-on-primary'
                 : 'bg-surface border border-outline-variant/80 text-on-surface hover:bg-surface-container-low'
@@ -680,7 +680,7 @@ export function CoachClientDetailView({
         : 'text-on-surface-variant';
 
     return (
-      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] overflow-x-clip bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
         <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
           {/* Contextual Header */}
           <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
@@ -725,7 +725,7 @@ export function CoachClientDetailView({
           </header>
 
           {/* Main Content */}
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
             {/* Client Snapshot Card (Taps -> Progress Page) */}
             <button
               type="button"
@@ -928,7 +928,7 @@ export function CoachClientDetailView({
                         ? 'grid-cols-3'
                         : overviewStats.splitTiles.length >= 5
                         ? 'grid-cols-3 sm:grid-cols-6'
-                        : 'grid-cols-4'
+                        : 'grid-cols-2 min-[380px]:grid-cols-4'
                     }`}
                   >
                     {overviewStats.splitTiles.map((tile) => (
@@ -939,7 +939,7 @@ export function CoachClientDetailView({
                           setSelectedSplitDayIdx(tile.dayIndex);
                           setScreen('workouts');
                         }}
-                        className={`min-h-10 inline-flex flex-col items-center justify-center py-1.5 px-2 rounded-xl font-label transition-colors active:scale-95 ${
+                        className={`min-w-0 min-h-10 overflow-hidden inline-flex flex-col items-center justify-center py-1.5 px-2 rounded-xl font-label transition-colors active:scale-95 ${
                           tile.done
                             ? 'bg-primary text-on-primary'
                             : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
@@ -1068,7 +1068,7 @@ export function CoachClientDetailView({
   // =========================================================================
   if (screen === 'nutrition' && selectedDay) {
     return (
-      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] overflow-x-clip bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
         <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
           <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -1099,11 +1099,11 @@ export function CoachClientDetailView({
             </button>
           </header>
 
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
             {DaySelectorStrip}
 
             {/* Concentric Rings + Progress Bars */}
-            <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex items-center gap-4">
+            <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex items-center gap-3 sm:gap-4 flex-wrap min-[350px]:flex-nowrap">
               <MacroConcentricRings
                 protein={selectedDayTotals.protein}
                 proteinGoal={client.proteinTarget}
@@ -1333,7 +1333,7 @@ export function CoachClientDetailView({
                   value={dayCommentDraft}
                   onChange={(e) => setDayCommentDraft(e.target.value)}
                   placeholder="Leave feedback on today's meals or macros..."
-                  className="flex-1 min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                  className="flex-1 min-w-0 min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                 />
                 <button
                   type="submit"
@@ -1363,7 +1363,7 @@ export function CoachClientDetailView({
   // =========================================================================
   if (screen === 'workouts') {
     return (
-      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] overflow-x-clip bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
         <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
           <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -1394,7 +1394,7 @@ export function CoachClientDetailView({
             </button>
           </header>
 
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
             {/* Weekly Program Strip */}
             <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3.5">
               <div className="flex items-center justify-between">
@@ -1511,7 +1511,7 @@ export function CoachClientDetailView({
                                   type="text"
                                   value={editingSetsReps}
                                   onChange={(e) => setEditingSetsReps(e.target.value)}
-                                  className="w-20 min-h-10 px-2 rounded-lg bg-surface-container-low border border-outline-variant font-mono text-xs"
+                                  className="w-16 sm:w-20 min-w-0 min-h-10 px-2 rounded-lg bg-surface-container-low border border-outline-variant font-mono text-xs"
                                 />
                                 <button
                                   type="button"
@@ -1713,7 +1713,7 @@ export function CoachClientDetailView({
   // =========================================================================
   if (screen === 'add-exercise') {
     return (
-      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] overflow-x-clip bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
         <div className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 flex flex-col">
           <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center gap-3">
             <button
@@ -1734,7 +1734,7 @@ export function CoachClientDetailView({
             </div>
           </header>
 
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-3">
             <WorkoutBodyMap
               selectedMuscles={selectedMuscles}
               onToggleMuscle={(id) => {
@@ -1807,7 +1807,7 @@ export function CoachClientDetailView({
                 value={customExName}
                 onChange={(e) => setCustomExName(e.target.value)}
                 placeholder="Or add custom exercise..."
-                className="flex-1 min-h-11 px-3.5 rounded-2xl bg-surface border border-outline-variant/80 text-sm text-on-surface outline-none focus:border-primary"
+                className="flex-1 min-w-0 min-h-11 px-3.5 rounded-2xl bg-surface border border-outline-variant/80 text-sm text-on-surface outline-none focus:border-primary"
               />
               <button
                 type="submit"
@@ -1862,7 +1862,7 @@ export function CoachClientDetailView({
   // =========================================================================
   if (screen === 'messages') {
     return (
-      <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+      <div className="min-h-[100dvh] overflow-x-clip bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
         <div className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 flex flex-col">
           <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -1894,7 +1894,7 @@ export function CoachClientDetailView({
             )}
           </header>
 
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-24 flex flex-col gap-3">
+          <main className="flex-1 px-5 lg:px-8 pt-4 pb-4 flex flex-col gap-3">
             <div className="rounded-2xl bg-surface border border-outline-variant/80 p-3.5">
               <span className="font-label text-[11px] font-semibold text-on-surface-variant">
                 Latest Check-in Note
@@ -1934,7 +1934,7 @@ export function CoachClientDetailView({
               value={messageDraft}
               onChange={(e) => setMessageDraft(e.target.value)}
               placeholder={`Message ${client.name}...`}
-              className="flex-1 min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+              className="flex-1 min-w-0 min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
             />
             <button
               type="submit"
@@ -1953,7 +1953,7 @@ export function CoachClientDetailView({
   // PAGE 7: AI COACH COPILOT
   // =========================================================================
   return (
-    <div className="min-h-[100svh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
+    <div className="min-h-[100dvh] overflow-x-clip bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
       <div className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 flex flex-col">
         <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -1985,7 +1985,7 @@ export function CoachClientDetailView({
           </button>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-24 flex flex-col gap-4">
+        <main className="flex-1 px-5 lg:px-8 pt-4 pb-4 flex flex-col gap-4">
           {(aiError || chatError) && (
             <div className="rounded-2xl bg-brand-coral/10 border border-brand-coral/40 px-4 py-3 text-xs text-on-surface">
               {aiError || chatError}
@@ -2082,7 +2082,7 @@ export function CoachClientDetailView({
             value={chatInput}
             onChange={(e) => setChatInput(e.target.value)}
             placeholder="Ask AI about this client..."
-            className="flex-1 min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+            className="flex-1 min-w-0 min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
           />
           <button
             type="submit"
