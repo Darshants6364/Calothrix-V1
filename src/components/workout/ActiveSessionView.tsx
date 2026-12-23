@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  BookOpen,
   Check,
   ChevronDown,
   Flame,
   Minus,
+  Pause,
   Pencil,
+  Play,
   Plus,
   Share,
   Trophy,
   X,
 } from 'lucide-react';
+import { resolveExerciseGuide } from '../../data/exerciseGuideData';
 import type {
   CompletedMuscleGroupSummary,
   CompletedWorkoutSummary,
@@ -24,6 +28,7 @@ import {
   type CatalogExercise,
   type MuscleCategory,
 } from './exerciseCatalog';
+import { ExerciseGuideView, MovementDiagramFallback } from './ExerciseGuideView';
 import { ShareWorkoutModal } from './ShareWorkoutModal';
 
 interface ActiveSessionViewProps {
@@ -32,6 +37,7 @@ interface ActiveSessionViewProps {
   shortDateUpper: string;
   focusHeadline: string;
   trackedExercises: TrackedExercise[];
+  userGender?: 'Male' | 'Female' | 'Other';
   onBack: () => void;
   onFinish: (summary: {
     name: string;
@@ -240,6 +246,7 @@ export function ActiveSessionView({
   shortDateUpper,
   focusHeadline,
   trackedExercises,
+  userGender = 'Male',
   onBack,
   onFinish,
 }: ActiveSessionViewProps) {
@@ -279,9 +286,42 @@ export function ActiveSessionView({
   // Share workout modal state (after workout complete)
   const [shareOpen, setShareOpen] = useState(false);
 
+  // Looping exercise demonstration preview & full guide overlay
+  const [demoPhase, setDemoPhase] = useState<0 | 1>(0);
+  const [demoPlaying, setDemoPlaying] = useState(true);
+  const [failedDemoUrls, setFailedDemoUrls] = useState<Record<string, boolean>>({});
+  const [guideOpen, setGuideOpen] = useState(false);
+
   const currentGroup = groups[groupIdx] ?? groups[0];
   const currentExercise =
     currentGroup?.exercises[exIdx] ?? currentGroup?.exercises[0];
+
+  const currentGuide = useMemo(
+    () =>
+      currentExercise
+        ? resolveExerciseGuide(currentExercise.name, {
+            setsReps: currentExercise.setsReps,
+            muscleGroup: currentExercise.muscle,
+          })
+        : null,
+    [currentExercise?.name, currentExercise?.setsReps, currentExercise?.muscle]
+  );
+
+  // Reset animation phase when switching exercises
+  useEffect(() => {
+    setDemoPhase(0);
+  }, [currentExercise?.id]);
+
+  // Loop 2-frame workout preview like a GIF during active sets
+  useEffect(() => {
+    if (phase !== 'active-set' || !demoPlaying || guideOpen || !currentExercise) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setDemoPhase((prev) => (prev === 0 ? 1 : 0));
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [phase, demoPlaying, demoPhase, guideOpen, currentExercise?.id]);
 
   // Live session timer
   useEffect(() => {
@@ -1114,6 +1154,100 @@ export function ActiveSessionView({
           </p>
         </section>
 
+        {/* Looping Exercise Preview Card (active set phase) */}
+        {phase === 'active-set' && currentGuide && (() => {
+          const demoMedia =
+            userGender === 'Female'
+              ? currentGuide.female ?? currentGuide.male
+              : currentGuide.male ?? currentGuide.female;
+          const hasWorkingDemo =
+            Boolean(demoMedia?.start && demoMedia?.pull) &&
+            !failedDemoUrls[demoMedia!.start] &&
+            !failedDemoUrls[demoMedia!.pull];
+          const isPull = demoPhase === 1;
+
+          return (
+            <section
+              aria-label={`${currentExercise.name} form preview`}
+              className="relative w-full aspect-[16/10] sm:aspect-[4/3] rounded-[20px] overflow-hidden bg-surface-container-low border border-outline-variant shrink-0"
+            >
+              {hasWorkingDemo && demoMedia ? (
+                <>
+                  <img
+                    src={demoMedia.start}
+                    alt={`${currentGuide.title} starting position`}
+                    referrerPolicy="no-referrer"
+                    onError={() =>
+                      setFailedDemoUrls((prev) => ({ ...prev, [demoMedia.start]: true }))
+                    }
+                    className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                      isPull ? 'opacity-0' : 'opacity-100'
+                    }`}
+                  />
+                  <img
+                    src={demoMedia.pull}
+                    alt={`${currentGuide.title} peak movement`}
+                    referrerPolicy="no-referrer"
+                    onError={() =>
+                      setFailedDemoUrls((prev) => ({ ...prev, [demoMedia.pull]: true }))
+                    }
+                    className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                      isPull ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
+                </>
+              ) : (
+                <MovementDiagramFallback
+                  visual={currentGuide.movementVisual}
+                  isPull={isPull}
+                  title={currentGuide.title}
+                />
+              )}
+
+              {/* Top-left Phase Indicator */}
+              <div className="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/80 text-on-primary backdrop-blur-sm">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                    isPull ? 'bg-brand-lime' : 'bg-on-primary/70'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="font-label text-[11px] leading-[14px] font-medium">
+                  {isPull ? currentGuide.phase2 : currentGuide.phase1}
+                </span>
+              </div>
+
+              {/* Bottom Controls: Play/Pause + Open Full Guide */}
+              <div className="absolute bottom-2.5 inset-x-2.5 z-10 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDemoPlaying((prev) => !prev)}
+                  aria-label={demoPlaying ? 'Pause form preview' : 'Play form preview'}
+                  aria-pressed={demoPlaying}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/85 text-on-primary backdrop-blur-sm font-label text-xs font-semibold active:scale-95 transition-transform"
+                >
+                  {demoPlaying ? (
+                    <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                  ) : (
+                    <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                  )}
+                  <span>{demoPlaying ? 'Pause' : 'Play'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(true)}
+                  aria-label={`Open full guide for ${currentExercise.name}`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface/95 text-on-surface border border-outline-variant/80 backdrop-blur-sm font-label text-xs font-semibold active:scale-95 transition-transform hover:bg-surface"
+                >
+                  <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Full guide</span>
+                </button>
+              </div>
+            </section>
+          );
+        })()}
+
         {/* Completed Sets */}
         {completedSets.length > 0 && (
           <div className="flex flex-col">
@@ -1127,18 +1261,18 @@ export function ActiveSessionView({
                   setRepsInput(s.reps);
                   setPhase('active-set');
                 }}
-                className="h-11 px-1 flex items-center gap-3 text-left hover:bg-surface-container-low rounded-xl transition-colors"
+                className="h-9 px-1 flex items-center gap-3 text-left hover:bg-surface-container-low rounded-xl transition-colors"
               >
-                <span className="w-[26px] h-[26px] rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
-                  <Check className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
+                <span className="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                  <Check className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
                 </span>
-                <span className="font-title text-[15px] font-semibold text-on-surface flex-1">
+                <span className="font-title text-[14px] font-semibold text-on-surface flex-1">
                   Set {s.setNumber}
                 </span>
                 <span className="font-mono text-sm font-semibold text-on-surface tabular-nums">
                   {formatKg(s.weightKg)} kg × {s.reps}
                 </span>
-                <Pencil className="w-4 h-4 text-outline shrink-0" aria-hidden="true" />
+                <Pencil className="w-3.5 h-3.5 text-outline shrink-0" aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -1230,12 +1364,12 @@ export function ActiveSessionView({
           </>
         ) : (
           <>
-            {/* Active Set Card */}
+            {/* Compact Active Set Card */}
             {activeSet && (
-              <section className="rounded-[20px] border-[1.5px] border-primary bg-surface p-4 flex flex-col gap-3.5">
+              <section className="rounded-[20px] border-[1.5px] border-primary bg-surface p-3.5 flex flex-col gap-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-label text-xs font-semibold text-primary tracking-wider">
-                    SET {activeSet.setNumber}
+                  <span className="font-label text-[11px] font-semibold text-primary tracking-wider uppercase">
+                    Set {activeSet.setNumber}
                   </span>
                   {editingSetId && (
                     <button
@@ -1248,74 +1382,64 @@ export function ActiveSessionView({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {/* Weight Stepper */}
-                  <div className="flex-1 flex flex-col items-center gap-1.5">
-                    <span className="font-label text-xs text-on-surface-variant font-normal">
-                      Weight
+                {/* Compact Horizontal Weight & Reps Row */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  {/* Weight Mini Widget */}
+                  <div className="rounded-2xl bg-surface-container-low px-2.5 py-2 flex flex-col items-center gap-1.5">
+                    <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                      Weight (kg)
                     </span>
-                    <span className="font-headline text-[44px] leading-[46px] tracking-[-0.5px] font-bold text-on-surface tabular-nums">
-                      {formatKg(weightInput)}
-                    </span>
-                    <span className="font-label text-xs text-on-surface-variant font-normal -mt-1">
-                      kg
-                    </span>
-                    <div className="flex items-center gap-3 mt-1">
+                    <div className="w-full flex items-center justify-between gap-1">
                       <button
                         type="button"
                         onClick={() =>
                           setWeightInput((prev) => Math.max(0, prev - 2.5))
                         }
                         aria-label="Decrease weight"
-                        className="w-[46px] h-[46px] rounded-full border border-surface-container-highest bg-surface text-primary flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all"
+                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
-                        <Minus className="w-5 h-5" aria-hidden="true" />
+                        <Minus className="w-4 h-4" aria-hidden="true" />
                       </button>
+                      <span className="font-headline text-[22px] leading-none font-bold text-on-surface tabular-nums">
+                        {formatKg(weightInput)}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setWeightInput((prev) => prev + 2.5)}
                         aria-label="Increase weight"
-                        className="w-[46px] h-[46px] rounded-full border border-surface-container-highest bg-surface text-primary flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all"
+                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
-                        <Plus className="w-5 h-5" aria-hidden="true" />
+                        <Plus className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
 
-                  <span
-                    className="w-px h-[110px] bg-outline-variant"
-                    aria-hidden="true"
-                  />
-
-                  {/* Reps Stepper */}
-                  <div className="flex-1 flex flex-col items-center gap-1.5">
-                    <span className="font-label text-xs text-on-surface-variant font-normal">
+                  {/* Reps Mini Widget */}
+                  <div className="rounded-2xl bg-surface-container-low px-2.5 py-2 flex flex-col items-center gap-1.5">
+                    <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
                       Reps
                     </span>
-                    <span className="font-headline text-[44px] leading-[46px] tracking-[-0.5px] font-bold text-on-surface tabular-nums">
-                      {repsInput}
-                    </span>
-                    <span className="font-label text-xs text-on-surface-variant font-normal -mt-1">
-                      reps
-                    </span>
-                    <div className="flex items-center gap-3 mt-1">
+                    <div className="w-full flex items-center justify-between gap-1">
                       <button
                         type="button"
                         onClick={() =>
                           setRepsInput((prev) => Math.max(1, prev - 1))
                         }
                         aria-label="Decrease reps"
-                        className="w-[46px] h-[46px] rounded-full border border-surface-container-highest bg-surface text-primary flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all"
+                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
-                        <Minus className="w-5 h-5" aria-hidden="true" />
+                        <Minus className="w-4 h-4" aria-hidden="true" />
                       </button>
+                      <span className="font-headline text-[22px] leading-none font-bold text-on-surface tabular-nums">
+                        {repsInput}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setRepsInput((prev) => prev + 1)}
                         aria-label="Increase reps"
-                        className="w-[46px] h-[46px] rounded-full border border-surface-container-highest bg-surface text-primary flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all"
+                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
-                        <Plus className="w-5 h-5" aria-hidden="true" />
+                        <Plus className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -1324,7 +1448,7 @@ export function ActiveSessionView({
                 <button
                   type="button"
                   onClick={handleLogActiveSet}
-                  className="h-[52px] rounded-full bg-primary text-on-primary font-title text-[16px] font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.98] transition-all"
+                  className="h-[46px] rounded-full bg-primary text-on-primary font-title text-[15px] font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.98] transition-all"
                 >
                   {editingSetId ? 'Save set' : 'Log set'}
                 </button>
@@ -1337,7 +1461,7 @@ export function ActiveSessionView({
                 {upcomingSets.map((s) => (
                   <div
                     key={s.id}
-                    className="h-[38px] px-1 flex items-center gap-3 text-outline"
+                    className="h-[34px] px-1 flex items-center gap-3 text-outline"
                   >
                     <span className="w-[26px] h-[26px] rounded-full border-[1.5px] border-surface-container-highest flex items-center justify-center font-mono text-[13px] font-semibold shrink-0">
                       {s.setNumber}
@@ -1369,6 +1493,19 @@ export function ActiveSessionView({
 
         {bottomActionButton}
       </div>
+
+      {/* Full Exercise Guide Overlay (keeps session timer & logged sets intact) */}
+      {guideOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-surface">
+          <ExerciseGuideView
+            initialExerciseName={currentExercise.name}
+            setsRepsOverride={currentExercise.setsReps}
+            muscleGroupOverride={currentExercise.muscle}
+            contextLabel={focusHeadline}
+            onBack={() => setGuideOpen(false)}
+          />
+        </div>
+      )}
     </div>
   );
 }

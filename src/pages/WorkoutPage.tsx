@@ -72,6 +72,7 @@ export function WorkoutPage() {
     logWorkoutSession,
     completedWorkoutsByDate,
     trackedExercises,
+    userProfile,
   } = useCalothrix();
 
   const [selectedWeekdayIdx, setSelectedWeekdayIdx] = useState<number>(() =>
@@ -173,6 +174,7 @@ export function WorkoutPage() {
         shortDateUpper={shortDateUpper}
         focusHeadline={focusHeadline}
         trackedExercises={trackedExercises}
+        userGender={userProfile.gender}
         onBack={() => setWorkoutSubView('setup')}
         onFinish={(summary) => {
           logWorkoutSession({

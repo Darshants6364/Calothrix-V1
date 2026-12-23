@@ -74,6 +74,7 @@ export function TrainerHubPage() {
     logWorkoutSession,
     trackedExercises,
     logMeal,
+    userProfile,
     showToast,
   } = useCalothrix();
 
@@ -267,6 +268,7 @@ export function TrainerHubPage() {
         shortDateUpper={shortDateUpper}
         focusHeadline={selectedPlanDay.focus}
         trackedExercises={trackedExercises}
+        userGender={userProfile.gender}
         onBack={() => setActiveSessionOpen(false)}
         onFinish={(summary) => {
           logWorkoutSession(summary);
