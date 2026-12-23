@@ -1,5 +1,5 @@
 import { rememberOnboarding, restoreOnboarding, clearOnboarding } from '../services/pendingOnboarding';
-import { backend, supabase, errorText, flushState, getNetwork, loadState, saveState, unpackMedia, uploadPrivate, useRemoteList } from '../services/supabase';
+import { backend, clearMediaCache, supabase, errorText, flushState, getNetwork, loadState, saveState, unpackMedia, uploadPrivate, useRemoteList } from '../services/supabase';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { matchSeedRecipeImage, RECIPE_IMAGES, slotToRecipeCategory } from '../utils/recipeMedia';
 import type {
@@ -163,7 +163,7 @@ const DEFAULT_USER_PROFILE: UserProfile = {
   autoFillRecentMeals: true,
   shareNutritionWithTrainer: true,
   shareWorkoutActivity: true,
-  profileVisibility: 'Private',
+  profileVisibility: 'Trainer only',
   usageAnalytics: false,
 };
 
@@ -1246,7 +1246,13 @@ interface CalothrixContextValue {
   trainerWorkoutPlan: WorkoutPlan;
   trainerWorkoutNote: string;
   connectTrainer: (inviteCode?: string) => Promise<boolean>;
-  disconnectTrainer: () => void;
+  disconnectTrainer: () => Promise<boolean>;
+  pendingTrainerConsent: boolean;
+  resolveTrainerConsent: (prefs: {
+    allowSharing: boolean;
+    shareNutrition: boolean;
+    shareWorkouts: boolean;
+  }) => Promise<void>;
   syncTrainerWorkoutPlan: (plan: WorkoutPlan, coachNote?: string) => void;
   addTrainerRecipe: (recipe: Omit<TrainerRecipe, 'id'>) => void;
   syncPrescribedMealsToClient: (
@@ -1385,6 +1391,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const authBusy = useRef(false);
   const currentId = useRef<string | null>(null);
   const signedOutGeneration = useRef(0);
+  const skipNextClientSaveRef = useRef<string | null>(null);
+  const latestClientStoreRef = useRef(store);
+  latestClientStoreRef.current = store;
+  const lastSyncedDisplayNameRef = useRef<string>('');
   const [activePage, setActivePage] = useState<AppPage>('today');
   const [activityReturnPage, setActivityReturnPage] = useState<AppPage>('workout');
   const [nutritionReturnPage, setNutritionReturnPage] = useState<AppPage>('today');
@@ -1392,6 +1402,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [logWeightReturnPage, setLogWeightReturnPage] = useState<AppPage>('progress');
   const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer' | 'active-session'>('setup');
   const [todayTrainerOpen, setTodayTrainerOpen] = useState(false);
+  const [pendingTrainerConsent, setPendingTrainerConsent] = useState(false);
   const [progressTab, setProgressTab] = useState<ProgressTab>('overview');
   const [nutritionTab, setNutritionTab] = useState<NutritionTab>('all');
   const [activityTab, setActivityTab] = useState<ActivityTab>('volume');
@@ -1459,15 +1470,42 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!userId) return;
-    const sync = () => { void saveState(userId, 'client', store).catch((error) => setToastMessage(errorText(error))); };
-    sync();
-    window.addEventListener('online', sync);
-    return () => window.removeEventListener('online', sync);
+    if (skipNextClientSaveRef.current === userId) {
+      skipNextClientSaveRef.current = null;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void saveState(userId, 'client', latestClientStoreRef.current).catch((error) => setToastMessage(errorText(error)));
+    }, 450);
+    const syncNow = () => {
+      window.clearTimeout(timer);
+      void saveState(userId, 'client', latestClientStoreRef.current).catch((error) => setToastMessage(errorText(error)));
+    };
+    window.addEventListener('online', syncNow);
+    window.addEventListener('pagehide', syncNow);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', syncNow);
+      window.removeEventListener('pagehide', syncNow);
+    };
   }, [store, userId]);
 
   useEffect(() => {
-    if (!userId || !store.userProfile?.name) return;
-    void backend().from('calothrix_accounts').update({ display_name: store.userProfile.name }).eq('user_id', userId);
+    const nextName = store.userProfile?.name?.trim();
+    if (!userId || !nextName) return;
+    const syncKey = `${userId}:${nextName}`;
+    if (lastSyncedDisplayNameRef.current === syncKey) return;
+    void backend()
+      .from('calothrix_accounts')
+      .update({ display_name: nextName })
+      .eq('user_id', userId)
+      .then(({ error }) => {
+        if (error) {
+          setToastMessage(errorText(error));
+          return;
+        }
+        lastSyncedDisplayNameRef.current = syncKey;
+      });
   }, [userId, store.userProfile?.name]);
 
   // Automatically advance to the new day at midnight or when tab regains focus
@@ -1921,15 +1959,32 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   });
   const nutritionAssignment = assignments.find((row) => row.kind === 'nutrition');
   const workoutAssignment = assignments.find((row) => row.kind === 'workout');
-  const trainerRecipes: TrainerRecipe[] = [...(nutritionAssignment?.payload.recipes ?? []), ...(assignments.find((row) => row.kind === 'recipes')?.payload.recipes ?? [])];
-  const trainerWorkoutPlan: WorkoutPlan = workoutAssignment?.payload.workout ?? EMPTY_TRAINER_WORKOUT_PLAN;
-  const trainerWorkoutNote: string = workoutAssignment?.payload.note ?? '';
+  const trainerRecipes: TrainerRecipe[] = useMemo(() => {
+    const combined = [
+      ...(nutritionAssignment?.payload?.recipes ?? []),
+      ...(assignments.find((row) => row.kind === 'recipes')?.payload?.recipes ?? []),
+    ] as TrainerRecipe[];
+    const seenIds = new Set<string>();
+    const seenNames = new Set<string>();
+    return combined.filter((recipe) => {
+      if (!recipe) return false;
+      const idKey = recipe.id?.trim();
+      const nameKey = recipe.name?.trim().toLowerCase();
+      if (idKey && seenIds.has(idKey)) return false;
+      if (nameKey && seenNames.has(nameKey)) return false;
+      if (idKey) seenIds.add(idKey);
+      if (nameKey) seenNames.add(nameKey);
+      return true;
+    });
+  }, [nutritionAssignment, assignments]);
+  const trainerWorkoutPlan: WorkoutPlan = workoutAssignment?.payload?.workout ?? EMPTY_TRAINER_WORKOUT_PLAN;
+  const trainerWorkoutNote: string = workoutAssignment?.payload?.note ?? '';
   const assignmentApplied = useRef('');
   useEffect(() => {
     const revision = nutritionAssignment?.updated_at;
     if (!revision || assignmentApplied.current === `${userId}/${revision}`) return;
     assignmentApplied.current = `${userId}/${revision}`;
-    const goals = nutritionAssignment.payload.goals;
+    const goals = nutritionAssignment?.payload?.goals;
     if (goals) setStore((prev) => prev.coachNutritionRevision === revision ? prev : { ...prev, coachNutritionRevision: revision, goals: { ...prev.goals, ...goals } });
   }, [nutritionAssignment?.updated_at, userId]);
 
@@ -1940,18 +1995,58 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       const { error } = await backend().rpc('calothrix_connect', { code });
       if (error) throw error;
       setNetworkVersion((v) => v + 1);
+      setPendingTrainerConsent(true);
       showToast('Connected to your trainer');
       return true;
     } catch (error) { showToast(errorText(error)); return false; }
   };
-  const disconnectTrainer = async () => {
-    if (!clientLink) return;
+  const disconnectTrainer = async (): Promise<boolean> => {
+    if (!clientLink) return false;
     try {
       const { error } = await backend().from('calothrix_links').delete().eq('client_id', clientLink.client_id).eq('coach_id', clientLink.coach_id);
       if (error) throw error;
+      assignmentApplied.current = '';
+      clearMediaCache();
+      setPendingTrainerConsent(false);
       setNetworkVersion((v) => v + 1);
       showToast('Disconnected from trainer');
-    } catch (error) { showToast(errorText(error)); }
+      return true;
+    } catch (error) {
+      showToast(errorText(error));
+      return false;
+    }
+  };
+  const resolveTrainerConsent = async (prefs: {
+    allowSharing: boolean;
+    shareNutrition: boolean;
+    shareWorkouts: boolean;
+  }) => {
+    const patch: Partial<UserProfile> = {
+      profileVisibility: prefs.allowSharing ? 'Trainer only' : 'Private',
+      shareNutritionWithTrainer: prefs.allowSharing && prefs.shareNutrition,
+      shareWorkoutActivity: prefs.allowSharing && prefs.shareWorkouts,
+    };
+    const prevStore = latestClientStoreRef.current;
+    const nextStore: CalothrixStoreState = {
+      ...prevStore,
+      userProfile: { ...(prevStore.userProfile ?? DEFAULT_USER_PROFILE), ...patch },
+    };
+    latestClientStoreRef.current = nextStore;
+    setStore(nextStore);
+    setPendingTrainerConsent(false);
+    if (userId) {
+      skipNextClientSaveRef.current = userId;
+      try {
+        await saveState(userId, 'client', nextStore);
+        showToast(
+          prefs.allowSharing
+            ? 'Sharing enabled with your trainer'
+            : 'Tracking kept private (change anytime in Privacy)'
+        );
+      } catch (error) {
+        showToast(errorText(error));
+      }
+    }
   };
 
   const syncTrainerWorkoutPlan = (plan: WorkoutPlan, coachNote?: string) => {
@@ -2356,7 +2451,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const accountRole: 'client' | 'coach' = store.accountRole ?? 'client';
   const isNewCoachWorkspace = Boolean(store.isNewCoachWorkspace);
   const coachInfo: CoachProfileInfo = store.coachInfo ?? {
-    inviteCode: 'COACH-AR26',
+    inviteCode: '',
     specialties: ['Strength & Muscle Gain', 'Fat Loss & Nutrition'],
     clientVolume: 'Growing roster',
   };
@@ -2370,7 +2465,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       coachInfo: {
         ...(prev.coachInfo ?? {
-          inviteCode: 'COACH-AR26',
+          inviteCode: '',
           specialties: ['Strength & Muscle Gain', 'Fat Loss & Nutrition'],
           clientVolume: 'Growing roster',
         }),
@@ -2419,12 +2514,19 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     if (!saved) await saveState(user.id, 'client', next);
     if (!saved && options.trainerCode && role === 'client') {
       const { error } = await db.rpc('calothrix_connect', { code: options.trainerCode });
-      if (error) showToast(errorText(error));
+      if (error) {
+        showToast(errorText(error));
+      } else {
+        setPendingTrainerConsent(true);
+      }
     }
     await clearOnboarding(user.id).catch(() => {});
     if (generation !== signedOutGeneration.current) return;
     try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage. */ }
     currentId.current = user.id;
+    skipNextClientSaveRef.current = user.id;
+    latestClientStoreRef.current = next;
+    lastSyncedDisplayNameRef.current = lookup.data?.display_name ? `${user.id}:${lookup.data.display_name}` : `${user.id}:${name}`;
     setStore(next);
     setUserId(user.id);
     setAuthStep('welcome');
@@ -2438,6 +2540,11 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       if (event === 'SIGNED_OUT') {
         signedOutGeneration.current++;
         currentId.current = null;
+        skipNextClientSaveRef.current = null;
+        lastSyncedDisplayNameRef.current = '';
+        assignmentApplied.current = '';
+        clearMediaCache();
+        setPendingTrainerConsent(false);
         setUserId(null);
         setStore(buildFreshClientState());
         return;
@@ -2498,12 +2605,19 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
   const signOut = async () => {
     try {
-      if (userId) await flushState(userId);
+      let synced = true;
+      if (userId) {
+        await saveState(userId, 'client', latestClientStoreRef.current).catch(() => { synced = false; });
+        const flushed = await flushState(userId);
+        synced = synced && flushed;
+      }
+      clearMediaCache();
+      try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage. */ }
       const { error } = await backend().auth.signOut({ scope: 'local' });
       if (error) throw error;
       setAuthStep('welcome');
       setActivePage('today');
-      showToast('Signed out of Calothrix');
+      showToast(synced ? 'Signed out of Calothrix' : 'Signed out (some latest changes may not have synced)');
     } catch (error) { showToast(errorText(error)); }
   };
 
@@ -2566,6 +2680,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     trainerWorkoutNote,
     connectTrainer,
     disconnectTrainer,
+    pendingTrainerConsent,
+    resolveTrainerConsent,
     syncTrainerWorkoutPlan,
     addTrainerRecipe,
     syncPrescribedMealsToClient,

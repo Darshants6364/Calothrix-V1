@@ -11,8 +11,17 @@ export function backend() {
 export const errorText = (error: unknown) => error && typeof error === 'object' && 'message' in error ? String(error.message) : 'Could not reach Calothrix. Please try again.';
 const bucket = 'calothrix-private';
 const prefix = 'calothrix-media:';
+const SIGNED_URL_TTL_SECONDS = 3600;
+const SIGNED_URL_REFRESH_BUFFER_MS = 5 * 60 * 1000;
 const signedToPath = new Map<string, string>();
+const pathToSigned = new Map<string, { signedUrl: string; expiresAt: number }>();
 const pendingUploads = new Map<string, Map<string, Promise<string>>>();
+
+export function clearMediaCache() {
+  signedToPath.clear();
+  pathToSigned.clear();
+  pendingUploads.clear();
+}
 
 export async function uploadPrivate(file: Blob, userId: string) {
   const path = `${userId}/${crypto.randomUUID()}`;
@@ -29,7 +38,7 @@ async function mapMedia(value: any, transform: (value: string) => Promise<string
 }
 export const packMedia = (value: unknown, userId: string) => mapMedia(value, async (text) => {
   if (signedToPath.has(text)) return signedToPath.get(text)!;
-  if (!/^data:image\/(jpeg|png|webp|gif|heic|heif|avif);base64,/.test(text)) return text;
+  if (!/^data:image\/(jpeg|jpg|png|webp|gif|heic|heif|avif);base64,/.test(text)) return text;
   const cache = pendingUploads.get(userId) ?? new Map<string, Promise<string>>();
   pendingUploads.set(userId, cache);
   if (!cache.has(text)) {
@@ -40,8 +49,25 @@ export const packMedia = (value: unknown, userId: string) => mapMedia(value, asy
 });
 export const unpackMedia = <T,>(value: T): Promise<T> => mapMedia(value, async (text) => {
   if (!text.startsWith(prefix)) return text;
-  const { data } = await backend().storage.from(bucket).createSignedUrl(text.slice(prefix.length), 3600);
-  if (!data?.signedUrl) return text;
+  const cached = pathToSigned.get(text);
+  if (cached && cached.expiresAt - SIGNED_URL_REFRESH_BUFFER_MS > Date.now()) {
+    return cached.signedUrl;
+  }
+  const { data } = await backend().storage.from(bucket).createSignedUrl(text.slice(prefix.length), SIGNED_URL_TTL_SECONDS);
+  if (!data?.signedUrl) return cached?.signedUrl ?? text;
+  const expiresAt = Date.now() + SIGNED_URL_TTL_SECONDS * 1000;
+  if (cached?.signedUrl && cached.signedUrl !== data.signedUrl) {
+    signedToPath.delete(cached.signedUrl);
+  }
+  pathToSigned.set(text, { signedUrl: data.signedUrl, expiresAt });
+  if (pathToSigned.size > 256) {
+    const oldestKey = pathToSigned.keys().next().value;
+    if (oldestKey) {
+      const oldestVal = pathToSigned.get(oldestKey);
+      if (oldestVal) signedToPath.delete(oldestVal.signedUrl);
+      pathToSigned.delete(oldestKey);
+    }
+  }
   signedToPath.set(data.signedUrl, text);
   return data.signedUrl;
 });
@@ -62,8 +88,11 @@ export function saveState(userId: string, section: string, value: unknown) {
   void pending.finally(() => { if (queues.get(queueKey) === pending) queues.delete(queueKey); }).catch(() => {});
   return pending;
 }
-export async function flushState(userId: string) {
-  await Promise.all([...queues].filter(([k]) => k.startsWith(`${userId}/`)).map(([, p]) => p));
+export async function flushState(userId: string): Promise<boolean> {
+  const pending = [...queues].filter(([k]) => k.startsWith(`${userId}/`)).map(([, p]) => p);
+  if (pending.length === 0) return true;
+  const results = await Promise.allSettled(pending);
+  return results.every((result) => result.status === 'fulfilled');
 }
 export type NetworkLink = { client_id: string; coach_id: string; client_name: string; coach_name: string; tracking: any };
 export async function getNetwork(): Promise<NetworkLink[]> {

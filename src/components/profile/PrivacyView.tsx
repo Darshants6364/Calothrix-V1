@@ -12,7 +12,7 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
 
   const shareNutritionWithTrainer = userProfile.shareNutritionWithTrainer ?? true;
   const shareWorkoutActivity = userProfile.shareWorkoutActivity ?? true;
-  const profileVisibility = userProfile.profileVisibility ?? 'Private';
+  const profileVisibility = userProfile.profileVisibility ?? 'Trainer only';
   const usageAnalytics = userProfile.usageAnalytics ?? false;
 
   const toggleSwitch = (

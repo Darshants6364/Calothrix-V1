@@ -858,7 +858,7 @@ async function renderProgressCardBlob({
     ctx.font = '600 28px "Instrument Sans", system-ui, -apple-system, sans-serif';
     const titleStr = truncateText(
       ctx,
-      `${client.name.toUpperCase()} · ${weekText.toUpperCase()}`,
+      weekText ? `${client.name.toUpperCase()} · ${weekText.toUpperCase()}` : client.name.toUpperCase(),
       Math.max(120, innerW - slide0DeltaW - 28)
     );
     ctx.fillText(titleStr, innerX, headerY);
@@ -879,7 +879,7 @@ async function renderProgressCardBlob({
       },
       {
         img: afterImg,
-        label: afterPhoto?.label || weekText,
+        label: afterPhoto?.label || weekText || 'Current',
         weight: `${client.currentWeightKg.toFixed(1)} kg`,
         isAfter: true,
       },
@@ -1026,8 +1026,8 @@ export function CoachShareProgressModal({
     };
   }, [client]);
 
-  const weekText = client.weekLabel || 'Week 4';
-  const totalWeeks = client.totalWeeks || 12;
+  const weekText = client.weekLabel || '';
+  const totalWeeks = client.totalWeeks || 0;
   const filename = `calothrix-${client.name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -1142,7 +1142,7 @@ export function CoachShareProgressModal({
   );
   const clientQuote = getClientQuote(metrics.deltaKg, weekNumber, coachName);
 
-  const shareSummaryText = `${client.name} · ${weekText} of ${totalWeeks} with Coach ${coachName} on Calothrix — ${metrics.deltaLabel} (${metrics.pctToGoal}% to goal) · Workouts ${metrics.workoutsDone}/${metrics.plannedWorkouts}`;
+  const shareSummaryText = `${client.name}${weekText ? ` · ${totalWeeks > 0 ? `${weekText} of ${totalWeeks}` : weekText}` : ''} with Coach ${coachName} on Calothrix — ${metrics.deltaLabel} (${metrics.pctToGoal}% to goal) · Workouts ${metrics.workoutsDone}/${metrics.plannedWorkouts}`;
 
   const getCardBlob = async (): Promise<Blob | null> => {
     if (cachedBlobRef.current?.key === cacheKey) {
@@ -1307,7 +1307,7 @@ export function CoachShareProgressModal({
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-label text-[11px] font-semibold tracking-wider uppercase text-on-surface-variant truncate">
-                      {client.name} · {weekText}
+                      {client.name}{weekText ? ` · ${weekText}` : ''}
                     </span>
                     <span className="font-mono text-xs font-bold text-brand-green tabular-nums shrink-0">
                       {metrics.deltaLabel}

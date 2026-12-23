@@ -232,63 +232,7 @@ function buildInitialOptions(client: CoachClient): CoachPrescribedMeal[] {
     }));
   }
 
-  return [
-    {
-      id: 'opt-def-b1',
-      slot: 'breakfast',
-      title: 'Greek Yogurt & Chia Crunch Bowl',
-      itemsSummary: '200g 0% Greek yogurt, berries, 10g chia seeds',
-      kcal: 340,
-      protein: 32,
-      carbs: 29,
-      fat: 9,
-      fibre: 8,
-    },
-    {
-      id: 'opt-def-b2',
-      slot: 'breakfast',
-      title: 'Egg White & Oats Protein Bowl',
-      itemsSummary: '4 egg whites + 1 whole egg, 45g rolled oats, berries',
-      kcal: 390,
-      protein: 34,
-      carbs: 42,
-      fat: 9,
-      fibre: 7,
-    },
-    {
-      id: 'opt-def-l1',
-      slot: 'lunch',
-      title: 'Peri-Peri Chicken & Sweet Potato',
-      itemsSummary: '170g grilled chicken breast, 160g baked sweet potato, greens',
-      kcal: 540,
-      protein: 48,
-      carbs: 56,
-      fat: 12,
-      fibre: 7,
-    },
-    {
-      id: 'opt-def-s1',
-      slot: 'snack',
-      title: 'Whey Isolate & Banana Shake',
-      itemsSummary: '1 scoop whey isolate, 1 medium banana, cold water',
-      kcal: 235,
-      protein: 27,
-      carbs: 28,
-      fat: 2,
-      fibre: 3,
-    },
-    {
-      id: 'opt-def-d1',
-      slot: 'dinner',
-      title: 'Miso Glazed Salmon & Greens',
-      itemsSummary: '160g roasted salmon, sautéed bok choy, steamed broccoli',
-      kcal: 490,
-      protein: 42,
-      carbs: 24,
-      fat: 22,
-      fibre: 6,
-    },
-  ];
+  return [];
 }
 
 function recipeCategoryMatchesSlot(
@@ -327,14 +271,19 @@ export function CoachEditNutritionPlanView({
   onShowToast,
 }: CoachEditNutritionPlanViewProps) {
   const initialPlanName =
-    client.planName.split('·')[0].trim() || 'Custom Nutrition Plan';
-  const initialMealsPerDay: 3 | 4 | 5 = client.mealsPerDay ?? 4;
-  const [protein, setProtein] = useState(client.proteinTarget);
-  const [carbs, setCarbs] = useState(client.carbsTarget);
-  const [fat, setFat] = useState(client.fatTarget);
-  const [fibre, setFibre] = useState(client.fibreTarget);
-  const [waterMl, setWaterMl] = useState(client.waterTargetMl);
-  const [coachNote, setCoachNote] = useState(client.coachNote);
+    client.planName && client.planName !== 'No plan assigned'
+      ? client.planName.split('·')[0].trim()
+      : '';
+  const initialMealsPerDay: 3 | 4 | 5 =
+    client.mealsPerDay === 3 || client.mealsPerDay === 4 || client.mealsPerDay === 5
+      ? client.mealsPerDay
+      : 4;
+  const [protein, setProtein] = useState(Math.max(0, client.proteinTarget || 0));
+  const [carbs, setCarbs] = useState(Math.max(0, client.carbsTarget || 0));
+  const [fat, setFat] = useState(Math.max(0, client.fatTarget || 0));
+  const [fibre, setFibre] = useState(Math.max(0, client.fibreTarget || 0));
+  const [waterMl, setWaterMl] = useState(Math.max(0, client.waterTargetMl || 0));
+  const [coachNote, setCoachNote] = useState(client.coachNote || '');
   const [mealOptions, setMealOptions] = useState<CoachPrescribedMeal[]>(() =>
     buildInitialOptions(client)
   );
@@ -346,8 +295,8 @@ export function CoachEditNutritionPlanView({
   const [customTitle, setCustomTitle] = useState('');
   const [customItems, setCustomItems] = useState('');
   const [customYoutubeUrl, setCustomYoutubeUrl] = useState('');
-  const [customKcal, setCustomKcal] = useState('420');
-  const [customProtein, setCustomProtein] = useState('32');
+  const [customKcal, setCustomKcal] = useState('');
+  const [customProtein, setCustomProtein] = useState('');
 
   // AI Adjust state
   const [aiLoading, setAiLoading] = useState(false);
@@ -543,16 +492,26 @@ export function CoachEditNutritionPlanView({
       (s) => optionsBySlot[s.slot]
     );
 
+    const activeSlots = SLOT_ORDER.filter((s) => optionsBySlot[s.slot].length > 0).length;
+    const derivedMealsPerDay: 3 | 4 | 5 =
+      activeSlots >= 5
+        ? 5
+        : activeSlots === 3
+        ? 3
+        : activeSlots === 4
+        ? 4
+        : initialMealsPerDay;
+
     onSave({
-      planName: initialPlanName,
-      mealsPerDay: initialMealsPerDay,
-      kcalTarget: Math.max(1200, macroCalc.kcal),
-      proteinTarget: Math.max(40, protein),
-      carbsTarget: Math.max(20, carbs),
-      fatTarget: Math.max(20, fat),
-      fibreTarget: Math.max(15, fibre),
-      waterTargetMl: Math.max(1000, waterMl),
-      coachNote: coachNote.trim() || client.coachNote,
+      planName: initialPlanName || 'Nutrition Plan',
+      mealsPerDay: derivedMealsPerDay,
+      kcalTarget: Math.max(0, macroCalc.kcal),
+      proteinTarget: Math.max(0, protein),
+      carbsTarget: Math.max(0, carbs),
+      fatTarget: Math.max(0, fat),
+      fibreTarget: Math.max(0, fibre),
+      waterTargetMl: Math.max(0, waterMl),
+      coachNote: coachNote.trim(),
       prescribedMeals: ordered,
     });
   };
@@ -656,7 +615,7 @@ export function CoachEditNutritionPlanView({
               Edit Nutrition Plan
             </h1>
             <span className="font-label text-xs text-on-surface-variant truncate">
-              {client.name} · {client.weekLabel || 'Week 4'}
+              {client.name}{client.weekLabel ? ` · ${client.weekLabel}` : ''}
             </span>
           </div>
 
@@ -727,7 +686,7 @@ export function CoachEditNutritionPlanView({
                   label: 'Protein',
                   dotClass: 'bg-macro-protein',
                   value: protein,
-                  min: 40,
+                  min: 0,
                   max: 400,
                   onChange: setProtein,
                 },
@@ -736,7 +695,7 @@ export function CoachEditNutritionPlanView({
                   label: 'Carbs',
                   dotClass: 'bg-macro-carbs',
                   value: carbs,
-                  min: 20,
+                  min: 0,
                   max: 600,
                   onChange: setCarbs,
                 },
@@ -745,7 +704,7 @@ export function CoachEditNutritionPlanView({
                   label: 'Fat',
                   dotClass: 'bg-macro-fat',
                   value: fat,
-                  min: 20,
+                  min: 0,
                   max: 200,
                   onChange: setFat,
                 },
@@ -808,10 +767,10 @@ export function CoachEditNutritionPlanView({
                 <input
                   id="nut-fibre"
                   type="number"
-                  min={15}
+                  min={0}
                   max={80}
                   value={fibre}
-                  onChange={(e) => setFibre(Math.max(10, Number(e.target.value) || 30))}
+                  onChange={(e) => setFibre(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
                 />
               </div>
@@ -823,10 +782,10 @@ export function CoachEditNutritionPlanView({
                   id="nut-water"
                   type="number"
                   step={100}
-                  min={1000}
+                  min={0}
                   max={6000}
                   value={waterMl}
-                  onChange={(e) => setWaterMl(Math.max(1000, Number(e.target.value) || 2500))}
+                  onChange={(e) => setWaterMl(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
                 />
               </div>
@@ -971,6 +930,7 @@ export function CoachEditNutritionPlanView({
               rows={2}
               value={coachNote}
               onChange={(e) => setCoachNote(e.target.value)}
+              placeholder="Add nutrition guidance or reminders for this client..."
               className="w-full px-3.5 py-2.5 rounded-2xl bg-surface border border-outline-variant/80 text-on-surface font-body text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none"
             />
           </section>
@@ -1208,10 +1168,11 @@ export function CoachEditNutritionPlanView({
                   <input
                     id="opt-kcal"
                     type="number"
-                    min={40}
+                    min={0}
                     max={2000}
                     value={customKcal}
                     onChange={(e) => setCustomKcal(e.target.value)}
+                    placeholder="e.g. 420"
                     className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums outline-none focus:border-primary"
                   />
                 </div>
@@ -1226,6 +1187,7 @@ export function CoachEditNutritionPlanView({
                     max={200}
                     value={customProtein}
                     onChange={(e) => setCustomProtein(e.target.value)}
+                    placeholder="e.g. 32"
                     className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums outline-none focus:border-primary"
                   />
                 </div>

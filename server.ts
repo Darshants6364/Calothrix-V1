@@ -65,16 +65,24 @@ async function startServer() {
 
     try {
       const { clientSummary, focusArea } = req.body ?? {};
-      if (!clientSummary) {
+      if (!clientSummary || typeof clientSummary !== 'object' || Array.isArray(clientSummary)) {
         return res.status(400).json({ error: 'clientSummary payload is required.' });
       }
+      const serializedSummary = JSON.stringify(clientSummary);
+      if (serializedSummary.length > 60_000) {
+        return res.status(413).json({ error: 'clientSummary payload is too large.' });
+      }
+      const safeFocusArea =
+        focusArea === 'nutrition' || focusArea === 'workout' || focusArea === 'both'
+          ? focusArea
+          : '';
 
       const systemInstruction = [
         'You are an experienced sports dietitian and certified strength & conditioning coach inside Calothrix Coach Portal.',
         'Analyze the client\'s past 7 days of real nutrition logs, macros, hydration, weight trend, and workout sessions.',
         'Be concise, practical, evidence-based, and encouraging. Never invent medical diagnoses.',
         'Keep macro math consistent: protein = 4 kcal/g, carbs = 4 kcal/g, fat = 9 kcal/g.',
-        focusArea ? `Prioritize analysis on: ${String(focusArea)}.` : '',
+        safeFocusArea ? `Prioritize analysis on: ${safeFocusArea}.` : '',
       ]
         .filter(Boolean)
         .join(' ');
@@ -82,9 +90,7 @@ async function startServer() {
       const interaction = await ai.interactions.create({
         model: 'gemini-helium',
         system_instruction: systemInstruction,
-        input: `Analyze this client's past 7-day nutrition and workout data and return practical coaching recommendations:\n${JSON.stringify(
-          clientSummary
-        )}`,
+        input: `Analyze this client's past 7-day nutrition and workout data and return practical coaching recommendations:\n${serializedSummary}`,
         store: false,
         response_format: {
           type: 'text',
@@ -276,15 +282,26 @@ async function startServer() {
 
     try {
       const { message, clientContext, history } = req.body ?? {};
-      if (!message || typeof message !== 'string') {
+      if (!message || typeof message !== 'string' || !message.trim()) {
         return res.status(400).json({ error: 'message is required.' });
+      }
+      const trimmedMessage = message.trim();
+      if (trimmedMessage.length > 4000) {
+        return res.status(400).json({ error: 'Message is too long (max 4,000 characters).' });
+      }
+      const serializedContext =
+        clientContext && typeof clientContext === 'object' && !Array.isArray(clientContext)
+          ? JSON.stringify(clientContext)
+          : '';
+      if (serializedContext.length > 60_000) {
+        return res.status(413).json({ error: 'clientContext payload is too large.' });
       }
 
       const systemInstruction = [
         'You are the Calothrix AI Dietitian & Strength Coach Copilot assisting a personal trainer.',
         'Base every answer on the client\'s actual 7-day nutrition logs, macro adherence, hydration, weight trend, and workout sessions provided below.',
         'Keep answers concise, structured with short bullet points when helpful, and actionable for a coach.',
-        clientContext ? `Client context JSON:\n${JSON.stringify(clientContext)}` : '',
+        serializedContext ? `Client context JSON:\n${serializedContext}` : '',
       ]
         .filter(Boolean)
         .join('\n\n');
@@ -292,11 +309,13 @@ async function startServer() {
       const transcript = Array.isArray(history)
         ? history
             .slice(-6)
-            .map((m: { role?: string; text?: string }) => `${m.role === 'coach' ? 'Coach' : 'AI'}: ${m.text || ''}`)
+            .map((m: { role?: string; text?: string }) =>
+              `${m?.role === 'coach' ? 'Coach' : 'AI'}: ${String(m?.text || '').slice(0, 1500)}`
+            )
             .join('\n')
         : '';
 
-      const input = transcript ? `${transcript}\nCoach: ${message}` : message;
+      const input = transcript ? `${transcript}\nCoach: ${trimmedMessage}` : trimmedMessage;
 
       const interaction = await ai.interactions.create({
         model: 'gemini-helium',
@@ -335,8 +354,11 @@ async function startServer() {
         clientSummary,
       } = req.body ?? {};
 
-      if (!prompt && mode === 'modify') {
+      if ((!prompt || typeof prompt !== 'string' || !prompt.trim()) && mode === 'modify') {
         return res.status(400).json({ error: 'Please describe what you want AI to change.' });
+      }
+      if (typeof prompt === 'string' && prompt.length > 4000) {
+        return res.status(400).json({ error: 'Prompt is too long (max 4,000 characters).' });
       }
 
       const systemInstruction = [
@@ -478,22 +500,22 @@ async function startServer() {
       ].join(' ');
 
       const inputParts = [
-        `Mode: ${String(mode)}`,
-        prompt ? `Coach request: ${String(prompt)}` : '',
-        name ? `Recipe title: ${String(name)}` : '',
-        category ? `Category: ${String(category)}` : '',
-        serving ? `Serving size: ${String(serving)}` : '',
-        prepMinutes ? `Prep time: ${Number(prepMinutes)} min` : '',
+        `Mode: ${String(mode).slice(0, 40)}`,
+        prompt ? `Coach request: ${String(prompt).slice(0, 4000)}` : '',
+        name ? `Recipe title: ${String(name).slice(0, 200)}` : '',
+        category ? `Category: ${String(category).slice(0, 40)}` : '',
+        serving ? `Serving size: ${String(serving).slice(0, 120)}` : '',
+        prepMinutes ? `Prep time: ${Math.max(0, Math.min(600, Number(prepMinutes) || 0))} min` : '',
         kcal || protein || carbs || fat
           ? `Current nutrition targets: ${Number(kcal ?? 0)} kcal, ${Number(protein ?? 0)}g P, ${Number(carbs ?? 0)}g C, ${Number(fat ?? 0)}g F, ${Number(fibre ?? 0)}g fibre`
           : '',
         Array.isArray(ingredients) && ingredients.length > 0
-          ? `Current ingredients:\n${ingredients.map((i) => `- ${String(i)}`).join('\n')}`
+          ? `Current ingredients:\n${ingredients.slice(0, 60).map((i) => `- ${String(i).slice(0, 240)}`).join('\n')}`
           : '',
         Array.isArray(prepSteps) && prepSteps.length > 0
-          ? `Current steps:\n${prepSteps.map((s, i) => `${i + 1}. ${String(s)}`).join('\n')}`
+          ? `Current steps:\n${prepSteps.slice(0, 30).map((s, i) => `${i + 1}. ${String(s).slice(0, 400)}`).join('\n')}`
           : '',
-        coachNote ? `Coach note: ${String(coachNote)}` : '',
+        coachNote ? `Coach note: ${String(coachNote).slice(0, 1000)}` : '',
       ]
         .filter(Boolean)
         .join('\n');
@@ -576,11 +598,27 @@ async function startServer() {
       if (!audioBase64 || typeof audioBase64 !== 'string') {
         return res.status(400).json({ error: 'Audio recording data is required.' });
       }
+      if (audioBase64.length > 10 * 1024 * 1024) {
+        return res.status(413).json({ error: 'Audio recording is too large (max ~7 MB).' });
+      }
 
-      const cleanMime =
+      const ALLOWED_AUDIO_MIMES = new Set([
+        'audio/webm',
+        'audio/mp4',
+        'audio/m4a',
+        'audio/x-m4a',
+        'audio/mpeg',
+        'audio/mp3',
+        'audio/ogg',
+        'audio/wav',
+        'audio/aac',
+        'audio/flac',
+      ]);
+      const rawMime =
         typeof mimeType === 'string' && mimeType.trim()
-          ? mimeType.split(';')[0].trim()
+          ? mimeType.split(';')[0].trim().toLowerCase()
           : 'audio/webm';
+      const cleanMime = ALLOWED_AUDIO_MIMES.has(rawMime) ? rawMime : 'audio/webm';
 
       const promptContext =
         context === 'ingredients'

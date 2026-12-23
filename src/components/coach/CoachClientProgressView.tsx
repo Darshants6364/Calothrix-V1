@@ -46,11 +46,15 @@ export function CoachClientProgressView({
     const achievedDiff = isGain
       ? Math.max(0, client.currentWeightKg - startKg)
       : Math.max(0, startKg - client.currentWeightKg);
-    const pctToGoal =
-      totalDiff > 0.1
+    const hasWeight = client.currentWeightKg > 0 && client.targetWeightKg > 0;
+    const pctToGoal = hasWeight
+      ? totalDiff > 0.1
         ? Math.min(100, Math.max(6, Math.round((achievedDiff / totalDiff) * 100)))
-        : 100;
-    const remainingKg = Math.max(0, Math.abs(client.currentWeightKg - client.targetWeightKg));
+        : 100
+      : 0;
+    const remainingKg = hasWeight
+      ? Math.max(0, Math.abs(client.currentWeightKg - client.targetWeightKg))
+      : 0;
 
     const loggedDays = client.days7.filter((d) => d.meals.some((m) => m.kcal > 0));
     const denom = Math.max(1, loggedDays.length);
@@ -86,6 +90,7 @@ export function CoachClientProgressView({
       client.trackedPrs.find((p) => p.isTopPr) ?? client.trackedPrs[0] ?? null;
 
     return {
+      hasWeight,
       startKg,
       isGain,
       achievedDiff,
@@ -166,8 +171,8 @@ export function CoachClientProgressView({
   }, [client, range, stats.startKg]);
 
   const photos = client.progressPhotos ?? [];
-  const weekText = client.weekLabel || 'Week 4';
-  const totalWeeks = client.totalWeeks || 12;
+  const weekText = client.weekLabel || '';
+  const totalWeeks = client.totalWeeks || 0;
 
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
@@ -217,13 +222,17 @@ export function CoachClientProgressView({
                 <span className="font-title text-[15px] font-semibold text-on-surface truncate">
                   {client.goalLabel.split('·')[0].trim()}
                 </span>
-                <span className="text-on-surface-variant/40">·</span>
-                <span className="font-label text-xs text-on-surface-variant whitespace-nowrap">
-                  {weekText} of {totalWeeks}
-                </span>
+                {weekText && (
+                  <>
+                    <span className="text-on-surface-variant/40">·</span>
+                    <span className="font-label text-xs text-on-surface-variant whitespace-nowrap">
+                      {totalWeeks > 0 ? `${weekText} of ${totalWeeks}` : weekText}
+                    </span>
+                  </>
+                )}
               </div>
               <span className="font-mono text-xs font-semibold text-primary tabular-nums shrink-0">
-                {stats.pctToGoal}% to goal
+                {stats.hasWeight ? `${stats.pctToGoal}% to goal` : 'No weight logged'}
               </span>
             </div>
 
@@ -236,9 +245,15 @@ export function CoachClientProgressView({
               </div>
               <div className="flex items-center justify-between font-label text-xs text-on-surface-variant tabular-nums">
                 <span>
-                  {stats.achievedDiff.toFixed(1)} kg {stats.isGain ? 'gained' : 'lost'}
+                  {stats.hasWeight
+                    ? `${stats.achievedDiff.toFixed(1)} kg ${stats.isGain ? 'gained' : 'lost'}`
+                    : '—'}
                 </span>
-                <span>{stats.remainingKg.toFixed(1)} kg remaining</span>
+                <span>
+                  {stats.hasWeight
+                    ? `${stats.remainingKg.toFixed(1)} kg remaining`
+                    : 'Waiting for weight entry'}
+                </span>
               </div>
             </div>
 
@@ -321,72 +336,85 @@ export function CoachClientProgressView({
               </div>
 
               <div className="pt-2 border-t border-outline-variant/60">
-                <svg
-                  viewBox="0 0 320 92"
-                  className="w-full h-24 overflow-visible"
-                  role="img"
-                  aria-label="Body weight trend chart"
-                >
-                  <defs>
-                    <linearGradient id="coachWeightFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#15803D" stopOpacity="0.18" />
-                      <stop offset="100%" stopColor="#15803D" stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
-                  <line
-                    x1="0"
-                    y1="24"
-                    x2="320"
-                    y2="24"
-                    stroke="#E2E4E9"
-                    strokeDasharray="4 4"
-                    strokeWidth="1"
-                  />
-                  <line
-                    x1="0"
-                    y1="56"
-                    x2="320"
-                    y2="56"
-                    stroke="#E2E4E9"
-                    strokeDasharray="4 4"
-                    strokeWidth="1"
-                  />
-                  <path d={weightChart.areaD} fill="url(#coachWeightFill)" />
-                  <path
-                    d={weightChart.lineD}
-                    fill="none"
-                    stroke="#15803D"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  {weightChart.coords.map(([cx, cy], idx) => (
-                    <circle
-                      key={idx}
-                      cx={cx}
-                      cy={cy}
-                      r={idx === weightChart.coords.length - 1 ? 4.5 : 2.5}
-                      fill={idx === weightChart.coords.length - 1 ? '#15803D' : '#FFFFFF'}
-                      stroke="#15803D"
-                      strokeWidth={idx === weightChart.coords.length - 1 ? 2 : 1.5}
-                    />
-                  ))}
-                </svg>
-
-                <div className="flex items-center justify-between text-on-surface-variant font-label text-[11px] pt-1">
-                  {weightChart.labels.map((lbl, idx) => (
-                    <span
-                      key={`${lbl}-${idx}`}
-                      className={
-                        idx === weightChart.labels.length - 1
-                          ? 'text-on-surface font-semibold'
-                          : undefined
-                      }
+                {client.currentWeightKg > 0 ? (
+                  <>
+                    <svg
+                      viewBox="0 0 320 92"
+                      className="w-full h-24 overflow-visible"
+                      role="img"
+                      aria-label="Body weight trend chart"
                     >
-                      {lbl}
+                      <defs>
+                        <linearGradient id="coachWeightFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#15803D" stopOpacity="0.18" />
+                          <stop offset="100%" stopColor="#15803D" stopOpacity="0.0" />
+                        </linearGradient>
+                      </defs>
+                      <line
+                        x1="0"
+                        y1="24"
+                        x2="320"
+                        y2="24"
+                        stroke="#E2E4E9"
+                        strokeDasharray="4 4"
+                        strokeWidth="1"
+                      />
+                      <line
+                        x1="0"
+                        y1="56"
+                        x2="320"
+                        y2="56"
+                        stroke="#E2E4E9"
+                        strokeDasharray="4 4"
+                        strokeWidth="1"
+                      />
+                      <path d={weightChart.areaD} fill="url(#coachWeightFill)" />
+                      <path
+                        d={weightChart.lineD}
+                        fill="none"
+                        stroke="#15803D"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      {weightChart.coords.map(([cx, cy], idx) => (
+                        <circle
+                          key={idx}
+                          cx={cx}
+                          cy={cy}
+                          r={idx === weightChart.coords.length - 1 ? 4.5 : 2.5}
+                          fill={idx === weightChart.coords.length - 1 ? '#15803D' : '#FFFFFF'}
+                          stroke="#15803D"
+                          strokeWidth={idx === weightChart.coords.length - 1 ? 2 : 1.5}
+                        />
+                      ))}
+                    </svg>
+
+                    <div className="flex items-center justify-between text-on-surface-variant font-label text-[11px] pt-1">
+                      {weightChart.labels.map((lbl, idx) => (
+                        <span
+                          key={`${lbl}-${idx}`}
+                          className={
+                            idx === weightChart.labels.length - 1
+                              ? 'text-on-surface font-semibold'
+                              : undefined
+                          }
+                        >
+                          {lbl}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="rounded-2xl bg-surface-container-low border border-dashed border-outline-variant py-6 px-4 text-center flex flex-col items-center gap-1">
+                    <span className="font-title text-sm font-semibold text-on-surface">
+                      No weight entries yet
                     </span>
-                  ))}
-                </div>
+                    <span className="font-body text-xs text-on-surface-variant">
+                      Trend chart appears after {client.name.split(' ')[0]} logs a weight entry.
+                    </span>
+                  </div>
+                )}
               </div>
             </section>
 
@@ -674,7 +702,7 @@ export function CoachClientProgressView({
             <div className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="font-label text-xs font-semibold text-on-surface">
-                  Today · {weekText}
+                  Today{weekText ? ` · ${weekText}` : ''}
                 </span>
                 {client.status === 'review' ? (
                   <button

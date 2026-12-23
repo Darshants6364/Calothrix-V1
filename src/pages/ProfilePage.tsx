@@ -25,8 +25,16 @@ type ProfileSubView =
   | 'help';
 
 export function ProfilePage() {
-  const { navigateTo, userProfile, connectTrainer, setProModalOpen, showToast, signOut } =
-    useCalothrix();
+  const {
+    navigateTo,
+    userProfile,
+    trainerConnected,
+    trainerProfile,
+    connectTrainer,
+    setProModalOpen,
+    showToast,
+    signOut,
+  } = useCalothrix();
 
   const [activeSubView, setActiveSubView] = useState<ProfileSubView>(null);
   const [openDetailsInEditMode, setOpenDetailsInEditMode] = useState(false);
@@ -269,17 +277,47 @@ export function ProfilePage() {
           <section aria-label="Trainer" className="flex flex-col gap-1.5">
             <h3 className="font-title text-lg font-semibold text-on-surface">Trainer</h3>
 
-            <div className="rounded-[20px] bg-surface border border-outline-variant overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setActiveSubView('trainer-connect')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
-              >
-                <span className="font-title text-[15px] font-semibold text-on-surface">
-                  Connect with a trainer
-                </span>
-                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
-              </button>
+            <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+              {trainerConnected ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('trainer')}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                  >
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                        {trainerProfile.name}
+                      </span>
+                      <span className="font-label text-[11px] font-medium text-brand-green">
+                        Connected · Open Trainer Hub
+                      </span>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSubView('trainer-connect')}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                  >
+                    <span className="font-title text-[15px] font-semibold text-on-surface">
+                      Change trainer code
+                    </span>
+                    <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setActiveSubView('trainer-connect')}
+                  className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                >
+                  <span className="font-title text-[15px] font-semibold text-on-surface">
+                    Connect with a trainer
+                  </span>
+                  <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </section>
 

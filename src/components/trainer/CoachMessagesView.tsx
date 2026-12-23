@@ -14,7 +14,7 @@ export type CoachFeedFilter = 'all' | 'recipe' | 'workout' | 'message';
 
 export interface CoachFeedEntry {
   id: string;
-  dayGroup: 'Today' | 'Yesterday';
+  dayGroup: 'Today' | 'Yesterday' | 'Earlier';
   timeLabel: string;
   kind: 'recipe' | 'workout-edited' | 'schedule-updated' | 'message-coach' | 'message-user';
   title?: string;
@@ -68,12 +68,25 @@ export function CoachMessagesView({
   const rows = useRemoteList(userId && trainerProfile.id ? `${userId}/${trainerProfile.id}` : null, () => listMessages(userId!, 'client'), version);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }); }, [filter]);
-  const allEntries = useMemo<CoachFeedEntry[]>(() => rows.filter((row) => row.coach_id === trainerProfile.id).map((row) => {
-    const date = new Date(row.created_at);
-    return { id: row.id, dayGroup: date.toDateString() === new Date().toDateString() ? 'Today' : 'Yesterday',
-      timeLabel: date.toLocaleDateString() + ' · ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      kind: row.sender_id === userId ? 'message-user' : 'message-coach', body: row.body };
-  }), [rows, trainerProfile.id, userId]);
+  const allEntries = useMemo<CoachFeedEntry[]>(() => {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const yesterdayStart = new Date(todayStart);
+    yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+    return rows.filter((row) => row.coach_id === trainerProfile.id).map((row) => {
+      const date = new Date(row.created_at);
+      const dayGroup: CoachFeedEntry['dayGroup'] =
+        date >= todayStart ? 'Today' : date >= yesterdayStart ? 'Yesterday' : 'Earlier';
+      return {
+        id: row.id,
+        dayGroup,
+        timeLabel: date.toLocaleDateString() + ' · ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        kind: row.sender_id === userId ? 'message-user' : 'message-coach',
+        body: row.body,
+      };
+    });
+  }, [rows, trainerProfile.id, userId]);
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }); }, [allEntries.length]);
 
   const counts = useMemo(() => {
     let recipe = 0;
@@ -93,8 +106,9 @@ export function CoachMessagesView({
     return allEntries.filter((e) => filterTypeOf(e) === filter);
   }, [allEntries, filter]);
 
-  const todayVisible = visibleEntries.filter((e) => e.dayGroup === 'Today');
+  const earlierVisible = visibleEntries.filter((e) => e.dayGroup === 'Earlier');
   const yesterdayVisible = visibleEntries.filter((e) => e.dayGroup === 'Yesterday');
+  const todayVisible = visibleEntries.filter((e) => e.dayGroup === 'Today');
 
   const appendUserMessage = async (rawText: string) => {
     const text = rawText.trim();
@@ -314,9 +328,20 @@ export function CoachMessagesView({
 
         {/* Activity & Chat Feed */}
         <main className="flex-1 px-4 sm:px-5 py-4 flex flex-col gap-4">
-          {yesterdayVisible.length > 0 && (
+          {earlierVisible.length > 0 && (
             <>
               <div className="flex justify-center">
+                <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
+                  Earlier
+                </span>
+              </div>
+              {earlierVisible.map(renderEntry)}
+            </>
+          )}
+
+          {yesterdayVisible.length > 0 && (
+            <>
+              <div className={`flex justify-center ${earlierVisible.length > 0 ? 'pt-1' : ''}`}>
                 <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
                   Yesterday
                 </span>
@@ -327,7 +352,7 @@ export function CoachMessagesView({
 
           {todayVisible.length > 0 && (
             <>
-              <div className={`flex justify-center ${yesterdayVisible.length > 0 ? 'pt-1' : ''}`}>
+              <div className={`flex justify-center ${(earlierVisible.length > 0 || yesterdayVisible.length > 0) ? 'pt-1' : ''}`}>
                 <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
                   Today
                 </span>

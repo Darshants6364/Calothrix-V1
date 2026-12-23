@@ -4,10 +4,12 @@
  */
 
 import { AnimatePresence, motion } from 'motion/react';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { BottomNav } from './components/BottomNav';
 import { PlusActionSheet } from './components/PlusActionSheet';
 import { ProfileGoalsModal } from './components/ProfileGoalsModal';
 import { ProPaywallModal } from './components/ProPaywallModal';
+import { TrainerSharingConsentModal } from './components/trainer/TrainerSharingConsentModal';
 import { CalothrixProvider, useCalothrix } from './context/CalothrixContext';
 import { ActivityPage } from './pages/ActivityPage';
 import { AddFoodPage } from './pages/AddFoodPage';
@@ -138,6 +140,7 @@ function AppShell() {
       <PlusActionSheet />
       <ProfileGoalsModal />
       <ProPaywallModal />
+      <TrainerSharingConsentModal />
 
       {toastOverlay}
     </div>
@@ -146,8 +149,10 @@ function AppShell() {
 
 export default function App() {
   return (
-    <CalothrixProvider>
-      <AppShell />
-    </CalothrixProvider>
+    <AppErrorBoundary>
+      <CalothrixProvider>
+        <AppShell />
+      </CalothrixProvider>
+    </AppErrorBoundary>
   );
 }

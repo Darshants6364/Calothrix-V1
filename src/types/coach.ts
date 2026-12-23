@@ -76,6 +76,9 @@ export interface CoachClient {
   weeklySchedule: WorkoutPlanDay[];
   trackedPrs: TrackedExercise[];
   messages: CoachMessage[];
+  hasSharedData?: boolean;
+  sharedNutrition?: boolean;
+  sharedWorkouts?: boolean;
 }
 
 export interface CoachClientRequest {
