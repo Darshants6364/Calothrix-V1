@@ -1798,95 +1798,97 @@ export function AskAIWorkoutView({
 
         {/* FULL 7-DAY CUSTOMIZE VIEW */}
         {panelMode === 'customize' && (
-          <main className="flex-1 px-5 lg:px-8 pt-2 pb-8 flex flex-col gap-3">
-            <section className="rounded-[20px] border border-outline-variant bg-surface p-3.5 flex flex-col gap-2.5">
-              <div className="flex items-center justify-between">
-                <span className="font-title text-[15px] font-semibold text-on-surface">
-                  Schedule (Sun–Sat)
-                </span>
-                <span className="font-label text-xs text-on-surface-variant">
-                  {orderedActiveDays.length} training days
-                </span>
-              </div>
-              <div className="grid grid-cols-7 gap-1.5 text-center">
-                {SUN_TO_SAT_INDICES.map((sunSatIdx) => {
-                  const day = draftDays.find((d) => d.dayIndex === sunSatIdx);
-                  if (!day) return null;
+          <main className="flex-1 px-5 lg:px-8 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-6">
+            <div className="flex flex-col gap-3">
+              <section className="rounded-[20px] border border-outline-variant bg-surface p-3.5 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-title text-[15px] font-semibold text-on-surface">
+                    Schedule (Sun–Sat)
+                  </span>
+                  <span className="font-label text-xs text-on-surface-variant">
+                    {orderedActiveDays.length} training days
+                  </span>
+                </div>
+                <div className="grid grid-cols-7 gap-1.5 text-center">
+                  {SUN_TO_SAT_INDICES.map((sunSatIdx) => {
+                    const day = draftDays.find((d) => d.dayIndex === sunSatIdx);
+                    if (!day) return null;
+                    return (
+                      <button
+                        key={day.dayIndex}
+                        type="button"
+                        onClick={() => handleToggleDayRest(day.dayIndex)}
+                        aria-pressed={!day.isRest}
+                        className="flex flex-col items-center gap-1 py-0.5"
+                      >
+                        <span className="font-label text-[11px] text-on-surface-variant">
+                          {day.dayShort}
+                        </span>
+                        <span
+                          className={`w-9 h-9 rounded-full flex items-center justify-center font-label text-xs font-semibold transition-colors ${
+                            day.isRest
+                              ? 'border border-dashed border-surface-container-highest text-on-surface-variant/60'
+                              : 'bg-primary text-on-primary'
+                          }`}
+                        >
+                          {day.isRest ? 'R' : <Dumbbell className="w-3.5 h-3.5" aria-hidden="true" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className="rounded-[20px] border border-outline-variant bg-surface px-3 py-2 flex flex-col divide-y divide-outline-variant/40">
+                {orderedAllDays.map((day) => {
+                  const isRest = day.isRest || day.exercises.length === 0;
                   return (
                     <button
                       key={day.dayIndex}
                       type="button"
-                      onClick={() => handleToggleDayRest(day.dayIndex)}
-                      aria-pressed={!day.isRest}
-                      className="flex flex-col items-center gap-1 py-0.5"
+                      onClick={() => {
+                        setActiveDayIdx(day.dayIndex);
+                        setDayEditorReturn('customize');
+                        setBuildBackTarget('customize');
+                        setPanelMode('build-day');
+                      }}
+                      className="h-12 px-1.5 flex items-center gap-3 text-left hover:bg-surface-container-low rounded-lg transition-colors"
                     >
-                      <span className="font-label text-[11px] text-on-surface-variant">
+                      <span className="w-8 font-label text-xs font-semibold text-on-surface shrink-0">
                         {day.dayShort}
                       </span>
-                      <span
-                        className={`w-9 h-9 rounded-full flex items-center justify-center font-label text-xs font-semibold transition-colors ${
-                          day.isRest
-                            ? 'border border-dashed border-surface-container-highest text-on-surface-variant/60'
-                            : 'bg-primary text-on-primary'
-                        }`}
-                      >
-                        {day.isRest ? 'R' : <Dumbbell className="w-3.5 h-3.5" aria-hidden="true" />}
-                      </span>
+                      {isRest ? (
+                        <>
+                          <span className="w-7 h-7 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant shrink-0">
+                            <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+                          </span>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-title text-[15px] font-medium text-on-surface-variant truncate">
+                              Rest day
+                            </p>
+                            <p className="font-label text-[11px] text-on-surface-variant/80 truncate">
+                              Recovery &amp; mobility
+                            </p>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="flex-1 min-w-0">
+                          <p className="font-title text-[15px] font-semibold text-on-surface truncate">
+                            {day.focus}
+                          </p>
+                          <p className="font-label text-[11px] text-on-surface-variant truncate">
+                            {formatMuscleBreakdown(day.exercises)} · {day.exercises.length} lifts
+                          </p>
+                        </div>
+                      )}
+                      <ChevronRight className="w-[18px] h-[18px] text-on-surface-variant shrink-0" aria-hidden="true" />
                     </button>
                   );
                 })}
-              </div>
-            </section>
+              </section>
+            </div>
 
-            <section className="rounded-[20px] border border-outline-variant bg-surface px-3 py-2 flex flex-col divide-y divide-outline-variant/40">
-              {orderedAllDays.map((day) => {
-                const isRest = day.isRest || day.exercises.length === 0;
-                return (
-                  <button
-                    key={day.dayIndex}
-                    type="button"
-                    onClick={() => {
-                      setActiveDayIdx(day.dayIndex);
-                      setDayEditorReturn('customize');
-                      setBuildBackTarget('customize');
-                      setPanelMode('build-day');
-                    }}
-                    className="h-12 px-1.5 flex items-center gap-3 text-left hover:bg-surface-container-low rounded-lg transition-colors"
-                  >
-                    <span className="w-8 font-label text-xs font-semibold text-on-surface shrink-0">
-                      {day.dayShort}
-                    </span>
-                    {isRest ? (
-                      <>
-                        <span className="w-7 h-7 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant shrink-0">
-                          <Moon className="w-3.5 h-3.5" aria-hidden="true" />
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-title text-[15px] font-medium text-on-surface-variant truncate">
-                            Rest day
-                          </p>
-                          <p className="font-label text-[11px] text-on-surface-variant/80 truncate">
-                            Recovery &amp; mobility
-                          </p>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="flex-1 min-w-0">
-                        <p className="font-title text-[15px] font-semibold text-on-surface truncate">
-                          {day.focus}
-                        </p>
-                        <p className="font-label text-[11px] text-on-surface-variant truncate">
-                          {formatMuscleBreakdown(day.exercises)} · {day.exercises.length} lifts
-                        </p>
-                      </div>
-                    )}
-                    <ChevronRight className="w-[18px] h-[18px] text-on-surface-variant shrink-0" aria-hidden="true" />
-                  </button>
-                );
-              })}
-            </section>
-
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={handleUsePlan}

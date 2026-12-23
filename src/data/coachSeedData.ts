@@ -1510,8 +1510,8 @@ export function createInitialClients(
         { id: 'pr-dp-2', name: 'Back squat', bestText: '100 kg × 8', rmText: 'Est. 1RM 127 kg' },
       ],
       messages: [
-        { id: 'm-dp-1', sender: 'client', text: 'Hit 71.8 kg this morning and felt solid on squats.', timeLabel: 'Today · 8:40 AM' },
         { id: 'm-dp-2', sender: 'coach', text: 'Great drop on the weekly average. Keep water near 2.8L.', timeLabel: 'Yesterday · 6:15 PM' },
+        { id: 'm-dp-1', sender: 'client', text: 'Hit 71.8 kg this morning and felt solid on squats.', timeLabel: 'Today · 8:40 AM' },
       ],
     },
     {

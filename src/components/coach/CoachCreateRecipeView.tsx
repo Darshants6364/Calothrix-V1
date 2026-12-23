@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -9,17 +9,20 @@ import {
   ExternalLink,
   ImagePlus,
   Loader2,
+  Mic,
   Minus,
   Play,
   Plus,
-  Search,
   Sparkles,
+  Square,
   Trash2,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
-import { COMMON_FOODS } from '../../data/foodCatalog';
-import { generateOrAssistRecipeWithAI } from '../../services/coachAiService';
+import {
+  generateOrAssistRecipeWithAI,
+  transcribeCoachVoiceNote,
+} from '../../services/coachAiService';
 import type {
   CoachClient,
   CoachRecipeCategory,
@@ -130,7 +133,7 @@ export function CoachCreateRecipeView({
   );
   const [autoCalcKcal, setAutoCalcKcal] = useState(!initialRecipe);
 
-  // Ingredients & quick picker
+  // Ingredients
   const [ingredients, setIngredients] = useState<string[]>(() =>
     initialRecipe?.ingredientsSummary
       ? initialRecipe.ingredientsSummary
@@ -139,9 +142,7 @@ export function CoachCreateRecipeView({
           .filter(Boolean)
       : []
   );
-  const [newIngredient, setNewIngredient] = useState('');
-  const [foodSearchOpen, setFoodSearchOpen] = useState(false);
-  const [foodSearch, setFoodSearch] = useState('');
+  const [ingredientsPrompt, setIngredientsPrompt] = useState('');
 
   // Preparation steps & Coach Guidance
   const [prepSteps, setPrepSteps] = useState<string[]>(
@@ -149,8 +150,35 @@ export function CoachCreateRecipeView({
       ? initialRecipe.prepSteps
       : []
   );
-  const [newStep, setNewStep] = useState('');
+  const [prepPrompt, setPrepPrompt] = useState('');
   const [coachNote, setCoachNote] = useState(initialRecipe?.coachNote ?? '');
+
+  // Voice recording & transcription state (shared across Ingredients / Prep boxes)
+  const [recordingSection, setRecordingSection] = useState<null | 'ingredients' | 'prep'>(null);
+  const [transcribingSection, setTranscribingSection] = useState<null | 'ingredients' | 'prep'>(
+    null
+  );
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          // ignore cleanup stop errors
+        }
+      }
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+        mediaStreamRef.current = null;
+      }
+    };
+  }, []);
 
   // Publish visibility in library
   const [publishToClients, setPublishToClients] = useState(
@@ -183,16 +211,6 @@ export function CoachCreateRecipeView({
     return { pPct, cPct, fPct };
   }, [pNum, cNum, fNum]);
 
-  const filteredCatalogFoods = useMemo(() => {
-    const q = foodSearch.trim().toLowerCase();
-    if (!q) return COMMON_FOODS.slice(0, 10);
-    return COMMON_FOODS.filter(
-      (item) =>
-        item.name.toLowerCase().includes(q) ||
-        item.keywords.some((kw) => kw.toLowerCase().includes(q))
-    ).slice(0, 12);
-  }, [foodSearch]);
-
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -224,16 +242,169 @@ export function CoachCreateRecipeView({
     onShowToast?.('Recipe photo URL applied');
   };
 
+  const appendVoiceTranscript = (section: 'ingredients' | 'prep', text: string) => {
+    const clean = text.trim();
+    if (!clean) return;
+    if (section === 'ingredients') {
+      setIngredientsPrompt((prev) => (prev.trim() ? `${prev.trim()} ${clean}` : clean));
+    } else {
+      setPrepPrompt((prev) => (prev.trim() ? `${prev.trim()} ${clean}` : clean));
+    }
+  };
+
+  const toggleVoiceDictation = async (section: 'ingredients' | 'prep') => {
+    if (transcribingSection !== null) return;
+
+    // Stop active recording if tapping the active section's stop button
+    if (recordingSection === section) {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+        mediaRecorderRef.current.stop();
+      }
+      return;
+    }
+
+    // Do not start a second recording while another section is active
+    if (recordingSection !== null) {
+      onShowToast?.('Stop the current voice recording first');
+      return;
+    }
+
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      onShowToast?.('Voice recording is not supported in this browser — type your description.');
+      return;
+    }
+
+    try {
+      setAiError(null);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+
+      const supportedMime =
+        ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((m) =>
+          MediaRecorder.isTypeSupported(m)
+        ) || '';
+
+      const recorder = supportedMime
+        ? new MediaRecorder(stream, { mimeType: supportedMime })
+        : new MediaRecorder(stream);
+
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          chunks.push(event.data);
+        }
+      };
+
+      recorder.onerror = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        if (isMountedRef.current) {
+          setRecordingSection(null);
+          onShowToast?.('Voice recording failed — please try again or type.');
+        }
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+
+        if (!isMountedRef.current) return;
+        setRecordingSection(null);
+
+        const mimeType = recorder.mimeType || supportedMime || 'audio/webm';
+        const audioBlob = new Blob(chunks, { type: mimeType });
+        if (audioBlob.size < 120) {
+          return;
+        }
+
+        setTranscribingSection(section);
+        try {
+          const base64Audio = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const result = typeof reader.result === 'string' ? reader.result : '';
+              const base64 = result.includes(',') ? result.split(',')[1] : '';
+              if (!base64) reject(new Error('Could not process audio recording.'));
+              else resolve(base64);
+            };
+            reader.onerror = () => reject(new Error('Failed to read recorded audio.'));
+            reader.readAsDataURL(audioBlob);
+          });
+
+          const { transcript } = await transcribeCoachVoiceNote({
+            audioBase64: base64Audio,
+            mimeType,
+            context: section,
+          });
+
+          if (!isMountedRef.current) return;
+          if (transcript?.trim()) {
+            appendVoiceTranscript(section, transcript);
+            onShowToast?.('Voice added — tap Write with AI to format');
+          } else {
+            onShowToast?.('Could not hear speech clearly — try again or type');
+          }
+        } catch (err) {
+          if (!isMountedRef.current) return;
+          const msg =
+            err instanceof Error ? err.message : 'Unable to transcribe voice note right now.';
+          setAiError(msg);
+          onShowToast?.(msg);
+        } finally {
+          if (isMountedRef.current) {
+            setTranscribingSection(null);
+          }
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecordingSection(section);
+    } catch {
+      onShowToast?.('Microphone permission denied — allow mic access or type below.');
+    }
+  };
+
   const runRecipeAI = async (
     mode: 'full' | 'ingredients' | 'prep',
     customPrompt?: string
   ) => {
+    const effectivePrompt =
+      mode === 'full' ? (customPrompt ?? aiPrompt) : customPrompt?.trim() || undefined;
+
+    if (
+      mode === 'ingredients' &&
+      !effectivePrompt &&
+      !title.trim() &&
+      ingredients.length === 0
+    ) {
+      onShowToast?.('Describe your ingredients by typing or voice first');
+      return;
+    }
+
+    if (
+      mode === 'prep' &&
+      !effectivePrompt &&
+      !title.trim() &&
+      ingredients.length === 0 &&
+      prepSteps.length === 0
+    ) {
+      onShowToast?.('Describe how you cooked it by typing or voice first');
+      return;
+    }
+
     setAiLoadingMode(mode);
     setAiError(null);
     try {
       const result = await generateOrAssistRecipeWithAI({
         mode,
-        prompt: customPrompt ?? aiPrompt,
+        prompt: effectivePrompt,
         name: title.trim() || undefined,
         category,
         serving,
@@ -269,18 +440,12 @@ export function CoachCreateRecipeView({
       } else if (mode === 'ingredients') {
         if (result.ingredients?.length > 0) {
           setIngredients(result.ingredients);
-          onShowToast?.('AI drafted ingredients');
-        }
-        if (result.prepSteps?.length > 0 && prepSteps.length <= 1) {
-          setPrepSteps(result.prepSteps);
+          onShowToast?.('AI formatted your ingredients');
         }
       } else if (mode === 'prep') {
         if (result.prepSteps?.length > 0) {
           setPrepSteps(result.prepSteps);
-          onShowToast?.('AI drafted preparation steps');
-        }
-        if (result.coachNote && !coachNote.trim()) {
-          setCoachNote(result.coachNote);
+          onShowToast?.('AI wrote step-wise preparation');
         }
       }
     } catch (err) {
@@ -290,29 +455,6 @@ export function CoachCreateRecipeView({
     } finally {
       setAiLoadingMode(null);
     }
-  };
-
-  const handleAddIngredient = () => {
-    const val = newIngredient.trim();
-    if (!val) return;
-    setIngredients((prev) => [...prev, val]);
-    setNewIngredient('');
-  };
-
-  const handlePickCatalogFood = (food: (typeof COMMON_FOODS)[number]) => {
-    setIngredients((prev) => [...prev, `${food.serving} ${food.name}`]);
-    if (!title.trim()) {
-      setTitle(`${food.name} Power Bowl`);
-      setTitleError(false);
-    }
-    onShowToast?.(`Added ${food.name} to ingredients`);
-  };
-
-  const handleAddStep = () => {
-    const val = newStep.trim();
-    if (!val) return;
-    setPrepSteps((prev) => [...prev, val]);
-    setNewStep('');
   };
 
   const handlePublish = (e?: React.FormEvent) => {
@@ -910,95 +1052,37 @@ export function CoachCreateRecipeView({
 
             {/* Right Column: Top-Down Ingredients -> Preparation Steps -> Publish Options */}
             <div className="lg:col-span-7 flex flex-col gap-4">
-              {/* Ingredients Builder (Top) */}
+              {/* Ingredients */}
               <section
                 aria-label="Ingredients"
-                className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+                className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 sm:p-5 flex flex-col gap-3.5"
               >
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex flex-col">
-                    <h2 className="font-title text-[15px] font-semibold text-on-surface">
-                      Ingredients
-                    </h2>
-                    <span className="font-label text-[11px] text-on-surface-variant">
-                      {ingredients.length} items · Write with AI or pick from foods
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="font-title text-[15px] font-semibold text-on-surface">
+                    Ingredients
+                  </h2>
+                  <div className="flex items-center gap-3">
+                    <span className="font-label text-xs text-on-surface-variant tabular-nums">
+                      {ingredients.length} {ingredients.length === 1 ? 'item' : 'items'}
                     </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={aiLoadingMode !== null}
-                      onClick={() => runRecipeAI('ingredients')}
-                      className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
-                    >
-                      {aiLoadingMode === 'ingredients' ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" aria-hidden="true" />
-                      ) : (
-                        <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-                      )}
-                      <span>{aiLoadingMode === 'ingredients' ? 'Writing...' : 'Write with AI'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFoodSearchOpen((prev) => !prev)}
-                      className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors whitespace-nowrap shrink-0"
-                    >
-                      {foodSearchOpen ? 'Hide Foods' : '+ Food Pick'}
-                    </button>
+                    {ingredients.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setIngredients([])}
+                        className="font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
+                      >
+                        Clear
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                {foodSearchOpen && (
-                  <div className="rounded-2xl bg-surface-container-low border border-outline-variant/70 p-3 flex flex-col gap-2">
-                    <div className="relative flex items-center">
-                      <Search
-                        className="w-4 h-4 text-on-surface-variant absolute left-3 pointer-events-none"
-                        aria-hidden="true"
-                      />
-                      <input
-                        type="search"
-                        value={foodSearch}
-                        onChange={(e) => setFoodSearch(e.target.value)}
-                        placeholder="Search whole foods to insert..."
-                        aria-label="Search ingredients food library"
-                        className="w-full min-h-10 pl-9 pr-9 rounded-full bg-surface border border-outline-variant text-xs text-on-surface outline-none focus:border-primary"
-                      />
-                      {foodSearch && (
-                        <button
-                          type="button"
-                          onClick={() => setFoodSearch('')}
-                          aria-label="Clear food search"
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-1"
-                        >
-                          <X className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                      {filteredCatalogFoods.map((food) => (
-                        <button
-                          key={food.id}
-                          type="button"
-                          onClick={() => handlePickCatalogFood(food)}
-                          className="min-h-9 px-3 py-1 rounded-full bg-surface border border-outline-variant font-label text-[11px] font-medium text-on-surface hover:bg-surface-container shrink-0 whitespace-nowrap"
-                        >
-                          + {food.name} ({food.serving})
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {ingredients.length === 0 ? (
-                  <p className="font-body text-xs text-on-surface-variant rounded-2xl bg-surface-container-low/70 border border-dashed border-outline-variant px-3.5 py-2.5">
-                    No ingredients added yet — type below, pick from foods, or tap Write with AI.
-                  </p>
-                ) : (
-                  <div className="flex flex-col gap-2">
+                {ingredients.length > 0 && (
+                  <ul className="flex flex-col gap-1.5">
                     {ingredients.map((item, idx) => (
-                      <div
+                      <li
                         key={`${idx}-${item}`}
-                        className="rounded-2xl bg-surface-container-low border border-outline-variant/70 pl-3.5 pr-1.5 py-1.5 flex items-center justify-between gap-2"
+                        className="rounded-2xl bg-surface-container-low/80 pl-3.5 pr-1.5 py-1.5 flex items-center justify-between gap-2"
                       >
                         <span className="font-body text-sm text-on-surface leading-snug break-words flex-1 min-w-0">
                           {item}
@@ -1009,86 +1093,145 @@ export function CoachCreateRecipeView({
                             setIngredients((prev) => prev.filter((_, i) => i !== idx))
                           }
                           aria-label={`Remove ${item}`}
-                          className="w-10 h-10 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 transition-colors shrink-0"
+                          className="w-11 h-11 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-accent-coral hover:bg-brand-coral/10 transition-colors shrink-0"
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 )}
 
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={newIngredient}
-                    onChange={(e) => setNewIngredient(e.target.value)}
+                <div className="rounded-2xl bg-surface-container-low border border-outline-variant focus-within:bg-surface focus-within:border-primary/75 focus-within:shadow-[0_0_0_3px_rgba(30,32,37,0.06)] transition-all">
+                  <label htmlFor="ingredients-ai-description" className="sr-only">
+                    Describe your ingredients
+                  </label>
+                  <textarea
+                    id="ingredients-ai-description"
+                    rows={3}
+                    value={ingredientsPrompt}
+                    onChange={(e) => setIngredientsPrompt(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
+                      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
                         e.preventDefault();
-                        handleAddIngredient();
+                        runRecipeAI('ingredients', ingredientsPrompt);
                       }
                     }}
-                    placeholder="Add ingredient (e.g., 150g broccoli)"
-                    aria-label="New ingredient"
-                    className="flex-1 min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-sm text-on-surface focus:bg-surface focus:border-primary outline-none"
+                    placeholder="Type or speak your ingredients — e.g., 180g chicken breast, 1 cup cooked jasmine rice, 1 tbsp olive oil, spinach..."
+                    className="w-full bg-transparent px-3.5 pt-3 pb-2 text-sm text-on-surface placeholder:text-on-surface-variant/60 font-body leading-relaxed resize-none outline-none"
                   />
-                  <button
-                    type="button"
-                    onClick={handleAddIngredient}
-                    aria-label="Add ingredient"
-                    className="min-h-11 px-4 rounded-2xl bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
-                  >
-                    Add
-                  </button>
+                  <div className="px-2.5 pb-2.5 pt-1 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <button
+                        type="button"
+                        disabled={
+                          transcribingSection === 'ingredients' ||
+                          recordingSection === 'prep' ||
+                          aiLoadingMode !== null
+                        }
+                        onClick={() => toggleVoiceDictation('ingredients')}
+                        className={`min-h-11 px-3.5 rounded-xl border font-label text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 ${
+                          recordingSection === 'ingredients'
+                            ? 'bg-brand-coral/12 border-brand-coral/60 text-accent-coral'
+                            : 'bg-surface border-outline-variant/90 text-on-surface hover:bg-surface-container'
+                        }`}
+                      >
+                        {transcribingSection === 'ingredients' ? (
+                          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                        ) : recordingSection === 'ingredients' ? (
+                          <>
+                            <span
+                              className="w-2 h-2 rounded-full bg-accent-coral animate-pulse"
+                              aria-hidden="true"
+                            />
+                            <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                          </>
+                        ) : (
+                          <Mic className="w-4 h-4" aria-hidden="true" />
+                        )}
+                        <span>
+                          {transcribingSection === 'ingredients'
+                            ? 'Transcribing...'
+                            : recordingSection === 'ingredients'
+                            ? 'Stop'
+                            : 'Voice'}
+                        </span>
+                      </button>
+
+                      {ingredientsPrompt.trim().length > 0 &&
+                        recordingSection !== 'ingredients' &&
+                        transcribingSection !== 'ingredients' && (
+                          <button
+                            type="button"
+                            onClick={() => setIngredientsPrompt('')}
+                            aria-label="Clear ingredients description"
+                            className="w-11 h-11 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors shrink-0"
+                          >
+                            <X className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={
+                        aiLoadingMode !== null ||
+                        recordingSection === 'ingredients' ||
+                        transcribingSection === 'ingredients'
+                      }
+                      onClick={() => runRecipeAI('ingredients', ingredientsPrompt)}
+                      className="min-h-11 px-4 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary active:scale-[0.98] transition-all whitespace-nowrap shrink-0 disabled:opacity-55"
+                    >
+                      {aiLoadingMode === 'ingredients' ? (
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Sparkles className="w-4 h-4" aria-hidden="true" />
+                      )}
+                      <span>
+                        {aiLoadingMode === 'ingredients' ? 'Writing...' : 'Write with AI'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </section>
 
-              {/* Preparation Steps & Coach Guidance (Down) */}
+              {/* Preparation Steps */}
               <section
-                aria-label="Preparation method and coach tip"
-                className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+                aria-label="Preparation steps"
+                className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 sm:p-5 flex flex-col gap-3.5"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-col">
-                    <h2 className="font-title text-[15px] font-semibold text-on-surface">
-                      Preparation Steps
-                    </h2>
-                    <span className="font-label text-[11px] text-on-surface-variant">
-                      Shown to clients in recipe guide
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="font-title text-[15px] font-semibold text-on-surface">
+                    Preparation Steps
+                  </h2>
+                  <div className="flex items-center gap-3">
+                    <span className="font-label text-xs text-on-surface-variant tabular-nums">
+                      {prepSteps.length} {prepSteps.length === 1 ? 'step' : 'steps'}
                     </span>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={aiLoadingMode !== null}
-                    onClick={() => runRecipeAI('prep')}
-                    className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
-                  >
-                    {aiLoadingMode === 'prep' ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" aria-hidden="true" />
-                    ) : (
-                      <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                    {prepSteps.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setPrepSteps([])}
+                        className="font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
+                      >
+                        Clear
+                      </button>
                     )}
-                    <span>{aiLoadingMode === 'prep' ? 'Writing...' : 'Write with AI'}</span>
-                  </button>
+                  </div>
                 </div>
 
-                {prepSteps.length === 0 ? (
-                  <p className="font-body text-xs text-on-surface-variant rounded-2xl bg-surface-container-low/70 border border-dashed border-outline-variant px-3.5 py-2.5">
-                    No preparation steps added yet — add steps below or tap Write with AI.
-                  </p>
-                ) : (
-                  <div className="flex flex-col gap-2">
+                {prepSteps.length > 0 && (
+                  <ol className="flex flex-col gap-1.5">
                     {prepSteps.map((step, idx) => (
-                      <div
+                      <li
                         key={`${idx}-${step.slice(0, 16)}`}
-                        className="rounded-2xl bg-surface-container-low border border-outline-variant/70 pl-3.5 pr-1.5 py-2 flex items-start justify-between gap-2"
+                        className="rounded-2xl bg-surface-container-low/80 pl-3.5 pr-1.5 py-2 flex items-start justify-between gap-2"
                       >
-                        <div className="flex items-start gap-2.5 flex-1 min-w-0 pt-0.5">
-                          <span className="w-6 h-6 rounded-full bg-surface border border-outline-variant font-mono text-[11px] font-bold text-primary flex items-center justify-center shrink-0">
+                        <div className="flex items-start gap-2.5 flex-1 min-w-0 pt-1">
+                          <span className="w-6 h-6 rounded-full bg-surface font-mono text-[11px] font-bold text-primary tabular-nums flex items-center justify-center shrink-0">
                             {idx + 1}
                           </span>
-                          <span className="font-body text-sm text-on-surface leading-snug break-words">
+                          <span className="font-body text-sm text-on-surface leading-relaxed break-words">
                             {step}
                           </span>
                         </div>
@@ -1098,55 +1241,103 @@ export function CoachCreateRecipeView({
                             setPrepSteps((prev) => prev.filter((_, i) => i !== idx))
                           }
                           aria-label={`Remove step ${idx + 1}`}
-                          className="w-10 h-10 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 transition-colors shrink-0"
+                          className="w-11 h-11 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-accent-coral hover:bg-brand-coral/10 transition-colors shrink-0"
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ol>
                 )}
 
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={newStep}
-                    onChange={(e) => setNewStep(e.target.value)}
+                <div className="rounded-2xl bg-surface-container-low border border-outline-variant focus-within:bg-surface focus-within:border-primary/75 focus-within:shadow-[0_0_0_3px_rgba(30,32,37,0.06)] transition-all">
+                  <label htmlFor="prep-ai-description" className="sr-only">
+                    Describe preparation steps
+                  </label>
+                  <textarea
+                    id="prep-ai-description"
+                    rows={3}
+                    value={prepPrompt}
+                    onChange={(e) => setPrepPrompt(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
+                      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
                         e.preventDefault();
-                        handleAddStep();
+                        runRecipeAI('prep', prepPrompt);
                       }
                     }}
-                    placeholder="Add cooking step..."
-                    aria-label="New preparation step"
-                    className="flex-1 min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-sm text-on-surface focus:bg-surface focus:border-primary outline-none"
+                    placeholder="Type or speak how you cooked it — e.g., marinated chicken with garlic and lemon, seared 6 min per side, served over warm rice..."
+                    className="w-full bg-transparent px-3.5 pt-3 pb-2 text-sm text-on-surface placeholder:text-on-surface-variant/60 font-body leading-relaxed resize-none outline-none"
                   />
-                  <button
-                    type="button"
-                    onClick={handleAddStep}
-                    aria-label="Add step"
-                    className="min-h-11 px-4 rounded-2xl bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
-                  >
-                    Add Step
-                  </button>
-                </div>
+                  <div className="px-2.5 pb-2.5 pt-1 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <button
+                        type="button"
+                        disabled={
+                          transcribingSection === 'prep' ||
+                          recordingSection === 'ingredients' ||
+                          aiLoadingMode !== null
+                        }
+                        onClick={() => toggleVoiceDictation('prep')}
+                        className={`min-h-11 px-3.5 rounded-xl border font-label text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 ${
+                          recordingSection === 'prep'
+                            ? 'bg-brand-coral/12 border-brand-coral/60 text-accent-coral'
+                            : 'bg-surface border-outline-variant/90 text-on-surface hover:bg-surface-container'
+                        }`}
+                      >
+                        {transcribingSection === 'prep' ? (
+                          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                        ) : recordingSection === 'prep' ? (
+                          <>
+                            <span
+                              className="w-2 h-2 rounded-full bg-accent-coral animate-pulse"
+                              aria-hidden="true"
+                            />
+                            <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                          </>
+                        ) : (
+                          <Mic className="w-4 h-4" aria-hidden="true" />
+                        )}
+                        <span>
+                          {transcribingSection === 'prep'
+                            ? 'Transcribing...'
+                            : recordingSection === 'prep'
+                            ? 'Stop'
+                            : 'Voice'}
+                        </span>
+                      </button>
 
-                <div className="flex flex-col gap-1 pt-2 border-t border-outline-variant/60">
-                  <label
-                    htmlFor="recipe-coach-note"
-                    className="font-label text-xs font-semibold text-on-surface-variant"
-                  >
-                    Coach Guidance &amp; Swap Note
-                  </label>
-                  <input
-                    id="recipe-coach-note"
-                    type="text"
-                    value={coachNote}
-                    onChange={(e) => setCoachNote(e.target.value)}
-                    placeholder="e.g., Post-lift recovery meal · swap chicken for paneer on veg days"
-                    className="w-full min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-sm text-on-surface focus:bg-surface focus:border-primary outline-none"
-                  />
+                      {prepPrompt.trim().length > 0 &&
+                        recordingSection !== 'prep' &&
+                        transcribingSection !== 'prep' && (
+                          <button
+                            type="button"
+                            onClick={() => setPrepPrompt('')}
+                            aria-label="Clear preparation description"
+                            className="w-11 h-11 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors shrink-0"
+                          >
+                            <X className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={
+                        aiLoadingMode !== null ||
+                        recordingSection === 'prep' ||
+                        transcribingSection === 'prep'
+                      }
+                      onClick={() => runRecipeAI('prep', prepPrompt)}
+                      className="min-h-11 px-4 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary active:scale-[0.98] transition-all whitespace-nowrap shrink-0 disabled:opacity-55"
+                    >
+                      {aiLoadingMode === 'prep' ? (
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Sparkles className="w-4 h-4" aria-hidden="true" />
+                      )}
+                      <span>{aiLoadingMode === 'prep' ? 'Writing...' : 'Write with AI'}</span>
+                    </button>
+                  </div>
                 </div>
               </section>
 

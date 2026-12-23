@@ -67,20 +67,44 @@ function buildSeedFeed(
 
   const entries: CoachFeedEntry[] = [];
 
-  if (todayRecipe) {
+  entries.push({
+    id: 'seed-schedule-yesterday',
+    dayGroup: 'Yesterday',
+    timeLabel: '4:10 PM',
+    kind: 'schedule-updated',
+    title: `Week 4 · ${trainerWorkoutPlan.split}`,
+    body: restDay
+      ? `Set ${restDay.dayName} to Rest & Recovery (20 min mobility).`
+      : `Updated your ${trainerWorkoutPlan.daysPerWeek}-day weekly training split.`,
+    actionLabel: 'Open',
+    targetTab: 'workouts',
+    targetDayIndex: restDay?.dayIndex ?? trainingDay?.dayIndex,
+  });
+
+  if (yesterdayRecipe && yesterdayRecipe.id !== todayRecipe?.id) {
     entries.push({
-      id: `seed-recipe-today-${todayRecipe.id}`,
-      dayGroup: 'Today',
-      timeLabel: '9:40 AM',
+      id: `seed-recipe-yesterday-${yesterdayRecipe.id}`,
+      dayGroup: 'Yesterday',
+      timeLabel: '6:30 PM',
       kind: 'recipe',
-      title: todayRecipe.name,
-      body: todayRecipe.coachNote,
-      imageUrl: todayRecipe.imageUrl,
-      metaLine: `${todayRecipe.kcal} kcal · P ${todayRecipe.protein}g · C ${todayRecipe.carbs}g · F ${todayRecipe.fat}g`,
+      title: yesterdayRecipe.name,
+      body: yesterdayRecipe.coachNote,
+      imageUrl: yesterdayRecipe.imageUrl,
+      metaLine: `${yesterdayRecipe.kcal} kcal · P ${yesterdayRecipe.protein}g · C ${yesterdayRecipe.carbs}g · F ${yesterdayRecipe.fat}g`,
       actionLabel: 'View',
       targetTab: 'recipes',
     });
   }
+
+  entries.push({
+    id: 'seed-msg-coach-1',
+    dayGroup: 'Today',
+    timeLabel: '9:12 AM',
+    kind: 'message-coach',
+    body: firstExercise
+      ? `Morning! Week 4 ${trainerWorkoutPlan.split} is live. Focus on controlled 3-second eccentrics on ${firstExercise.name} today.`
+      : `Morning! Week 4 ${trainerWorkoutPlan.split} is live. ${trainerWorkoutNote}`,
+  });
 
   if (trainingDay) {
     const loadPart = firstExercise?.weightKg ? ` @ ${firstExercise.weightKg} kg` : '';
@@ -100,16 +124,6 @@ function buildSeedFeed(
   }
 
   entries.push({
-    id: 'seed-msg-coach-1',
-    dayGroup: 'Today',
-    timeLabel: '9:12 AM',
-    kind: 'message-coach',
-    body: firstExercise
-      ? `Morning! Week 4 ${trainerWorkoutPlan.split} is live. Focus on controlled 3-second eccentrics on ${firstExercise.name} today.`
-      : `Morning! Week 4 ${trainerWorkoutPlan.split} is live. ${trainerWorkoutNote}`,
-  });
-
-  entries.push({
     id: 'seed-msg-user-1',
     dayGroup: 'Today',
     timeLabel: '9:18 AM',
@@ -119,34 +133,20 @@ function buildSeedFeed(
       : 'Got it! Should I keep the prescribed load or drop slightly for the slower tempo?',
   });
 
-  if (yesterdayRecipe && yesterdayRecipe.id !== todayRecipe?.id) {
+  if (todayRecipe) {
     entries.push({
-      id: `seed-recipe-yesterday-${yesterdayRecipe.id}`,
-      dayGroup: 'Yesterday',
-      timeLabel: '6:30 PM',
+      id: `seed-recipe-today-${todayRecipe.id}`,
+      dayGroup: 'Today',
+      timeLabel: '9:40 AM',
       kind: 'recipe',
-      title: yesterdayRecipe.name,
-      body: yesterdayRecipe.coachNote,
-      imageUrl: yesterdayRecipe.imageUrl,
-      metaLine: `${yesterdayRecipe.kcal} kcal · P ${yesterdayRecipe.protein}g · C ${yesterdayRecipe.carbs}g · F ${yesterdayRecipe.fat}g`,
+      title: todayRecipe.name,
+      body: todayRecipe.coachNote,
+      imageUrl: todayRecipe.imageUrl,
+      metaLine: `${todayRecipe.kcal} kcal · P ${todayRecipe.protein}g · C ${todayRecipe.carbs}g · F ${todayRecipe.fat}g`,
       actionLabel: 'View',
       targetTab: 'recipes',
     });
   }
-
-  entries.push({
-    id: 'seed-schedule-yesterday',
-    dayGroup: 'Yesterday',
-    timeLabel: '4:10 PM',
-    kind: 'schedule-updated',
-    title: `Week 4 · ${trainerWorkoutPlan.split}`,
-    body: restDay
-      ? `Set ${restDay.dayName} to Rest & Recovery (20 min mobility).`
-      : `Updated your ${trainerWorkoutPlan.daysPerWeek}-day weekly training split.`,
-    actionLabel: 'Open',
-    targetTab: 'workouts',
-    targetDayIndex: restDay?.dayIndex ?? trainingDay?.dayIndex,
-  });
 
   return entries;
 }
@@ -195,15 +195,19 @@ export function CoachMessagesView({
     setUserMessages(loadUserMessages(trainerProfile.id));
   }, [trainerProfile.id]);
 
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+  }, [filter]);
+
   const seedFeed = useMemo(
     () => buildSeedFeed(trainerRecipes, trainerWorkoutPlan, trainerWorkoutNote),
     [trainerRecipes, trainerWorkoutPlan, trainerWorkoutNote]
   );
 
   const allEntries = useMemo(() => {
-    const todaySeeds = seedFeed.filter((e) => e.dayGroup === 'Today');
     const yesterdaySeeds = seedFeed.filter((e) => e.dayGroup === 'Yesterday');
-    return [...todaySeeds, ...userMessages, ...yesterdaySeeds];
+    const todaySeeds = seedFeed.filter((e) => e.dayGroup === 'Today');
+    return [...yesterdaySeeds, ...todaySeeds, ...userMessages];
   }, [seedFeed, userMessages]);
 
   const counts = useMemo(() => {
@@ -462,25 +466,25 @@ export function CoachMessagesView({
 
         {/* Activity & Chat Feed */}
         <main className="flex-1 px-5 py-4 flex flex-col gap-4">
-          {todayVisible.length > 0 && (
-            <>
-              <div className="flex justify-center">
-                <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
-                  Today
-                </span>
-              </div>
-              {todayVisible.map(renderEntry)}
-            </>
-          )}
-
           {yesterdayVisible.length > 0 && (
             <>
-              <div className="flex justify-center pt-1">
+              <div className="flex justify-center">
                 <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
                   Yesterday
                 </span>
               </div>
               {yesterdayVisible.map(renderEntry)}
+            </>
+          )}
+
+          {todayVisible.length > 0 && (
+            <>
+              <div className={`flex justify-center ${yesterdayVisible.length > 0 ? 'pt-1' : ''}`}>
+                <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
+                  Today
+                </span>
+              </div>
+              {todayVisible.map(renderEntry)}
             </>
           )}
 

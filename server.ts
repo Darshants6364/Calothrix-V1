@@ -20,6 +20,16 @@ function getGeminiClient(): GoogleGenAI | null {
   });
 }
 
+const audioAiKey = process.env.GEMINI_API_KEY?.trim();
+// Audio transcription requires v1beta on @google/genai.
+const audioAi = audioAiKey
+  ? new GoogleGenAI({
+      apiKey: audioAiKey,
+      apiVersion: 'v1beta',
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    })
+  : null;
+
 function handleGeminiError(res: express.Response, err: unknown) {
   const message =
     err instanceof Error ? err.message : 'Unable to reach Gemini coaching assistant.';
@@ -39,7 +49,7 @@ function handleGeminiError(res: express.Response, err: unknown) {
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '10mb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, aiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()) });
@@ -459,9 +469,9 @@ async function startServer() {
         'Write concise, clear, numbered-ready preparation steps (1-2 sentences per step, 3-5 steps total).',
         'Keep macro math consistent: protein * 4 + carbs * 4 + fat * 9 approx equals kcal.',
         mode === 'ingredients'
-          ? 'Focus on generating or refining the exact measured ingredients list tailored to the recipe name and macros while keeping prepSteps sensible.'
+          ? 'Turn the coach\'s written or spoken description (Coach request) into a clean, accurately measured metric ingredients list tailored to the recipe name and macros. Do not invent unnecessary extra ingredients if the coach already specified what they used.'
           : mode === 'prep'
-          ? 'Focus on writing clear, practical step-by-step preparation instructions based on the recipe name and current ingredients.'
+          ? 'Turn the coach\'s written or spoken description (Coach request) of what they did into clear, logical, step-wise preparation instructions (3-6 concise sequential steps, 1-2 sentences each, without leading numbers like "1."). Use the recipe name and current ingredients as context.'
           : mode === 'ingredients-and-prep'
           ? 'Write cohesive, practical measured ingredients and step-by-step preparation instructions for the given recipe.'
           : 'Draft a complete recipe including name, category, serving size, prepMinutes, macros, ingredients list, preparation steps, and a practical coach swap tip.',
@@ -539,6 +549,65 @@ async function startServer() {
       const raw = interaction.output_text?.trim() || '{}';
       const parsed = JSON.parse(raw);
       return res.json(parsed);
+    } catch (err) {
+      return handleGeminiError(res, err);
+    }
+  });
+
+  app.post('/api/coach/transcribe-audio', async (req, res) => {
+    const activeAudioAi =
+      audioAi ??
+      (process.env.GEMINI_API_KEY?.trim()
+        ? new GoogleGenAI({
+            apiKey: process.env.GEMINI_API_KEY.trim(),
+            apiVersion: 'v1beta',
+            httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+          })
+        : null);
+
+    if (!activeAudioAi) {
+      return res.status(503).json({
+        error: 'GEMINI_API_KEY is not configured in server secrets. Add it in Settings > Secrets to enable voice transcription.',
+      });
+    }
+
+    try {
+      const { audioBase64, mimeType, context } = req.body ?? {};
+      if (!audioBase64 || typeof audioBase64 !== 'string') {
+        return res.status(400).json({ error: 'Audio recording data is required.' });
+      }
+
+      const cleanMime =
+        typeof mimeType === 'string' && mimeType.trim()
+          ? mimeType.split(';')[0].trim()
+          : 'audio/webm';
+
+      const promptContext =
+        context === 'ingredients'
+          ? 'The speaker is describing recipe ingredients and quantities.'
+          : context === 'prep'
+          ? 'The speaker is describing how they cooked or prepared a recipe.'
+          : 'The speaker is describing a recipe.';
+
+      const interaction = await activeAudioAi.interactions.create({
+        model: 'gemini-3.5-transcribe',
+        input: [
+          {
+            type: 'audio',
+            data: audioBase64,
+            mime_type: cleanMime,
+          },
+          {
+            type: 'text',
+            text: `Transcribe this voice note accurately into clean, natural plain text. ${promptContext} Output only the transcribed words without commentary.`,
+          },
+        ],
+        store: false,
+      });
+
+      return res.json({
+        transcript: interaction.output_text?.trim() || '',
+      });
     } catch (err) {
       return handleGeminiError(res, err);
     }

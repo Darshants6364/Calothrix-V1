@@ -171,3 +171,11 @@ export async function generateOrAssistRecipeWithAI(params: {
 }): Promise<CoachAIRecipeResponse> {
   return postJson<CoachAIRecipeResponse>('/api/coach/recipe-ai', params);
 }
+
+export async function transcribeCoachVoiceNote(params: {
+  audioBase64: string;
+  mimeType: string;
+  context?: 'ingredients' | 'prep';
+}): Promise<{ transcript: string }> {
+  return postJson<{ transcript: string }>('/api/coach/transcribe-audio', params);
+}
