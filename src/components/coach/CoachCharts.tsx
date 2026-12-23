@@ -152,8 +152,8 @@ export function MacroConcentricRings({
   const innerArcMax = 168.53;
   const innerCirc = 213.63;
 
-  const proteinArc = (outerArcMax * Math.min(1, protein / Math.max(1, proteinGoal))).toFixed(2);
-  const carbsArc = (midArcMax * Math.min(1, carbs / Math.max(1, carbsGoal))).toFixed(2);
+  const carbsArc = (outerArcMax * Math.min(1, carbs / Math.max(1, carbsGoal))).toFixed(2);
+  const proteinArc = (midArcMax * Math.min(1, protein / Math.max(1, proteinGoal))).toFixed(2);
   const fatArc = (innerArcMax * Math.min(1, fat / Math.max(1, fatGoal))).toFixed(2);
 
   return (
@@ -165,7 +165,7 @@ export function MacroConcentricRings({
         role="img"
         aria-label="Macro rings"
       >
-        {/* Outer C-Ring: Protein */}
+        {/* Outer C-Ring: Carbs */}
         <circle
           cx="60"
           cy="60"
@@ -181,14 +181,14 @@ export function MacroConcentricRings({
           cy="60"
           r="54"
           fill="none"
-          stroke="#15803D"
+          stroke="#C6F24E"
           strokeWidth="6.5"
           strokeLinecap="round"
-          strokeDasharray={`${proteinArc} ${outerCirc}`}
+          strokeDasharray={`${carbsArc} ${outerCirc}`}
           className="transition-all duration-300"
         />
 
-        {/* Middle C-Ring: Carbs */}
+        {/* Middle C-Ring: Protein */}
         <circle
           cx="60"
           cy="60"
@@ -204,10 +204,10 @@ export function MacroConcentricRings({
           cy="60"
           r="44"
           fill="none"
-          stroke="#FC7059"
+          stroke="#FF7A66"
           strokeWidth="6.5"
           strokeLinecap="round"
-          strokeDasharray={`${carbsArc} ${midCirc}`}
+          strokeDasharray={`${proteinArc} ${midCirc}`}
           className="transition-all duration-300"
         />
 
@@ -227,7 +227,7 @@ export function MacroConcentricRings({
           cy="60"
           r="34"
           fill="none"
-          stroke="#54BEF7"
+          stroke="#5BC0FF"
           strokeWidth="6.5"
           strokeLinecap="round"
           strokeDasharray={`${fatArc} ${innerCirc}`}

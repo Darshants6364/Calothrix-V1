@@ -1117,7 +1117,7 @@ export function ActiveSessionView({
     <button
       type="button"
       onClick={() => setPhase('complete')}
-      className="mt-auto h-[52px] rounded-full bg-primary text-on-primary font-title text-sm font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.98] transition-all"
+      className="mt-auto h-11 rounded-full bg-primary text-on-primary font-title text-sm font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.98] transition-all"
     >
       Finish workout
     </button>
@@ -1125,7 +1125,7 @@ export function ActiveSessionView({
     <button
       type="button"
       onClick={handleGoToNextExercise}
-      className="mt-auto h-[52px] rounded-full border border-surface-container-highest bg-surface text-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-all px-4 truncate"
+      className="mt-auto h-11 rounded-full border border-surface-container-highest bg-surface text-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-all px-4 truncate"
     >
       Next: {nextFlatItem.exercise.name}
     </button>
@@ -1133,7 +1133,7 @@ export function ActiveSessionView({
 
   return (
     <div className="min-h-[100svh] bg-surface text-on-surface flex flex-col">
-      <div className="min-h-[100svh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] gap-3.5">
+      <div className="min-h-[100svh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] gap-2.5">
         {topSessionBar}
 
         {renderProgressSegments(
@@ -1248,9 +1248,9 @@ export function ActiveSessionView({
           );
         })()}
 
-        {/* Completed Sets */}
+        {/* Completed Sets (compact pills) */}
         {completedSets.length > 0 && (
-          <div className="flex flex-col">
+          <div className="flex flex-wrap items-center gap-1.5">
             {completedSets.map((s) => (
               <button
                 key={s.id}
@@ -1261,18 +1261,19 @@ export function ActiveSessionView({
                   setRepsInput(s.reps);
                   setPhase('active-set');
                 }}
-                className="h-9 px-1 flex items-center gap-3 text-left hover:bg-surface-container-low rounded-xl transition-colors"
+                aria-label={`Edit set ${s.setNumber}: ${formatKg(s.weightKg)} kg by ${s.reps}`}
+                className="h-7 pl-1 pr-2 rounded-full bg-surface-container-low border border-outline-variant flex items-center gap-1.5 hover:bg-surface-container active:scale-95 transition-all"
               >
-                <span className="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
-                  <Check className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
+                <span className="w-[18px] h-[18px] rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                  <Check className="w-3 h-3" strokeWidth={2.75} aria-hidden="true" />
                 </span>
-                <span className="font-title text-[14px] font-semibold text-on-surface flex-1">
-                  Set {s.setNumber}
+                <span className="font-label text-[11px] font-semibold text-on-surface">
+                  S{s.setNumber}
                 </span>
-                <span className="font-mono text-sm font-semibold text-on-surface tabular-nums">
-                  {formatKg(s.weightKg)} kg × {s.reps}
+                <span className="font-mono text-[11px] font-medium text-on-surface-variant tabular-nums">
+                  {formatKg(s.weightKg)}×{s.reps}
                 </span>
-                <Pencil className="w-3.5 h-3.5 text-outline shrink-0" aria-hidden="true" />
+                <Pencil className="w-2.5 h-2.5 text-outline shrink-0" aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -1366,16 +1367,16 @@ export function ActiveSessionView({
           <>
             {/* Compact Active Set Card */}
             {activeSet && (
-              <section className="rounded-[20px] border-[1.5px] border-primary bg-surface p-3.5 flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-label text-[11px] font-semibold text-primary tracking-wider uppercase">
+              <section className="rounded-[18px] border-[1.5px] border-primary bg-surface p-2.5 flex flex-col gap-2">
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="font-label text-[10px] font-semibold text-primary tracking-wider uppercase">
                     Set {activeSet.setNumber}
                   </span>
                   {editingSetId && (
                     <button
                       type="button"
                       onClick={() => setEditingSetId(null)}
-                      className="font-label text-xs font-medium text-on-surface-variant hover:text-on-surface"
+                      className="font-label text-[11px] font-medium text-on-surface-variant hover:text-on-surface"
                     >
                       Cancel edit
                     </button>
@@ -1383,10 +1384,10 @@ export function ActiveSessionView({
                 </div>
 
                 {/* Compact Horizontal Weight & Reps Row */}
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-2">
                   {/* Weight Mini Widget */}
-                  <div className="rounded-2xl bg-surface-container-low px-2.5 py-2 flex flex-col items-center gap-1.5">
-                    <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                  <div className="rounded-xl bg-surface-container-low px-2 py-1.5 flex flex-col items-center gap-1">
+                    <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant leading-none">
                       Weight (kg)
                     </span>
                     <div className="w-full flex items-center justify-between gap-1">
@@ -1396,27 +1397,27 @@ export function ActiveSessionView({
                           setWeightInput((prev) => Math.max(0, prev - 2.5))
                         }
                         aria-label="Decrease weight"
-                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-8 h-8 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
-                        <Minus className="w-4 h-4" aria-hidden="true" />
+                        <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
-                      <span className="font-headline text-[22px] leading-none font-bold text-on-surface tabular-nums">
+                      <span className="font-headline text-[19px] leading-none font-bold text-on-surface tabular-nums">
                         {formatKg(weightInput)}
                       </span>
                       <button
                         type="button"
                         onClick={() => setWeightInput((prev) => prev + 2.5)}
                         aria-label="Increase weight"
-                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-8 h-8 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
-                        <Plus className="w-4 h-4" aria-hidden="true" />
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
 
                   {/* Reps Mini Widget */}
-                  <div className="rounded-2xl bg-surface-container-low px-2.5 py-2 flex flex-col items-center gap-1.5">
-                    <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                  <div className="rounded-xl bg-surface-container-low px-2 py-1.5 flex flex-col items-center gap-1">
+                    <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant leading-none">
                       Reps
                     </span>
                     <div className="w-full flex items-center justify-between gap-1">
@@ -1426,20 +1427,20 @@ export function ActiveSessionView({
                           setRepsInput((prev) => Math.max(1, prev - 1))
                         }
                         aria-label="Decrease reps"
-                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-8 h-8 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
-                        <Minus className="w-4 h-4" aria-hidden="true" />
+                        <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
-                      <span className="font-headline text-[22px] leading-none font-bold text-on-surface tabular-nums">
+                      <span className="font-headline text-[19px] leading-none font-bold text-on-surface tabular-nums">
                         {repsInput}
                       </span>
                       <button
                         type="button"
                         onClick={() => setRepsInput((prev) => prev + 1)}
                         aria-label="Increase reps"
-                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-8 h-8 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
-                        <Plus className="w-4 h-4" aria-hidden="true" />
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -1448,43 +1449,35 @@ export function ActiveSessionView({
                 <button
                   type="button"
                   onClick={handleLogActiveSet}
-                  className="h-[46px] rounded-full bg-primary text-on-primary font-title text-[15px] font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.98] transition-all"
+                  className="h-10 rounded-full bg-primary text-on-primary font-title text-sm font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.98] transition-all"
                 >
                   {editingSetId ? 'Save set' : 'Log set'}
                 </button>
               </section>
             )}
 
-            {/* Upcoming Sets */}
-            {upcomingSets.length > 0 && (
-              <div className="flex flex-col">
-                {upcomingSets.map((s) => (
-                  <div
-                    key={s.id}
-                    className="h-[34px] px-1 flex items-center gap-3 text-outline"
-                  >
-                    <span className="w-[26px] h-[26px] rounded-full border-[1.5px] border-surface-container-highest flex items-center justify-center font-mono text-[13px] font-semibold shrink-0">
-                      {s.setNumber}
-                    </span>
-                    <span className="font-title text-[15px] font-semibold flex-1">
-                      Set {s.setNumber}
-                    </span>
-                    <span className="font-mono text-sm font-semibold tabular-nums">
-                      {formatKg(s.weightKg)} kg × {s.reps}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
+            {/* Upcoming Sets + Add Set (compact single-row strip) */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {upcomingSets.map((s) => (
+                <div
+                  key={s.id}
+                  className="h-7 pl-1 pr-2 rounded-full border border-outline-variant bg-surface flex items-center gap-1.5 text-on-surface-variant"
+                >
+                  <span className="w-[18px] h-[18px] rounded-full border border-surface-container-highest flex items-center justify-center font-mono text-[10px] font-semibold shrink-0">
+                    {s.setNumber}
+                  </span>
+                  <span className="font-mono text-[11px] font-medium tabular-nums">
+                    {formatKg(s.weightKg)}×{s.reps}
+                  </span>
+                </div>
+              ))}
 
-            {/* Add Set Pill */}
-            <div className="flex justify-center">
               <button
                 type="button"
                 onClick={handleAddSet}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+                className="h-7 inline-flex items-center gap-1 px-2.5 rounded-full border border-dashed border-outline-variant bg-surface-container-low font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
               >
-                <Plus className="w-4 h-4" aria-hidden="true" />
+                <Plus className="w-3 h-3" aria-hidden="true" />
                 <span>Add set</span>
               </button>
             </div>

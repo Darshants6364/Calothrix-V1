@@ -574,7 +574,7 @@ export function MealScannerModal({
                       {item.serving} · {item.protein}g P · {item.carbs}g C · {item.fat}g F
                     </span>
                   </div>
-                  <span className="font-mono text-sm font-semibold text-brand-lime tabular-nums shrink-0">
+                  <span className="font-mono text-sm font-semibold text-macro-calories tabular-nums shrink-0">
                     {item.kcal} kcal
                   </span>
                 </div>

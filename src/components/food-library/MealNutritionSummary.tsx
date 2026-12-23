@@ -69,7 +69,7 @@ export function MealNutritionSummary({
                   cy="40"
                   r={radius}
                   fill="none"
-                  stroke="#FC7059"
+                  stroke="#C6F24E"
                   strokeWidth="7"
                   strokeDasharray={`${carbsDash} ${circumference}`}
                   strokeDashoffset={0}
@@ -80,7 +80,7 @@ export function MealNutritionSummary({
                   cy="40"
                   r={radius}
                   fill="none"
-                  stroke="#54BEF7"
+                  stroke="#5BC0FF"
                   strokeWidth="7"
                   strokeDasharray={`${fatDash} ${circumference}`}
                   strokeDashoffset={-carbsDash}
@@ -91,7 +91,7 @@ export function MealNutritionSummary({
                   cy="40"
                   r={radius}
                   fill="none"
-                  stroke="#15803D"
+                  stroke="#FF7A66"
                   strokeWidth="7"
                   strokeDasharray={`${proteinDash} ${circumference}`}
                   strokeDashoffset={-(carbsDash + fatDash)}
@@ -112,7 +112,7 @@ export function MealNutritionSummary({
         {/* 3 Macro Columns: Carbs, Fat, Protein */}
         <div className="flex-1 grid grid-cols-3 gap-2 text-center">
           <div className="flex flex-col items-center">
-            <span className="font-label text-xs font-semibold text-brand-coral tabular-nums">
+            <span className="font-label text-xs font-semibold text-macro-carbs-text tabular-nums">
               {carbsPct}%
             </span>
             <span className="font-title text-base font-bold text-on-surface tabular-nums mt-0.5">
@@ -124,7 +124,7 @@ export function MealNutritionSummary({
           </div>
 
           <div className="flex flex-col items-center">
-            <span className="font-label text-xs font-semibold text-brand-blue-dark tabular-nums">
+            <span className="font-label text-xs font-semibold text-macro-fat-text tabular-nums">
               {fatPct}%
             </span>
             <span className="font-title text-base font-bold text-on-surface tabular-nums mt-0.5">
@@ -136,7 +136,7 @@ export function MealNutritionSummary({
           </div>
 
           <div className="flex flex-col items-center">
-            <span className="font-label text-xs font-semibold text-brand-green tabular-nums">
+            <span className="font-label text-xs font-semibold text-macro-protein-text tabular-nums">
               {proteinPct}%
             </span>
             <span className="font-title text-base font-bold text-on-surface tabular-nums mt-0.5">

@@ -390,39 +390,39 @@ export function CoachRecipeDetailView({
                 aria-hidden="true"
               >
                 <span
-                  className="h-full bg-brand-green rounded-l-full"
+                  className="h-full bg-macro-protein rounded-l-full"
                   style={{ width: `${macroPercents.pPct}%` }}
                 />
                 <span
-                  className="h-full bg-brand-coral"
+                  className="h-full bg-macro-carbs"
                   style={{ width: `${macroPercents.cPct}%` }}
                 />
                 <span
-                  className="h-full bg-brand-sky rounded-r-full"
+                  className="h-full bg-macro-fat rounded-r-full"
                   style={{ width: `${macroPercents.fPct}%` }}
                 />
               </div>
 
               <div className="grid grid-cols-5 gap-1.5 text-center tabular-nums">
-                <div className="rounded-2xl bg-surface-container-low py-2.5 px-1">
+                <div className="rounded-2xl bg-macro-calories/20 py-2.5 px-1">
                   <div className="font-mono text-sm font-bold text-on-surface">{recipe.kcal}</div>
-                  <div className="font-label text-[10px] text-on-surface-variant">kcal</div>
+                  <div className="font-label text-[10px] font-medium text-macro-carbs-text">kcal</div>
                 </div>
                 <div className="rounded-2xl bg-surface-container-low py-2.5 px-1">
                   <div className="font-mono text-sm font-bold text-on-surface">
                     {recipe.protein}g
                   </div>
-                  <div className="font-label text-[10px] font-medium text-brand-green">Protein</div>
+                  <div className="font-label text-[10px] font-medium text-macro-protein-text">Protein</div>
                 </div>
                 <div className="rounded-2xl bg-surface-container-low py-2.5 px-1">
                   <div className="font-mono text-sm font-bold text-on-surface">
                     {recipe.carbs}g
                   </div>
-                  <div className="font-label text-[10px] font-medium text-brand-coral">Carbs</div>
+                  <div className="font-label text-[10px] font-medium text-macro-carbs-text">Carbs</div>
                 </div>
                 <div className="rounded-2xl bg-surface-container-low py-2.5 px-1">
                   <div className="font-mono text-sm font-bold text-on-surface">{recipe.fat}g</div>
-                  <div className="font-label text-[10px] font-medium text-brand-blue">Fat</div>
+                  <div className="font-label text-[10px] font-medium text-macro-fat-text">Fat</div>
                 </div>
                 <div className="rounded-2xl bg-surface-container-low py-2.5 px-1">
                   <div className="font-mono text-sm font-bold text-on-surface">

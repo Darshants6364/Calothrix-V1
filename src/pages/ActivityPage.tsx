@@ -574,14 +574,14 @@ export function ActivityPage() {
                     </span>
                   </div>
                 </div>
-                <span className="w-10 h-10 rounded-full bg-brand-coral/15 text-brand-coral flex items-center justify-center shrink-0">
-                  <Flame className="w-5 h-5 fill-brand-coral" aria-hidden="true" />
+                <span className="w-10 h-10 rounded-full bg-macro-calories/25 text-macro-carbs-text flex items-center justify-center shrink-0">
+                  <Flame className="w-5 h-5 fill-macro-calories text-macro-carbs-text" aria-hidden="true" />
                 </span>
               </div>
 
               <div className="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-brand-coral transition-all duration-300"
+                  className="h-full rounded-full bg-macro-calories transition-all duration-300"
                   style={{ width: `${burnPct}%` }}
                 />
               </div>
@@ -634,7 +634,7 @@ export function ActivityPage() {
                             ? 'bg-surface-container'
                             : isSelected
                             ? 'bg-primary'
-                            : 'bg-brand-coral'
+                            : 'bg-macro-calories'
                         }`}
                         style={{ height: `${pct}%` }}
                       />

@@ -605,9 +605,9 @@ export function CoachPlanDetailView({
             </div>
 
             <div className="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden flex">
-              <div className="h-full bg-brand-green" style={{ width: `${macroPct.p}%` }} />
-              <div className="h-full bg-brand-coral" style={{ width: `${macroPct.c}%` }} />
-              <div className="h-full bg-brand-sky" style={{ width: `${macroPct.f}%` }} />
+              <div className="h-full bg-macro-protein" style={{ width: `${macroPct.p}%` }} />
+              <div className="h-full bg-macro-carbs" style={{ width: `${macroPct.c}%` }} />
+              <div className="h-full bg-macro-fat" style={{ width: `${macroPct.f}%` }} />
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -782,16 +782,16 @@ export function CoachPlanDetailView({
               </div>
 
               <div className="w-full h-2 rounded-full bg-surface-container-high overflow-hidden flex">
-                <div className="h-full bg-brand-green" style={{ width: `${macroPct.p}%` }} />
-                <div className="h-full bg-brand-coral" style={{ width: `${macroPct.c}%` }} />
-                <div className="h-full bg-brand-sky" style={{ width: `${macroPct.f}%` }} />
+                <div className="h-full bg-macro-protein" style={{ width: `${macroPct.p}%` }} />
+                <div className="h-full bg-macro-carbs" style={{ width: `${macroPct.c}%` }} />
+                <div className="h-full bg-macro-fat" style={{ width: `${macroPct.f}%` }} />
               </div>
 
               <div className="flex items-center justify-between gap-2 text-xs font-label tabular-nums text-on-surface-variant">
                 <div className="flex items-center gap-3">
-                  <span className="font-semibold text-brand-green">{draft.protein}g P</span>
-                  <span className="font-semibold text-brand-coral">{draft.carbs}g C</span>
-                  <span className="font-semibold text-brand-blue">{draft.fat}g F</span>
+                  <span className="font-semibold text-macro-protein-text">{draft.protein}g P</span>
+                  <span className="font-semibold text-macro-carbs-text">{draft.carbs}g C</span>
+                  <span className="font-semibold text-macro-fat-text">{draft.fat}g F</span>
                 </div>
                 <span className="font-mono font-semibold text-on-surface">
                   {draft.kcal.toLocaleString()} kcal target
@@ -1277,9 +1277,9 @@ export function CoachPlanDetailView({
                             </span>
                             <div className="flex items-center gap-2 text-[11px] font-mono text-on-surface-variant tabular-nums mt-0.5 flex-wrap">
                               <span className="font-semibold text-on-surface">{recipe.kcal} kcal</span>
-                              <span className="text-brand-green font-semibold">{recipe.protein}P</span>
-                              <span className="text-brand-coral font-semibold">{recipe.carbs}C</span>
-                              <span className="text-brand-blue font-semibold">{recipe.fat}F</span>
+                              <span className="text-macro-protein-text font-semibold">{recipe.protein}P</span>
+                              <span className="text-macro-carbs-text font-semibold">{recipe.carbs}C</span>
+                              <span className="text-macro-fat-text font-semibold">{recipe.fat}F</span>
                               <span className="inline-flex items-center gap-0.5 text-on-surface-variant">
                                 <Clock className="w-3 h-3" aria-hidden="true" />
                                 {recipe.prepMinutes}m
@@ -2342,9 +2342,9 @@ export function CoachPlanDetailView({
       </div>
 
       <div className="w-full h-2 rounded-full bg-surface-container-high overflow-hidden flex">
-        <div className="h-full bg-brand-green" style={{ width: `${macroPct.p}%` }} />
-        <div className="h-full bg-brand-coral" style={{ width: `${macroPct.c}%` }} />
-        <div className="h-full bg-brand-sky" style={{ width: `${macroPct.f}%` }} />
+        <div className="h-full bg-macro-protein" style={{ width: `${macroPct.p}%` }} />
+        <div className="h-full bg-macro-carbs" style={{ width: `${macroPct.c}%` }} />
+        <div className="h-full bg-macro-fat" style={{ width: `${macroPct.f}%` }} />
       </div>
 
       <div className="grid grid-cols-3 gap-2 tabular-nums">
@@ -2352,7 +2352,7 @@ export function CoachPlanDetailView({
           <span className="font-mono text-sm font-semibold text-on-surface">
             {draft.protein}g
           </span>
-          <span className="font-label text-[11px] text-brand-green font-medium">
+          <span className="font-label text-[11px] text-macro-protein-text font-medium">
             Protein ({macroPct.p}%)
           </span>
         </div>
@@ -2360,7 +2360,7 @@ export function CoachPlanDetailView({
           <span className="font-mono text-sm font-semibold text-on-surface">
             {draft.carbs}g
           </span>
-          <span className="font-label text-[11px] text-brand-coral font-medium">
+          <span className="font-label text-[11px] text-macro-carbs-text font-medium">
             Carbs ({macroPct.c}%)
           </span>
         </div>
@@ -2368,7 +2368,7 @@ export function CoachPlanDetailView({
           <span className="font-mono text-sm font-semibold text-on-surface">
             {draft.fat}g
           </span>
-          <span className="font-label text-[11px] text-brand-blue font-medium">
+          <span className="font-label text-[11px] text-macro-fat-text font-medium">
             Fat ({macroPct.f}%)
           </span>
         </div>

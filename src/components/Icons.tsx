@@ -10,29 +10,47 @@ export function CalothrixLogo({ className = 'w-7 h-7' }: { className?: string })
   );
 }
 
-export function ProteinIcon({ className = 'w-4 h-4' }: { className?: string }) {
+export function ProteinIcon({
+  className = 'w-4 h-4',
+  colorClass = 'bg-macro-protein',
+}: {
+  className?: string;
+  colorClass?: string;
+}) {
   return (
     <span
       aria-hidden="true"
-      className={`${className} macro-icon-mask macro-icon-protein bg-[#6EB300] shrink-0`}
+      className={`${className} macro-icon-mask macro-icon-protein ${colorClass} shrink-0`}
     />
   );
 }
 
-export function CarbsIcon({ className = 'w-4 h-4' }: { className?: string }) {
+export function CarbsIcon({
+  className = 'w-4 h-4',
+  colorClass = 'bg-macro-carbs',
+}: {
+  className?: string;
+  colorClass?: string;
+}) {
   return (
     <span
       aria-hidden="true"
-      className={`${className} macro-icon-mask macro-icon-carbs bg-brand-coral shrink-0`}
+      className={`${className} macro-icon-mask macro-icon-carbs ${colorClass} shrink-0`}
     />
   );
 }
 
-export function FatIcon({ className = 'w-4 h-4' }: { className?: string }) {
+export function FatIcon({
+  className = 'w-4 h-4',
+  colorClass = 'bg-macro-fat',
+}: {
+  className?: string;
+  colorClass?: string;
+}) {
   return (
     <span
       aria-hidden="true"
-      className={`${className} macro-icon-mask macro-icon-fat bg-[#2FA6EB] shrink-0`}
+      className={`${className} macro-icon-mask macro-icon-fat ${colorClass} shrink-0`}
     />
   );
 }

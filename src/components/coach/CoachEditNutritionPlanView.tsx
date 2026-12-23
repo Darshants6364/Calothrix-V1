@@ -700,15 +700,15 @@ export function CoachEditNutritionPlanView({
             <div className="flex flex-col gap-1.5">
               <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden flex">
                 <div
-                  className="h-full bg-brand-green transition-all duration-200"
+                  className="h-full bg-macro-protein transition-all duration-200"
                   style={{ width: `${macroCalc.pPct}%` }}
                 />
                 <div
-                  className="h-full bg-brand-coral transition-all duration-200"
+                  className="h-full bg-macro-carbs transition-all duration-200"
                   style={{ width: `${macroCalc.cPct}%` }}
                 />
                 <div
-                  className="h-full bg-brand-sky transition-all duration-200"
+                  className="h-full bg-macro-fat transition-all duration-200"
                   style={{ width: `${macroCalc.fPct}%` }}
                 />
               </div>
@@ -725,7 +725,7 @@ export function CoachEditNutritionPlanView({
                 {
                   key: 'protein',
                   label: 'Protein',
-                  dotClass: 'bg-brand-green',
+                  dotClass: 'bg-macro-protein',
                   value: protein,
                   min: 40,
                   max: 400,
@@ -734,7 +734,7 @@ export function CoachEditNutritionPlanView({
                 {
                   key: 'carbs',
                   label: 'Carbs',
-                  dotClass: 'bg-brand-coral',
+                  dotClass: 'bg-macro-carbs',
                   value: carbs,
                   min: 20,
                   max: 600,
@@ -743,7 +743,7 @@ export function CoachEditNutritionPlanView({
                 {
                   key: 'fat',
                   label: 'Fat',
-                  dotClass: 'bg-brand-sky',
+                  dotClass: 'bg-macro-fat',
                   value: fat,
                   min: 20,
                   max: 200,

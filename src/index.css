@@ -12,6 +12,13 @@
   --color-brand-blue: #007AFF;
   --color-brand-blue-dark: #005EC4;
   --color-water-tint: #EBF7FD;
+  --color-macro-protein: #FF7A66;
+  --color-macro-carbs: #C6F24E;
+  --color-macro-fat: #5BC0FF;
+  --color-macro-calories: #C6F24E;
+  --color-macro-protein-text: #D94F3B;
+  --color-macro-carbs-text: #5F8200;
+  --color-macro-fat-text: #0A7BC4;
   --color-surface-page: #F2F5F8;
 
   --color-primary: #1E2025;

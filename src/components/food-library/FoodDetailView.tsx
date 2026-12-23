@@ -487,7 +487,7 @@ export function FoodDetailView({
                     cy="50"
                     r="40"
                     fill="none"
-                    stroke="#54BEF7"
+                    stroke="#C6F24E"
                     strokeWidth="9"
                     strokeLinecap="round"
                     strokeDasharray={`${cLen.toFixed(1)} ${RING_CIRCUMFERENCE.toFixed(1)}`}
@@ -500,7 +500,7 @@ export function FoodDetailView({
                     cy="50"
                     r="40"
                     fill="none"
-                    stroke="#FC7059"
+                    stroke="#5BC0FF"
                     strokeWidth="9"
                     strokeLinecap="round"
                     strokeDasharray={`${fLen.toFixed(1)} ${RING_CIRCUMFERENCE.toFixed(1)}`}
@@ -513,7 +513,7 @@ export function FoodDetailView({
                     cy="50"
                     r="40"
                     fill="none"
-                    stroke="#C2E846"
+                    stroke="#FF7A66"
                     strokeWidth="9"
                     strokeLinecap="round"
                     strokeDasharray={`${pLen.toFixed(1)} ${RING_CIRCUMFERENCE.toFixed(1)}`}
@@ -535,7 +535,7 @@ export function FoodDetailView({
             <div className="flex-1 grid grid-cols-3 gap-2 text-center">
               <div className="flex flex-col items-center">
                 <div className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-brand-sky shrink-0" />
+                  <span className="w-2 h-2 rounded-full bg-macro-carbs shrink-0" />
                   <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
                     {carbsPct}%
                   </span>
@@ -550,7 +550,7 @@ export function FoodDetailView({
 
               <div className="flex flex-col items-center">
                 <div className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-brand-coral shrink-0" />
+                  <span className="w-2 h-2 rounded-full bg-macro-fat shrink-0" />
                   <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
                     {fatPct}%
                   </span>
@@ -565,7 +565,7 @@ export function FoodDetailView({
 
               <div className="flex flex-col items-center">
                 <div className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-brand-lime shrink-0" />
+                  <span className="w-2 h-2 rounded-full bg-macro-protein shrink-0" />
                   <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
                     {proteinPct}%
                   </span>
@@ -594,7 +594,7 @@ export function FoodDetailView({
             <div className="flex flex-col items-center gap-1.5">
               <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-primary transition-all duration-100"
+                  className="h-full rounded-full bg-macro-calories transition-all duration-100"
                   style={{ width: `${Math.max(4, goalCalPct)}%` }}
                 />
               </div>
@@ -609,7 +609,7 @@ export function FoodDetailView({
             <div className="flex flex-col items-center gap-1.5">
               <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-brand-sky transition-all duration-100"
+                  className="h-full rounded-full bg-macro-carbs transition-all duration-100"
                   style={{ width: `${Math.max(4, goalCarbsPct)}%` }}
                 />
               </div>
@@ -624,7 +624,7 @@ export function FoodDetailView({
             <div className="flex flex-col items-center gap-1.5">
               <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-brand-coral transition-all duration-100"
+                  className="h-full rounded-full bg-macro-fat transition-all duration-100"
                   style={{ width: `${Math.max(4, goalFatPct)}%` }}
                 />
               </div>
@@ -639,7 +639,7 @@ export function FoodDetailView({
             <div className="flex flex-col items-center gap-1.5">
               <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-brand-lime transition-all duration-100"
+                  className="h-full rounded-full bg-macro-protein transition-all duration-100"
                   style={{ width: `${Math.max(4, goalProteinPct)}%` }}
                 />
               </div>

@@ -230,7 +230,7 @@ export function TodayPage() {
               cy="60"
               r="50"
               fill="none"
-              stroke="#C2E846"
+              stroke="#C6F24E"
               strokeWidth="9"
               strokeLinecap="round"
               strokeDasharray={`${kcalDash} 314.16`}
@@ -260,7 +260,7 @@ export function TodayPage() {
         >
           <div className="flex items-center justify-between gap-1">
             <span className="font-title text-[15px] font-semibold text-on-surface">Protein</span>
-            <ProteinIcon className="w-[18px] h-[18px] shrink-0" />
+            <ProteinIcon className="w-[18px] h-[18px] shrink-0" colorClass="bg-macro-protein" />
           </div>
           <div className="flex items-baseline justify-end gap-1">
             <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
@@ -272,7 +272,7 @@ export function TodayPage() {
           </div>
           <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
             <div
-              className="h-full rounded-full bg-brand-lime transition-all duration-200"
+              className="h-full rounded-full bg-macro-protein transition-all duration-200"
               style={{ width: `${proteinPct}%` }}
             />
           </div>
@@ -285,7 +285,7 @@ export function TodayPage() {
         >
           <div className="flex items-center justify-between gap-1">
             <span className="font-title text-[15px] font-semibold text-on-surface">Carbs</span>
-            <CarbsIcon className="w-[18px] h-[18px] shrink-0" />
+            <CarbsIcon className="w-[18px] h-[18px] shrink-0" colorClass="bg-macro-carbs" />
           </div>
           <div className="flex items-baseline justify-end gap-1">
             <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
@@ -297,7 +297,7 @@ export function TodayPage() {
           </div>
           <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
             <div
-              className="h-full rounded-full bg-brand-coral transition-all duration-200"
+              className="h-full rounded-full bg-macro-carbs transition-all duration-200"
               style={{ width: `${carbsPct}%` }}
             />
           </div>
@@ -310,7 +310,7 @@ export function TodayPage() {
         >
           <div className="flex items-center justify-between gap-1">
             <span className="font-title text-[15px] font-semibold text-on-surface">Fat</span>
-            <FatIcon className="w-[18px] h-[18px] shrink-0" />
+            <FatIcon className="w-[18px] h-[18px] shrink-0" colorClass="bg-macro-fat" />
           </div>
           <div className="flex items-baseline justify-end gap-1">
             <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
@@ -322,7 +322,7 @@ export function TodayPage() {
           </div>
           <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
             <div
-              className="h-full rounded-full bg-brand-sky transition-all duration-200"
+              className="h-full rounded-full bg-macro-fat transition-all duration-200"
               style={{ width: `${fatPct}%` }}
             />
           </div>
@@ -368,7 +368,7 @@ export function TodayPage() {
               cy="60"
               r="50"
               fill="none"
-              stroke="#C2E846"
+              stroke="#C6F24E"
               strokeWidth="10"
               strokeLinecap="round"
               strokeDasharray="314.16"
@@ -422,7 +422,7 @@ export function TodayPage() {
               </div>
             </div>
             <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
-              <div className="h-full rounded-full bg-brand-coral" style={{ width: `${burnPct}%` }} />
+              <div className="h-full rounded-full bg-macro-calories" style={{ width: `${burnPct}%` }} />
             </div>
           </button>
 

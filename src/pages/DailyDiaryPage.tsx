@@ -788,7 +788,7 @@ export function DailyDiaryPage() {
                               cy="50"
                               r="41"
                               fill="none"
-                              stroke="#C2E846"
+                              stroke="#FF7A66"
                               strokeWidth="8"
                               strokeLinecap="round"
                               strokeDasharray={`${macroSummary.pLen.toFixed(1)} ${CIRCUMFERENCE}`}
@@ -802,7 +802,7 @@ export function DailyDiaryPage() {
                               cy="50"
                               r="41"
                               fill="none"
-                              stroke="#FC7059"
+                              stroke="#C6F24E"
                               strokeWidth="8"
                               strokeLinecap="round"
                               strokeDasharray={`${macroSummary.cLen.toFixed(1)} ${CIRCUMFERENCE}`}
@@ -816,7 +816,7 @@ export function DailyDiaryPage() {
                               cy="50"
                               r="41"
                               fill="none"
-                              stroke="#54BEF7"
+                              stroke="#5BC0FF"
                               strokeWidth="8"
                               strokeLinecap="round"
                               strokeDasharray={`${macroSummary.fLen.toFixed(1)} ${CIRCUMFERENCE}`}
@@ -845,7 +845,7 @@ export function DailyDiaryPage() {
                             {Math.round(macroSummary.protein)} g
                           </span>
                           <span className="inline-flex items-center gap-1">
-                            <span className="w-2 h-2 rounded-full bg-brand-lime shrink-0" aria-hidden="true" />
+                            <span className="w-2 h-2 rounded-full bg-macro-protein shrink-0" aria-hidden="true" />
                             <span className="font-label text-[11px] font-medium text-on-surface-variant">
                               Protein
                             </span>
@@ -859,7 +859,7 @@ export function DailyDiaryPage() {
                             {Math.round(macroSummary.carbs)} g
                           </span>
                           <span className="inline-flex items-center gap-1">
-                            <span className="w-2 h-2 rounded-full bg-brand-coral shrink-0" aria-hidden="true" />
+                            <span className="w-2 h-2 rounded-full bg-macro-carbs shrink-0" aria-hidden="true" />
                             <span className="font-label text-[11px] font-medium text-on-surface-variant">
                               Carbs
                             </span>
@@ -873,7 +873,7 @@ export function DailyDiaryPage() {
                             {Math.round(macroSummary.fat)} g
                           </span>
                           <span className="inline-flex items-center gap-1">
-                            <span className="w-2 h-2 rounded-full bg-brand-sky shrink-0" aria-hidden="true" />
+                            <span className="w-2 h-2 rounded-full bg-macro-fat shrink-0" aria-hidden="true" />
                             <span className="font-label text-[11px] font-medium text-on-surface-variant">
                               Fat
                             </span>

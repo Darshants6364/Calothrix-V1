@@ -810,18 +810,7 @@ export function CoachClientDetailView({
                   <div className="flex flex-col gap-2 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-brand-green shrink-0" />
-                        <span className="font-label text-xs font-semibold text-on-surface">
-                          Protein
-                        </span>
-                      </span>
-                      <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
-                        {overviewStats.todayTotals.protein} / {client.proteinTarget}g
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-brand-coral shrink-0" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-macro-carbs shrink-0" />
                         <span className="font-label text-xs font-semibold text-on-surface">
                           Carbs
                         </span>
@@ -832,7 +821,18 @@ export function CoachClientDetailView({
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-brand-sky shrink-0" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-macro-protein shrink-0" />
+                        <span className="font-label text-xs font-semibold text-on-surface">
+                          Protein
+                        </span>
+                      </span>
+                      <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+                        {overviewStats.todayTotals.protein} / {client.proteinTarget}g
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-macro-fat shrink-0" />
                         <span className="font-label text-xs font-semibold text-on-surface">
                           Fat
                         </span>
@@ -1125,7 +1125,7 @@ export function CoachClientDetailView({
                   </div>
                   <div className="h-2 rounded-full bg-surface-container-high overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-brand-green"
+                      className="h-full rounded-full bg-macro-protein"
                       style={{
                         width: `${Math.min(100, Math.round((selectedDayTotals.protein / Math.max(1, client.proteinTarget)) * 100))}%`,
                       }}
@@ -1142,7 +1142,7 @@ export function CoachClientDetailView({
                   </div>
                   <div className="h-2 rounded-full bg-surface-container-high overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-brand-coral"
+                      className="h-full rounded-full bg-macro-carbs"
                       style={{
                         width: `${Math.min(100, Math.round((selectedDayTotals.carbs / Math.max(1, client.carbsTarget)) * 100))}%`,
                       }}
@@ -1159,7 +1159,7 @@ export function CoachClientDetailView({
                   </div>
                   <div className="h-2 rounded-full bg-surface-container-high overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-brand-sky"
+                      className="h-full rounded-full bg-macro-fat"
                       style={{
                         width: `${Math.min(100, Math.round((selectedDayTotals.fat / Math.max(1, client.fatTarget)) * 100))}%`,
                       }}

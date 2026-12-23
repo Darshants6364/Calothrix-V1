@@ -257,15 +257,15 @@ export function CoachPlansTabView({
         {kind !== 'workout' && (
           <div className="flex flex-col gap-1.5 pt-2 border-t border-outline-variant/60">
             <div className="flex items-center gap-1 h-1.5 rounded-full overflow-hidden bg-surface-container-low">
-              <span className="h-full bg-brand-green rounded-l-full" style={{ width: `${pPct}%` }} />
-              <span className="h-full bg-brand-coral" style={{ width: `${cPct}%` }} />
-              <span className="h-full bg-brand-sky rounded-r-full" style={{ width: `${fPct}%` }} />
+              <span className="h-full bg-macro-protein rounded-l-full" style={{ width: `${pPct}%` }} />
+              <span className="h-full bg-macro-carbs" style={{ width: `${cPct}%` }} />
+              <span className="h-full bg-macro-fat rounded-r-full" style={{ width: `${fPct}%` }} />
             </div>
             <div className="flex items-center justify-between gap-2 text-[11px] font-label font-medium text-on-surface-variant tabular-nums">
               <div className="flex items-center gap-2.5">
-                <span className="text-brand-green font-semibold">{plan.protein}g P</span>
-                <span className="text-brand-coral font-semibold">{plan.carbs}g C</span>
-                <span className="text-brand-blue font-semibold">{plan.fat}g F</span>
+                <span className="text-macro-protein-text font-semibold">{plan.protein}g P</span>
+                <span className="text-macro-carbs-text font-semibold">{plan.carbs}g C</span>
+                <span className="text-macro-fat-text font-semibold">{plan.fat}g F</span>
               </div>
               <span>{plan.category}</span>
             </div>
@@ -555,9 +555,9 @@ export function CoachPlansTabView({
                         {recipe.youtubeUrl ? ' · Video' : ''}
                       </span>
                       <div className="flex items-center gap-2.5 text-[11px] font-label font-medium text-on-surface-variant tabular-nums mt-1.5">
-                        <span className="text-brand-green font-semibold">{recipe.protein}g P</span>
-                        <span className="text-brand-coral font-semibold">{recipe.carbs}g C</span>
-                        <span className="text-brand-blue font-semibold">{recipe.fat}g F</span>
+                        <span className="text-macro-protein-text font-semibold">{recipe.protein}g P</span>
+                        <span className="text-macro-carbs-text font-semibold">{recipe.carbs}g C</span>
+                        <span className="text-macro-fat-text font-semibold">{recipe.fat}g F</span>
                         {recipe.youtubeUrl && (
                           <span className="inline-flex items-center gap-0.5 text-brand-coral font-semibold">
                             <Play className="w-3 h-3 fill-current" aria-hidden="true" />

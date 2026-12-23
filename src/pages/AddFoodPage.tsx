@@ -748,24 +748,24 @@ export function AddFoodPage() {
     const highlight = getNutritionHighlight(item);
     const toneClass =
       highlight.kind === 'protein'
-        ? 'bg-brand-lime/25 border-brand-lime/50'
+        ? 'bg-macro-protein/15 border-macro-protein/40'
         : highlight.kind === 'fat'
-        ? 'bg-water-tint border-brand-sky/40'
+        ? 'bg-macro-fat/15 border-macro-fat/40'
         : highlight.kind === 'carbs'
-        ? 'bg-brand-coral/12 border-brand-coral/30'
+        ? 'bg-macro-carbs/20 border-macro-carbs/50'
         : 'bg-surface-container-low border-outline-variant';
 
     return (
       <div className="mt-2.5 pt-2.5 border-t border-outline-variant flex items-center">
         <div className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 max-w-full ${toneClass}`}>
           {highlight.kind === 'protein' && (
-            <span className="macro-icon-mask macro-icon-protein w-3.5 h-3.5 bg-brand-green shrink-0" aria-hidden="true" />
+            <span className="macro-icon-mask macro-icon-protein w-3.5 h-3.5 bg-macro-protein shrink-0" aria-hidden="true" />
           )}
           {highlight.kind === 'fat' && (
-            <span className="macro-icon-mask macro-icon-fat w-3.5 h-3.5 bg-brand-blue-dark shrink-0" aria-hidden="true" />
+            <span className="macro-icon-mask macro-icon-fat w-3.5 h-3.5 bg-macro-fat shrink-0" aria-hidden="true" />
           )}
           {highlight.kind === 'carbs' && (
-            <span className="macro-icon-mask macro-icon-carbs w-3.5 h-3.5 bg-brand-coral shrink-0" aria-hidden="true" />
+            <span className="macro-icon-mask macro-icon-carbs w-3.5 h-3.5 bg-macro-carbs shrink-0" aria-hidden="true" />
           )}
           {highlight.kind === 'balanced' && (
             <Sparkles className="w-3.5 h-3.5 text-on-surface shrink-0" aria-hidden="true" />
@@ -1763,15 +1763,15 @@ export function AddFoodPage() {
                         <div className="flex items-center justify-between gap-2 pt-1">
                           <div className="flex items-center gap-2 font-label text-[11px] font-medium text-on-surface-variant tabular-nums">
                             <span className="inline-flex items-center gap-1">
-                              <span className="w-2 h-2 rounded-full bg-brand-lime" />
+                              <span className="w-2 h-2 rounded-full bg-macro-protein" />
                               {analyzedTotals.p}g P
                             </span>
                             <span className="inline-flex items-center gap-1">
-                              <span className="w-2 h-2 rounded-full bg-brand-coral" />
+                              <span className="w-2 h-2 rounded-full bg-macro-carbs" />
                               {analyzedTotals.c}g C
                             </span>
                             <span className="inline-flex items-center gap-1">
-                              <span className="w-2 h-2 rounded-full bg-brand-sky" />
+                              <span className="w-2 h-2 rounded-full bg-macro-fat" />
                               {analyzedTotals.f}g F
                             </span>
                           </div>

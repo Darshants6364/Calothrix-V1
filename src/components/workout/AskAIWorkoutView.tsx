@@ -19,6 +19,7 @@ import { BrowseExercisesView } from './BrowseExercisesView';
 import { BuildDayView } from './BuildDayView';
 import { EditDayView } from './EditDayView';
 import { PlanReadyView } from './PlanReadyView';
+import type { BodyMuscleId } from '../coach/WorkoutBodyMap';
 import { formatMuscleBreakdown } from './exerciseCatalog';
 
 interface AskAIWorkoutViewProps {
@@ -590,6 +591,9 @@ export function AskAIWorkoutView({
     'chat' | 'plan-ready' | 'customize' | 'browse-exercises' | 'exit'
   >(() =>
     typeof initialDayIndex === 'number' && workoutPlan ? 'exit' : 'plan-ready'
+  );
+  const [browseInitialMuscles, setBrowseInitialMuscles] = useState<BodyMuscleId[] | undefined>(
+    undefined
   );
   const [editBackTarget, setEditBackTarget] = useState<
     'build-day' | 'browse-exercises' | 'day-return'
@@ -1362,7 +1366,8 @@ export function AskAIWorkoutView({
           else setPanelMode(buildBackTarget);
         }}
         onUpdateDay={handleUpdateDay}
-        onBrowseAll={() => {
+        onBrowseAll={(_split, muscles) => {
+          setBrowseInitialMuscles(muscles && muscles.length > 0 ? muscles : undefined);
           setBrowseReturn('build-day');
           setPanelMode('browse-exercises');
         }}
@@ -1400,8 +1405,10 @@ export function AskAIWorkoutView({
         day={activeDraftDay}
         planDays={orderedAllDays}
         stepByStep={isDesigningPlan}
+        initialMuscles={browseInitialMuscles}
         onSelectPlanDay={(nextDayIdx, currentExercises) => {
           handleUpdateDay(commitDayState(currentExercises));
+          setBrowseInitialMuscles(undefined);
           setActiveDayIdx(nextDayIdx);
         }}
         onOpenBuildDay={(currentExercises) => {
@@ -1478,7 +1485,8 @@ export function AskAIWorkoutView({
           else setPanelMode(dayEditorReturn);
         }}
         onUpdateDay={handleUpdateDay}
-        onAddExercise={() => {
+        onAddExercise={(muscles) => {
+          setBrowseInitialMuscles(muscles && muscles.length > 0 ? muscles : undefined);
           setBrowseReturn('edit-day');
           setPanelMode('browse-exercises');
         }}
