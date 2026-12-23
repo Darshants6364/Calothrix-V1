@@ -1,3 +1,5 @@
+import { useCalothrix } from '../../context/CalothrixContext';
+import { errorText, listMessages, sendMessage, useRemoteList } from '../../services/supabase';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
@@ -44,131 +46,6 @@ function getDisplayCoachName(fullName: string): string {
   return cleaned || fullName;
 }
 
-function getStorageKey(trainerId: string): string {
-  return `calothrix_coach_messages_${trainerId}`;
-}
-
-function formatCurrentTimeLabel(): string {
-  return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-}
-
-function buildSeedFeed(
-  trainerRecipes: TrainerRecipe[],
-  trainerWorkoutPlan: WorkoutPlan,
-  trainerWorkoutNote: string
-): CoachFeedEntry[] {
-  const todayRecipe = trainerRecipes[0];
-  const yesterdayRecipe = trainerRecipes[1] ?? trainerRecipes[0];
-  const trainingDay =
-    trainerWorkoutPlan.days.find((d) => d.dayIndex === 3 && !d.isRest) ??
-    trainerWorkoutPlan.days.find((d) => !d.isRest && d.exercises.length > 0);
-  const restDay = trainerWorkoutPlan.days.find((d) => d.isRest);
-  const firstExercise = trainingDay?.exercises[0];
-
-  const entries: CoachFeedEntry[] = [];
-
-  entries.push({
-    id: 'seed-schedule-yesterday',
-    dayGroup: 'Yesterday',
-    timeLabel: '4:10 PM',
-    kind: 'schedule-updated',
-    title: `Week 4 · ${trainerWorkoutPlan.split}`,
-    body: restDay
-      ? `Set ${restDay.dayName} to Rest & Recovery (20 min mobility).`
-      : `Updated your ${trainerWorkoutPlan.daysPerWeek}-day weekly training split.`,
-    actionLabel: 'Open',
-    targetTab: 'workouts',
-    targetDayIndex: restDay?.dayIndex ?? trainingDay?.dayIndex,
-  });
-
-  if (yesterdayRecipe && yesterdayRecipe.id !== todayRecipe?.id) {
-    entries.push({
-      id: `seed-recipe-yesterday-${yesterdayRecipe.id}`,
-      dayGroup: 'Yesterday',
-      timeLabel: '6:30 PM',
-      kind: 'recipe',
-      title: yesterdayRecipe.name,
-      body: yesterdayRecipe.coachNote,
-      imageUrl: yesterdayRecipe.imageUrl,
-      metaLine: `${yesterdayRecipe.kcal} kcal · P ${yesterdayRecipe.protein}g · C ${yesterdayRecipe.carbs}g · F ${yesterdayRecipe.fat}g`,
-      actionLabel: 'View',
-      targetTab: 'recipes',
-    });
-  }
-
-  entries.push({
-    id: 'seed-msg-coach-1',
-    dayGroup: 'Today',
-    timeLabel: '9:12 AM',
-    kind: 'message-coach',
-    body: firstExercise
-      ? `Morning! Week 4 ${trainerWorkoutPlan.split} is live. Focus on controlled 3-second eccentrics on ${firstExercise.name} today.`
-      : `Morning! Week 4 ${trainerWorkoutPlan.split} is live. ${trainerWorkoutNote}`,
-  });
-
-  if (trainingDay) {
-    const loadPart = firstExercise?.weightKg ? ` @ ${firstExercise.weightKg} kg` : '';
-    entries.push({
-      id: `seed-workout-today-${trainingDay.dayIndex}`,
-      dayGroup: 'Today',
-      timeLabel: '9:15 AM',
-      kind: 'workout-edited',
-      title: `${trainingDay.dayName} · ${trainingDay.focus}`,
-      body: firstExercise
-        ? `Updated ${firstExercise.name} to ${firstExercise.setsReps}${loadPart} (controlled tempo).`
-        : trainerWorkoutNote || 'Updated session structure and rest periods.',
-      actionLabel: 'Open',
-      targetTab: 'workouts',
-      targetDayIndex: trainingDay.dayIndex,
-    });
-  }
-
-  entries.push({
-    id: 'seed-msg-user-1',
-    dayGroup: 'Today',
-    timeLabel: '9:18 AM',
-    kind: 'message-user',
-    body: firstExercise?.weightKg
-      ? `Got it! Should I keep ${firstExercise.weightKg} kg on ${firstExercise.name} or drop slightly for the slower tempo?`
-      : 'Got it! Should I keep the prescribed load or drop slightly for the slower tempo?',
-  });
-
-  if (todayRecipe) {
-    entries.push({
-      id: `seed-recipe-today-${todayRecipe.id}`,
-      dayGroup: 'Today',
-      timeLabel: '9:40 AM',
-      kind: 'recipe',
-      title: todayRecipe.name,
-      body: todayRecipe.coachNote,
-      imageUrl: todayRecipe.imageUrl,
-      metaLine: `${todayRecipe.kcal} kcal · P ${todayRecipe.protein}g · C ${todayRecipe.carbs}g · F ${todayRecipe.fat}g`,
-      actionLabel: 'View',
-      targetTab: 'recipes',
-    });
-  }
-
-  return entries;
-}
-
-function loadUserMessages(trainerId: string): CoachFeedEntry[] {
-  try {
-    const raw = window.localStorage.getItem(getStorageKey(trainerId));
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is CoachFeedEntry =>
-        Boolean(item) &&
-        typeof item.id === 'string' &&
-        typeof item.body === 'string' &&
-        item.kind === 'message-user'
-    );
-  } catch {
-    return [];
-  }
-}
-
 function filterTypeOf(entry: CoachFeedEntry): Exclude<CoachFeedFilter, 'all'> {
   if (entry.kind === 'recipe') return 'recipe';
   if (entry.kind === 'workout-edited' || entry.kind === 'schedule-updated') return 'workout';
@@ -186,29 +63,17 @@ export function CoachMessagesView({
   const displayName = getDisplayCoachName(trainerProfile.name);
   const [filter, setFilter] = useState<CoachFeedFilter>('all');
   const [draft, setDraft] = useState('');
-  const [userMessages, setUserMessages] = useState<CoachFeedEntry[]>(() =>
-    loadUserMessages(trainerProfile.id)
-  );
+  const { userId, showToast } = useCalothrix();
+  const [version, setVersion] = useState(0);
+  const rows = useRemoteList(userId && trainerProfile.id ? `${userId}/${trainerProfile.id}` : null, () => listMessages(userId!, 'client'), version);
   const bottomRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    setUserMessages(loadUserMessages(trainerProfile.id));
-  }, [trainerProfile.id]);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
-  }, [filter]);
-
-  const seedFeed = useMemo(
-    () => buildSeedFeed(trainerRecipes, trainerWorkoutPlan, trainerWorkoutNote),
-    [trainerRecipes, trainerWorkoutPlan, trainerWorkoutNote]
-  );
-
-  const allEntries = useMemo(() => {
-    const yesterdaySeeds = seedFeed.filter((e) => e.dayGroup === 'Yesterday');
-    const todaySeeds = seedFeed.filter((e) => e.dayGroup === 'Today');
-    return [...yesterdaySeeds, ...todaySeeds, ...userMessages];
-  }, [seedFeed, userMessages]);
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }); }, [filter]);
+  const allEntries = useMemo<CoachFeedEntry[]>(() => rows.filter((row) => row.coach_id === trainerProfile.id).map((row) => {
+    const date = new Date(row.created_at);
+    return { id: row.id, dayGroup: date.toDateString() === new Date().toDateString() ? 'Today' : 'Yesterday',
+      timeLabel: date.toLocaleDateString() + ' · ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      kind: row.sender_id === userId ? 'message-user' : 'message-coach', body: row.body };
+  }), [rows, trainerProfile.id, userId]);
 
   const counts = useMemo(() => {
     let recipe = 0;
@@ -231,38 +96,20 @@ export function CoachMessagesView({
   const todayVisible = visibleEntries.filter((e) => e.dayGroup === 'Today');
   const yesterdayVisible = visibleEntries.filter((e) => e.dayGroup === 'Yesterday');
 
-  const appendUserMessage = (rawText: string) => {
+  const appendUserMessage = async (rawText: string) => {
     const text = rawText.trim();
-    if (!text) return;
-    const newEntry: CoachFeedEntry = {
-      id: `user-msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      dayGroup: 'Today',
-      timeLabel: formatCurrentTimeLabel(),
-      kind: 'message-user',
-      body: text,
-    };
-    setUserMessages((prev) => {
-      const next = [...prev, newEntry];
-      try {
-        window.localStorage.setItem(getStorageKey(trainerProfile.id), JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
-      return next;
-    });
-    if (filter !== 'all' && filter !== 'message') {
-      setFilter('all');
-    }
-    window.setTimeout(() => {
-      bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    }, 60);
+    if (!text || !userId) return;
+    try {
+      await sendMessage(userId, trainerProfile.id, text);
+      setDraft((current) => current.trim() === text ? '' : current);
+      setVersion((previous) => previous + 1);
+      if (filter !== 'all' && filter !== 'message') setFilter('all');
+      window.setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 60);
+    } catch (error) { showToast(errorText(error)); }
   };
-
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!draft.trim()) return;
-    appendUserMessage(draft);
-    setDraft('');
+    void appendUserMessage(draft);
   };
 
   const renderEntry = (entry: CoachFeedEntry) => {

@@ -1,3 +1,4 @@
+import { backend, errorText, getNetwork, listMessages, loadState, packMedia, saveState, sendMessage, useRemoteList } from '../services/supabase';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -167,240 +168,6 @@ function createEmptyCoachWorkspace(email: string): StoredCoachWorkspace {
   };
 }
 
-function loadWorkspaceForCoach(
-  email: string,
-  forceFresh: boolean,
-  todayDate: Date
-): StoredCoachWorkspace {
-  const resolvedEmail = (email || 'coach@calothrix.app').trim();
-  const normalizedEmail = resolvedEmail.toLowerCase();
-  const isDemoCoach = normalizedEmail === 'coach@calothrix.app';
-
-  if (forceFresh) {
-    return createEmptyCoachWorkspace(resolvedEmail);
-  }
-
-  const seedPlans = createInitialPlans(todayDate);
-  const seedClients = createInitialClients(todayDate, seedPlans);
-  const seedRequests = createInitialClientRequests();
-  const seedRecipes = createInitialCoachRecipes();
-  const seedById = new Map(seedClients.map((c) => [c.id, c]));
-
-  try {
-    let parsed: Partial<StoredCoachWorkspace> | null = null;
-    const rawByEmail = window.localStorage.getItem(COACH_WORKSPACES_BY_EMAIL_KEY);
-    if (rawByEmail) {
-      const map = JSON.parse(rawByEmail) as Record<string, Partial<StoredCoachWorkspace>>;
-      if (map[normalizedEmail]) {
-        parsed = map[normalizedEmail];
-      }
-    }
-
-    if (!parsed && isDemoCoach) {
-      const rawLegacy = window.localStorage.getItem(COACH_STORAGE_KEY);
-      if (rawLegacy) {
-        const candidate = JSON.parse(rawLegacy) as Partial<StoredCoachWorkspace>;
-        const candidateEmail = (candidate.lastCoachEmail || '').trim().toLowerCase();
-        if (!candidate.isEmptyNewCoach && (!candidateEmail || candidateEmail === 'coach@calothrix.app')) {
-          parsed = candidate;
-        }
-      }
-    }
-
-    if (parsed && Array.isArray(parsed.plans) && Array.isArray(parsed.rosterClients)) {
-      if (parsed.isEmptyNewCoach) {
-        const customRecipes = Array.isArray(parsed.recipes) ? parsed.recipes : [];
-        const hydrateCustomMeals = (meals: CoachPrescribedMeal[] | undefined) =>
-          (meals ?? []).map((m) => resolvePrescribedMealWithRecipe(m, customRecipes));
-
-        return {
-          plans: parsed.plans.map((p) => ({
-            ...p,
-            name: replaceHypertrophyTerm(p.name),
-            category: replaceHypertrophyTerm(p.category),
-            split: replaceHypertrophyTerm(p.split),
-            dietaryNotes: replaceHypertrophyTerm(p.dietaryNotes),
-            prescribedMeals: hydrateCustomMeals(p.prescribedMeals),
-            weeklySchedule: p.weeklySchedule.map((d) => ({
-              ...d,
-              focus: replaceHypertrophyTerm(d.focus),
-            })),
-          })),
-          rosterClients: parsed.rosterClients.map((c) => ({
-            ...c,
-            planName: replaceHypertrophyTerm(c.planName),
-            coachNote: replaceHypertrophyTerm(c.coachNote),
-            prescribedMeals: hydrateCustomMeals(c.prescribedMeals),
-          })),
-          clientRequests: Array.isArray(parsed.clientRequests) ? parsed.clientRequests : [],
-          clientRequestsSeedVersion: 2,
-          recipes: customRecipes,
-          welcomeDismissed: Boolean(parsed.welcomeDismissed),
-          lastCoachEmail: resolvedEmail,
-          isEmptyNewCoach: true,
-          liveClientComments: parsed.liveClientComments ?? {},
-          liveClientCoachNote: parsed.liveClientCoachNote,
-          liveClientPlanName: parsed.liveClientPlanName,
-          liveClientMealsPerDay: parsed.liveClientMealsPerDay,
-          liveClientPrescribedMeals: parsed.liveClientPrescribedMeals
-            ? hydrateCustomMeals(parsed.liveClientPrescribedMeals)
-            : undefined,
-          liveClientPhotoRequested: parsed.liveClientPhotoRequested,
-          liveClientMessages: parsed.liveClientMessages,
-          liveClientReviewedDateISO: parsed.liveClientReviewedDateISO,
-        };
-      }
-
-      if (parsed.plans.length > 0) {
-        const seedRecipeById = new Map(seedRecipes.map((r) => [r.id, r]));
-        const hydratedRecipes =
-          Array.isArray(parsed.recipes) && parsed.recipes.length > 0
-            ? parsed.recipes.map((r) => {
-                const seedMatch = seedRecipeById.get(r.id);
-                return {
-                  ...r,
-                  imageUrl:
-                    r.imageUrl !== undefined
-                      ? r.imageUrl
-                      : seedMatch?.imageUrl ??
-                        matchSeedRecipeImage(`${r.id} ${r.name}`),
-                  prepSteps:
-                    r.prepSteps && r.prepSteps.length > 0
-                      ? r.prepSteps
-                      : seedMatch?.prepSteps,
-                };
-              })
-            : seedRecipes;
-
-        const hydrateMeals = (meals: CoachPrescribedMeal[] | undefined) =>
-          (meals ?? []).map((m) => resolvePrescribedMealWithRecipe(m, hydratedRecipes));
-
-        const mergedRoster = parsed.rosterClients.map((c) => {
-          const seed = seedById.get(c.id);
-          const combined = !seed
-            ? c
-            : {
-                ...seed,
-                ...c,
-                avatarUrl: c.avatarUrl ?? seed.avatarUrl,
-                weekLabel: c.weekLabel ?? seed.weekLabel,
-                totalWeeks: c.totalWeeks ?? seed.totalWeeks,
-                streakDays: c.streakDays ?? seed.streakDays,
-                startWeightKg: c.startWeightKg ?? seed.startWeightKg,
-                mealsPerDay: c.mealsPerDay ?? seed.mealsPerDay,
-                prescribedMeals:
-                  c.prescribedMeals && c.prescribedMeals.length > 0
-                    ? c.prescribedMeals
-                    : seed.prescribedMeals,
-                progressPhotos:
-                  c.progressPhotos && c.progressPhotos.length > 0
-                    ? c.progressPhotos
-                    : seed.progressPhotos,
-              };
-          return {
-            ...combined,
-            planName: replaceHypertrophyTerm(combined.planName),
-            coachNote: replaceHypertrophyTerm(combined.coachNote),
-            prescribedMeals: hydrateMeals(combined.prescribedMeals),
-            weeklySchedule: combined.weeklySchedule.map((d) => ({
-              ...d,
-              focus: replaceHypertrophyTerm(d.focus),
-            })),
-            days7: combined.days7.map((d) =>
-              d.workout
-                ? {
-                    ...d,
-                    workout: {
-                      ...d.workout,
-                      focusHeadline: replaceHypertrophyTerm(d.workout.focusHeadline),
-                    },
-                  }
-                : d
-            ),
-          };
-        });
-
-        const isSameCoach =
-          Boolean(parsed.lastCoachEmail) &&
-          parsed.lastCoachEmail!.trim().toLowerCase() === normalizedEmail;
-
-        const hasStandaloneWorkouts = parsed.plans.some((p) => p.id.startsWith('plan-w-'));
-        const hasStandaloneMeals = parsed.plans.some((p) => p.id.startsWith('p-mp-'));
-        const extraSeedPlans = seedPlans.filter(
-          (sp) =>
-            (!hasStandaloneWorkouts && sp.id.startsWith('plan-w-')) ||
-            (!hasStandaloneMeals && sp.id.startsWith('p-mp-'))
-        );
-        const mergedPlansRaw =
-          extraSeedPlans.length > 0 ? [...parsed.plans, ...extraSeedPlans] : parsed.plans;
-        const mergedPlans = mergedPlansRaw.map((p) => ({
-          ...p,
-          name: replaceHypertrophyTerm(p.name),
-          category: replaceHypertrophyTerm(p.category),
-          split: replaceHypertrophyTerm(p.split),
-          dietaryNotes: replaceHypertrophyTerm(p.dietaryNotes),
-          prescribedMeals: hydrateMeals(p.prescribedMeals),
-          weeklySchedule: p.weeklySchedule.map((d) => ({
-            ...d,
-            focus: replaceHypertrophyTerm(d.focus),
-          })),
-        }));
-
-        return {
-          plans: mergedPlans,
-          rosterClients: mergedRoster,
-          clientRequests:
-            parsed.clientRequestsSeedVersion === 2 && Array.isArray(parsed.clientRequests)
-              ? parsed.clientRequests
-              : seedRequests,
-          clientRequestsSeedVersion: 2,
-          recipes: hydratedRecipes,
-          welcomeDismissed: isSameCoach ? Boolean(parsed.welcomeDismissed) : false,
-          lastCoachEmail: resolvedEmail,
-          isEmptyNewCoach: false,
-          liveClientComments: parsed.liveClientComments ?? {},
-          liveClientCoachNote: parsed.liveClientCoachNote,
-          liveClientPlanName: parsed.liveClientPlanName,
-          liveClientMealsPerDay: parsed.liveClientMealsPerDay,
-          liveClientPrescribedMeals: parsed.liveClientPrescribedMeals
-            ? hydrateMeals(parsed.liveClientPrescribedMeals)
-            : undefined,
-          liveClientPhotoRequested: parsed.liveClientPhotoRequested,
-          liveClientMessages: parsed.liveClientMessages,
-          liveClientReviewedDateISO: parsed.liveClientReviewedDateISO,
-        };
-      }
-    }
-  } catch {
-    // Fallback below
-  }
-
-  if (!isDemoCoach) {
-    return createEmptyCoachWorkspace(resolvedEmail);
-  }
-
-  return {
-    plans: seedPlans.map((p) => ({
-      ...p,
-      prescribedMeals: p.prescribedMeals.map((m) =>
-        resolvePrescribedMealWithRecipe(m, seedRecipes)
-      ),
-    })),
-    rosterClients: seedClients.map((c) => ({
-      ...c,
-      prescribedMeals: (c.prescribedMeals ?? []).map((m) =>
-        resolvePrescribedMealWithRecipe(m, seedRecipes)
-      ),
-    })),
-    clientRequests: seedRequests,
-    clientRequestsSeedVersion: 2,
-    recipes: seedRecipes,
-    welcomeDismissed: false,
-    lastCoachEmail: 'coach@calothrix.app',
-    isEmptyNewCoach: false,
-    liveClientComments: {},
-  };
-}
 
 function ClientAvatar({
   client,
@@ -434,6 +201,7 @@ function ClientAvatar({
 
 export function CoachDashboardPage() {
   const {
+    userId,
     userProfile,
     updateUserProfile,
     coachInfo,
@@ -503,55 +271,39 @@ export function CoachDashboardPage() {
   const requestScrollRef = useRef<HTMLDivElement | null>(null);
 
   // Persisted coach workspace (roster + plans + recipes + live client notes)
-  const [workspace, setWorkspace] = useState<StoredCoachWorkspace>(() =>
-    loadWorkspaceForCoach(userProfile.email || 'coach@calothrix.app', isNewCoachWorkspace, todayDate)
-  );
+  const [workspace, setWorkspace] = useState<StoredCoachWorkspace>(() => createEmptyCoachWorkspace(userProfile.email));
+  const [workspaceReady, setWorkspaceReady] = useState(false);
+  const [remoteVersion, setRemoteVersion] = useState(0);
+  const cloudNetwork = useRemoteList(userId, getNetwork, remoteVersion);
+  const cloudMessages = useRemoteList(userId, () => listMessages(userId!, 'coach'), remoteVersion);
 
   useEffect(() => {
-    try {
-      const emailKey = (workspace.lastCoachEmail || userProfile.email || 'coach@calothrix.app')
-        .trim()
-        .toLowerCase();
-      if (emailKey) {
-        const rawMap = window.localStorage.getItem(COACH_WORKSPACES_BY_EMAIL_KEY);
-        const map = rawMap ? (JSON.parse(rawMap) as Record<string, StoredCoachWorkspace>) : {};
-        map[emailKey] = workspace;
-        window.localStorage.setItem(COACH_WORKSPACES_BY_EMAIL_KEY, JSON.stringify(map));
-      }
-      if (!workspace.isEmptyNewCoach) {
-        window.localStorage.setItem(COACH_STORAGE_KEY, JSON.stringify(workspace));
-      }
-    } catch {
-      // Ignore storage quota issues
-    }
-  }, [workspace, userProfile.email]);
-
+    if (!userId) return;
+    let cancelled = false;
+    let loaded = false;
+    let loading = false;
+    const hydrate = () => {
+      if (loaded || loading) return;
+      loading = true;
+      void loadState<StoredCoachWorkspace>(userId, 'workspace').then((saved) => {
+        if (cancelled) return;
+        loaded = true;
+        if (saved) setWorkspace(saved);
+        setWorkspaceReady(true);
+      }).catch((error) => { if (!cancelled) showToast(errorText(error)); })
+        .finally(() => { loading = false; });
+    };
+    hydrate();
+    window.addEventListener('online', hydrate);
+    return () => { cancelled = true; window.removeEventListener('online', hydrate); };
+  }, [userId]);
   useEffect(() => {
-    const currentEmail = (userProfile.email || 'coach@calothrix.app').trim();
-    const currentKey = currentEmail.toLowerCase();
-    const loadedKey = (workspace.lastCoachEmail || '').trim().toLowerCase();
-    if (isNewCoachWorkspace || (loadedKey && loadedKey !== currentKey)) {
-      setWorkspace(loadWorkspaceForCoach(currentEmail, isNewCoachWorkspace, todayDate));
-      setSelectedClientId(null);
-      setSelectedPlanId(null);
-      setSelectedRecipeId(null);
-      setPlanBuilderMode(null);
-      setPlansSubView('hub');
-      setProfileSubView('hub');
-      setActiveTab('clients');
-      setSearchQuery('');
-      setStatusFilter('all');
-    }
-    if (isNewCoachWorkspace) {
-      clearNewCoachWorkspaceFlag();
-    }
-  }, [
-    userProfile.email,
-    isNewCoachWorkspace,
-    workspace.lastCoachEmail,
-    todayDate,
-    clearNewCoachWorkspaceFlag,
-  ]);
+    if (!userId || !workspaceReady) return;
+    const sync = () => { void saveState(userId, 'workspace', workspace).catch((error) => showToast(errorText(error))); };
+    sync();
+    window.addEventListener('online', sync);
+    return () => window.removeEventListener('online', sync);
+  }, [userId, workspace, workspaceReady]);
 
   // Live synced client reflecting real entries made on the user side
   const liveUserClient = useMemo(() => {
@@ -613,13 +365,40 @@ export function CoachDashboardPage() {
     workspace.liveClientReviewedDateISO,
   ]);
 
-  const allClients = useMemo(
-    () =>
-      workspace.isEmptyNewCoach
-        ? workspace.rosterClients
-        : [liveUserClient, ...workspace.rosterClients],
-    [liveUserClient, workspace.isEmptyNewCoach, workspace.rosterClients]
-  );
+  const allClients: CoachClient[] = useMemo(() => cloudNetwork.filter((link) => link.coach_id === userId).map((link) => {
+    const own = workspace.rosterClients.find((client) => client.id === link.client_id);
+    const tracking = link.tracking;
+    const client = buildLiveUserClient({
+      todayDate, goals: tracking?.goals ?? goals, mealsByDate: tracking?.mealsByDate ?? {},
+      waterDays: tracking?.waterDays ?? [], weightEntries: tracking?.weightEntries ?? [],
+      completedWorkoutsByDate: tracking?.completedWorkoutsByDate ?? {}, workoutMinutesByDate: {}, caloriesBurnedByDate: {},
+      todayExercises: [], workoutPlan: tracking?.workoutPlan ?? null, trackedExercises: tracking?.trackedExercises ?? [],
+      clientDisplayName: link.client_name, coachNote: own?.coachNote,
+    });
+    const messages = cloudMessages.filter((message) => message.client_id === link.client_id).map((message) => ({
+      id: message.id, sender: message.sender_id === userId ? 'coach' as const : 'client' as const,
+      text: message.body, timeLabel: new Date(message.created_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }),
+    }));
+    return { ...client, ...own, id: link.client_id, name: link.client_name, isLiveUserSync: false,
+      days7: client.days7.map((day) => ({ ...day, coachDayComment: own?.days7.find((item) => item.dateISO === day.dateISO)?.coachDayComment })), weightHistory7d: client.weightHistory7d, currentWeightKg: tracking?.weightEntries?.length ? client.currentWeightKg : 0, startWeightKg: tracking?.weightEntries?.length ? client.startWeightKg : undefined,
+      trackedPrs: client.trackedPrs, progressPhotos: [], messages };
+  }), [cloudNetwork, cloudMessages, userId, workspace.rosterClients, todayDate, goals]);
+
+  const withClientOverlay = (workspace: StoredCoachWorkspace, clientId: string): CoachClient[] => {
+    if (workspace.rosterClients.some((client) => client.id === clientId)) return workspace.rosterClients;
+    const client = allClients.find((entry) => entry.id === clientId);
+    return client ? [...workspace.rosterClients, { ...client, days7: [], weightHistory7d: [], trackedPrs: [], messages: [], progressPhotos: [], currentWeightKg: 0, startWeightKg: undefined }] : workspace.rosterClients;
+  };
+  const saveAssignmentSection = async (clientId: string, kind: 'nutrition' | 'workout' | 'recipes', payload: object) => {
+    if (!userId) throw new Error('Sign in to update a plan.');
+    const { error } = await backend().from('calothrix_assignments').upsert({ client_id: clientId, coach_id: userId, kind, payload: await packMedia(payload, userId), updated_at: new Date().toISOString() });
+    if (error) throw error;
+  };
+  const makeAssignedWorkout = (title: string, days: WorkoutPlanDay[], id = `wp-${crypto.randomUUID()}`): WorkoutPlan => ({
+    id, level: 'Intermediate', goal: 'Build muscle', split: /push/i.test(title) ? 'Push / Pull / Legs' : /upper/i.test(title) ? 'Upper / Lower' : /full/i.test(title) ? 'Full body' : 'AI Hybrid Split',
+    equipment: 'Full gym', daysPerWeek: days.filter((day) => !day.isRest && day.exercises.length).length, sessionMinutes: inferSessionDuration(days), days, updatedAtISO: new Date().toISOString(),
+  });
+  const toTrainerMeals = (meals: CoachPrescribedMeal[]) => meals.map((meal) => ({ ...meal, name: meal.title, tag: meal.slot, serving: meal.serving ?? '1 serving', ingredientsSummary: meal.itemsSummary, coachNote: meal.coachTip ?? '' }));
 
   const inviteCode =
     coachInfo.inviteCode || (workspace.isEmptyNewCoach ? 'COACH-26' : 'COACH-AR26');
@@ -776,7 +555,7 @@ export function CoachDashboardPage() {
     }
     setWorkspace((prev) => ({
       ...prev,
-      rosterClients: prev.rosterClients.map((c) =>
+      rosterClients: withClientOverlay(prev, clientId).map((c) =>
         c.id === clientId ? { ...c, status: 'ontrack', statusLabel: 'On Track' } : c
       ),
     }));
@@ -791,7 +570,7 @@ export function CoachDashboardPage() {
     } else {
       setWorkspace((prev) => ({
         ...prev,
-        rosterClients: prev.rosterClients.map((c) =>
+        rosterClients: withClientOverlay(prev, clientId).map((c) =>
           c.id === clientId
             ? { ...c, status: prevStatus, statusLabel: prevStatusLabel }
             : c
@@ -845,7 +624,10 @@ export function CoachDashboardPage() {
     showToast(`Restored request from ${restore.name}`);
   };
 
-  const handleRequestPhoto = (clientId: string) => {
+  const handleRequestPhoto = async (clientId: string) => {
+    if (!userId) return;
+    try { await sendMessage(clientId, userId, 'Please share a new progress photo when you’re ready.'); setRemoteVersion((v) => v + 1); }
+    catch (error) { showToast(errorText(error)); return; }
     if (clientId === 'c-live-user') {
       setWorkspace((prev) => ({ ...prev, liveClientPhotoRequested: true }));
       showToast('Progress photo request sent');
@@ -853,14 +635,14 @@ export function CoachDashboardPage() {
     }
     setWorkspace((prev) => ({
       ...prev,
-      rosterClients: prev.rosterClients.map((c) =>
+      rosterClients: withClientOverlay(prev, clientId).map((c) =>
         c.id === clientId ? { ...c, photoRequested: true } : c
       ),
     }));
     showToast('Progress photo request sent');
   };
 
-  const handleSaveNutritionPlan = (
+  const handleSaveNutritionPlan = async (
     clientId: string,
     updates: {
       planName: string;
@@ -875,6 +657,9 @@ export function CoachDashboardPage() {
       prescribedMeals: CoachPrescribedMeal[];
     }
   ) => {
+    try {
+      await saveAssignmentSection(clientId, 'nutrition', { goals: { kcal: updates.kcalTarget, protein: updates.proteinTarget, carbs: updates.carbsTarget, fat: updates.fatTarget, fibre: updates.fibreTarget, waterGoalMl: updates.waterTargetMl }, recipes: toTrainerMeals(updates.prescribedMeals), note: updates.coachNote });
+    } catch (error) { showToast(errorText(error)); return; }
     const targetClient = allClients.find((c) => c.id === clientId);
     const existingSplitSuffix = targetClient?.planName.includes('·')
       ? targetClient.planName.split('·').slice(1).join('·').trim()
@@ -907,7 +692,7 @@ export function CoachDashboardPage() {
 
     setWorkspace((prev) => ({
       ...prev,
-      rosterClients: prev.rosterClients.map((c) =>
+      rosterClients: withClientOverlay(prev, clientId).map((c) =>
         c.id === clientId
           ? {
               ...c,
@@ -930,7 +715,7 @@ export function CoachDashboardPage() {
     showToast('Saved client nutrition plan');
   };
 
-  const handleSaveWorkoutPlan = (
+  const handleSaveWorkoutPlan = async (
     clientId: string,
     updates: {
       planName: string;
@@ -938,6 +723,9 @@ export function CoachDashboardPage() {
       coachNote: string;
     }
   ) => {
+    try {
+      await saveAssignmentSection(clientId, 'workout', { workout: makeAssignedWorkout(updates.planName, updates.weeklySchedule), note: updates.coachNote });
+    } catch (error) { showToast(errorText(error)); return; }
     const targetClient = allClients.find((c) => c.id === clientId);
     const existingNutriPrefix = targetClient?.planName.includes('·')
       ? targetClient.planName.split('·')[0].trim()
@@ -994,7 +782,7 @@ export function CoachDashboardPage() {
 
     setWorkspace((prev) => ({
       ...prev,
-      rosterClients: prev.rosterClients.map((c) =>
+      rosterClients: withClientOverlay(prev, clientId).map((c) =>
         c.id === clientId
           ? {
               ...c,
@@ -1019,13 +807,11 @@ export function CoachDashboardPage() {
     }
     setWorkspace((prev) => ({
       ...prev,
-      rosterClients: prev.rosterClients.map((c) =>
+      rosterClients: withClientOverlay(prev, clientId).map((c) =>
         c.id === clientId
           ? {
               ...c,
-              days7: c.days7.map((d) =>
-                d.dateISO === dateISO ? { ...d, coachDayComment: comment } : d
-              ),
+              days7: [...c.days7.filter((d) => d.dateISO !== dateISO), { dateISO, weekdayShort: '', shortDate: '', meals: [], waterMl: 0, coachDayComment: comment }],
             }
           : c
       ),
@@ -1033,7 +819,11 @@ export function CoachDashboardPage() {
     showToast('Saved dietitian feedback for day');
   };
 
-  const handleUpdateWeeklySchedule = (clientId: string, schedule: WorkoutPlanDay[]) => {
+  const handleUpdateWeeklySchedule = async (clientId: string, schedule: WorkoutPlanDay[]) => {
+    try {
+      const client = allClients.find((entry) => entry.id === clientId);
+      await saveAssignmentSection(clientId, 'workout', { workout: makeAssignedWorkout(client?.planName ?? '', schedule), note: client?.coachNote ?? '' });
+    } catch (error) { showToast(errorText(error)); return; }
     if (clientId === 'c-live-user') {
       const inferredDuration = inferSessionDuration(schedule);
       const basePlan = workoutPlan ?? {
@@ -1064,54 +854,43 @@ export function CoachDashboardPage() {
 
     setWorkspace((prev) => ({
       ...prev,
-      rosterClients: prev.rosterClients.map((c) =>
+      rosterClients: withClientOverlay(prev, clientId).map((c) =>
         c.id === clientId ? { ...c, weeklySchedule: schedule } : c
       ),
     }));
   };
 
-  const handleSendClientMessage = (clientId: string, text: string) => {
-    const newMsg = {
-      id: `msg-${Date.now()}`,
-      sender: 'coach' as const,
-      text,
-      timeLabel: 'Just now',
-    };
-    if (clientId === 'c-live-user') {
-      setWorkspace((prev) => ({
-        ...prev,
-        liveClientCoachNote: text,
-        liveClientMessages: [
-          ...(prev.liveClientMessages ?? liveUserClient.messages),
-          newMsg,
-        ],
-      }));
-      showToast('Message sent & synced to client');
-      return;
-    }
-    setWorkspace((prev) => ({
-      ...prev,
-      rosterClients: prev.rosterClients.map((c) =>
-        c.id === clientId
-          ? {
-              ...c,
-              messages: [
-                ...c.messages,
-                {
-                  id: `msg-${Date.now()}`,
-                  sender: 'coach',
-                  text,
-                  timeLabel: 'Just now',
-                },
-              ],
-            }
-          : c
-      ),
-    }));
-    showToast('Message sent');
+  const handleSendClientMessage = async (clientId: string, text: string) => {
+    if (!userId) return;
+    try {
+      await sendMessage(clientId, userId, text);
+      setRemoteVersion((v) => v + 1);
+      showToast('Message sent');
+    } catch (error) { showToast(errorText(error)); throw error; }
+  };
+
+  const publishAssignment = async (plan: CoachPlanTemplate, clientId: string) => {
+    if (!userId) throw new Error('Sign in to assign a plan.');
+    const updatedAt = new Date().toISOString();
+    const common = { client_id: clientId, coach_id: userId, updated_at: updatedAt };
+    const rows = [];
+    const hasWorkout = plan.weeklySchedule.some((day) => !day.isRest && day.exercises.length);
+    const isWorkoutOnly = !plan.id.startsWith('p-prog-') && !plan.id.startsWith('p-mp-') && hasWorkout && !plan.prescribedMeals.length;
+    if (!isWorkoutOnly) rows.push({ ...common, kind: 'nutrition', payload: await packMedia({
+      goals: { kcal: plan.kcal, protein: plan.protein, carbs: plan.carbs, fat: plan.fat, fibre: plan.fibre, waterGoalMl: plan.waterGoalMl },
+      recipes: toTrainerMeals(plan.prescribedMeals),
+    }, userId) });
+    if (hasWorkout && !plan.id.startsWith('p-mp-')) rows.push({ ...common, kind: 'workout', payload: { workout: {
+      id: `wp-${plan.id}`, level: 'Intermediate', goal: 'Build muscle',
+      split: /push/i.test(plan.split) ? 'Push / Pull / Legs' : /upper/i.test(plan.split) ? 'Upper / Lower' : /full/i.test(plan.split) ? 'Full body' : 'AI Hybrid Split',
+      equipment: plan.equipment, daysPerWeek: plan.daysPerWeek, sessionMinutes: inferSessionDuration(plan.weeklySchedule), days: plan.weeklySchedule, updatedAtISO: updatedAt,
+    } } });
+    const { error } = await backend().from('calothrix_assignments').upsert(rows);
+    if (error) throw error;
   };
 
   const handleUpdatePlan = (updatedPlan: CoachPlanTemplate) => {
+    void Promise.all(updatedPlan.assignedClientIds.filter((id) => allClients.some((client) => client.id === id)).map((id) => publishAssignment(updatedPlan, id))).catch((error) => showToast(errorText(error)));
     setWorkspace((prev) => ({
       ...prev,
       plans: prev.plans.map((p) => (p.id === updatedPlan.id ? updatedPlan : p)),
@@ -1128,7 +907,9 @@ export function CoachDashboardPage() {
     }
   };
 
-  const handleAssignPlanToClient = (plan: CoachPlanTemplate, clientId: string) => {
+  const handleAssignPlanToClient = async (plan: CoachPlanTemplate, clientId: string) => {
+    try { await publishAssignment(plan, clientId); }
+    catch (error) { showToast(errorText(error)); return; }
     const clonedSchedule = plan.weeklySchedule.map((d) => ({
       ...d,
       exercises: d.exercises.map((e) => ({ ...e })),
@@ -1204,7 +985,7 @@ export function CoachDashboardPage() {
     } else {
       setWorkspace((prev) => ({
         ...prev,
-        rosterClients: prev.rosterClients.map((c) => {
+        rosterClients: (prev.rosterClients.some((c) => c.id === clientId) ? prev.rosterClients : [...prev.rosterClients, ...(targetClient ? [{ ...targetClient, days7: [], weightHistory7d: [], trackedPrs: [], messages: [] }] : [])]).map((c) => {
           if (c.id !== clientId) return c;
           const clientNutriPrefix = c.planName.includes('·')
             ? c.planName.split('·')[0].trim()
@@ -1321,7 +1102,8 @@ export function CoachDashboardPage() {
         : recipeInput.category === 'snack'
         ? 'Snacks'
         : 'Lunch';
-    addTrainerRecipe({
+    const recipe = {
+      id: `coach-recipe-${recipeInput.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
       slot: inferredSlot,
       tag: `${tagPrefix} · Coach Recipe`,
       name: recipeInput.name,
@@ -1336,7 +1118,14 @@ export function CoachDashboardPage() {
       carbs: recipeInput.carbs,
       fat: recipeInput.fat,
       fibre: recipeInput.fibre,
-    });
+    };
+    void Promise.all(allClients.map(async (client) => {
+      if (!userId) return;
+      const { data, error } = await backend().from('calothrix_assignments').select('payload').eq('client_id', client.id).eq('coach_id', userId).eq('kind', 'recipes').maybeSingle();
+      if (error) throw error;
+      const previous = (data?.payload?.recipes ?? []).filter((item: { id: string }) => item.id !== recipe.id);
+      await saveAssignmentSection(client.id, 'recipes', { recipes: [...previous, recipe] });
+    })).catch((error) => showToast(errorText(error)));
   };
 
   const handleUpdateCoachRecipe = (updated: CoachRecipeItem) => {

@@ -1,3 +1,4 @@
+import { getInviteFromLocation } from '../../services/invites';
 import React, { useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -12,7 +13,7 @@ import {
 interface ConnectTrainerViewProps {
   onBack: () => void;
   onSkip: () => void;
-  onConnect: (code: string) => void;
+  onConnect: (code: string) => Promise<void>;
 }
 
 export function ConnectTrainerView({
@@ -20,11 +21,13 @@ export function ConnectTrainerView({
   onSkip,
   onConnect,
 }: ConnectTrainerViewProps) {
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(getInviteFromLocation);
   const [showError, setShowError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const connecting = useRef(false);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (connecting.current) return;
     const normalized = code.trim().toUpperCase();
     if (!normalized) {
       setShowError(true);
@@ -32,7 +35,8 @@ export function ConnectTrainerView({
       return;
     }
     setShowError(false);
-    onConnect(normalized);
+    connecting.current = true;
+    try { await onConnect(normalized); } finally { connecting.current = false; }
   };
 
   return (

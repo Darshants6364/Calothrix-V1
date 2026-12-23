@@ -847,8 +847,8 @@ export function AddFoodPage() {
           <ConnectTrainerView
             onBack={() => setSubView('add-food')}
             onSkip={closeMealLogger}
-            onConnect={(code) => {
-              connectTrainer(code);
+            onConnect={async (code) => {
+              if (!(await connectTrainer(code))) return;
               setSubView('add-food');
             }}
           />

@@ -1,3 +1,4 @@
+import { errorText } from '../services/supabase';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -106,11 +107,11 @@ function AppleIcon() {
 }
 
 export function TrainerOnboardingFlow() {
-  const { authStep, setAuthStep, completeAuth, showToast } = useCalothrix();
+  const { authStep, setAuthStep, completeAuth, oauth, showToast } = useCalothrix();
 
   // Trainer Login state
-  const [loginEmail, setLoginEmail] = useState('coach@calothrix.app');
-  const [loginPassword, setLoginPassword] = useState('••••••••••');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPw, setShowLoginPw] = useState(false);
   const [loginError, setLoginError] = useState('');
 
@@ -139,6 +140,7 @@ export function TrainerOnboardingFlow() {
   // Onboarding Step 3/4: Certification
   const [certIssuer, setCertIssuer] = useState('');
   const [certLicense, setCertLicense] = useState('');
+  const [certificate, setCertificate] = useState<File | null>(null);
   const [certFileMeta, setCertFileMeta] = useState<{ name: string; sizeLabel: string } | null>(null);
 
   // Onboarding Step 4/4: Invite Code
@@ -148,21 +150,7 @@ export function TrainerOnboardingFlow() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [authStep]);
 
-  const generatedInviteCode = useMemo(() => {
-    const parts = fullName
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z\s]/g, '')
-      .split(/\s+/)
-      .filter(Boolean);
-    if (parts.length >= 2) {
-      return `COACH-${parts[0][0]}${parts[1][0]}26`;
-    }
-    if (parts.length === 1 && parts[0].length >= 2) {
-      return `COACH-${parts[0].slice(0, 2)}26`;
-    }
-    return 'COACH-26';
-  }, [fullName]);
+  const [generatedInviteCode] = useState(() => `COACH-${crypto.randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase()}`);
 
   const legalModal = legalDialog && (
     <div
@@ -218,13 +206,14 @@ export function TrainerOnboardingFlow() {
   );
 
   const finishTrainerLogin = (toastMsg: string, emailOverride?: string) => {
-    completeAuth({
+    void completeAuth({
       isNewAccount: false,
+      password: loginPassword,
       email: emailOverride ?? 'coach@calothrix.app',
       role: 'coach',
       plan: 'Calothrix Coach',
       toast: toastMsg,
-    });
+    }).catch((error) => setLoginError(errorText(error)));
   };
 
   const finishTrainerSignup = (toastMsg: string) => {
@@ -239,8 +228,10 @@ export function TrainerOnboardingFlow() {
         .join(' ');
     }
     const resolvedName = fullName.trim() || derivedFromEmail || 'New Coach';
-    completeAuth({
+    void completeAuth({
       isNewAccount: true,
+      password: createPassword,
+      certificate,
       name: resolvedName,
       email: emailCandidate,
       avatarUrl: photoPreviewUrl || '',
@@ -256,7 +247,7 @@ export function TrainerOnboardingFlow() {
       },
       activityLevel: `${specialties[0] ?? 'Coaching'} · ${clientVolume}`,
       toast: toastMsg,
-    });
+    }).catch((error) => showToast(errorText(error)));
   };
 
   // Screen 1: Trainer Log In
@@ -377,7 +368,7 @@ export function TrainerOnboardingFlow() {
             <div className="w-full flex flex-col gap-2.5">
               <button
                 type="button"
-                onClick={() => finishTrainerLogin('Signed in as Coach with Google')}
+                onClick={() => oauth('Google', 'coach')}
                 className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <GoogleIcon />
@@ -386,7 +377,7 @@ export function TrainerOnboardingFlow() {
 
               <button
                 type="button"
-                onClick={() => finishTrainerLogin('Signed in as Coach with Apple')}
+                onClick={() => oauth('Apple', 'coach')}
                 className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <AppleIcon />
@@ -469,10 +460,7 @@ export function TrainerOnboardingFlow() {
             <div className="w-full flex flex-col gap-2.5">
               <button
                 type="button"
-                onClick={() => {
-                  setEnteredViaSocial(true);
-                  setAuthStep('trainer-onboarding-specialty');
-                }}
+                onClick={() => oauth('Google', 'coach')}
                 className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <GoogleIcon />
@@ -481,10 +469,7 @@ export function TrainerOnboardingFlow() {
 
               <button
                 type="button"
-                onClick={() => {
-                  setEnteredViaSocial(true);
-                  setAuthStep('trainer-onboarding-specialty');
-                }}
+                onClick={() => oauth('Apple', 'coach')}
                 className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <AppleIcon />
@@ -1018,6 +1003,7 @@ export function TrainerOnboardingFlow() {
       if (!file) return;
       const sizeKB = Math.max(1, Math.round(file.size / 1024));
       const sizeLabel = sizeKB > 1024 ? `${(sizeKB / 1024).toFixed(1)} MB` : `${sizeKB} KB`;
+      setCertificate(file);
       setCertFileMeta({ name: file.name, sizeLabel });
     };
 
