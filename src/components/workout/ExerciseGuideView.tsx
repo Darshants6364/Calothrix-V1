@@ -48,7 +48,7 @@ function writeSavedExercises(map: Record<string, boolean>) {
   }
 }
 
-function MovementDiagramFallback({
+export function MovementDiagramFallback({
   visual,
   isPull,
   title,

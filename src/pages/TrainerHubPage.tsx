@@ -74,6 +74,7 @@ export function TrainerHubPage() {
     logWorkoutSession,
     trackedExercises,
     logMeal,
+    userProfile,
     showToast,
   } = useCalothrix();
 
@@ -81,6 +82,7 @@ export function TrainerHubPage() {
   const [showMessages, setShowMessages] = useState(false);
   const [hasUnreadMessages, setHasUnreadMessages] = useState(true);
   const [activeSessionOpen, setActiveSessionOpen] = useState(false);
+  const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false);
 
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -266,6 +268,7 @@ export function TrainerHubPage() {
         shortDateUpper={shortDateUpper}
         focusHeadline={selectedPlanDay.focus}
         trackedExercises={trackedExercises}
+        userGender={userProfile.gender}
         onBack={() => setActiveSessionOpen(false)}
         onFinish={(summary) => {
           logWorkoutSession(summary);
@@ -410,11 +413,8 @@ export function TrainerHubPage() {
 
               <button
                 type="button"
-                onClick={() => {
-                  disconnectTrainer();
-                  navigateTo('today');
-                }}
-                aria-label="Manage trainer connection"
+                onClick={() => setShowDisconnectConfirm(true)}
+                aria-label="Disconnect trainer"
                 title="Disconnect trainer"
                 className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant shrink-0 active:scale-95 transition-transform duration-100 hover:text-accent-coral hover:border-accent-coral/40"
               >
@@ -848,6 +848,71 @@ export function TrainerHubPage() {
           </section>
         </main>
       </div>
+
+      {/* Disconnect Trainer Confirmation Modal */}
+      <AnimatePresence>
+        {showDisconnectConfirm && (
+          <motion.div
+            key="disconnect-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="disconnect-trainer-title"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            onClick={() => setShowDisconnectConfirm(false)}
+            className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-5"
+          >
+            <motion.div
+              key="disconnect-modal-card"
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-[24px] bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-4"
+            >
+              <div className="flex flex-col gap-2">
+                <div className="w-11 h-11 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-accent-coral">
+                  <UserMinus className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <h2
+                  id="disconnect-trainer-title"
+                  className="font-headline text-[20px] leading-[26px] font-bold text-on-surface"
+                >
+                  Disconnect from {displayCoachName}?
+                </h2>
+                <p className="font-body text-sm leading-5 text-on-surface-variant">
+                  Are you sure you want to exit? You won&apos;t see {displayCoachName}&apos;s
+                  workout plan, recipes, or updates anymore until you reconnect.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowDisconnectConfirm(false)}
+                  className="h-11 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-sm font-semibold active:scale-[0.98] transition-all hover:bg-surface-container-low"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDisconnectConfirm(false);
+                    disconnectTrainer();
+                    navigateTo('today');
+                  }}
+                  className="h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold active:scale-[0.98] transition-all hover:bg-secondary"
+                >
+                  Yes, exit
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
