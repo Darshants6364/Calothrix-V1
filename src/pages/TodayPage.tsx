@@ -18,6 +18,7 @@ import {
 import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
 import { CarbsIcon, FatIcon, ProteinIcon } from '../components/Icons';
 import { MealsSection } from '../components/MealsSection';
+import { TrainerAvatar } from '../components/TrainerAvatar';
 import { WeekStreakStrip } from '../components/WeekStreakStrip';
 import {
   formatDatedSectionTitle,
@@ -116,22 +117,31 @@ export function TodayPage() {
     };
   }, []);
 
-  const kcalPct = Math.min(100, Math.round((nutritionTotals.kcal / goals.kcal) * 100));
-  const kcalRemaining = Math.max(0, goals.kcal - nutritionTotals.kcal);
-  const kcalDash = (247.84 * Math.min(1, nutritionTotals.kcal / goals.kcal)).toFixed(2);
+  const safeKcalGoal = Math.max(1, goals.kcal);
+  const safeProteinGoal = Math.max(1, goals.protein);
+  const safeCarbsGoal = Math.max(1, goals.carbs);
+  const safeFatGoal = Math.max(1, goals.fat);
+  const safeWeeklyWorkoutDays = Math.max(1, goals.weeklyWorkoutDays);
+  const safeWorkoutMinutes = Math.max(1, goals.workoutMinutes);
+  const safeWorkoutBurnKcal = Math.max(1, goals.workoutBurnKcal);
+  const safeWaterGoalMl = Math.max(1, goals.waterGoalMl);
 
-  const proteinPct = Math.min(100, Math.round((nutritionTotals.protein / goals.protein) * 100));
-  const carbsPct = Math.min(100, Math.round((nutritionTotals.carbs / goals.carbs) * 100));
-  const fatPct = Math.min(100, Math.round((nutritionTotals.fat / goals.fat) * 100));
+  const kcalPct = Math.min(100, Math.round((nutritionTotals.kcal / safeKcalGoal) * 100));
+  const kcalRemaining = Math.max(0, goals.kcal - nutritionTotals.kcal);
+  const kcalDash = (247.84 * Math.min(1, nutritionTotals.kcal / safeKcalGoal)).toFixed(2);
+
+  const proteinPct = Math.min(100, Math.round((nutritionTotals.protein / safeProteinGoal) * 100));
+  const carbsPct = Math.min(100, Math.round((nutritionTotals.carbs / safeCarbsGoal) * 100));
+  const fatPct = Math.min(100, Math.round((nutritionTotals.fat / safeFatGoal) * 100));
 
   const todayMins = workoutMinutesByDate[selectedDateISO] ?? 0;
   const todayBurn = caloriesBurnedByDate[selectedDateISO] ?? 0;
-  const workoutPct = Math.min(100, Math.round((completedWorkoutDays / goals.weeklyWorkoutDays) * 100));
-  const workoutTimePct = Math.min(100, Math.round((todayMins / goals.workoutMinutes) * 100));
-  const burnPct = Math.min(100, Math.round((todayBurn / goals.workoutBurnKcal) * 100));
-  const workoutRingOffset = (314.16 * (1 - Math.min(1, completedWorkoutDays / goals.weeklyWorkoutDays))).toFixed(2);
+  const workoutPct = Math.min(100, Math.round((completedWorkoutDays / safeWeeklyWorkoutDays) * 100));
+  const workoutTimePct = Math.min(100, Math.round((todayMins / safeWorkoutMinutes) * 100));
+  const burnPct = Math.min(100, Math.round((todayBurn / safeWorkoutBurnKcal) * 100));
+  const workoutRingOffset = (314.16 * (1 - Math.min(1, completedWorkoutDays / safeWeeklyWorkoutDays))).toFixed(2);
 
-  const waterRatio = Math.min(1, activeWaterDay.ml / goals.waterGoalMl);
+  const waterRatio = Math.min(1, activeWaterDay.ml / safeWaterGoalMl);
   const waterPct = Math.round(waterRatio * 100);
   const waterLiters = (activeWaterDay.ml / 1000).toFixed(2);
   const waterGoalLiters = (goals.waterGoalMl / 1000).toFixed(1);
@@ -140,16 +150,27 @@ export function TodayPage() {
 
   const weightStartKg = goals.weightStartKg;
   const weightGoalKg = goals.weightGoalKg;
-  const weightTotalToLose =
+  const weightIsGainGoal =
+    weightStartKg !== null && weightGoalKg !== null && weightGoalKg > weightStartKg;
+  const weightIsMaintainGoal =
+    weightStartKg !== null && weightGoalKg !== null && Math.abs(weightGoalKg - weightStartKg) < 0.05;
+  const weightTotalDelta =
     weightStartKg !== null && weightGoalKg !== null
-      ? Math.max(0.1, weightStartKg - weightGoalKg)
+      ? Math.max(0.1, Math.abs(weightGoalKg - weightStartKg))
+      : null;
+  const weightMoved =
+    weightStartKg !== null && latestWeight !== null
+      ? weightIsGainGoal
+        ? latestWeight - weightStartKg
+        : weightStartKg - latestWeight
       : null;
   const weightProgressPct =
-    weightStartKg !== null && weightGoalKg !== null && latestWeight !== null && weightTotalToLose !== null
-      ? Math.max(
-          0,
-          Math.min(100, Math.round(((weightStartKg - latestWeight) / weightTotalToLose) * 100))
-        )
+    weightStartKg !== null && weightGoalKg !== null && latestWeight !== null && weightTotalDelta !== null
+      ? weightIsMaintainGoal
+        ? Math.abs(latestWeight - weightGoalKg) <= 0.5
+          ? 100
+          : 0
+        : Math.max(0, Math.min(100, Math.round(((weightMoved ?? 0) / weightTotalDelta) * 100)))
       : 0;
 
   const nutritionTitle = formatDatedSectionTitle(selectedDateISO, 'Nutrition', todayDate);
@@ -854,9 +875,13 @@ export function TodayPage() {
           >
             <div className="flex items-center gap-3 min-w-0">
               {trainerConnected ? (
-                <span className="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center shrink-0 font-label text-xs font-semibold">
-                  {trainerProfile.initials}
-                </span>
+                <TrainerAvatar
+                  name={trainerProfile.name}
+                  initials={trainerProfile.initials}
+                  avatarUrl={trainerProfile.avatarUrl}
+                  className="w-10 h-10 rounded-xl"
+                  textClassName="font-label text-xs font-semibold"
+                />
               ) : (
                 <span className="w-10 h-10 rounded-xl bg-surface-container-low border border-outline-variant/80 flex items-center justify-center shrink-0">
                   <UserPlus className="w-5 h-5 text-on-surface" aria-hidden="true" />

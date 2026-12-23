@@ -134,9 +134,10 @@ export function CoachProfileTabView({
     );
   }
 
-  const coachingTitle = coachInfo.title || DEFAULT_COACH_TITLE;
+  const coachingTitle = coachInfo.title || coachInfo.specialties[0] || DEFAULT_COACH_TITLE;
   const shortExp = formatShortExperience(coachInfo.experience);
   const certs = getEffectiveCertifications(coachInfo);
+  const hasVerifiedCert = certs.some((c) => c.status === 'Verified');
   const certsSubtitle = formatCompactCertSummary(certs);
   const specsSubtitle = formatCompactSpecialtiesSummary(coachInfo.specialties);
 
@@ -181,10 +182,12 @@ export function CoachProfileTabView({
                 <span className="font-headline text-[18px] leading-6 font-bold text-on-surface truncate">
                   {coachDisplayName}
                 </span>
-                <BadgeCheck
-                  className="w-[18px] h-[18px] text-[#2B8FD4] fill-[#EAF5FE] shrink-0"
-                  aria-label="Verified coach"
-                />
+                {hasVerifiedCert && (
+                  <BadgeCheck
+                    className="w-[18px] h-[18px] text-[#2B8FD4] fill-[#EAF5FE] shrink-0"
+                    aria-label="Verified coach"
+                  />
+                )}
               </div>
               <span className="font-label text-[12px] leading-4 font-semibold text-on-surface-variant truncate">
                 {coachingTitle}
@@ -221,17 +224,11 @@ export function CoachProfileTabView({
             onClick={() => setActiveSubView('reviews')}
             className="min-w-0 rounded-[14px] bg-surface-container-low border border-outline-variant/60 py-2.5 px-2 flex flex-col items-center text-center hover:bg-surface-container transition-colors"
           >
-            <span className="inline-flex items-center gap-1">
-              <Star
-                className="w-[15px] h-[15px] text-amber-500 fill-amber-500 shrink-0"
-                aria-hidden="true"
-              />
-              <span className="font-headline text-[18px] leading-6 font-bold text-on-surface tabular-nums">
-                4.9
-              </span>
+            <span className="font-headline text-[18px] leading-6 font-bold text-on-surface tabular-nums">
+              —
             </span>
             <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant truncate max-w-full">
-              28 Reviews
+              No reviews
             </span>
           </button>
 
@@ -272,12 +269,13 @@ export function CoachProfileTabView({
 
         <div className="flex items-center justify-between gap-3 rounded-[14px] bg-surface-container-low border border-outline-variant/60 px-3.5 py-2.5">
           <span className="font-mono text-[15px] leading-5 font-bold text-on-surface tracking-wider min-w-0 truncate">
-            {inviteCode}
+            {inviteCode || 'Not ready'}
           </span>
           <button
             type="button"
+            disabled={!inviteCode.trim()}
             onClick={onCopyCode}
-            className="min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container active:scale-95 transition-all shrink-0"
+            className="min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container active:scale-95 transition-all shrink-0 disabled:opacity-50 disabled:pointer-events-none"
           >
             {codeCopied ? (
               <>
@@ -334,7 +332,7 @@ export function CoachProfileTabView({
                 Client Reviews
               </span>
               <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant truncate">
-                4.9 average · 28 verified reviews
+                No client reviews yet
               </span>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -143,6 +143,9 @@ export function CoachClientDetailView({
 }: CoachClientDetailViewProps) {
   const [screen, setScreen] = useState<ClientPageScreen>(initialScreen);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [client.avatarUrl]);
   const [selectedNutritionMealId, setSelectedNutritionMealId] = useState<string | null>(null);
   const [brokenMealImgs, setBrokenMealImgs] = useState<Record<string, boolean>>({});
   const [selectedDayIdx, setSelectedDayIdx] = useState<number>(

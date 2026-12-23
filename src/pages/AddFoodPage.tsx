@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { normalizeExternalHttpUrl } from '../utils/recipeMedia';
 import { QuickAddView } from '../components/QuickAddView';
+import { TrainerAvatar } from '../components/TrainerAvatar';
 import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
 import {
   FoodDetailView,
@@ -1299,11 +1300,13 @@ export function AddFoodPage() {
                           className="rounded-[20px] bg-surface border border-outline-variant p-4 flex items-center justify-between gap-2"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
-                              <span className="font-label text-xs font-semibold">
-                                {trainerProfile.initials}
-                              </span>
-                            </div>
+                            <TrainerAvatar
+                              name={trainerProfile.name}
+                              initials={trainerProfile.initials}
+                              avatarUrl={trainerProfile.avatarUrl}
+                              className="w-10 h-10 rounded-full"
+                              textClassName="font-label text-xs font-semibold"
+                            />
                             <div className="flex flex-col min-w-0">
                               <span className="font-title text-[15px] font-semibold text-on-surface truncate">
                                 {trainerProfile.name}

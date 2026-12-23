@@ -55,15 +55,33 @@ export function WeightPage() {
       : null;
   const sign = diffKg !== null && diffKg > 0 ? '+' : '';
 
-  const totalToLose =
-    startKg !== null && goalKg !== null ? Math.max(0.1, startKg - goalKg) : null;
-  const lost = startKg !== null && latestWeight !== null ? startKg - latestWeight : null;
+  const isGainGoal = startKg !== null && goalKg !== null && goalKg > startKg;
+  const isMaintainGoal =
+    startKg !== null && goalKg !== null && Math.abs(goalKg - startKg) < 0.05;
+  const totalDelta =
+    startKg !== null && goalKg !== null ? Math.max(0.1, Math.abs(goalKg - startKg)) : null;
+  const moved =
+    startKg !== null && latestWeight !== null
+      ? isGainGoal
+        ? latestWeight - startKg
+        : startKg - latestWeight
+      : null;
   const progressPct =
-    lost !== null && totalToLose !== null
-      ? Math.max(0, Math.min(100, Math.round((lost / totalToLose) * 100)))
+    latestWeight !== null && startKg !== null && goalKg !== null && totalDelta !== null
+      ? isMaintainGoal
+        ? Math.abs(latestWeight - goalKg) <= 0.5
+          ? 100
+          : 0
+        : Math.max(0, Math.min(100, Math.round(((moved ?? 0) / totalDelta) * 100)))
       : 0;
   const remainingKg =
-    latestWeight !== null && goalKg !== null ? Math.max(0, latestWeight - goalKg) : null;
+    latestWeight !== null && goalKg !== null
+      ? isGainGoal
+        ? Math.max(0, goalKg - latestWeight)
+        : isMaintainGoal
+        ? Math.abs(latestWeight - goalKg)
+        : Math.max(0, latestWeight - goalKg)
+      : null;
 
   // Chart geometry
   const chartData = useMemo(() => {

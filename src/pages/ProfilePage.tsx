@@ -11,6 +11,7 @@ import { SettingsView } from '../components/profile/SettingsView';
 import { TargetWeightView } from '../components/profile/TargetWeightView';
 import { WeeklyWorkoutGoalView } from '../components/profile/WeeklyWorkoutGoalView';
 import { useCalothrix } from '../context/CalothrixContext';
+import { flushState } from '../services/supabase';
 
 type ProfileSubView =
   | null
@@ -26,6 +27,7 @@ type ProfileSubView =
 
 export function ProfilePage() {
   const {
+    userId,
     navigateTo,
     userProfile,
     trainerConnected,
@@ -165,7 +167,7 @@ export function ProfilePage() {
               />
             ) : (
               <span className="w-14 h-14 rounded-full bg-primary text-on-primary border border-outline-variant flex items-center justify-center font-headline text-lg font-bold shrink-0">
-                {initials || 'AM'}
+                {initials || 'ME'}
               </span>
             )}
 
@@ -174,7 +176,7 @@ export function ProfilePage() {
                 {userProfile.name}
               </h2>
               <p className="font-label text-xs font-semibold tracking-[0.2px] text-on-surface-variant truncate">
-                {userProfile.handle} · Since {userProfile.since}
+                {userProfile.since ? `${userProfile.handle} · Since ${userProfile.since}` : userProfile.handle}
               </p>
               <div className="pt-1">
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium leading-[14px] tracking-[0.25px]">
@@ -359,7 +361,14 @@ export function ProfilePage() {
 
               <button
                 type="button"
-                onClick={() => showToast('Data is synced')}
+                onClick={async () => {
+                  if (!userId) {
+                    showToast('Sign in to sync your data');
+                    return;
+                  }
+                  const ok = await flushState(userId);
+                  showToast(ok ? 'Data is synced' : 'Some latest changes could not sync');
+                }}
                 className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">Sync</span>

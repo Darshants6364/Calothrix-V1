@@ -1005,7 +1005,12 @@ function buildFreshClientState(today: Date = getLocalTodayDate()): CalothrixStor
       ...DEFAULT_USER_PROFILE,
       name: 'New Member',
       handle: '@member',
+      since: `${MONTHS_SHORT[today.getMonth()]} ${today.getFullYear()}`,
+      memberSinceFull: today.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
       email: '',
+      dob: '',
+      height: '',
+      activityLevel: '',
       plan: 'Calothrix Free',
       avatarUrl: '',
     },
@@ -1349,6 +1354,7 @@ interface CalothrixContextValue {
 
   // Onboarding & Auth gate
   isAuthenticated: boolean;
+  isOAuthOnboarding: boolean;
   accountRole: 'client' | 'coach';
   coachInfo: CoachProfileInfo;
   isNewCoachWorkspace: boolean;
@@ -1358,6 +1364,8 @@ interface CalothrixContextValue {
   setAuthStep: (step: AuthFlowStep) => void;
   userId: string | null;
   completeAuth: (options: AuthOptions) => Promise<void>;
+  finishPendingOnboarding: (options: AuthOptions) => Promise<void>;
+  cancelPendingOnboarding: (nextStep?: AuthFlowStep) => Promise<void>;
   oauth: (provider: 'Google' | 'Apple', role?: 'coach' | 'client', options?: AuthOptions) => Promise<void>;
   signOut: () => void;
 }
@@ -1380,6 +1388,7 @@ type AuthOptions = {
     toast?: string;
   password?: string;
   certificate?: File | null;
+  onboardingCompleted?: boolean;
 };
 
 const CalothrixContext = createContext<CalothrixContextValue | null>(null);
@@ -1949,7 +1958,9 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const trainerConnected = Boolean(clientLink);
   const trainerProfile: TrainerProfile = clientLink ? {
     id: clientLink.coach_id, name: clientLink.coach_name,
-    initials: clientLink.coach_name.split(/\s+/).slice(0, 2).map((part) => part[0]).join(''), program: 'Calothrix Coach',
+    initials: clientLink.coach_name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('') || 'C',
+    program: 'Calothrix Coach',
+    avatarUrl: clientLink.coach_avatar || undefined,
   } : DEFAULT_TRAINER_PROFILE;
   const favoriteFoods = store.favoriteFoods ?? [];
   const assignments = useRemoteList(clientLink?.coach_id && userId ? `${userId}/${clientLink.coach_id}` : null, async () => {
@@ -2448,12 +2459,13 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
   const resetDemoData = () => showToast('Sample data is not available in a synced account');
   const isAuthenticated = Boolean(userId && store.authCompleted);
+  const isOAuthOnboarding = Boolean(userId && !store.authCompleted);
   const accountRole: 'client' | 'coach' = store.accountRole ?? 'client';
   const isNewCoachWorkspace = Boolean(store.isNewCoachWorkspace);
   const coachInfo: CoachProfileInfo = store.coachInfo ?? {
     inviteCode: '',
-    specialties: ['Strength & Muscle Gain', 'Fat Loss & Nutrition'],
-    clientVolume: 'Growing roster',
+    specialties: [],
+    clientVolume: '',
   };
 
   const clearNewCoachWorkspaceFlag = () => {
@@ -2466,8 +2478,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       coachInfo: {
         ...(prev.coachInfo ?? {
           inviteCode: '',
-          specialties: ['Strength & Muscle Gain', 'Fat Loss & Nutrition'],
-          clientVolume: 'Growing roster',
+          specialties: [],
+          clientVolume: '',
         }),
         ...patch,
       },
@@ -2478,7 +2490,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const readPending = (email: string): AuthOptions => {
     try {
       const pending = JSON.parse(sessionStorage.getItem(pendingKey) ?? 'null');
-      return pending && (!pending.email || pending.email === email) ? pending : {};
+      const normalized = email.trim().toLowerCase();
+      return pending && (!pending.email || String(pending.email).trim().toLowerCase() === normalized) ? pending : {};
     } catch { return {}; }
   };
   const activateAccount = async (user: { id: string; email?: string; user_metadata?: Record<string, any> }, options: AuthOptions, expectedRole?: string) => {
@@ -2493,26 +2506,54 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     const role = lookup.data?.role ?? (user.user_metadata?.calothrix_role === 'coach' || options.role === 'coach' ? 'coach' : 'client');
     if (expectedRole && role !== expectedRole) throw new Error(role === 'coach' ? 'Use the Coach login for this account.' : 'Use the member login for this account.');
     const name = options.name?.trim() || lookup.data?.display_name || user.user_metadata?.full_name || deriveNameFromEmail(email, role === 'coach' ? 'Coach' : 'Member');
-    const code = role === 'coach' ? lookup.data?.invite_code ?? options.coachInfo?.inviteCode ?? user.id.replaceAll('-', '').slice(0, 8).toUpperCase() : null;
+    const fallbackCode = user.id.replaceAll('-', '').slice(0, 8).toUpperCase();
+    let code = role === 'coach' ? lookup.data?.invite_code ?? options.coachInfo?.inviteCode ?? fallbackCode : null;
     if (!lookup.data) {
-      const { error } = await db.from('calothrix_accounts').insert({ user_id: user.id, role, display_name: name, invite_code: code });
-      if (error) throw error;
+      let insertResult = await db.from('calothrix_accounts').insert({ user_id: user.id, role, display_name: name, invite_code: code });
+      if (insertResult.error && role === 'coach' && insertResult.error.code === '23505') {
+        code = fallbackCode;
+        insertResult = await db.from('calothrix_accounts').insert({ user_id: user.id, role, display_name: name, invite_code: code });
+      }
+      if (insertResult.error) throw insertResult.error;
     }
     const saved = await loadState<CalothrixStoreState>(user.id, 'client');
     const base = buildFreshClientState();
     let certificatePath: string | undefined;
     if (!saved && options.certificate) certificatePath = await uploadPrivate(options.certificate, user.id);
+    const oauthAvatar =
+      typeof user.user_metadata?.avatar_url === 'string'
+        ? user.user_metadata.avatar_url
+        : typeof user.user_metadata?.picture === 'string'
+        ? user.user_metadata.picture
+        : '';
     const fresh: CalothrixStoreState = {
       ...base,
       goals: { ...base.goals, ...options.goalsPatch },
       weightEntries: typeof options.weightKg === 'number' && Number.isFinite(options.weightKg) && options.weightKg > 0 ? [{ id: crypto.randomUUID(), dateISO: base.lastTodayISO!, dateLabel: new Date().toLocaleDateString(), shortDate: new Date().toLocaleDateString(), weight: options.weightKg, hasPhoto: false }] : [],
-      userProfile: { ...base.userProfile!, email, name, handle: `@${name.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`, ...(options.gender ? { gender: options.gender } : {}), ...(options.units ? { units: options.units } : {}), ...(options.height ? { height: options.height } : {}), ...(options.activityLevel ? { activityLevel: options.activityLevel } : {}), plan: options.plan ?? (role === 'coach' ? 'Calothrix Coach' : 'Calothrix Free'), avatarUrl: options.avatarUrl ?? '' },
+      userProfile: { ...base.userProfile!, email, name, handle: `@${name.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`, ...(options.gender ? { gender: options.gender } : {}), ...(options.units ? { units: options.units } : {}), ...(options.height ? { height: options.height } : {}), ...(options.activityLevel ? { activityLevel: options.activityLevel } : {}), plan: options.plan ?? (role === 'coach' ? 'Calothrix Coach' : 'Calothrix Free'), avatarUrl: options.avatarUrl || oauthAvatar || '' },
       ...(role === 'coach' ? { coachInfo: { specialties: [], clientVolume: 'Just getting started', ...options.coachInfo, inviteCode: code!, ...(certificatePath ? { certificatePath } : {}) } } : {}),
     };
-    const next = { ...(saved ? rollStoreToToday(saved, getLocalTodayDate()) : fresh), authCompleted: true, accountRole: role, isNewCoachWorkspace: false };
+    const hydratedBase = saved ? rollStoreToToday(saved, getLocalTodayDate()) : fresh;
+    const syncedCoachInfo = role === 'coach'
+      ? {
+          specialties: hydratedBase.coachInfo?.specialties ?? [],
+          clientVolume: hydratedBase.coachInfo?.clientVolume ?? 'Just getting started',
+          ...hydratedBase.coachInfo,
+          inviteCode: code!,
+        }
+      : hydratedBase.coachInfo;
+    const isAlreadyOnboarded = Boolean(saved && saved.authCompleted !== false);
+    const shouldRequireOnboarding = !options.onboardingCompleted && !isAlreadyOnboarded;
+    const next = {
+      ...hydratedBase,
+      ...(role === 'coach' ? { coachInfo: syncedCoachInfo } : {}),
+      authCompleted: !shouldRequireOnboarding,
+      accountRole: role,
+      isNewCoachWorkspace: false,
+    };
     if (generation !== signedOutGeneration.current) return;
     if (!saved) await saveState(user.id, 'client', next);
-    if (!saved && options.trainerCode && role === 'client') {
+    if (!saved && !shouldRequireOnboarding && options.trainerCode && role === 'client') {
       const { error } = await db.rpc('calothrix_connect', { code: options.trainerCode });
       if (error) {
         showToast(errorText(error));
@@ -2529,9 +2570,13 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     lastSyncedDisplayNameRef.current = lookup.data?.display_name ? `${user.id}:${lookup.data.display_name}` : `${user.id}:${name}`;
     setStore(next);
     setUserId(user.id);
-    setAuthStep('welcome');
-    setActivePage('today');
-    if (options.toast) showToast(options.toast);
+    if (shouldRequireOnboarding) {
+      setAuthStep(role === 'coach' ? 'trainer-onboarding-specialty' : 'onboarding-name');
+    } else {
+      setAuthStep('welcome');
+      setActivePage('today');
+      if (options.toast) showToast(options.toast);
+    }
   };
   useEffect(() => {
     const auth = supabase?.auth;
@@ -2596,9 +2641,116 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       throw error;
     } finally { authBusy.current = false; }
   };
+  const finishPendingOnboarding = async (options: AuthOptions) => {
+    if (!userId) throw new Error('Your sign-in session expired. Please sign in again.');
+    const generation = signedOutGeneration.current;
+    const db = backend();
+    const role: 'client' | 'coach' = options.role ?? store.accountRole ?? 'client';
+    const current = latestClientStoreRef.current;
+    const fallbackName = current.userProfile?.name?.trim() || (role === 'coach' ? 'Coach' : 'Member');
+    const resolvedName = options.name?.trim() || fallbackName;
+    const email = current.userProfile?.email ?? options.email ?? '';
+    let certificatePath = current.coachInfo?.certificatePath;
+    if (options.certificate) {
+      if (options.certificate.size > 10 * 1024 * 1024) {
+        throw new Error('Your certificate must be 10 MB or less.');
+      }
+      certificatePath = await uploadPrivate(options.certificate, userId);
+    }
+    if (generation !== signedOutGeneration.current) return;
+    const baseWeightEntries =
+      typeof options.weightKg === 'number' && Number.isFinite(options.weightKg) && options.weightKg > 0
+        ? [
+            {
+              id: crypto.randomUUID(),
+              dateISO: current.lastTodayISO ?? todayISO,
+              dateLabel: new Date().toLocaleDateString(),
+              shortDate: new Date().toLocaleDateString(),
+              weight: options.weightKg,
+              hasPhoto: false,
+            },
+          ]
+        : current.weightEntries;
+    const mergedCoachInfo =
+      role === 'coach'
+        ? {
+            specialties: current.coachInfo?.specialties ?? [],
+            clientVolume: current.coachInfo?.clientVolume ?? 'Just getting started',
+            ...current.coachInfo,
+            ...options.coachInfo,
+            inviteCode: current.coachInfo?.inviteCode || options.coachInfo?.inviteCode || '',
+            ...(certificatePath ? { certificatePath } : {}),
+          }
+        : current.coachInfo;
+    const next: CalothrixStoreState = {
+      ...current,
+      goals: { ...current.goals, ...options.goalsPatch },
+      weightEntries: baseWeightEntries,
+      userProfile: {
+        ...current.userProfile!,
+        email,
+        name: resolvedName,
+        handle: `@${resolvedName.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`,
+        ...(options.gender ? { gender: options.gender } : {}),
+        ...(options.units ? { units: options.units } : {}),
+        ...(options.height ? { height: options.height } : {}),
+        ...(options.activityLevel ? { activityLevel: options.activityLevel } : {}),
+        ...(options.avatarUrl ? { avatarUrl: options.avatarUrl } : {}),
+        plan: options.plan ?? current.userProfile?.plan ?? (role === 'coach' ? 'Calothrix Coach' : 'Calothrix Free'),
+      },
+      ...(role === 'coach' ? { coachInfo: mergedCoachInfo } : {}),
+      authCompleted: true,
+      accountRole: role,
+      isNewCoachWorkspace: false,
+    };
+    const { error: accountError } = await db
+      .from('calothrix_accounts')
+      .update({ display_name: resolvedName })
+      .eq('user_id', userId);
+    if (accountError) throw accountError;
+    await saveState(userId, 'client', next);
+    if (options.trainerCode && role === 'client') {
+      const { error } = await db.rpc('calothrix_connect', { code: options.trainerCode });
+      if (error) {
+        showToast(errorText(error));
+      } else {
+        setPendingTrainerConsent(true);
+      }
+    }
+    if (generation !== signedOutGeneration.current) return;
+    await clearOnboarding(userId).catch(() => {});
+    try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage. */ }
+    skipNextClientSaveRef.current = userId;
+    latestClientStoreRef.current = next;
+    lastSyncedDisplayNameRef.current = `${userId}:${resolvedName}`;
+    setStore(next);
+    setAuthStep('welcome');
+    setActivePage('today');
+    if (options.toast) showToast(options.toast);
+  };
+  const cancelPendingOnboarding = async (nextStep: AuthFlowStep = 'signup') => {
+    try {
+      clearMediaCache();
+      try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage. */ }
+      if (supabase?.auth) {
+        const { error } = await supabase.auth.signOut({ scope: 'local' });
+        if (error) throw error;
+      }
+      setAuthStep(nextStep);
+      setActivePage('today');
+    } catch (error) {
+      showToast(errorText(error));
+    }
+  };
   const oauth = async (provider: 'Google' | 'Apple', role: 'client' | 'coach' = 'client', options?: AuthOptions) => {
     try {
-      sessionStorage.setItem(pendingKey, JSON.stringify({ ...options, role }));
+      const { password: _password, certificate: _certificate, ...safeOptions } = options ?? {};
+      const storableOptions = {
+        ...safeOptions,
+        role,
+        avatarUrl: safeOptions.avatarUrl && safeOptions.avatarUrl.length < 100_000 ? safeOptions.avatarUrl : undefined,
+      };
+      try { sessionStorage.setItem(pendingKey, JSON.stringify(storableOptions)); } catch { /* Ignore storage quota errors before OAuth redirect. */ }
       const { error } = await backend().auth.signInWithOAuth({ provider: provider.toLowerCase() as 'google' | 'apple', options: { redirectTo: window.location.origin } });
       if (error) throw error;
     } catch (error) { showToast(errorText(error)); }
@@ -2736,6 +2888,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     showToast,
     resetDemoData,
     isAuthenticated,
+    isOAuthOnboarding,
     accountRole,
     coachInfo,
     isNewCoachWorkspace,
@@ -2744,6 +2897,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     authStep,
     setAuthStep,
     completeAuth,
+    finishPendingOnboarding,
+    cancelPendingOnboarding,
     oauth,
     userId,
     signOut,

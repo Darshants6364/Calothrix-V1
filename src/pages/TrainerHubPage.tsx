@@ -17,6 +17,7 @@ import {
 import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
 import { FoodDetailView, type FoodDetailItem } from '../components/food-library/FoodDetailView';
 import { CoachMessagesView } from '../components/trainer/CoachMessagesView';
+import { TrainerAvatar } from '../components/TrainerAvatar';
 import { ActiveSessionView } from '../components/workout/ActiveSessionView';
 import { ExerciseGuideView } from '../components/workout/ExerciseGuideView';
 import { parseSetsCount } from '../components/workout/exerciseCatalog';
@@ -223,11 +224,11 @@ export function TrainerHubPage() {
       slot,
       title: getSlotLabel(slot),
       itemsSummary: recipe.name,
-      kcal: recipe.kcal,
-      protein: recipe.protein,
-      carbs: recipe.carbs,
-      fat: recipe.fat,
-      fibre: recipe.fibre,
+      kcal: recipe.kcal ?? 0,
+      protein: recipe.protein ?? 0,
+      carbs: recipe.carbs ?? 0,
+      fat: recipe.fat ?? 0,
+      fibre: recipe.fibre ?? 0,
     });
     setJustLoggedId(recipe.id);
     if (justLoggedTimerRef.current) {
@@ -404,9 +405,13 @@ export function TrainerHubPage() {
           >
             <div className="flex items-center gap-4">
               <div className="relative shrink-0">
-                <div className="w-14 h-14 rounded-full bg-primary text-on-primary font-headline text-[20px] font-bold flex items-center justify-center">
-                  {trainerProfile.initials}
-                </div>
+                <TrainerAvatar
+                  name={displayCoachName}
+                  initials={trainerProfile.initials}
+                  avatarUrl={trainerProfile.avatarUrl}
+                  className="w-14 h-14 rounded-full"
+                  textClassName="font-headline text-[20px] font-bold"
+                />
                 <span
                   className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-surface flex items-center justify-center"
                   aria-hidden="true"

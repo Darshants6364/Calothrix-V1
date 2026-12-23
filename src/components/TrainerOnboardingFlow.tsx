@@ -107,23 +107,44 @@ function AppleIcon() {
 }
 
 export function TrainerOnboardingFlow() {
-  const { authStep, setAuthStep, completeAuth, oauth, showToast } = useCalothrix();
+  const {
+    authStep,
+    setAuthStep,
+    completeAuth,
+    finishPendingOnboarding,
+    cancelPendingOnboarding,
+    isOAuthOnboarding,
+    coachInfo,
+    userProfile,
+    oauth,
+    showToast,
+  } = useCalothrix();
 
   // Trainer Login state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPw, setShowLoginPw] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
 
   // Trainer Create Account state
   const [enteredViaSocial, setEnteredViaSocial] = useState(false);
-  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string>('');
-  const [fullName, setFullName] = useState('');
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string>(() =>
+    isOAuthOnboarding ? userProfile.avatarUrl ?? '' : ''
+  );
+  const [fullName, setFullName] = useState(() => {
+    const candidate = userProfile.name?.trim() ?? '';
+    return isOAuthOnboarding && candidate && candidate !== 'Coach' && candidate !== 'New Coach'
+      ? candidate
+      : '';
+  });
   const [workEmail, setWorkEmail] = useState('');
   const [createPassword, setCreatePassword] = useState('');
   const [showCreatePw, setShowCreatePw] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(true);
   const [createError, setCreateError] = useState('');
+  const [signupSubmitting, setSignupSubmitting] = useState(false);
+  const [signupError, setSignupError] = useState('');
 
   // Legal modal state
   const [legalDialog, setLegalDialog] = useState<'terms' | 'privacy' | 'guidelines' | null>(null);
@@ -151,6 +172,44 @@ export function TrainerOnboardingFlow() {
   }, [authStep]);
 
   const [generatedInviteCode] = useState(() => crypto.randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase());
+  const activeInviteCode = isOAuthOnboarding && coachInfo.inviteCode ? coachInfo.inviteCode : generatedInviteCode;
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('Please choose an image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Profile photo must be 10 MB or less');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const raw = typeof ev.target?.result === 'string' ? ev.target.result : '';
+      if (!raw) return;
+      const img = new Image();
+      img.onerror = () => setPhotoPreviewUrl(raw);
+      img.onload = () => {
+        const maxSide = 512;
+        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setPhotoPreviewUrl(raw);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setPhotoPreviewUrl(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = raw;
+    };
+    reader.readAsDataURL(file);
+  };
 
   const legalModal = legalDialog && (
     <div
@@ -191,7 +250,7 @@ export function TrainerOnboardingFlow() {
           {legalDialog === 'terms'
             ? 'Calothrix provides nutrition, workout programming, and client progress tools for coaches. You retain ownership of your coaching templates and client plans.'
             : legalDialog === 'privacy'
-            ? 'Calothrix keeps your coaching credentials, client invites, and nutrition plans private and encrypted on your device.'
+            ? 'Calothrix stores your coaching profile, client links, and plans in your account so you can manage your roster securely across devices.'
             : 'Certified coaches share evidence-based nutrition and training guidance, respect client privacy, and keep credentials accurate and up to date.'}
         </p>
         <button
@@ -206,20 +265,25 @@ export function TrainerOnboardingFlow() {
   );
 
   const finishTrainerLogin = (toastMsg: string, emailOverride?: string) => {
+    if (loginSubmitting) return;
+    setLoginSubmitting(true);
     void completeAuth({
       isNewAccount: false,
       password: loginPassword,
-      email: emailOverride ?? 'coach@calothrix.app',
+      email: emailOverride ?? '',
       role: 'coach',
       plan: 'Calothrix Coach',
       toast: toastMsg,
-    }).catch((error) => setLoginError(errorText(error)));
+    })
+      .catch((error) => setLoginError(errorText(error)))
+      .finally(() => setLoginSubmitting(false));
   };
 
   const finishTrainerSignup = (toastMsg: string) => {
-    const emailCandidate = workEmail.trim() || 'new.coach@calothrix.app';
+    if (signupSubmitting) return;
+    const emailCandidate = workEmail.trim();
     let derivedFromEmail = '';
-    if (!fullName.trim() && emailCandidate && emailCandidate !== 'coach@calothrix.app') {
+    if (!fullName.trim() && emailCandidate) {
       const localPart = emailCandidate.split('@')[0] ?? '';
       derivedFromEmail = localPart
         .split(/[._-]+/)
@@ -228,8 +292,33 @@ export function TrainerOnboardingFlow() {
         .join(' ');
     }
     const resolvedName = fullName.trim() || derivedFromEmail || 'New Coach';
+    setSignupError('');
+    setSignupSubmitting(true);
+    if (isOAuthOnboarding) {
+      void finishPendingOnboarding({
+        certificate,
+        name: resolvedName,
+        avatarUrl: photoPreviewUrl || undefined,
+        plan: 'Calothrix Coach',
+        role: 'coach',
+        coachInfo: {
+          inviteCode: activeInviteCode,
+          specialties,
+          clientVolume,
+          certIssuer: certIssuer.trim() || undefined,
+          certLicense: certLicense.trim() || undefined,
+          certFileName: certFileMeta?.name,
+        },
+        activityLevel: `${specialties[0] ?? 'Coaching'} · ${clientVolume}`,
+        toast: toastMsg,
+      })
+        .catch((error) => setSignupError(errorText(error)))
+        .finally(() => setSignupSubmitting(false));
+      return;
+    }
     void completeAuth({
       isNewAccount: true,
+      onboardingCompleted: true,
       password: createPassword,
       certificate,
       name: resolvedName,
@@ -238,7 +327,7 @@ export function TrainerOnboardingFlow() {
       plan: 'Calothrix Coach',
       role: 'coach',
       coachInfo: {
-        inviteCode: generatedInviteCode,
+        inviteCode: activeInviteCode,
         specialties,
         clientVolume,
         certIssuer: certIssuer.trim() || undefined,
@@ -247,7 +336,13 @@ export function TrainerOnboardingFlow() {
       },
       activityLevel: `${specialties[0] ?? 'Coaching'} · ${clientVolume}`,
       toast: toastMsg,
-    }).catch((error) => showToast(errorText(error)));
+    })
+      .catch((error) => {
+        const msg = errorText(error);
+        setSignupError(msg);
+        showToast(msg);
+      })
+      .finally(() => setSignupSubmitting(false));
   };
 
   // Screen 1: Trainer Log In
@@ -355,9 +450,10 @@ export function TrainerOnboardingFlow() {
 
               <button
                 type="submit"
-                className="mt-0.5 w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
+                disabled={loginSubmitting}
+                className="mt-0.5 w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all disabled:opacity-60"
               >
-                Log In
+                {loginSubmitting ? 'Logging in…' : 'Log In'}
               </button>
             </form>
 
@@ -519,18 +615,6 @@ export function TrainerOnboardingFlow() {
 
   // Screen 3: Trainer Create Account (Compact mobile-first fit — no scroll needed)
   if (authStep === 'trainer-create-account') {
-    const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        if (typeof ev.target?.result === 'string') {
-          setPhotoPreviewUrl(ev.target.result);
-        }
-      };
-      reader.readAsDataURL(file);
-    };
-
     const handleCreateAccount = (e: React.FormEvent) => {
       e.preventDefault();
       if (!fullName.trim()) {
@@ -651,7 +735,7 @@ export function TrainerOnboardingFlow() {
                   id="trainer-name-input"
                   type="text"
                   autoComplete="name"
-                  placeholder="Alex Rivera"
+                  placeholder="Your full name"
                   value={fullName}
                   onChange={(e) => {
                     setFullName(e.target.value);
@@ -672,7 +756,7 @@ export function TrainerOnboardingFlow() {
                   id="trainer-email-input"
                   type="email"
                   autoComplete="email"
-                  placeholder="coach@calothrix.app"
+                  placeholder="you@example.com"
                   value={workEmail}
                   onChange={(e) => {
                     setWorkEmail(e.target.value);
@@ -722,18 +806,21 @@ export function TrainerOnboardingFlow() {
                 </div>
               </div>
 
-              <label className="flex items-start gap-2.5 pt-0.5 cursor-pointer">
+              <div className="flex items-start gap-2.5 pt-0.5">
                 <input
+                  id="trainer-terms-checkbox"
                   type="checkbox"
                   checked={termsAccepted}
                   onChange={(e) => {
                     setTermsAccepted(e.target.checked);
                     if (createError) setCreateError('');
                   }}
-                  className="mt-0.5 w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary shrink-0"
+                  className="mt-0.5 w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary shrink-0 cursor-pointer"
                 />
                 <span className="font-body text-xs leading-4 text-on-surface-variant text-pretty">
-                  I agree to Calothrix&apos;s{' '}
+                  <label htmlFor="trainer-terms-checkbox" className="cursor-pointer">
+                    I agree to Calothrix&apos;s{' '}
+                  </label>
                   <button
                     type="button"
                     onClick={() => setLegalDialog('terms')}
@@ -759,7 +846,7 @@ export function TrainerOnboardingFlow() {
                   </button>
                   .
                 </span>
-              </label>
+              </div>
 
               {createError && (
                 <p role="alert" className="font-label text-xs font-medium text-brand-coral">
@@ -816,10 +903,14 @@ export function TrainerOnboardingFlow() {
               <div className="justify-self-start">
                 <button
                   type="button"
-                  onClick={() =>
-                    setAuthStep(enteredViaSocial ? 'trainer-signup' : 'trainer-create-account')
-                  }
-                  aria-label="Back to create account"
+                  onClick={() => {
+                    if (isOAuthOnboarding) {
+                      void cancelPendingOnboarding('trainer-signup');
+                    } else {
+                      setAuthStep(enteredViaSocial ? 'trainer-signup' : 'trainer-create-account');
+                    }
+                  }}
+                  aria-label={isOAuthOnboarding ? 'Back to trainer sign up' : 'Back to create account'}
                   className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
                 >
                   <ArrowLeft className="w-5 h-5" aria-hidden="true" />
@@ -1000,7 +1091,12 @@ export function TrainerOnboardingFlow() {
   if (authStep === 'trainer-onboarding-certification') {
     const handleCertFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
+      e.target.value = '';
       if (!file) return;
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('Your certificate must be 10 MB or less');
+        return;
+      }
       const sizeKB = Math.max(1, Math.round(file.size / 1024));
       const sizeLabel = sizeKB > 1024 ? `${(sizeKB / 1024).toFixed(1)} MB` : `${sizeKB} KB`;
       setCertificate(file);
@@ -1154,10 +1250,10 @@ export function TrainerOnboardingFlow() {
   // Screen 7: Step 4/4 — Trainer Invite Code
   const handleCopyInviteCode = () => {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(generatedInviteCode).catch(() => {});
+      navigator.clipboard.writeText(activeInviteCode).catch(() => {});
     }
     setCopiedCode(true);
-    showToast(`Copied ${generatedInviteCode}`);
+    showToast(`Copied ${activeInviteCode}`);
     window.setTimeout(() => setCopiedCode(false), 1800);
   };
 
@@ -1205,7 +1301,7 @@ export function TrainerOnboardingFlow() {
 
               <div className="w-full py-3 px-4 rounded-2xl bg-surface border border-outline-variant flex items-center justify-center">
                 <span className="font-headline text-2xl font-bold text-on-surface tracking-widest tabular-nums">
-                  {generatedInviteCode}
+                  {activeInviteCode}
                 </span>
               </div>
 
@@ -1245,13 +1341,19 @@ export function TrainerOnboardingFlow() {
           </main>
         </div>
 
-        <footer className="pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <footer className="pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col gap-2">
+          {signupError && (
+            <p role="alert" className="font-label text-xs font-medium text-brand-coral text-center px-1">
+              {signupError}
+            </p>
+          )}
           <button
             type="button"
-            onClick={() => finishTrainerSignup(`Coach workspace ready (${generatedInviteCode})`)}
-            className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
+            disabled={signupSubmitting}
+            onClick={() => finishTrainerSignup(`Coach workspace ready (${activeInviteCode})`)}
+            className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all disabled:opacity-60"
           >
-            Go to Coach Dashboard
+            {signupSubmitting ? 'Setting up workspace…' : 'Go to Coach Dashboard'}
           </button>
         </footer>
       </div>

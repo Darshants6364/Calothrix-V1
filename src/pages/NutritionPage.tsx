@@ -44,18 +44,38 @@ const MONTHS_LONG = [
   'December',
 ];
 
-const WEEKLY_BASELINE_BY_OFFSET: Array<{
-  kcal: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  fibre: number;
-}> = [
-  { kcal: 1940, protein: 142, carbs: 186, fat: 61, fibre: 27 },
-  { kcal: 2140, protein: 158, carbs: 204, fat: 65, fibre: 32 },
-  { kcal: 1780, protein: 132, carbs: 172, fat: 54, fibre: 24 },
-  { kcal: 2060, protein: 152, carbs: 196, fat: 64, fibre: 30 },
-];
+const EMPTY_NUTRITION_TOTALS = { kcal: 0, protein: 0, carbs: 0, fat: 0, fibre: 0 };
+
+function averageMealsForRange(
+  mealsByDate: Record<string, Array<{ kcal: number; protein: number; carbs: number; fat: number; fibre: number }>>,
+  startISO: string,
+  endISO: string
+) {
+  let countedDays = 0;
+  const sum = { kcal: 0, protein: 0, carbs: 0, fat: 0, fibre: 0 };
+
+  for (const [dateISO, meals] of Object.entries(mealsByDate)) {
+    if (dateISO < startISO || dateISO > endISO) continue;
+    if (!meals || meals.length === 0) continue;
+    countedDays += 1;
+    for (const m of meals) {
+      sum.kcal += m.kcal;
+      sum.protein += m.protein;
+      sum.carbs += m.carbs;
+      sum.fat += m.fat;
+      sum.fibre += m.fibre;
+    }
+  }
+
+  if (countedDays === 0) return { ...EMPTY_NUTRITION_TOTALS };
+  return {
+    kcal: Math.round(sum.kcal / countedDays),
+    protein: Math.round(sum.protein / countedDays),
+    carbs: Math.round(sum.carbs / countedDays),
+    fat: Math.round(sum.fat / countedDays),
+    fibre: Math.round(sum.fibre / countedDays),
+  };
+}
 
 export function NutritionPage() {
   const {
@@ -86,12 +106,12 @@ export function NutritionPage() {
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(3); // 0=Wk 1 .. 3=This wk
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(5); // 0..5=current month
 
-  // Weekly & monthly daily averages computed from logged meals + weekly history
+  // Weekly & monthly daily averages computed strictly from logged meals
   const weeklyAvgTotals = useMemo(() => {
     let countedDays = 0;
 
     const sum = days.reduce(
-      (acc, d, idx) => {
+      (acc, d) => {
         const meals = mealsByDate[d.dateISO];
         if (meals && meals.length > 0) {
           countedDays += 1;
@@ -102,79 +122,68 @@ export function NutritionPage() {
             acc.fat += m.fat;
             acc.fibre += m.fibre;
           }
-          return acc;
-        }
-        const base = WEEKLY_BASELINE_BY_OFFSET[idx];
-        if (base) {
-          countedDays += 1;
-          acc.kcal += base.kcal;
-          acc.protein += base.protein;
-          acc.carbs += base.carbs;
-          acc.fat += base.fat;
-          acc.fibre += base.fibre;
         }
         return acc;
       },
       { kcal: 0, protein: 0, carbs: 0, fat: 0, fibre: 0 }
     );
 
-    const count = Math.max(1, countedDays);
+    if (countedDays === 0) return { ...EMPTY_NUTRITION_TOTALS };
     return {
-      kcal: Math.round(sum.kcal / count),
-      protein: Math.round(sum.protein / count),
-      carbs: Math.round(sum.carbs / count),
-      fat: Math.round(sum.fat / count),
-      fibre: Math.round(sum.fibre / count),
+      kcal: Math.round(sum.kcal / countedDays),
+      protein: Math.round(sum.protein / countedDays),
+      carbs: Math.round(sum.carbs / countedDays),
+      fat: Math.round(sum.fat / countedDays),
+      fibre: Math.round(sum.fibre / countedDays),
     };
   }, [days, mealsByDate]);
 
   const monthlyAvgTotals = useMemo(() => {
-    const priorDays = 24;
-    const weekDays = 6;
-    const totalDays = priorDays + weekDays;
-    return {
-      kcal: Math.round((1965 * priorDays + weeklyAvgTotals.kcal * weekDays) / totalDays),
-      protein: Math.round((146 * priorDays + weeklyAvgTotals.protein * weekDays) / totalDays),
-      carbs: Math.round((194 * priorDays + weeklyAvgTotals.carbs * weekDays) / totalDays),
-      fat: Math.round((60 * priorDays + weeklyAvgTotals.fat * weekDays) / totalDays),
-      fibre: Math.round((29 * priorDays + weeklyAvgTotals.fibre * weekDays) / totalDays),
-    };
-  }, [weeklyAvgTotals]);
+    const start = new Date(todayDate.getFullYear(), todayDate.getMonth(), 1);
+    const end = new Date(todayDate.getFullYear(), todayDate.getMonth() + 1, 0);
+    return averageMealsForRange(mealsByDate, toISODate(start), toISODate(end));
+  }, [mealsByDate, todayDate]);
 
   const weekSlots = useMemo(() => {
     const thisSunday = getSundayOfWeek(todayDate);
-    const formatWeekSub = (weekDeltaDays: number) => {
+    const buildSlot = (id: string, short: string, weekDeltaDays: number) => {
       const start = addDays(thisSunday, weekDeltaDays);
-      return `${MONTHS_SHORT[start.getMonth()]} ${start.getDate()}`;
+      const end = addDays(start, 6);
+      return {
+        id,
+        short,
+        sub: `${MONTHS_SHORT[start.getMonth()]} ${start.getDate()}`,
+        totals:
+          weekDeltaDays === 0
+            ? weeklyAvgTotals
+            : averageMealsForRange(mealsByDate, toISODate(start), toISODate(end)),
+      };
     };
     return [
-      { id: 'w1', short: 'Wk 1', sub: formatWeekSub(-21), totals: { kcal: 1890, protein: 141, carbs: 182, fat: 59, fibre: 27 } },
-      { id: 'w2', short: 'Wk 2', sub: formatWeekSub(-14), totals: { kcal: 2040, protein: 151, carbs: 198, fat: 63, fibre: 30 } },
-      { id: 'w3', short: 'Wk 3', sub: formatWeekSub(-7), totals: { kcal: 1960, protein: 146, carbs: 190, fat: 61, fibre: 28 } },
-      { id: 'w4', short: 'This wk', sub: formatWeekSub(0), totals: weeklyAvgTotals },
+      buildSlot('w1', 'Wk 1', -21),
+      buildSlot('w2', 'Wk 2', -14),
+      buildSlot('w3', 'Wk 3', -7),
+      buildSlot('w4', 'This wk', 0),
     ];
-  }, [todayDate, weeklyAvgTotals]);
+  }, [mealsByDate, todayDate, weeklyAvgTotals]);
 
   const monthSlots = useMemo(() => {
-    const basePresets = [
-      { kcal: 2010, protein: 144, carbs: 202, fat: 64, fibre: 27 },
-      { kcal: 1980, protein: 147, carbs: 196, fat: 62, fibre: 28 },
-      { kcal: 2050, protein: 150, carbs: 200, fat: 65, fibre: 30 },
-      { kcal: 1940, protein: 145, carbs: 191, fat: 59, fibre: 29 },
-      { kcal: 1995, protein: 149, carbs: 195, fat: 61, fibre: 29 },
-    ];
-    return [-5, -4, -3, -2, -1, 0].map((offset, idx) => {
-      const mDate = new Date(todayDate.getFullYear(), todayDate.getMonth() + offset, 1);
-      const short = MONTHS_SHORT[mDate.getMonth()];
-      const sub = `${mDate.getFullYear()}`;
+    return [-5, -4, -3, -2, -1, 0].map((offset) => {
+      const start = new Date(todayDate.getFullYear(), todayDate.getMonth() + offset, 1);
+      const end = new Date(todayDate.getFullYear(), todayDate.getMonth() + offset + 1, 0);
+      const short = MONTHS_SHORT[start.getMonth()];
+      const sub = `${start.getFullYear()}`;
       return {
         id: `${short.toLowerCase()}-${sub}`,
         short,
         sub,
-        totals: offset === 0 ? monthlyAvgTotals : basePresets[idx],
+        totals:
+          offset === 0
+            ? monthlyAvgTotals
+            : averageMealsForRange(mealsByDate, toISODate(start), toISODate(end)),
       };
     });
-  }, [todayDate, monthlyAvgTotals]);
+  }, [mealsByDate, todayDate, monthlyAvgTotals]);
 
   const activeWeekSlot = weekSlots[selectedWeekIdx] ?? weekSlots[3];
   const activeMonthSlot = monthSlots[selectedMonthIdx] ?? monthSlots[5];
