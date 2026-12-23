@@ -9,7 +9,7 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import { useCalothrix } from '../../context/CalothrixContext';
+import { toISODate, useCalothrix } from '../../context/CalothrixContext';
 import type {
   WorkoutPlan,
   WorkoutPlanDay,
@@ -1260,7 +1260,7 @@ export function AskAIWorkoutView({
       daysPerWeek: activeCount,
       sessionMinutes,
       days: daysSnapshot,
-      updatedAtISO: new Date().toISOString().slice(0, 10),
+      updatedAtISO: toISODate(new Date()),
     };
   };
 

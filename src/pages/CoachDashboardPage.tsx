@@ -2705,7 +2705,7 @@ function CoachSidebar({
               Invite Code
             </span>
             <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
-              {inviteCode}
+              {inviteCode || 'Not ready'}
             </span>
           </div>
           <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />

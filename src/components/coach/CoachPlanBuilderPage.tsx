@@ -6,6 +6,7 @@ import {
   Sparkles,
   Utensils,
 } from 'lucide-react';
+import { toISODate } from '../../context/CalothrixContext';
 import { createScheduleFromPreset } from '../../data/coachSeedData';
 import { generateCoachPlanWithAI } from '../../services/coachAiService';
 import type { CoachClient, CoachPlanTemplate } from '../../types/coach';
@@ -153,7 +154,7 @@ export function CoachPlanBuilderPage({
         })),
         weeklySchedule: createScheduleFromPreset(generated.weeklySchedule || [], prefix),
         assignedClientIds: assignClientId ? [assignClientId] : [],
-        createdAtISO: new Date().toISOString().slice(0, 10),
+        createdAtISO: toISODate(new Date()),
       };
 
       setGeneratedPreview(built);
@@ -317,7 +318,7 @@ export function CoachPlanBuilderPage({
             `manual-${Date.now()}`
           ),
           assignedClientIds: assignClientId ? [assignClientId] : [],
-          createdAtISO: new Date().toISOString().slice(0, 10),
+          createdAtISO: toISODate(new Date()),
         };
 
     onSavePlan(finalPlan, assignClientId || undefined);

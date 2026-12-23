@@ -90,7 +90,12 @@ export function LogWeightPage() {
       showToast('Weight must be between 20 and 350 kg');
       return;
     }
-    addWeightEntry(Number(kgValue.toFixed(1)), dateInput || todayISO, photoDataUrl);
+    const resolvedDate = dateInput || todayISO;
+    if (resolvedDate > todayISO) {
+      showToast('Please select today or an earlier date');
+      return;
+    }
+    addWeightEntry(Number(kgValue.toFixed(1)), resolvedDate, photoDataUrl);
     const targetPage = logWeightReturnPage === 'log-weight' ? 'progress' : logWeightReturnPage;
     navigateTo(targetPage);
   }, [

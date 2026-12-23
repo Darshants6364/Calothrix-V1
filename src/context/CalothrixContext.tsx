@@ -144,16 +144,16 @@ const SAMPLE_WORKOUT_BURN_BY_WEEKDAY = [295, 360, 0, 340, 310, 305, 280];
 const SAMPLE_WATER_ML_BY_WEEKDAY = [2100, 2550, 1950, 2600, 2500, 2350, 1800];
 
 const DEFAULT_USER_PROFILE: UserProfile = {
-  name: 'Arjun Mehta',
-  handle: '@arjun.lifts',
-  since: 'Jan 2026',
-  memberSinceFull: 'January 2026',
-  email: 'arjun@calothrix.app',
-  gender: 'Male',
-  dob: '14 Aug 1996',
-  height: '178 cm',
-  activityLevel: 'Active (4–5x / wk)',
-  plan: 'Calothrix Pro',
+  name: '',
+  handle: '',
+  since: '',
+  memberSinceFull: '',
+  email: '',
+  gender: 'Other',
+  dob: '',
+  height: '',
+  activityLevel: '',
+  plan: 'Free Plan',
   avatarUrl: '',
   units: 'metric',
   energyUnit: 'kcal',
@@ -168,10 +168,10 @@ const DEFAULT_USER_PROFILE: UserProfile = {
 };
 
 const DEFAULT_TRAINER_PROFILE: TrainerProfile = {
-  id: 'trainer-mp',
-  name: 'Coach Maya Patel',
-  initials: 'MP',
-  program: 'Lean Cut',
+  id: '',
+  name: '',
+  initials: '',
+  program: '',
 };
 
 const DEFAULT_TRAINER_RECIPES: TrainerRecipe[] = [
@@ -1114,6 +1114,7 @@ function rollStoreToToday(
     weightEntries,
     workoutMinutesByDate,
     caloriesBurnedByDate,
+    todayExercises: isSameCalendarDay ? parsed.todayExercises ?? seed.todayExercises : [],
     trainerConnected: parsed.trainerConnected ?? seed.trainerConnected,
     trainerProfile: parsed.trainerProfile ?? seed.trainerProfile,
     trainerRecipes: parsed.trainerRecipes ?? seed.trainerRecipes,
@@ -1148,7 +1149,7 @@ function normalizeLegacyTerms(state: CalothrixStoreState): CalothrixStoreState {
           specialties: state.coachInfo.specialties.map(swap),
         }
       : state.coachInfo,
-    trainerRecipes: (state.trainerRecipes ?? DEFAULT_TRAINER_RECIPES).map((tr) => ({
+    trainerRecipes: (state.trainerRecipes ?? []).map((tr) => ({
       ...tr,
       imageUrl:
         tr.imageUrl ??
@@ -1702,6 +1703,34 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     };
   };
 
+  const completedWorkoutDays = useMemo(() => {
+    const completedMap = store.completedWorkoutsByDate ?? {};
+    return activeWeekDays.reduce((count, d) => {
+      const mins = workoutMinutesByDate[d.dateISO] ?? 0;
+      const done = mins > 0 || Boolean(completedMap[d.dateISO]);
+      return count + (done ? 1 : 0);
+    }, 0);
+  }, [activeWeekDays, workoutMinutesByDate, store.completedWorkoutsByDate]);
+
+  const streakDays = useMemo(() => {
+    const completedMap = store.completedWorkoutsByDate ?? {};
+    const hasActivity = (iso: string): boolean => {
+      const kcal = (mealsByDate[iso] ?? []).reduce((sum, m) => sum + m.kcal, 0);
+      if (kcal > 0) return true;
+      if ((workoutMinutesByDate[iso] ?? 0) > 0) return true;
+      return Boolean(completedMap[iso]);
+    };
+
+    const startOffset = hasActivity(todayISO) ? 0 : -1;
+    let count = 0;
+    for (let i = startOffset; i >= -3650; i -= 1) {
+      const iso = toISODate(addDays(todayDate, i));
+      if (!hasActivity(iso)) break;
+      count += 1;
+    }
+    return count;
+  }, [mealsByDate, workoutMinutesByDate, store.completedWorkoutsByDate, todayISO, todayDate]);
+
   const logMeal = (
     meal: Omit<MealEntry, 'id'>,
     options?: { silent?: boolean; dateISO?: string }
@@ -2067,13 +2096,13 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       trainerProfile: prev.trainerProfile ?? DEFAULT_TRAINER_PROFILE,
       trainerWorkoutPlan: plan,
       trainerWorkoutNote:
-        coachNote !== undefined ? coachNote : prev.trainerWorkoutNote ?? DEFAULT_TRAINER_WORKOUT_NOTE,
+        coachNote !== undefined ? coachNote : prev.trainerWorkoutNote ?? '',
     }));
   };
 
   const addTrainerRecipe = (recipe: Omit<TrainerRecipe, 'id'>) => {
     setStore((prev) => {
-      const current = prev.trainerRecipes ?? DEFAULT_TRAINER_RECIPES;
+      const current = prev.trainerRecipes ?? [];
       const existingIdx = current.findIndex(
         (r) => r.name.trim().toLowerCase() === recipe.name.trim().toLowerCase()
       );
@@ -2173,7 +2202,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     if (existing) {
       setStore((prev) => ({
         ...prev,
-        favoriteFoods: (prev.favoriteFoods ?? DEFAULT_FAVORITE_FOODS).filter(
+        favoriteFoods: (prev.favoriteFoods ?? []).filter(
           (f) => f.id !== existing.id
         ),
       }));
@@ -2187,7 +2216,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     };
     setStore((prev) => ({
       ...prev,
-      favoriteFoods: [entry, ...(prev.favoriteFoods ?? DEFAULT_FAVORITE_FOODS)],
+      favoriteFoods: [entry, ...(prev.favoriteFoods ?? [])],
     }));
     showToast(`Saved “${food.name}” to My favorite`);
   };
@@ -2196,7 +2225,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     const target = favoriteFoods.find((f) => f.id === id);
     setStore((prev) => ({
       ...prev,
-      favoriteFoods: (prev.favoriteFoods ?? DEFAULT_FAVORITE_FOODS).filter((f) => f.id !== id),
+      favoriteFoods: (prev.favoriteFoods ?? []).filter((f) => f.id !== id),
     }));
     showToast(target ? `Removed “${target.name}” from My favorite` : 'Removed from My favorite');
   };
@@ -2266,7 +2295,9 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const latestWeight = useMemo(() => {
-    const sorted = [...store.weightEntries].sort((a, b) => (a.dateISO < b.dateISO ? 1 : -1));
+    const sorted = [...store.weightEntries].sort((a, b) =>
+      a.dateISO === b.dateISO ? 0 : a.dateISO < b.dateISO ? 1 : -1
+    );
     return sorted[0]?.weight ?? null;
   }, [store.weightEntries]);
 
@@ -2365,9 +2396,21 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     setStore((prev) => {
       const targetISO = input.dateISO ?? prev.selectedDateISO ?? todayISO;
       const day = parseISODate(targetISO).getDate();
-      const prevMins = prev.workoutMinutesByDate?.[targetISO] ?? prev.workoutMinutesByDay[day] ?? 0;
-      const prevCals = prev.caloriesBurnedByDate?.[targetISO] ?? prev.caloriesBurnedByDay[day] ?? 0;
-      const wasZero = prevMins === 0;
+      const prevMins = prev.workoutMinutesByDate?.[targetISO] ?? 0;
+      const prevCals = prev.caloriesBurnedByDate?.[targetISO] ?? 0;
+      const isTodayTarget = targetISO === todayISO;
+      const nextExercises = isTodayTarget
+        ? [
+            {
+              id: `log-${Date.now()}`,
+              name: input.name,
+              muscleGroup: input.muscleGroup,
+              setsReps: input.setsReps,
+              volumeText: `${input.caloriesBurned} kcal`,
+            },
+            ...prev.todayExercises,
+          ]
+        : prev.todayExercises;
       return {
         ...prev,
         completedWorkoutsByDate: input.completedSummary
@@ -2395,19 +2438,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
           ...prev.caloriesBurnedByDay,
           [day]: prevCals + input.caloriesBurned,
         },
-        completedWorkoutDays: wasZero
-          ? Math.min(7, prev.completedWorkoutDays + 1)
-          : prev.completedWorkoutDays,
-        todayExercises: [
-          {
-            id: `log-${Date.now()}`,
-            name: input.name,
-            muscleGroup: input.muscleGroup,
-            setsReps: input.setsReps,
-            volumeText: `${input.caloriesBurned} kcal`,
-          },
-          ...prev.todayExercises,
-        ],
+        todayExercises: nextExercises,
       };
     });
     showToast(`Logged ${input.name} (+${input.minutes} min)`);
@@ -2861,8 +2892,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     caloriesBurnedByDate,
     workoutMinutesByDay,
     caloriesBurnedByDay,
-    completedWorkoutDays: store.completedWorkoutDays,
-    streakDays: store.streakDays,
+    completedWorkoutDays,
+    streakDays,
     workoutPlan: store.workoutPlan ?? null,
     saveWorkoutPlan,
     workoutSubView,

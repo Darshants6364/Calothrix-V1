@@ -361,20 +361,16 @@ export function DailyDiaryPage() {
     [selectedIds]
   );
 
-  const yesterdayLunch = useMemo(() => {
+  const yesterdayMeal = useMemo(() => {
     const prevISO = toISODate(addDays(parseISODate(selectedDateISO), -1));
     const prev = mealsByDate[prevISO] ?? [];
-    const lunchItem = prev.find((m) => m.slot === 'lunch') ?? prev[0];
-    return lunchItem ?? {
-      slot: 'lunch' as MealSlot,
-      title: 'Lunch',
-      itemsSummary: 'Grilled Chicken Quinoa Bowl',
-      kcal: 520,
-      protein: 44,
-      carbs: 54,
-      fat: 14,
-      fibre: 8,
-    };
+    return prev.find((m) => m.slot === 'lunch') ?? prev[0] ?? null;
+  }, [mealsByDate, selectedDateISO]);
+
+  const threeDaysAgoMeal = useMemo(() => {
+    const targetISO = toISODate(addDays(parseISODate(selectedDateISO), -3));
+    const prev = mealsByDate[targetISO] ?? [];
+    return prev.find((m) => m.slot === 'dinner') ?? prev[0] ?? null;
   }, [mealsByDate, selectedDateISO]);
 
   const threeDaysAgoLabel = useMemo(() => {
@@ -386,30 +382,23 @@ export function DailyDiaryPage() {
     });
   }, [selectedDateISO]);
 
-  const handleCopyPreset = (preset: 'yesterday' | 'wednesday') => {
-    if (preset === 'yesterday') {
-      logMeal({
-        slot: yesterdayLunch.slot,
-        title: yesterdayLunch.title,
-        itemsSummary: yesterdayLunch.itemsSummary,
-        kcal: yesterdayLunch.kcal,
-        protein: yesterdayLunch.protein,
-        carbs: yesterdayLunch.carbs,
-        fat: yesterdayLunch.fat,
-        fibre: yesterdayLunch.fibre,
-      });
-    } else {
-      logMeal({
-        slot: 'dinner',
-        title: 'Dinner',
-        itemsSummary: 'Salmon, Greens & Rice',
-        kcal: 610,
-        protein: 46,
-        carbs: 48,
-        fat: 22,
-        fibre: 7,
-      });
+  const handleCopyPreset = (preset: 'yesterday' | 'threeDaysAgo') => {
+    const source = preset === 'yesterday' ? yesterdayMeal : threeDaysAgoMeal;
+    if (!source) {
+      showToast('No logged meals to copy from that day');
+      setCopyMenuOpen(false);
+      return;
     }
+    logMeal({
+      slot: source.slot,
+      title: source.title,
+      itemsSummary: source.itemsSummary,
+      kcal: source.kcal,
+      protein: source.protein,
+      carbs: source.carbs,
+      fat: source.fat,
+      fibre: source.fibre,
+    });
     setCopyMenuOpen(false);
   };
 
@@ -910,15 +899,18 @@ export function DailyDiaryPage() {
                             <button
                               type="button"
                               role="menuitem"
+                              disabled={!yesterdayMeal}
                               onClick={() => handleCopyPreset('yesterday')}
-                              className="w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low active:scale-[0.98] transition-all duration-100"
+                              className="w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low active:scale-[0.98] transition-all duration-100 disabled:opacity-50 disabled:pointer-events-none"
                             >
                               <div className="flex flex-col min-w-0">
                                 <span className="font-label text-sm font-semibold text-on-surface">
                                   Yesterday
                                 </span>
                                 <span className="font-label text-[11px] text-on-surface-variant truncate">
-                                  {yesterdayLunch.title} · {yesterdayLunch.kcal} kcal
+                                  {yesterdayMeal
+                                    ? `${yesterdayMeal.title} · ${yesterdayMeal.kcal} kcal`
+                                    : 'No meals logged'}
                                 </span>
                               </div>
                               <PlusCircle className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
@@ -927,15 +919,18 @@ export function DailyDiaryPage() {
                             <button
                               type="button"
                               role="menuitem"
-                              onClick={() => handleCopyPreset('wednesday')}
-                              className="w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low active:scale-[0.98] transition-all duration-100"
+                              disabled={!threeDaysAgoMeal}
+                              onClick={() => handleCopyPreset('threeDaysAgo')}
+                              className="w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low active:scale-[0.98] transition-all duration-100 disabled:opacity-50 disabled:pointer-events-none"
                             >
                               <div className="flex flex-col min-w-0">
                                 <span className="font-label text-sm font-semibold text-on-surface">
                                   {threeDaysAgoLabel}
                                 </span>
                                 <span className="font-label text-[11px] text-on-surface-variant truncate">
-                                  Dinner · 610 kcal
+                                  {threeDaysAgoMeal
+                                    ? `${threeDaysAgoMeal.title} · ${threeDaysAgoMeal.kcal} kcal`
+                                    : 'No meals logged'}
                                 </span>
                               </div>
                               <PlusCircle className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />

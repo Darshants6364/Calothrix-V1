@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   Check,
@@ -13,17 +13,18 @@ import {
   X,
 } from 'lucide-react';
 import { TrackerHeader } from '../components/TrackerHeader';
-import { useCalothrix } from '../context/CalothrixContext';
+import { addDays, toISODate, useCalothrix } from '../context/CalothrixContext';
 import type { WeightRange } from '../types/calothrix';
 
 const RANGE_OPTIONS: WeightRange[] = ['1 Week', '1 Month', '3 Months', '1 Year', 'All'];
 
 export function WeightPage() {
   const {
+    todayDate,
     goals,
     weightEntries,
     latestWeight,
-    toggleWeightPhoto,
+    attachWeightPhoto,
     weightRange,
     setWeightRange,
     weightReturnPage,
@@ -33,18 +34,34 @@ export function WeightPage() {
 
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
   const [rangePickerOpen, setRangePickerOpen] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const photoTargetIdRef = useRef<string | null>(null);
 
   const sortedNewest = useMemo(
-    () => [...weightEntries].sort((a, b) => (a.dateISO < b.dateISO ? 1 : -1)),
+    () =>
+      [...weightEntries].sort((a, b) =>
+        a.dateISO === b.dateISO ? 0 : a.dateISO < b.dateISO ? 1 : -1
+      ),
     [weightEntries]
   );
 
   const chartOrdered = useMemo(() => {
-    const asc = [...weightEntries].sort((a, b) => (a.dateISO > b.dateISO ? 1 : -1));
-    if (weightRange === '1 Week') return asc.slice(-2);
-    if (weightRange === '1 Month') return asc.slice(-6);
-    return asc;
-  }, [weightEntries, weightRange]);
+    const asc = [...weightEntries].sort((a, b) =>
+      a.dateISO === b.dateISO ? 0 : a.dateISO > b.dateISO ? 1 : -1
+    );
+    if (weightRange === 'All') return asc;
+    const daysBack =
+      weightRange === '1 Week'
+        ? 7
+        : weightRange === '1 Month'
+        ? 30
+        : weightRange === '3 Months'
+        ? 90
+        : 365;
+    const cutoffISO = toISODate(addDays(todayDate, -daysBack));
+    const filtered = asc.filter((e) => e.dateISO >= cutoffISO);
+    return filtered.length > 0 ? filtered : asc.slice(-1);
+  }, [weightEntries, weightRange, todayDate]);
 
   const startKg = goals.weightStartKg;
   const goalKg = goals.weightGoalKg;
@@ -157,7 +174,80 @@ export function WeightPage() {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       navigator.clipboard.writeText(summary).catch(() => {});
     }
-    showToast('Weight summary ready to share');
+    showToast('Weight summary copied');
+  };
+
+  const handleExportEntries = () => {
+    if (sortedNewest.length === 0) {
+      showToast('No weight entries to export yet');
+      return;
+    }
+    try {
+      const header = 'date,weight_kg';
+      const rows = sortedNewest.map(
+        (entry) => `${entry.dateISO},${entry.weight.toFixed(1)}`
+      );
+      const blob = new Blob([[header, ...rows].join('\n')], {
+        type: 'text/csv;charset=utf-8;',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'calothrix-weight-entries.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Weight entries exported');
+    } catch {
+      showToast('Could not export entries right now');
+    }
+  };
+
+  const handleOpenEntryPhoto = (entryId: string) => {
+    photoTargetIdRef.current = entryId;
+    if (photoInputRef.current) {
+      photoInputRef.current.value = '';
+      photoInputRef.current.click();
+    }
+  };
+
+  const handleEntryPhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const targetId = photoTargetIdRef.current;
+    photoTargetIdRef.current = null;
+    if (!file || !targetId) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('Please choose an image file');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => showToast('Could not load selected photo');
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) {
+        showToast('Could not load selected photo');
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => attachWeightPhoto(targetId, dataUrl);
+      img.onload = () => {
+        const maxDim = 640;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          attachWeightPhoto(targetId, dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        attachWeightPhoto(targetId, canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
   };
 
   const backLabel =
@@ -420,7 +510,7 @@ export function WeightPage() {
               </div>
               <button
                 type="button"
-                onClick={() => showToast('Entries exported')}
+                onClick={handleExportEntries}
                 aria-label="Export entries"
                 className="w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-100"
               >
@@ -475,15 +565,15 @@ export function WeightPage() {
 
                     <button
                       type="button"
-                      onClick={() => toggleWeightPhoto(entry.id)}
-                      aria-label={entry.hasPhoto ? 'Progress photo attached' : 'Add progress photo'}
+                      onClick={() => handleOpenEntryPhoto(entry.id)}
+                      aria-label={entry.hasPhoto || entry.photoDataUrl ? 'Replace progress photo' : 'Add progress photo'}
                       className={`w-10 h-10 rounded-xl border border-outline-variant flex items-center justify-center shrink-0 active:scale-95 transition-all duration-100 ${
-                        entry.hasPhoto
+                        entry.hasPhoto || entry.photoDataUrl
                           ? 'bg-surface-container-low text-on-surface'
                           : 'bg-surface text-on-surface-variant hover:text-on-surface'
                       }`}
                     >
-                      {entry.hasPhoto ? (
+                      {entry.hasPhoto || entry.photoDataUrl ? (
                         <ImageIcon className="w-5 h-5" aria-hidden="true" />
                       ) : (
                         <ImagePlus className="w-5 h-5" aria-hidden="true" />
@@ -493,6 +583,13 @@ export function WeightPage() {
                 );
               }))}
             </div>
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleEntryPhotoChange}
+              className="hidden"
+            />
           </section>
         </div>
       </main>

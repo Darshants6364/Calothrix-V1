@@ -19,6 +19,7 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
+import { toISODate } from '../../context/CalothrixContext';
 import {
   generateOrAssistRecipeWithAI,
   transcribeCoachVoiceNote,
@@ -494,7 +495,7 @@ export function CoachCreateRecipeView({
       fat: fNum,
       fibre: fibNum,
       publishedToClients: publishToClients,
-      publishedAtISO: new Date().toISOString().slice(0, 10),
+      publishedAtISO: toISODate(new Date()),
       accentTone: TONE_MAP[category],
     };
 

@@ -157,6 +157,9 @@ export function CoachMessagesView({
                   src={entry.imageUrl}
                   alt={entry.title ?? 'Recipe'}
                   referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
                   className="w-12 h-12 rounded-[14px] object-cover shrink-0 bg-surface-container-low"
                 />
               )}

@@ -1561,7 +1561,7 @@ export function CoachShareProgressModal({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-3xl bg-surface p-4 flex flex-col gap-3 border border-outline-variant shadow-2xl"
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl bg-surface p-4 flex flex-col gap-3 border border-outline-variant shadow-2xl"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex flex-col">
