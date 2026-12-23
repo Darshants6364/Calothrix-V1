@@ -153,20 +153,29 @@ function CapsuleBarChart({
 
 interface WeightSparklineProps {
   values: number[];
-  goalKg: number;
+  goalKg: number | null;
   width: number;
   height: number;
 }
 
 function WeightSparkline({ values, goalKg, width, height }: WeightSparklineProps) {
-  const safeValues = values.length > 0 ? values : [goalKg];
-  const min = Math.min(...safeValues, goalKg) - 0.5;
-  const max = Math.max(...safeValues, goalKg) + 0.5;
+  if (values.length === 0) {
+    return (
+      <div
+        className="w-full flex items-center justify-center rounded-xl border border-dashed border-outline-variant bg-surface-container-low/50 text-on-surface-variant font-label text-xs"
+        style={{ height }}
+      >
+        No logs yet
+      </div>
+    );
+  }
+  const safeGoal = goalKg ?? values[values.length - 1];
+  const min = Math.min(...values, safeGoal) - 0.5;
+  const max = Math.max(...values, safeGoal) + 0.5;
   const span = Math.max(1, max - min);
 
-  const points = safeValues.map((val, idx) => {
-    const x =
-      safeValues.length === 1 ? width / 2 : (idx / (safeValues.length - 1)) * width;
+  const points = values.map((val, idx) => {
+    const x = values.length === 1 ? width / 2 : (idx / (values.length - 1)) * width;
     const y = height - ((val - min) / span) * height;
     return [x, y] as const;
   });
@@ -178,7 +187,7 @@ function WeightSparkline({ values, goalKg, width, height }: WeightSparklineProps
     points.length > 1
       ? `${pathD} L${points[points.length - 1][0].toFixed(1)},${height} L${points[0][0].toFixed(1)},${height} Z`
       : '';
-  const goalY = height - ((goalKg - min) / span) * height;
+  const goalY = goalKg !== null ? height - ((goalKg - min) / span) * height : null;
   const last = points[points.length - 1];
 
   return (
@@ -189,14 +198,16 @@ function WeightSparkline({ values, goalKg, width, height }: WeightSparklineProps
       aria-label="Weight trend"
     >
       {areaD && <path d={areaD} fill="#1E2025" fillOpacity="0.07" />}
-      <line
-        x1={0}
-        x2={width}
-        y1={goalY}
-        y2={goalY}
-        stroke="#686D78"
-        strokeDasharray="4 4"
-      />
+      {goalY !== null && (
+        <line
+          x1={0}
+          x2={width}
+          y1={goalY}
+          y2={goalY}
+          stroke="#686D78"
+          strokeDasharray="4 4"
+        />
+      )}
       {points.length > 1 && (
         <path
           d={pathD}
@@ -339,9 +350,10 @@ export function ProgressPage() {
   const latestWeightEntry = sortedWeightsDesc[0];
   const latestWeightDateText = latestWeightEntry
     ? formatShortDayMonth(latestWeightEntry.dateISO)
-    : 'Today';
+    : 'Not logged';
   const startWeightKg = goals.weightStartKg;
-  const overviewDelta = latestWeight - startWeightKg;
+  const overviewDelta =
+    latestWeight !== null && startWeightKg !== null ? latestWeight - startWeightKg : null;
 
   const checkInEntries = useMemo(() => {
     const withPhotos = sortedWeightsDesc.filter((w) => w.hasPhoto || w.photoDataUrl);
@@ -353,7 +365,8 @@ export function ProgressPage() {
   const compareAfter = checkInEntries[0];
 
   const handleShareProgress = async () => {
-    const summary = `Calothrix Progress · Weight: ${latestWeight.toFixed(1)} kg · 7-day avg: ${Math.round(
+    const weightText = latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set';
+    const summary = `Calothrix Progress · Weight: ${weightText} · 7-day avg: ${Math.round(
       sevenDaySeries.avgCal
     )} cal/day`;
     try {
@@ -388,8 +401,10 @@ export function ProgressPage() {
         attachWeightPhoto(targetId, compressed);
       } else if (latestWeightEntry && latestWeightEntry.dateISO === todayISO) {
         attachWeightPhoto(latestWeightEntry.id, compressed);
-      } else {
+      } else if (latestWeight !== null) {
         addWeightEntry(latestWeight, todayISO, compressed);
+      } else {
+        showToast('Log a weight first to attach a check-in photo');
       }
     } catch {
       showToast('Could not load selected photo');
@@ -529,7 +544,7 @@ export function ProgressPage() {
                         Start
                       </div>
                       <div className="font-title text-[15px] font-semibold tabular-nums text-on-surface">
-                        {startWeightKg.toFixed(1)} kg
+                        {startWeightKg !== null ? `${startWeightKg.toFixed(1)} kg` : 'Not set'}
                       </div>
                     </div>
                     <div>
@@ -537,25 +552,31 @@ export function ProgressPage() {
                         Current ({latestWeightDateText})
                       </div>
                       <div className="font-title text-[15px] font-semibold tabular-nums text-on-surface">
-                        {latestWeight.toFixed(1)} kg
+                        {latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set'}
                       </div>
                     </div>
                     <div>
                       <div className="font-label text-[11px] font-medium text-on-surface-variant">
                         Change
                       </div>
-                      <div
-                        className={`font-title text-[15px] font-semibold tabular-nums flex items-center gap-1 ${
-                          overviewDelta <= 0 ? 'text-brand-green' : 'text-brand-coral'
-                        }`}
-                      >
-                        {overviewDelta <= 0 ? (
-                          <ArrowDownRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        ) : (
-                          <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        )}
-                        <span>{Math.abs(overviewDelta).toFixed(1)} kg</span>
-                      </div>
+                      {overviewDelta !== null ? (
+                        <div
+                          className={`font-title text-[15px] font-semibold tabular-nums flex items-center gap-1 ${
+                            overviewDelta <= 0 ? 'text-brand-green' : 'text-brand-coral'
+                          }`}
+                        >
+                          {overviewDelta <= 0 ? (
+                            <ArrowDownRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>{Math.abs(overviewDelta).toFixed(1)} kg</span>
+                        </div>
+                      ) : (
+                        <div className="font-title text-[15px] font-semibold text-on-surface-variant">
+                          Not set
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="flex-1 min-w-0">
@@ -828,12 +849,16 @@ export function ProgressPage() {
                 <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-surface text-on-surface font-mono text-xs font-semibold shadow-sm pointer-events-none">
                   {compareBefore
                     ? `${formatShortDayMonth(compareBefore.dateISO)} · ${compareBefore.weight.toFixed(1)} kg`
-                    : `${startWeightKg.toFixed(1)} kg`}
+                    : startWeightKg !== null
+                    ? `${startWeightKg.toFixed(1)} kg`
+                    : 'Not set'}
                 </span>
                 <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-on-surface text-surface font-mono text-xs font-semibold shadow-sm pointer-events-none">
                   {compareAfter
                     ? `${compareAfter.dateISO === todayISO ? 'Today' : formatShortDayMonth(compareAfter.dateISO)} · ${compareAfter.weight.toFixed(1)} kg`
-                    : `Today · ${latestWeight.toFixed(1)} kg`}
+                    : latestWeight !== null
+                    ? `Today · ${latestWeight.toFixed(1)} kg`
+                    : 'Not set'}
                 </span>
 
                 <input

@@ -756,8 +756,10 @@ export function CoachClientDetailView({
                     {!client.goalLabel.includes('Week') && weekSuffix ? weekSuffix : ''}
                   </span>
                   <span className="font-body text-sm text-on-surface-variant tabular-nums truncate">
-                    {client.currentWeightKg.toFixed(1)} kg ({overviewStats.weightDeltaStr}) ·{' '}
-                    {overviewStats.displayWaterL} / {overviewStats.targetWaterL} L
+                    {client.currentWeightKg > 0
+                      ? `${client.currentWeightKg.toFixed(1)} kg (${overviewStats.weightDeltaStr})`
+                      : 'Weight not set'}{' '}
+                    · {overviewStats.displayWaterL} / {overviewStats.targetWaterL} L
                   </span>
                   <span className="font-label text-xs text-on-surface-variant truncate">
                     {client.dietPreference} · {client.streakDays ?? 7}-day streak

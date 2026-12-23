@@ -1791,7 +1791,7 @@ export function buildLiveUserClient(params: {
   const dates = makePastDates(todayDate);
   const todayISO = toISODate(todayDate);
   const sortedWeightsAsc = [...weightEntries].sort((a, b) => (a.dateISO > b.dateISO ? 1 : -1));
-  const latestWeight = sortedWeightsAsc[sortedWeightsAsc.length - 1]?.weight ?? goals.weightStartKg;
+  const latestWeight = sortedWeightsAsc[sortedWeightsAsc.length - 1]?.weight ?? goals.weightStartKg ?? 0;
 
   const waterByDate = new Map(waterDays.map((w) => [w.dateISO, w.ml]));
   const weightByDate = new Map(weightEntries.map((w) => [w.dateISO, w.weight]));
@@ -1895,7 +1895,7 @@ export function buildLiveUserClient(params: {
     weekLabel: 'Week 2',
     totalWeeks: 12,
     streakDays: Math.max(1, days7.filter((d) => d.meals.length > 0).length),
-    startWeightKg: goals.weightStartKg,
+    startWeightKg: goals.weightStartKg ?? undefined,
     kcalTarget: goals.kcal,
     proteinTarget: goals.protein,
     carbsTarget: goals.carbs,
@@ -1904,7 +1904,7 @@ export function buildLiveUserClient(params: {
     waterTargetMl: goals.waterGoalMl,
     mealsPerDay: 4,
     currentWeightKg: latestWeight,
-    targetWeightKg: goals.weightGoalKg,
+    targetWeightKg: goals.weightGoalKg ?? 0,
     weightHistory7d,
     planName: workoutPlan ? `${workoutPlan.goal} · ${workoutPlan.split}` : 'Custom User Plan',
     lastCheckIn:
@@ -2009,7 +2009,7 @@ export function buildLiveUserClient(params: {
         id: 'live-wk1',
         label: 'Week 1',
         imageUrl: week1Photo,
-        weightKg: goals.weightStartKg,
+        weightKg: goals.weightStartKg ?? 0,
         dateLabel: 'Start',
       },
       {

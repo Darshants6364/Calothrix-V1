@@ -149,7 +149,7 @@ export function ConnectTrainerView({
                 ref={inputRef}
                 id="trainer-code-input"
                 type="text"
-                maxLength={12}
+                maxLength={40}
                 autoComplete="off"
                 spellCheck={false}
                 value={code}
@@ -168,7 +168,7 @@ export function ConnectTrainerView({
                 }}
                 aria-invalid={showError || undefined}
                 aria-describedby={showError ? 'trainer-code-error' : undefined}
-                placeholder="e.g. CAL-4829"
+                placeholder="e.g. A1B2C3D4"
                 className="flex-1 min-w-0 bg-transparent border-0 p-0 font-mono text-lg font-semibold leading-[24px] tracking-wider uppercase text-on-surface placeholder:text-outline placeholder:normal-case placeholder:tracking-normal placeholder:font-body placeholder:text-sm placeholder:font-normal focus:outline-none focus:ring-0"
               />
             </div>

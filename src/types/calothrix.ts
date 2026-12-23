@@ -276,8 +276,8 @@ export interface CalothrixGoals {
     | 'Full body'
     | 'One muscle a day';
   trainingDays?: boolean[];
-  weightStartKg: number;
-  weightGoalKg: number;
+  weightStartKg: number | null;
+  weightGoalKg: number | null;
   weightGoalType?: 'Lose weight' | 'Maintain weight' | 'Gain weight';
   weeklyPace?: '0.25 kg / week' | '0.5 kg / week' | '0.75 kg / week' | '1.0 kg / week';
   waterGoalMl: number;

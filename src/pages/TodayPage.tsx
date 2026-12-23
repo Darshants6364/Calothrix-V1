@@ -138,11 +138,19 @@ export function TodayPage() {
   const waterLeftLiters = (Math.max(0, goals.waterGoalMl - activeWaterDay.ml) / 1000).toFixed(1);
   const waveY = Math.round(112 - waterRatio * 96);
 
-  const weightTotalToLose = Math.max(0.1, goals.weightStartKg - goals.weightGoalKg);
-  const weightProgressPct = Math.max(
-    0,
-    Math.min(100, Math.round(((goals.weightStartKg - latestWeight) / weightTotalToLose) * 100))
-  );
+  const weightStartKg = goals.weightStartKg;
+  const weightGoalKg = goals.weightGoalKg;
+  const weightTotalToLose =
+    weightStartKg !== null && weightGoalKg !== null
+      ? Math.max(0.1, weightStartKg - weightGoalKg)
+      : null;
+  const weightProgressPct =
+    weightStartKg !== null && weightGoalKg !== null && latestWeight !== null && weightTotalToLose !== null
+      ? Math.max(
+          0,
+          Math.min(100, Math.round(((weightStartKg - latestWeight) / weightTotalToLose) * 100))
+        )
+      : 0;
 
   const nutritionTitle = formatDatedSectionTitle(selectedDateISO, 'Nutrition', todayDate);
   const workoutTitle = formatDatedSectionTitle(selectedDateISO, 'Workout', todayDate);
@@ -467,16 +475,24 @@ export function TodayPage() {
             </span>
             <div className="flex items-baseline gap-1 mt-1">
               <span className="font-display text-[32px] font-bold text-on-surface tabular-nums leading-none">
-                {latestWeight.toFixed(1)}
+                {latestWeight !== null ? latestWeight.toFixed(1) : 'Not set'}
               </span>
-              <span className="font-title text-lg font-semibold text-on-surface-variant">kg</span>
+              {latestWeight !== null && (
+                <span className="font-title text-lg font-semibold text-on-surface-variant">kg</span>
+              )}
             </div>
-            <div className="inline-flex items-center gap-1 py-1 text-brand-green w-fit mt-1">
-              <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="font-label text-[11px] font-semibold tabular-nums">
-                {(latestWeight - goals.weightStartKg).toFixed(1)} kg from start
+            {latestWeight !== null && weightStartKg !== null ? (
+              <div className="inline-flex items-center gap-1 py-1 text-brand-green w-fit mt-1">
+                <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="font-label text-[11px] font-semibold tabular-nums">
+                  {(latestWeight - weightStartKg).toFixed(1)} kg from start
+                </span>
+              </div>
+            ) : (
+              <span className="font-label text-[11px] font-medium text-on-surface-variant mt-1">
+                Log your weight to track progress
               </span>
-            </div>
+            )}
           </div>
         </div>
         <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
@@ -492,9 +508,11 @@ export function TodayPage() {
           </div>
           <div className="flex items-baseline gap-1">
             <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
-              {goals.weightGoalKg.toFixed(1)}
+              {weightGoalKg !== null ? weightGoalKg.toFixed(1) : 'Not set'}
             </span>
-            <span className="font-body text-sm text-on-surface-variant">kg</span>
+            {weightGoalKg !== null && (
+              <span className="font-body text-sm text-on-surface-variant">kg</span>
+            )}
           </div>
         </div>
         <div className="flex flex-col gap-1">
@@ -506,9 +524,11 @@ export function TodayPage() {
           </div>
           <div className="flex items-baseline gap-1">
             <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
-              {goals.weightStartKg.toFixed(1)}
+              {weightStartKg !== null ? weightStartKg.toFixed(1) : 'Not set'}
             </span>
-            <span className="font-body text-sm text-on-surface-variant">kg</span>
+            {weightStartKg !== null && (
+              <span className="font-body text-sm text-on-surface-variant">kg</span>
+            )}
           </div>
         </div>
       </div>
@@ -806,7 +826,8 @@ export function TodayPage() {
                     Weight
                   </span>
                   <span className="font-body text-xs text-on-surface-variant truncate mt-0.5 tabular-nums">
-                    {latestWeight.toFixed(1)} kg · Target {goals.weightGoalKg.toFixed(1)} kg
+                    {latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set'} · Target{' '}
+                    {weightGoalKg !== null ? `${weightGoalKg.toFixed(1)} kg` : 'Not set'}
                   </span>
                 </div>
               </div>

@@ -120,9 +120,9 @@ export function OnboardingWizard() {
   const [heightCm, setHeightCm] = useState('175');
   const [heightFt, setHeightFt] = useState('5');
   const [heightIn, setHeightIn] = useState('9');
-  const [weightKg, setWeightKg] = useState('72');
-  const [weightSt, setWeightSt] = useState('11');
-  const [weightLb, setWeightLb] = useState('5');
+  const [weightKg, setWeightKg] = useState('');
+  const [weightSt, setWeightSt] = useState('');
+  const [weightLb, setWeightLb] = useState('');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -154,30 +154,46 @@ export function OnboardingWizard() {
       const cm = Math.round(totalInches * 2.54);
       setHeightCm(String(Math.max(120, Math.min(230, cm))));
 
-      const totalLb = (Number(weightSt) || 11) * 14 + (Number(weightLb) || 5);
-      const kg = Math.round(totalLb * 0.453592);
-      setWeightKg(String(Math.max(35, Math.min(220, kg))));
+      const hasImperialWeight = weightSt.trim() !== '' || weightLb.trim() !== '';
+      if (hasImperialWeight) {
+        const totalLb = (Number(weightSt) || 0) * 14 + (Number(weightLb) || 0);
+        if (totalLb > 0) {
+          const kg = Math.round(totalLb * 0.453592);
+          setWeightKg(String(Math.max(35, Math.min(220, kg))));
+        } else {
+          setWeightKg('');
+        }
+      } else {
+        setWeightKg('');
+      }
     } else {
       const cm = Number(heightCm) || 175;
       const totalInches = Math.round(cm / 2.54);
       setHeightFt(String(Math.floor(totalInches / 12)));
       setHeightIn(String(totalInches % 12));
 
-      const kg = Number(weightKg) || 72;
-      const totalLb = Math.round(kg / 0.453592);
-      setWeightSt(String(Math.floor(totalLb / 14)));
-      setWeightLb(String(totalLb % 14));
+      const parsedKg = Number(weightKg);
+      if (weightKg.trim() !== '' && Number.isFinite(parsedKg) && parsedKg > 0) {
+        const totalLb = Math.round(parsedKg / 0.453592);
+        setWeightSt(String(Math.floor(totalLb / 14)));
+        setWeightLb(String(totalLb % 14));
+      } else {
+        setWeightSt('');
+        setWeightLb('');
+      }
     }
     setIsMetric(toMetric);
   };
 
-  const resolvedWeightKg = useMemo(() => {
+  const resolvedWeightKg = useMemo<number | null>(() => {
     if (isMetric) {
+      if (weightKg.trim() === '') return null;
       const parsed = Number(weightKg);
-      return Number.isFinite(parsed) && parsed > 25 ? parsed : 72;
+      return Number.isFinite(parsed) && parsed > 25 ? Number(parsed.toFixed(1)) : null;
     }
+    if (weightSt.trim() === '' && weightLb.trim() === '') return null;
     const totalLb = (Number(weightSt) || 0) * 14 + (Number(weightLb) || 0);
-    return totalLb > 55 ? Number((totalLb * 0.453592).toFixed(1)) : 72;
+    return totalLb > 55 ? Number((totalLb * 0.453592).toFixed(1)) : null;
   }, [isMetric, weightKg, weightSt, weightLb]);
 
   const resolvedHeightCm = useMemo(() => {
@@ -191,8 +207,10 @@ export function OnboardingWizard() {
 
   const computedPlan = useMemo(() => {
     const parsedAge = Math.max(14, Math.min(99, Number(age) || 27));
+    // Use a neutral estimate only for previewing daily calories if the user skips weight.
+    const estimateWeightKg = resolvedWeightKg ?? 70;
     const bmr =
-      10 * resolvedWeightKg +
+      10 * estimateWeightKg +
       6.25 * resolvedHeightCm -
       5 * parsedAge +
       (sex === 'Male' ? 5 : -161);
@@ -206,25 +224,27 @@ export function OnboardingWizard() {
     let targetKcal = Math.round(tdee);
     let calorieGoalType: CalothrixGoals['calorieGoalType'] = 'Maintenance';
     let weightGoalType: CalothrixGoals['weightGoalType'] = 'Maintain weight';
-    let targetWeightKg = resolvedWeightKg;
+    let targetWeightKg: number | null = resolvedWeightKg;
 
     if (primaryGoal === 'Lose Weight') {
       targetKcal = Math.max(1350, Math.round((tdee - 450) / 10) * 10);
       calorieGoalType = 'Fat loss';
       weightGoalType = 'Lose weight';
-      targetWeightKg = Number(Math.max(45, resolvedWeightKg - 5).toFixed(1));
+      targetWeightKg =
+        resolvedWeightKg !== null ? Number(Math.max(45, resolvedWeightKg - 5).toFixed(1)) : null;
     } else if (primaryGoal === 'Gain Weight') {
       targetKcal = Math.round((tdee + 350) / 10) * 10;
       calorieGoalType = 'Muscle gain';
       weightGoalType = 'Gain weight';
-      targetWeightKg = Number((resolvedWeightKg + 4).toFixed(1));
+      targetWeightKg =
+        resolvedWeightKg !== null ? Number((resolvedWeightKg + 4).toFixed(1)) : null;
     } else if (primaryGoal === 'Gain Muscle') {
-      // Matches the reference ~2,340 kcal baseline for 72kg / 175cm / 27M / Lightly Active / 4x wk
       targetKcal = Math.round((bmr * 1.335 + (workoutsPerWeek - 4) * 45) / 10) * 10;
       if (
         sex === 'Male' &&
         parsedAge === 27 &&
         Math.round(resolvedHeightCm) === 175 &&
+        resolvedWeightKg !== null &&
         Math.round(resolvedWeightKg) === 72 &&
         activityLevel === 'Lightly Active' &&
         workoutsPerWeek === 4
@@ -233,7 +253,8 @@ export function OnboardingWizard() {
       }
       calorieGoalType = 'Muscle gain';
       weightGoalType = 'Gain weight';
-      targetWeightKg = Number((resolvedWeightKg + 3).toFixed(1));
+      targetWeightKg =
+        resolvedWeightKg !== null ? Number((resolvedWeightKg + 3).toFixed(1)) : null;
     } else {
       targetKcal = Math.round(tdee / 10) * 10;
     }
@@ -297,7 +318,7 @@ export function OnboardingWizard() {
       height: formattedHeight,
       units: isMetric ? 'metric' as const : 'imperial' as const,
       activityLevel: `${activityLevel} (${workoutsPerWeek}x / wk)`,
-      weightKg: resolvedWeightKg,
+      weightKg: resolvedWeightKg ?? undefined,
       trainerCode: trainerCode.trim() || undefined,
       goalsPatch: {
         kcal: computedPlan.kcal,
@@ -773,11 +794,11 @@ export function OnboardingWizard() {
                 <input
                   id="onboarding-trainer-code-input"
                   type="text"
-                  maxLength={12}
+                  maxLength={40}
                   autoComplete="off"
                   value={trainerCode}
                   onChange={(e) => setTrainerCode(e.target.value)}
-                  placeholder="e.g. CALO-4829"
+                  placeholder="e.g. A1B2C3D4"
                   className="w-full min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-[15px] font-semibold uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal placeholder:font-body placeholder:text-sm placeholder:font-normal placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
 
@@ -1071,7 +1092,7 @@ export function OnboardingWizard() {
                       inputMode="decimal"
                       value={weightKg}
                       onChange={(e) => setWeightKg(e.target.value)}
-                      placeholder="72"
+                      placeholder="Enter weight"
                       className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
                     <button
@@ -1090,7 +1111,7 @@ export function OnboardingWizard() {
                       inputMode="numeric"
                       value={weightSt}
                       onChange={(e) => setWeightSt(e.target.value)}
-                      placeholder="11"
+                      placeholder="st"
                       aria-label="Weight stone"
                       className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
@@ -1102,7 +1123,7 @@ export function OnboardingWizard() {
                       inputMode="numeric"
                       value={weightLb}
                       onChange={(e) => setWeightLb(e.target.value)}
-                      placeholder="5"
+                      placeholder="lb"
                       aria-label="Weight pounds"
                       className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />

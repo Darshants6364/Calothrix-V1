@@ -48,21 +48,34 @@ export function WeightPage() {
 
   const startKg = goals.weightStartKg;
   const goalKg = goals.weightGoalKg;
-  const diffKg = latestWeight - startKg;
-  const diffPct = ((diffKg / Math.max(0.1, startKg)) * 100).toFixed(1);
-  const sign = diffKg > 0 ? '+' : '';
+  const diffKg = latestWeight !== null && startKg !== null ? latestWeight - startKg : null;
+  const diffPct =
+    diffKg !== null && startKg !== null
+      ? ((diffKg / Math.max(0.1, startKg)) * 100).toFixed(1)
+      : null;
+  const sign = diffKg !== null && diffKg > 0 ? '+' : '';
 
-  const totalToLose = Math.max(0.1, startKg - goalKg);
-  const lost = startKg - latestWeight;
-  const progressPct = Math.max(0, Math.min(100, Math.round((lost / totalToLose) * 100)));
-  const remainingKg = Math.max(0, latestWeight - goalKg);
+  const totalToLose =
+    startKg !== null && goalKg !== null ? Math.max(0.1, startKg - goalKg) : null;
+  const lost = startKg !== null && latestWeight !== null ? startKg - latestWeight : null;
+  const progressPct =
+    lost !== null && totalToLose !== null
+      ? Math.max(0, Math.min(100, Math.round((lost / totalToLose) * 100)))
+      : 0;
+  const remainingKg =
+    latestWeight !== null && goalKg !== null ? Math.max(0, latestWeight - goalKg) : null;
 
   // Chart geometry
   const chartData = useMemo(() => {
     const weights = chartOrdered.map((e) => e.weight);
-    const rawMin = Math.min(goalKg, ...weights, 65);
-    const rawMax = Math.max(startKg, ...weights, 74);
-    const minVal = Math.floor(rawMin);
+    const bounds = [...weights];
+    if (goalKg !== null) bounds.push(goalKg);
+    if (startKg !== null) bounds.push(startKg);
+
+    const hasBounds = bounds.length > 0;
+    const rawMin = hasBounds ? Math.min(...bounds) - 1 : 0;
+    const rawMax = hasBounds ? Math.max(...bounds) + 1 : 10;
+    const minVal = Math.max(0, Math.floor(rawMin));
     const maxVal = Math.ceil(rawMax);
     const span = Math.max(3, maxVal - minVal);
     const yTicks = [
@@ -103,8 +116,9 @@ export function WeightPage() {
       pts,
       lineD,
       areaD,
-      goalY: mapY(goalKg),
+      goalY: goalKg !== null ? mapY(goalKg) : null,
       yTicks,
+      hasBounds,
     };
   }, [chartOrdered, goalKg, startKg]);
 
@@ -118,7 +132,10 @@ export function WeightPage() {
   };
 
   const handleShare = () => {
-    const summary = `Calothrix Weight: ${latestWeight.toFixed(1)} kg (${sign}${diffKg.toFixed(1)} kg toward ${goalKg.toFixed(1)} kg goal)`;
+    const currentText = latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set';
+    const goalText = goalKg !== null ? `${goalKg.toFixed(1)} kg goal` : 'no goal set';
+    const changeText = diffKg !== null ? ` (${sign}${diffKg.toFixed(1)} kg toward ${goalText})` : ` (${goalText})`;
+    const summary = `Calothrix Weight: ${currentText}${changeText}`;
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       navigator.clipboard.writeText(summary).catch(() => {});
     }
@@ -192,7 +209,7 @@ export function WeightPage() {
         >
           <div className="flex flex-col items-start px-2.5 sm:px-3 border-r border-outline-variant min-w-0">
             <span className="font-title text-base sm:text-lg font-semibold text-on-surface tabular-nums">
-              {startKg.toFixed(1)} kg
+              {startKg !== null ? `${startKg.toFixed(1)} kg` : 'Not set'}
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1">
               Start
@@ -201,7 +218,7 @@ export function WeightPage() {
 
           <div className="flex flex-col items-start px-2.5 sm:px-3 border-r border-outline-variant min-w-0">
             <span className="font-title text-base sm:text-lg font-semibold text-on-surface tabular-nums">
-              {latestWeight.toFixed(1)} kg
+              {latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set'}
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1">
               Current
@@ -211,15 +228,17 @@ export function WeightPage() {
           <div className="flex flex-col items-start px-2.5 sm:px-3 min-w-0">
             <span
               className={`font-title text-base sm:text-lg font-semibold tabular-nums ${
-                diffKg <= 0 ? 'text-brand-green' : 'text-brand-coral'
+                diffKg === null
+                  ? 'text-on-surface-variant'
+                  : diffKg <= 0
+                  ? 'text-brand-green'
+                  : 'text-brand-coral'
               }`}
             >
-              {sign}
-              {diffKg.toFixed(1)} kg
+              {diffKg !== null ? `${sign}${diffKg.toFixed(1)} kg` : 'Not set'}
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1 truncate max-w-full">
-              Change ({sign}
-              {diffPct}%)
+              {diffPct !== null ? `Change (${sign}${diffPct}%)` : 'Change'}
             </span>
           </div>
         </section>
@@ -235,14 +254,16 @@ export function WeightPage() {
                 <span className="font-title text-[15px] font-semibold text-on-surface">Progress trend</span>
                 <span className="font-label text-xs text-on-surface-variant tabular-nums">
                   {chartOrdered.length > 0
-                    ? `${chartOrdered[0].shortDate} – ${chartOrdered[chartOrdered.length - 1].shortDate} · Goal ${goalKg.toFixed(1)} kg`
-                    : `Goal ${goalKg.toFixed(1)} kg`}
+                    ? `${chartOrdered[0].shortDate} – ${chartOrdered[chartOrdered.length - 1].shortDate} · Goal ${goalKg !== null ? `${goalKg.toFixed(1)} kg` : 'Not set'}`
+                    : `Goal ${goalKg !== null ? `${goalKg.toFixed(1)} kg` : 'Not set'}`}
                 </span>
               </div>
               <span className="font-mono text-xs font-medium px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface tabular-nums">
                 {activePoint
                   ? `${activePoint.weight.toFixed(1)} kg · ${activePoint.shortDate}`
-                  : `${latestWeight.toFixed(1)} kg`}
+                  : latestWeight !== null
+                  ? `${latestWeight.toFixed(1)} kg`
+                  : 'Not set'}
               </span>
             </div>
 
@@ -278,16 +299,30 @@ export function WeightPage() {
                 ))}
 
                 {/* Goal dashed line */}
-                <line
-                  x1="34"
-                  y1={chartData.goalY}
-                  x2="312"
-                  y2={chartData.goalY}
-                  stroke="#15803D"
-                  strokeWidth="1.25"
-                  strokeDasharray="4 4"
-                  opacity="0.65"
-                />
+                {chartData.goalY !== null && (
+                  <line
+                    x1="34"
+                    y1={chartData.goalY}
+                    x2="312"
+                    y2={chartData.goalY}
+                    stroke="#15803D"
+                    strokeWidth="1.25"
+                    strokeDasharray="4 4"
+                    opacity="0.65"
+                  />
+                )}
+                {!chartData.hasBounds && (
+                  <text
+                    x="173"
+                    y="76"
+                    textAnchor="middle"
+                    fill="#686D78"
+                    fontSize="12"
+                    fontFamily="Instrument Sans, sans-serif"
+                  >
+                    No weight logs yet
+                  </text>
+                )}
 
                 {chartData.areaD && <path d={chartData.areaD} fill="url(#weightAreaGradReact)" />}
                 {chartData.lineD && (
@@ -338,11 +373,13 @@ export function WeightPage() {
                 <div className="flex items-center gap-1.5">
                   <Flag className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
                   <span className="font-label text-xs font-semibold text-on-surface">
-                    Goal: {goalKg.toFixed(1)} kg
+                    Goal: {goalKg !== null ? `${goalKg.toFixed(1)} kg` : 'Not set'}
                   </span>
                 </div>
                 <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
-                  {remainingKg.toFixed(1)} kg to go · {progressPct}%
+                  {remainingKg !== null
+                    ? `${remainingKg.toFixed(1)} kg to go · ${progressPct}%`
+                    : 'Not set'}
                 </span>
               </div>
               <div className="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
@@ -374,11 +411,21 @@ export function WeightPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              {sortedNewest.map((entry, idx) => {
-                const prev = sortedNewest[idx + 1];
-                const delta = prev ? entry.weight - prev.weight : null;
-                const deltaSign = delta !== null && delta > 0 ? '+' : '';
-                const isLoss = delta !== null && delta <= 0;
+              {sortedNewest.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-outline-variant bg-surface px-4 py-6 text-center">
+                  <p className="font-title text-[15px] font-semibold text-on-surface">
+                    No weight logs yet
+                  </p>
+                  <p className="font-body text-xs text-on-surface-variant mt-1">
+                    Tap the + button to record your first weigh-in.
+                  </p>
+                </div>
+              ) : (
+                sortedNewest.map((entry, idx) => {
+                  const prev = sortedNewest[idx + 1];
+                  const delta = prev ? entry.weight - prev.weight : null;
+                  const deltaSign = delta !== null && delta > 0 ? '+' : '';
+                  const isLoss = delta !== null && delta <= 0;
 
                 return (
                   <article
@@ -426,7 +473,7 @@ export function WeightPage() {
                     </button>
                   </article>
                 );
-              })}
+              }))}
             </div>
           </section>
         </div>

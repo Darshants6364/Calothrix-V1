@@ -2211,7 +2211,9 @@ export function CoachDashboardPage() {
                               {workouts7d} workouts ·{' '}
                               {pr
                                 ? `${pr.name} (${pr.bestText})`
-                                : `${client.currentWeightKg.toFixed(1)} kg (${wDelta > 0 ? '+' : ''}${wDelta.toFixed(1)} kg)`}
+                                : client.currentWeightKg > 0
+                                ? `${client.currentWeightKg.toFixed(1)} kg (${wDelta > 0 ? '+' : ''}${wDelta.toFixed(1)} kg)`
+                                : 'Weight not set'}
                             </span>
                           </div>
                         </div>

@@ -150,7 +150,7 @@ export function TrainerOnboardingFlow() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [authStep]);
 
-  const [generatedInviteCode] = useState(() => `COACH-${crypto.randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase()}`);
+  const [generatedInviteCode] = useState(() => crypto.randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase());
 
   const legalModal = legalDialog && (
     <div

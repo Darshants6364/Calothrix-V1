@@ -61,7 +61,9 @@ export function LogWeightPage() {
   const initialUnit: 'kg' | 'lb' = userProfile.units === 'imperial' ? 'lb' : 'kg';
   const [unit, setUnit] = useState<'kg' | 'lb'>(initialUnit);
   const [weightStr, setWeightStr] = useState<string>(() =>
-    initialUnit === 'lb'
+    latestWeight === null
+      ? ''
+      : initialUnit === 'lb'
       ? (latestWeight * 2.20462).toFixed(1)
       : latestWeight.toFixed(1)
   );

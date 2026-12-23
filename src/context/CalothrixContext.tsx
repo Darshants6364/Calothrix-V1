@@ -970,8 +970,8 @@ function buildFreshClientState(today: Date = getLocalTodayDate()): CalothrixStor
       weeklyWorkoutDays: 4,
       preferredSplit: 'Full body',
       trainingDays: [false, true, true, false, true, true, false],
-      weightStartKg: 72.0,
-      weightGoalKg: 72.0,
+      weightStartKg: null,
+      weightGoalKg: null,
       weightGoalType: 'Maintain weight',
       weeklyPace: '0.5 kg / week',
       waterGoalMl: 2500,
@@ -1282,7 +1282,7 @@ interface CalothrixContextValue {
 
   // Weight & Measurements
   weightEntries: WeightEntry[];
-  latestWeight: number;
+  latestWeight: number | null;
   addWeightEntry: (weight: number, dateISO: string, photoDataUrl?: string) => void;
   toggleWeightPhoto: (id: string) => void;
   attachWeightPhoto: (id: string, photoDataUrl: string) => void;
@@ -2161,7 +2161,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
   const latestWeight = useMemo(() => {
     const sorted = [...store.weightEntries].sort((a, b) => (a.dateISO < b.dateISO ? 1 : -1));
-    return sorted[0]?.weight ?? 68.5;
+    return sorted[0]?.weight ?? null;
   }, [store.weightEntries]);
 
   const addWeightEntry = (weight: number, dateISO: string, photoDataUrl?: string) => {
@@ -2185,6 +2185,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     setStore((prev) => ({
       ...prev,
       weightEntries: [entry, ...prev.weightEntries],
+      goals:
+        prev.goals.weightStartKg === null && prev.weightEntries.length === 0
+          ? { ...prev.goals, weightStartKg: weight }
+          : prev.goals,
     }));
     showToast(`Logged ${weight.toFixed(1)} kg`);
   };
@@ -2394,7 +2398,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     const role = lookup.data?.role ?? (user.user_metadata?.calothrix_role === 'coach' || options.role === 'coach' ? 'coach' : 'client');
     if (expectedRole && role !== expectedRole) throw new Error(role === 'coach' ? 'Use the Coach login for this account.' : 'Use the member login for this account.');
     const name = options.name?.trim() || lookup.data?.display_name || user.user_metadata?.full_name || deriveNameFromEmail(email, role === 'coach' ? 'Coach' : 'Member');
-    const code = role === 'coach' ? lookup.data?.invite_code ?? options.coachInfo?.inviteCode ?? `COACH-${user.id.replaceAll('-', '').slice(0, 12).toUpperCase()}` : null;
+    const code = role === 'coach' ? lookup.data?.invite_code ?? options.coachInfo?.inviteCode ?? user.id.replaceAll('-', '').slice(0, 8).toUpperCase() : null;
     if (!lookup.data) {
       const { error } = await db.from('calothrix_accounts').insert({ user_id: user.id, role, display_name: name, invite_code: code });
       if (error) throw error;
@@ -2406,7 +2410,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     const fresh: CalothrixStoreState = {
       ...base,
       goals: { ...base.goals, ...options.goalsPatch },
-      weightEntries: typeof options.weightKg === 'number' ? [{ id: crypto.randomUUID(), dateISO: base.lastTodayISO!, dateLabel: new Date().toLocaleDateString(), shortDate: new Date().toLocaleDateString(), weight: options.weightKg, hasPhoto: false }] : [],
+      weightEntries: typeof options.weightKg === 'number' && Number.isFinite(options.weightKg) && options.weightKg > 0 ? [{ id: crypto.randomUUID(), dateISO: base.lastTodayISO!, dateLabel: new Date().toLocaleDateString(), shortDate: new Date().toLocaleDateString(), weight: options.weightKg, hasPhoto: false }] : [],
       userProfile: { ...base.userProfile!, email, name, handle: `@${name.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`, ...(options.gender ? { gender: options.gender } : {}), ...(options.units ? { units: options.units } : {}), ...(options.height ? { height: options.height } : {}), ...(options.activityLevel ? { activityLevel: options.activityLevel } : {}), plan: options.plan ?? (role === 'coach' ? 'Calothrix Coach' : 'Calothrix Free'), avatarUrl: options.avatarUrl ?? '' },
       ...(role === 'coach' ? { coachInfo: { specialties: [], clientVolume: 'Just getting started', ...options.coachInfo, inviteCode: code!, ...(certificatePath ? { certificatePath } : {}) } } : {}),
     };

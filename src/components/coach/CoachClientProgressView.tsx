@@ -246,19 +246,23 @@ export function CoachClientProgressView({
               <div className="flex flex-col">
                 <span className="font-label text-[11px] text-on-surface-variant">Start</span>
                 <span className="font-mono text-[15px] font-semibold text-on-surface tabular-nums">
-                  {stats.startKg.toFixed(1)} kg
+                  {stats.startKg > 0 ? `${stats.startKg.toFixed(1)} kg` : 'Not set'}
                 </span>
               </div>
               <div className="flex flex-col items-center">
                 <span className="font-label text-[11px] text-on-surface-variant">Current</span>
                 <span className="font-mono text-[15px] font-semibold text-brand-green tabular-nums">
-                  {client.currentWeightKg.toFixed(1)} kg
+                  {client.currentWeightKg > 0
+                    ? `${client.currentWeightKg.toFixed(1)} kg`
+                    : 'Not set'}
                 </span>
               </div>
               <div className="flex flex-col items-end">
                 <span className="font-label text-[11px] text-on-surface-variant">Target</span>
                 <span className="font-mono text-[15px] font-semibold text-on-surface tabular-nums">
-                  {client.targetWeightKg.toFixed(1)} kg
+                  {client.targetWeightKg > 0
+                    ? `${client.targetWeightKg.toFixed(1)} kg`
+                    : 'Not set'}
                 </span>
               </div>
             </div>
@@ -277,16 +281,20 @@ export function CoachClientProgressView({
                   </span>
                   <div className="flex items-baseline gap-2">
                     <span className="font-headline text-xl font-bold text-on-surface tabular-nums">
-                      {client.currentWeightKg.toFixed(1)} kg
+                      {client.currentWeightKg > 0
+                        ? `${client.currentWeightKg.toFixed(1)} kg`
+                        : 'Not set'}
                     </span>
-                    <span
-                      className={`font-mono text-xs font-semibold tabular-nums ${
-                        weightChart.delta <= 0 ? 'text-brand-green' : 'text-brand-coral'
-                      }`}
-                    >
-                      {weightChart.delta > 0 ? '+' : ''}
-                      {weightChart.delta.toFixed(1)} kg
-                    </span>
+                    {client.currentWeightKg > 0 && (
+                      <span
+                        className={`font-mono text-xs font-semibold tabular-nums ${
+                          weightChart.delta <= 0 ? 'text-brand-green' : 'text-brand-coral'
+                        }`}
+                      >
+                        {weightChart.delta > 0 ? '+' : ''}
+                        {weightChart.delta.toFixed(1)} kg
+                      </span>
+                    )}
                   </div>
                 </div>
 
