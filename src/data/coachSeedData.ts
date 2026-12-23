@@ -1902,7 +1902,23 @@ export function buildLiveUserClient(params: {
     statusLabel: isTodayRest ? 'Rest Day' : todayKcal > 0 ? 'Live Sync' : 'Check-in',
     weekLabel: includeSeedMeals ? 'Week 2' : '',
     totalWeeks: includeSeedMeals ? 12 : 0,
-    streakDays: days7.filter((d) => d.meals.length > 0 || Boolean(d.workout)).length,
+    streakDays: (() => {
+      const hasActivity = (iso: string): boolean => {
+        const kcal = (mealsByDate[iso] ?? []).reduce((s, m) => s + m.kcal, 0);
+        if (kcal > 0) return true;
+        if ((workoutMinutesByDate[iso] ?? 0) > 0) return true;
+        return Boolean(completedWorkoutsByDate[iso]);
+      };
+      const startOffset = hasActivity(todayISO) ? 0 : -1;
+      let count = 0;
+      for (let i = startOffset; i >= -3650; i -= 1) {
+        const d = new Date(todayDate);
+        d.setDate(d.getDate() + i);
+        if (!hasActivity(toISODate(d))) break;
+        count += 1;
+      }
+      return count;
+    })(),
     startWeightKg: goals.weightStartKg ?? undefined,
     kcalTarget: goals.kcal,
     proteinTarget: goals.protein,

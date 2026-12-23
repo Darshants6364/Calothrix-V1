@@ -686,7 +686,14 @@ export function TodayPage() {
             aria-label={`${streakDays} day streak`}
             className="pl-3 border-l border-outline-variant flex flex-col items-center justify-center shrink-0"
           >
-            <Flame className="w-7 h-7 text-[#EAB308] fill-[#EAB308]" aria-hidden="true" />
+            <Flame
+              className={`w-7 h-7 transition-colors ${
+                streakDays > 0
+                  ? 'text-[#EAB308] fill-[#EAB308]'
+                  : 'text-on-surface-variant/40 fill-on-surface-variant/15'
+              }`}
+              aria-hidden="true"
+            />
             <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
               {streakDays}
             </span>

@@ -201,7 +201,7 @@ export function ProfilePage() {
               </span>
               <div className="flex flex-col min-w-0">
                 <span className="font-title text-[15px] font-semibold text-white truncate">
-                  {userProfile.plan || 'Calothrix Pro'}
+                  {userProfile.plan || 'Free Plan'}
                 </span>
                 <span className="font-body text-xs text-[#A1A6B0] truncate">
                   7-day free trial · View Annual &amp; Monthly plans
@@ -262,16 +262,6 @@ export function ProfilePage() {
                 <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => showToast('Notification preferences')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
-              >
-                <span className="font-title text-[15px] font-semibold text-on-surface">
-                  Notifications
-                </span>
-                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
-              </button>
             </div>
           </section>
 
@@ -373,9 +363,8 @@ export function ProfilePage() {
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">Sync</span>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="inline-flex items-center gap-1 font-label text-[11px] font-medium text-brand-green">
-                    <span className="w-1.5 h-1.5 rounded-full bg-brand-green" />
-                    <span>Synced</span>
+                  <span className="inline-flex items-center gap-1 font-label text-[11px] font-medium text-on-surface-variant">
+                    <span>{userId ? 'Tap to sync' : 'Not signed in'}</span>
                   </span>
                   <ChevronRight className="w-5 h-5 text-on-surface-variant" aria-hidden="true" />
                 </div>
@@ -393,7 +382,7 @@ export function ProfilePage() {
               Log out
             </button>
             <span className="font-label text-[11px] font-medium text-on-surface-variant">
-              Calothrix v2.4
+              Calothrix
             </span>
           </footer>
         </main>

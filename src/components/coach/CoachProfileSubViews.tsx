@@ -760,7 +760,7 @@ export function CoachCertificationsView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-[26px] bg-surface p-5 flex flex-col gap-4 border border-outline-variant shadow-[0_16px_40px_rgba(17,24,39,0.18)]"
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-[26px] bg-surface p-5 flex flex-col gap-4 border border-outline-variant shadow-[0_16px_40px_rgba(17,24,39,0.18)]"
           >
             <div className="flex items-center justify-between gap-2">
               <h2

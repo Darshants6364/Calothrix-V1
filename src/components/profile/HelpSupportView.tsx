@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { useCalothrix } from '../../context/CalothrixContext';
 
 interface HelpSupportViewProps {
   onBack: () => void;
 }
+
+const SUPPORT_EMAIL = 'support@calothrix.app';
 
 const FAQ_TOPICS = [
   {
@@ -14,25 +16,33 @@ const FAQ_TOPICS = [
       'Your daily target uses your age, height, weight, activity level, and selected goal pace to estimate maintenance calories and apply a steady deficit or surplus.',
   },
   {
-    id: 'apple-health',
-    question: 'Syncing workouts & Apple Health',
-    answer:
-      'When Apple Health is connected in Settings, completed workouts, weight entries, and water logs sync automatically in the background.',
-  },
-  {
     id: 'trainer',
     question: 'Connecting with a trainer',
     answer:
       'Enter your coach invite code from the Trainer section in Profile. You can control what they see anytime in Privacy.',
+  },
+  {
+    id: 'export',
+    question: 'Exporting your data',
+    answer:
+      'You can download your profile, targets, and weight history anytime from Profile → Privacy → Download my data.',
   },
 ] as const;
 
 export function HelpSupportView({ onBack }: HelpSupportViewProps) {
   const { showToast } = useCalothrix();
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [legalDialog, setLegalDialog] = useState<'terms' | 'privacy' | null>(null);
 
   const toggleTopic = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id));
+  };
+
+  const handleCopySupportEmail = () => {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(SUPPORT_EMAIL).catch(() => {});
+    }
+    showToast(`Copied ${SUPPORT_EMAIL}`);
   };
 
   return (
@@ -65,28 +75,17 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
             <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
               <button
                 type="button"
-                onClick={() => showToast('Message support@calothrix.app')}
+                onClick={handleCopySupportEmail}
                 className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
-                <div className="flex flex-col gap-0.5">
+                <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="font-title text-[15px] font-semibold text-on-surface">
-                    Contact support
+                    Copy support email
                   </span>
-                  <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                    Usually replies within 24 hours
+                  <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
+                    {SUPPORT_EMAIL}
                   </span>
                 </div>
-                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => showToast('Bug report form opened')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
-              >
-                <span className="font-title text-[15px] font-semibold text-on-surface">
-                  Report a bug
-                </span>
                 <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
               </button>
             </div>
@@ -130,21 +129,12 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
 
           {/* About & Legal Section */}
           <section aria-label="About Calothrix" className="flex flex-col gap-1.5">
-            <h2 className="font-title text-lg font-semibold text-on-surface">About</h2>
+            <h2 className="font-title text-lg font-semibold text-on-surface">Legal</h2>
 
             <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface">
-                  App version
-                </span>
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant tabular-nums">
-                  v2.4.0
-                </span>
-              </div>
-
               <button
                 type="button"
-                onClick={() => showToast('Terms of service')}
+                onClick={() => setLegalDialog('terms')}
                 className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">
@@ -155,7 +145,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
 
               <button
                 type="button"
-                onClick={() => showToast('Privacy policy')}
+                onClick={() => setLegalDialog('privacy')}
                 className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">
@@ -167,6 +157,47 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
           </section>
         </main>
       </div>
+
+      {legalDialog && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={legalDialog === 'terms' ? 'Terms of service' : 'Privacy policy'}
+          className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setLegalDialog(null)}
+        >
+          <div
+            className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-title text-lg font-semibold text-on-surface">
+                {legalDialog === 'terms' ? 'Terms of service' : 'Privacy policy'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setLegalDialog(null)}
+                aria-label="Close"
+                className="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container shrink-0"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="font-body text-sm leading-5 text-on-surface-variant">
+              {legalDialog === 'terms'
+                ? 'Calothrix helps you track nutrition, hydration, workouts, and body weight. Calorie and training targets are informational guidance and are not medical advice.'
+                : 'Calothrix saves your nutrition logs, workout targets, body weight entries, and preferences to your account so you can access them across devices. Manage trainer access anytime in Profile → Privacy.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setLegalDialog(null)}
+              className="w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary transition-colors"
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -250,6 +250,7 @@ export function ProgressPage() {
 
   const [comparePos, setComparePos] = useState<number>(50);
   const [selectedCheckInId, setSelectedCheckInId] = useState<string | null>(null);
+  const [failedPhotoUrls, setFailedPhotoUrls] = useState<Record<string, true>>({});
 
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const photoInputRef = useRef<HTMLInputElement | null>(null);
@@ -332,12 +333,18 @@ export function ProgressPage() {
   }, [todayDate, mealsByDate, workoutMinutesByDate]);
 
   const sortedWeightsAsc = useMemo(
-    () => [...weightEntries].sort((a, b) => (a.dateISO > b.dateISO ? 1 : -1)),
+    () =>
+      [...weightEntries].sort((a, b) =>
+        a.dateISO === b.dateISO ? 0 : a.dateISO > b.dateISO ? 1 : -1
+      ),
     [weightEntries]
   );
 
   const sortedWeightsDesc = useMemo(
-    () => [...weightEntries].sort((a, b) => (a.dateISO < b.dateISO ? 1 : -1)),
+    () =>
+      [...weightEntries].sort((a, b) =>
+        a.dateISO === b.dateISO ? 0 : a.dateISO < b.dateISO ? 1 : -1
+      ),
     [weightEntries]
   );
 
@@ -896,10 +903,15 @@ export function ProgressPage() {
                     aria-label={`Check-in ${formatShortDayMonth(entry.dateISO)}`}
                     className={`relative aspect-[3/4] rounded-2xl border border-outline-variant overflow-hidden flex items-end justify-center ${bgClass} hover:opacity-95 transition-opacity`}
                   >
-                    {entry.photoDataUrl ? (
+                    {entry.photoDataUrl && !failedPhotoUrls[entry.photoDataUrl] ? (
                       <img
                         src={entry.photoDataUrl}
                         alt={`Check-in ${formatShortDayMonth(entry.dateISO)}`}
+                        onError={() =>
+                          setFailedPhotoUrls((prev) =>
+                            prev[entry.photoDataUrl!] ? prev : { ...prev, [entry.photoDataUrl!]: true }
+                          )
+                        }
                         className="absolute inset-0 w-full h-full object-cover"
                       />
                     ) : (
@@ -970,10 +982,17 @@ export function ProgressPage() {
             </div>
 
             <div className="aspect-[4/5] max-h-[48dvh] rounded-2xl bg-surface-container-low border border-outline-variant overflow-hidden flex items-center justify-center">
-              {selectedCheckIn.photoDataUrl ? (
+              {selectedCheckIn.photoDataUrl && !failedPhotoUrls[selectedCheckIn.photoDataUrl] ? (
                 <img
                   src={selectedCheckIn.photoDataUrl}
                   alt={`Check-in ${selectedCheckIn.dateISO}`}
+                  onError={() =>
+                    setFailedPhotoUrls((prev) =>
+                      prev[selectedCheckIn.photoDataUrl!]
+                        ? prev
+                        : { ...prev, [selectedCheckIn.photoDataUrl!]: true }
+                    )
+                  }
                   className="w-full h-full object-cover"
                 />
               ) : (

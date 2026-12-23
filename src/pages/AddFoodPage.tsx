@@ -1429,6 +1429,9 @@ export function AddFoodPage() {
                                           src={recipe.imageUrl}
                                           alt={recipe.name}
                                           referrerPolicy="no-referrer"
+                                          onError={(e) => {
+                                            e.currentTarget.style.display = 'none';
+                                          }}
                                           className="w-16 h-16 rounded-2xl object-cover border border-outline-variant/80 shrink-0"
                                         />
                                       )}

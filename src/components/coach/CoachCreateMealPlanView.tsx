@@ -12,6 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { toISODate } from '../../context/CalothrixContext';
 import { generateCoachPlanWithAI } from '../../services/coachAiService';
 import type { MealSlot } from '../../types/calothrix';
 import type {
@@ -633,7 +634,7 @@ export function CoachCreateMealPlanView({
       prescribedMeals: normalizedMeals,
       weeklySchedule: [],
       assignedClientIds: [],
-      createdAtISO: new Date().toISOString().slice(0, 10),
+      createdAtISO: toISODate(new Date()),
     };
 
     onSaveMealPlan(newPlan);

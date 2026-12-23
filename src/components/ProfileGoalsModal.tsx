@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { RotateCcw, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
 
 export function ProfileGoalsModal() {
@@ -9,7 +9,6 @@ export function ProfileGoalsModal() {
     goals,
     updateGoals,
     showToast,
-    resetDemoData,
   } = useCalothrix();
 
   const [kcal, setKcal] = useState(String(goals.kcal));
@@ -161,18 +160,6 @@ export function ProfileGoalsModal() {
             Save targets
           </button>
         </form>
-
-        <button
-          type="button"
-          onClick={() => {
-            resetDemoData();
-            setProfileOpen(false);
-          }}
-          className="w-full py-2.5 rounded-full border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
-        >
-          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Reset sample day data</span>
-        </button>
       </div>
     </div>
   );
