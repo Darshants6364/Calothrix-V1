@@ -1,3 +1,4 @@
+import QRCode from 'qrcode';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -24,61 +25,6 @@ interface CoachInviteClientsViewProps {
   onShowToast?: (msg: string) => void;
 }
 
-function buildQrModules(seed: string): boolean[][] {
-  const size = 21;
-  const grid: boolean[][] = Array.from({ length: size }, () =>
-    Array.from({ length: size }, () => false)
-  );
-
-  const isFinder = (r: number, c: number) =>
-    (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-
-  const drawFinder = (sr: number, sc: number) => {
-    for (let r = 0; r < 7; r += 1) {
-      for (let c = 0; c < 7; c += 1) {
-        const edge = r === 0 || r === 6 || c === 0 || c === 6;
-        const inner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        grid[sr + r][sc + c] = edge || inner;
-      }
-    }
-  };
-
-  drawFinder(0, 0);
-  drawFinder(0, size - 7);
-  drawFinder(size - 7, 0);
-
-  let hash = 2166136261;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash ^= seed.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-
-  for (let r = 0; r < size; r += 1) {
-    for (let c = 0; c < size; c += 1) {
-      if (isFinder(r, c)) continue;
-      if (
-        (r === 7 && c < 8) ||
-        (c === 7 && r < 8) ||
-        (r === 7 && c >= size - 8) ||
-        (c === size - 8 && r < 8) ||
-        (r === size - 8 && c < 8) ||
-        (c === 7 && r >= size - 8)
-      ) {
-        continue;
-      }
-      if (r === 6 || c === 6) {
-        grid[r][c] = (r + c) % 2 === 0;
-        continue;
-      }
-      hash ^= (r * 31 + c * 17) | 0;
-      hash = Math.imul(hash, 16777619);
-      grid[r][c] = ((hash >>> 0) % 10) < 5;
-    }
-  }
-
-  return grid;
-}
-
 export function CoachInviteClientsView({
   coachDisplayName,
   coachInitials,
@@ -89,8 +35,8 @@ export function CoachInviteClientsView({
   onBack,
   onShowToast,
 }: CoachInviteClientsViewProps) {
-  const inviteLink = `https://calothrix.app/join/${inviteCode}`;
-  const shortLink = `calothrix.app/join/${inviteCode}`;
+  const inviteLink = new URL(`/join/${encodeURIComponent(inviteCode)}`, window.location.origin).href;
+  const shortLink = inviteLink.replace(/^https?:\/\//, '');
 
   const [messageText, setMessageText] = useState(
     () =>
@@ -106,7 +52,14 @@ export function CoachInviteClientsView({
   const codeCopiedTimerRef = useRef<number | null>(null);
   const linkCopiedTimerRef = useRef<number | null>(null);
 
-  const qrMatrix = useMemo(() => buildQrModules(inviteLink), [inviteLink]);
+  const qr = useMemo(() => QRCode.create(inviteLink, { errorCorrectionLevel: 'M' }).modules, [inviteLink]);
+  const qrPath = useMemo(() => {
+    let path = '';
+    for (let y = 0; y < qr.size; y++) {
+      for (let x = 0; x < qr.size; x++) if (qr.get(y, x)) path += `M${x} ${y}h1v1h-1z`;
+    }
+    return path;
+  }, [qr]);
 
   useEffect(() => {
     if (!hasEditedMessage) {
@@ -316,27 +269,13 @@ export function CoachInviteClientsView({
                 <div className="flex flex-col items-center gap-3 py-1">
                   <div className="w-40 h-40 sm:w-44 sm:h-44 rounded-[20px] bg-surface border border-outline-variant/80 p-3 shadow-xs flex items-center justify-center">
                     <svg
-                      viewBox="0 0 21 21"
+                      viewBox={`-4 -4 ${qr.size + 8} ${qr.size + 8}`}
                       className="w-full h-full text-primary"
                       role="img"
                       aria-label={`QR code for coach code ${inviteCode}`}
                     >
-                      <rect width="21" height="21" fill="#FFFFFF" />
-                      {qrMatrix.map((row, r) =>
-                        row.map((filled, c) =>
-                          filled ? (
-                            <rect
-                              key={`${r}-${c}`}
-                              x={c}
-                              y={r}
-                              width="1"
-                              height="1"
-                              rx="0.16"
-                              fill="currentColor"
-                            />
-                          ) : null
-                        )
-                      )}
+                      <rect x="-4" y="-4" width={qr.size + 8} height={qr.size + 8} fill="#FFFFFF" />
+                      <path d={qrPath} fill="currentColor" shapeRendering="crispEdges" />
                     </svg>
                   </div>
                   <div className="text-center flex flex-col gap-0.5">

@@ -120,7 +120,7 @@ interface CoachClientDetailViewProps {
   ) => void;
   onUpdateDayComment: (clientId: string, dateISO: string, comment: string) => void;
   onUpdateWeeklySchedule: (clientId: string, schedule: WorkoutPlanDay[]) => void;
-  onSendMessage: (clientId: string, text: string) => void;
+  onSendMessage: (clientId: string, text: string) => Promise<void>;
   onShowToast: (msg: string) => void;
 }
 
@@ -471,12 +471,14 @@ export function CoachClientDetailView({
     onShowToast(`Added ${items.length} ${items.length === 1 ? 'lift' : 'lifts'} to ${activeSplitDay?.dayShort}`);
   };
 
-  const handleSendDirectMessage = (e: React.FormEvent) => {
+  const handleSendDirectMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = messageDraft.trim();
     if (!trimmed) return;
-    onSendMessage(client.id, trimmed);
-    setMessageDraft('');
+    try {
+      await onSendMessage(client.id, trimmed);
+      setMessageDraft((current) => current.trim() === trimmed ? '' : current);
+    } catch { /* The persisted-send handler reports the error; leave the draft in place. */ }
   };
 
   const DaySelectorStrip = (

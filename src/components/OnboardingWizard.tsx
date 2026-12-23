@@ -1,3 +1,5 @@
+import { getInviteFromLocation } from '../services/invites';
+import { errorText } from '../services/supabase';
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Check, Eye, EyeOff, User, X } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
@@ -95,7 +97,7 @@ function ProgressSegments({
 }
 
 export function OnboardingWizard() {
-  const { authStep, setAuthStep, completeAuth } = useCalothrix();
+  const { authStep, setAuthStep, completeAuth, oauth } = useCalothrix();
 
   // Collected Onboarding State
   const [name, setName] = useState('');
@@ -108,7 +110,7 @@ export function OnboardingWizard() {
     'Strength & Lifting',
   ]);
   const [sessionDuration, setSessionDuration] = useState<SessionDurationOption>('45 min');
-  const [trainerCode, setTrainerCode] = useState('');
+  const [trainerCode, setTrainerCode] = useState(getInviteFromLocation);
 
   const [sex, setSex] = useState<'Male' | 'Female'>('Male');
   const [age, setAge] = useState('27');
@@ -277,7 +279,7 @@ export function OnboardingWizard() {
     selectedGoals,
   ]);
 
-  const finalizeOnboarding = (opts: { email?: string; provider?: string }) => {
+  const finalizeOnboarding = (opts: { email?: string; provider?: 'Google' | 'Apple' }) => {
     const durationMins =
       SESSION_DURATIONS.find((d) => d.label === sessionDuration)?.minutes ?? 45;
     const formattedHeight = isMetric
@@ -286,13 +288,14 @@ export function OnboardingWizard() {
 
     const trainingDays = [0, 1, 2, 3, 4, 5, 6].map((idx) => idx > 0 && idx <= workoutsPerWeek);
 
-    completeAuth({
+    const options = {
       isNewAccount: true,
       name: name.trim() || undefined,
       email: opts.email,
+      password: opts.provider ? undefined : password,
       gender: sex,
       height: formattedHeight,
-      units: isMetric ? 'metric' : 'imperial',
+      units: isMetric ? 'metric' as const : 'imperial' as const,
       activityLevel: `${activityLevel} (${workoutsPerWeek}x / wk)`,
       weightKg: resolvedWeightKg,
       trainerCode: trainerCode.trim() || undefined,
@@ -312,7 +315,9 @@ export function OnboardingWizard() {
       toast: opts.provider
         ? `Account created with ${opts.provider}`
         : `Welcome to Calothrix${name.trim() ? `, ${name.trim()}` : ''}!`,
-    });
+    };
+    if (opts.provider) void oauth(opts.provider, 'client', options);
+    else void completeAuth(options).catch((error) => setAccountError(errorText(error)));
   };
 
   // Step 0: Name entry (after Sign Up -> Continue)
@@ -1497,7 +1502,7 @@ export function OnboardingWizard() {
             <p className="font-body text-sm leading-5 text-on-surface-variant">
               {legalDialog === 'terms'
                 ? 'Calothrix provides nutrition, activity, and hydration tracking tools for personal fitness guidance. You control your goals, trainer links, and subscription choices anytime in Profile.'
-                : 'Calothrix stores your nutrition logs, workout targets, body weight entries, and preferences locally on your device so your daily progress is always fast and private.'}
+                : 'Calothrix saves your nutrition logs, workout targets, body weight entries, and preferences to your account. You control which tracking data a linked trainer can see.'}
             </p>
             <button
               type="button"
