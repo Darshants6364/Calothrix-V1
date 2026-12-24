@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { RotateCcw, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
 
 export function ProfileGoalsModal() {
@@ -9,14 +9,15 @@ export function ProfileGoalsModal() {
     goals,
     updateGoals,
     showToast,
-    resetDemoData,
   } = useCalothrix();
 
   const [kcal, setKcal] = useState(String(goals.kcal));
   const [protein, setProtein] = useState(String(goals.protein));
   const [carbs, setCarbs] = useState(String(goals.carbs));
   const [fat, setFat] = useState(String(goals.fat));
-  const [weightGoalKg, setWeightGoalKg] = useState(String(goals.weightGoalKg));
+  const [weightGoalKg, setWeightGoalKg] = useState(
+    goals.weightGoalKg !== null ? String(goals.weightGoalKg) : ''
+  );
   const [waterGoalLiters, setWaterGoalLiters] = useState((goals.waterGoalMl / 1000).toFixed(1));
 
   useEffect(() => {
@@ -24,7 +25,7 @@ export function ProfileGoalsModal() {
     setProtein(String(goals.protein));
     setCarbs(String(goals.carbs));
     setFat(String(goals.fat));
-    setWeightGoalKg(String(goals.weightGoalKg));
+    setWeightGoalKg(goals.weightGoalKg !== null ? String(goals.weightGoalKg) : '');
     setWaterGoalLiters((goals.waterGoalMl / 1000).toFixed(1));
   }, [goals, profileOpen]);
 
@@ -32,12 +33,16 @@ export function ProfileGoalsModal() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    const parsedGoal = weightGoalKg.trim() === '' ? null : Number(weightGoalKg);
     updateGoals({
       kcal: Math.max(800, Number(kcal) || 2200),
       protein: Math.max(20, Number(protein) || 160),
       carbs: Math.max(20, Number(carbs) || 220),
       fat: Math.max(15, Number(fat) || 70),
-      weightGoalKg: Math.max(30, Number(weightGoalKg) || 65),
+      weightGoalKg:
+        parsedGoal !== null && Number.isFinite(parsedGoal) && parsedGoal >= 30
+          ? Number(parsedGoal.toFixed(1))
+          : null,
       waterGoalMl: Math.round(Math.max(0.5, Number(waterGoalLiters) || 2.5) * 1000),
     });
     setProfileOpen(false);
@@ -129,6 +134,7 @@ export function ProfileGoalsModal() {
                 type="number"
                 step="0.1"
                 value={weightGoalKg}
+                placeholder="Not set"
                 onChange={(e) => setWeightGoalKg(e.target.value)}
                 className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"
               />
@@ -154,18 +160,6 @@ export function ProfileGoalsModal() {
             Save targets
           </button>
         </form>
-
-        <button
-          type="button"
-          onClick={() => {
-            resetDemoData();
-            setProfileOpen(false);
-          }}
-          className="w-full py-2.5 rounded-full border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
-        >
-          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Reset sample day data</span>
-        </button>
       </div>
     </div>
   );

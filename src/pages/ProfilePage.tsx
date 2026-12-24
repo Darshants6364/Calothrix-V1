@@ -11,6 +11,7 @@ import { SettingsView } from '../components/profile/SettingsView';
 import { TargetWeightView } from '../components/profile/TargetWeightView';
 import { WeeklyWorkoutGoalView } from '../components/profile/WeeklyWorkoutGoalView';
 import { useCalothrix } from '../context/CalothrixContext';
+import { flushState } from '../services/supabase';
 
 type ProfileSubView =
   | null
@@ -25,8 +26,17 @@ type ProfileSubView =
   | 'help';
 
 export function ProfilePage() {
-  const { navigateTo, userProfile, connectTrainer, setProModalOpen, showToast, signOut } =
-    useCalothrix();
+  const {
+    userId,
+    navigateTo,
+    userProfile,
+    trainerConnected,
+    trainerProfile,
+    connectTrainer,
+    setProModalOpen,
+    showToast,
+    signOut,
+  } = useCalothrix();
 
   const [activeSubView, setActiveSubView] = useState<ProfileSubView>(null);
   const [openDetailsInEditMode, setOpenDetailsInEditMode] = useState(false);
@@ -102,8 +112,8 @@ export function ProfilePage() {
           <ConnectTrainerView
             onBack={() => setActiveSubView(null)}
             onSkip={() => setActiveSubView(null)}
-            onConnect={(code) => {
-              connectTrainer(code);
+            onConnect={async (code) => {
+              if (!(await connectTrainer(code))) return;
               setActiveSubView(null);
             }}
           />
@@ -157,7 +167,7 @@ export function ProfilePage() {
               />
             ) : (
               <span className="w-14 h-14 rounded-full bg-primary text-on-primary border border-outline-variant flex items-center justify-center font-headline text-lg font-bold shrink-0">
-                {initials || 'AM'}
+                {initials || 'ME'}
               </span>
             )}
 
@@ -166,7 +176,7 @@ export function ProfilePage() {
                 {userProfile.name}
               </h2>
               <p className="font-label text-xs font-semibold tracking-[0.2px] text-on-surface-variant truncate">
-                {userProfile.handle} · Since {userProfile.since}
+                {userProfile.since ? `${userProfile.handle} · Since ${userProfile.since}` : userProfile.handle}
               </p>
               <div className="pt-1">
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium leading-[14px] tracking-[0.25px]">
@@ -191,7 +201,7 @@ export function ProfilePage() {
               </span>
               <div className="flex flex-col min-w-0">
                 <span className="font-title text-[15px] font-semibold text-white truncate">
-                  {userProfile.plan || 'Calothrix Pro'}
+                  {userProfile.plan || 'Free Plan'}
                 </span>
                 <span className="font-body text-xs text-[#A1A6B0] truncate">
                   7-day free trial · View Annual &amp; Monthly plans
@@ -252,16 +262,6 @@ export function ProfilePage() {
                 <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => showToast('Notification preferences')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
-              >
-                <span className="font-title text-[15px] font-semibold text-on-surface">
-                  Notifications
-                </span>
-                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
-              </button>
             </div>
           </section>
 
@@ -269,17 +269,47 @@ export function ProfilePage() {
           <section aria-label="Trainer" className="flex flex-col gap-1.5">
             <h3 className="font-title text-lg font-semibold text-on-surface">Trainer</h3>
 
-            <div className="rounded-[20px] bg-surface border border-outline-variant overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setActiveSubView('trainer-connect')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
-              >
-                <span className="font-title text-[15px] font-semibold text-on-surface">
-                  Connect with a trainer
-                </span>
-                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
-              </button>
+            <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+              {trainerConnected ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('trainer')}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                  >
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                        {trainerProfile.name}
+                      </span>
+                      <span className="font-label text-[11px] font-medium text-brand-green">
+                        Connected · Open Trainer Hub
+                      </span>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSubView('trainer-connect')}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                  >
+                    <span className="font-title text-[15px] font-semibold text-on-surface">
+                      Change trainer code
+                    </span>
+                    <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setActiveSubView('trainer-connect')}
+                  className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                >
+                  <span className="font-title text-[15px] font-semibold text-on-surface">
+                    Connect with a trainer
+                  </span>
+                  <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </section>
 
@@ -321,14 +351,20 @@ export function ProfilePage() {
 
               <button
                 type="button"
-                onClick={() => showToast('Data is synced')}
+                onClick={async () => {
+                  if (!userId) {
+                    showToast('Sign in to sync your data');
+                    return;
+                  }
+                  const ok = await flushState(userId);
+                  showToast(ok ? 'Data is synced' : 'Some latest changes could not sync');
+                }}
                 className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">Sync</span>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="inline-flex items-center gap-1 font-label text-[11px] font-medium text-brand-green">
-                    <span className="w-1.5 h-1.5 rounded-full bg-brand-green" />
-                    <span>Synced</span>
+                  <span className="inline-flex items-center gap-1 font-label text-[11px] font-medium text-on-surface-variant">
+                    <span>{userId ? 'Tap to sync' : 'Not signed in'}</span>
                   </span>
                   <ChevronRight className="w-5 h-5 text-on-surface-variant" aria-hidden="true" />
                 </div>
@@ -346,7 +382,7 @@ export function ProfilePage() {
               Log out
             </button>
             <span className="font-label text-[11px] font-medium text-on-surface-variant">
-              Calothrix v2.4
+              Calothrix
             </span>
           </footer>
         </main>

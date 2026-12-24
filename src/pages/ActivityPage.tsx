@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Calendar, Dumbbell, Flame, Plus, Timer, Trophy, X } from 'lucide-react';
 import { TrackerHeader } from '../components/TrackerHeader';
 import { WeekStreakStrip } from '../components/WeekStreakStrip';
-import { addDays, formatDatedSectionTitle, getSundayOfWeek, useCalothrix } from '../context/CalothrixContext';
+import { addDays, formatDatedSectionTitle, getSundayOfWeek, toISODate, useCalothrix } from '../context/CalothrixContext';
 import type { ActivityTab, TimeframeRange } from '../types/calothrix';
 
 const ACTIVITY_TABS: Array<{ id: ActivityTab; label: string }> = [
@@ -75,51 +75,87 @@ export function ActivityPage() {
     [days, caloriesBurnedByDate]
   );
 
-  const activeWorkDays = Math.max(
-    1,
-    days.filter((d) => (workoutMinutesByDate[d.dateISO] ?? 0) > 0).length
-  );
-  const weeklyMinsAvg = Math.round(weeklyMinsTotal / activeWorkDays);
-  const weeklyBurnAvg = Math.round(weeklyBurnTotal / activeWorkDays);
+  const computeActivityRangeAvg = (startISO: string, endISO: string) => {
+    const activeDates = new Set<string>();
+    let totalMins = 0;
+    let totalBurn = 0;
 
-  const monthlyMinsAvg = Math.max(24, Math.round((weeklyMinsAvg * 6 + 34 * 24) / 30));
-  const monthlyBurnAvg = Math.max(180, Math.round((weeklyBurnAvg * 6 + 295 * 24) / 30));
+    for (const [dateISO, mins] of Object.entries(workoutMinutesByDate)) {
+      if (dateISO >= startISO && dateISO <= endISO && mins > 0) {
+        activeDates.add(dateISO);
+        totalMins += mins;
+      }
+    }
+    for (const [dateISO, burn] of Object.entries(caloriesBurnedByDate)) {
+      if (dateISO >= startISO && dateISO <= endISO && burn > 0) {
+        activeDates.add(dateISO);
+        totalBurn += burn;
+      }
+    }
+
+    if (activeDates.size === 0) return { avgMins: 0, avgBurn: 0 };
+    return {
+      avgMins: Math.round(totalMins / activeDates.size),
+      avgBurn: Math.round(totalBurn / activeDates.size),
+    };
+  };
+
+  const activeWorkDays = days.filter(
+    (d) => (workoutMinutesByDate[d.dateISO] ?? 0) > 0 || (caloriesBurnedByDate[d.dateISO] ?? 0) > 0
+  ).length;
+  const weeklyMinsAvg = activeWorkDays > 0 ? Math.round(weeklyMinsTotal / activeWorkDays) : 0;
+  const weeklyBurnAvg = activeWorkDays > 0 ? Math.round(weeklyBurnTotal / activeWorkDays) : 0;
+
+  const { avgMins: monthlyMinsAvg, avgBurn: monthlyBurnAvg } = useMemo(() => {
+    const start = new Date(todayDate.getFullYear(), todayDate.getMonth(), 1);
+    const end = new Date(todayDate.getFullYear(), todayDate.getMonth() + 1, 0);
+    return computeActivityRangeAvg(toISODate(start), toISODate(end));
+  }, [caloriesBurnedByDate, todayDate, workoutMinutesByDate]);
 
   const weekSlots = useMemo(() => {
     const thisSunday = getSundayOfWeek(todayDate);
-    const formatWeekSub = (weekDeltaDays: number) => {
+    const buildSlot = (id: string, short: string, weekDeltaDays: number) => {
       const start = addDays(thisSunday, weekDeltaDays);
-      return `${MONTHS_SHORT[start.getMonth()]} ${start.getDate()}`;
+      const end = addDays(start, 6);
+      const stats =
+        weekDeltaDays === 0
+          ? { avgMins: weeklyMinsAvg, avgBurn: weeklyBurnAvg }
+          : computeActivityRangeAvg(toISODate(start), toISODate(end));
+      return {
+        id,
+        short,
+        sub: `${MONTHS_SHORT[start.getMonth()]} ${start.getDate()}`,
+        avgMins: stats.avgMins,
+        avgBurn: stats.avgBurn,
+      };
     };
     return [
-      { id: 'w1', short: 'Wk 1', sub: formatWeekSub(-21), avgMins: 34, avgBurn: 285 },
-      { id: 'w2', short: 'Wk 2', sub: formatWeekSub(-14), avgMins: 40, avgBurn: 345 },
-      { id: 'w3', short: 'Wk 3', sub: formatWeekSub(-7), avgMins: 36, avgBurn: 310 },
-      { id: 'w4', short: 'This wk', sub: formatWeekSub(0), avgMins: weeklyMinsAvg, avgBurn: weeklyBurnAvg },
+      buildSlot('w1', 'Wk 1', -21),
+      buildSlot('w2', 'Wk 2', -14),
+      buildSlot('w3', 'Wk 3', -7),
+      buildSlot('w4', 'This wk', 0),
     ];
-  }, [todayDate, weeklyMinsAvg, weeklyBurnAvg]);
+  }, [caloriesBurnedByDate, todayDate, weeklyBurnAvg, weeklyMinsAvg, workoutMinutesByDate]);
 
   const monthSlots = useMemo(() => {
-    const presets = [
-      { avgMins: 32, avgBurn: 270 },
-      { avgMins: 35, avgBurn: 295 },
-      { avgMins: 38, avgBurn: 325 },
-      { avgMins: 34, avgBurn: 290 },
-      { avgMins: 37, avgBurn: 315 },
-    ];
-    return [-5, -4, -3, -2, -1, 0].map((offset, idx) => {
-      const mDate = new Date(todayDate.getFullYear(), todayDate.getMonth() + offset, 1);
-      const short = MONTHS_SHORT[mDate.getMonth()];
-      const sub = `${mDate.getFullYear()}`;
+    return [-5, -4, -3, -2, -1, 0].map((offset) => {
+      const start = new Date(todayDate.getFullYear(), todayDate.getMonth() + offset, 1);
+      const end = new Date(todayDate.getFullYear(), todayDate.getMonth() + offset + 1, 0);
+      const short = MONTHS_SHORT[start.getMonth()];
+      const sub = `${start.getFullYear()}`;
+      const stats =
+        offset === 0
+          ? { avgMins: monthlyMinsAvg, avgBurn: monthlyBurnAvg }
+          : computeActivityRangeAvg(toISODate(start), toISODate(end));
       return {
         id: `${short.toLowerCase()}-${sub}`,
         short,
         sub,
-        avgMins: offset === 0 ? monthlyMinsAvg : presets[idx].avgMins,
-        avgBurn: offset === 0 ? monthlyBurnAvg : presets[idx].avgBurn,
+        avgMins: stats.avgMins,
+        avgBurn: stats.avgBurn,
       };
     });
-  }, [todayDate, monthlyMinsAvg, monthlyBurnAvg]);
+  }, [caloriesBurnedByDate, monthlyBurnAvg, monthlyMinsAvg, todayDate, workoutMinutesByDate]);
 
   const activeWeekSlot = weekSlots[selectedWeekIdx] ?? weekSlots[3];
   const activeMonthSlot = monthSlots[selectedMonthIdx] ?? monthSlots[5];

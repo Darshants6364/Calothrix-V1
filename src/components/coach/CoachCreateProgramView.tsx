@@ -9,6 +9,7 @@ import {
   Utensils,
   X,
 } from 'lucide-react';
+import { toISODate } from '../../context/CalothrixContext';
 import { formatMuscleBreakdown } from '../workout/exerciseCatalog';
 import type { WorkoutPlanDay } from '../../types/calothrix';
 import type {
@@ -276,7 +277,7 @@ export function CoachCreateProgramView({
       prescribedMeals: meals,
       weeklySchedule: schedule,
       assignedClientIds: [...selectedClientIds],
-      createdAtISO: new Date().toISOString().slice(0, 10),
+      createdAtISO: toISODate(new Date()),
     };
 
     onSaveProgram(newTemplate, selectedClientIds);

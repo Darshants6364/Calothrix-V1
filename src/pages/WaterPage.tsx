@@ -382,8 +382,8 @@ export function WaterPage() {
                 <input
                   type="number"
                   step="0.1"
-                  min={1.0}
-                  max={6.0}
+                  min={0.5}
+                  max={8.0}
                   value={goalLitersInput}
                   onChange={(e) => setGoalLitersInput(e.target.value)}
                   required

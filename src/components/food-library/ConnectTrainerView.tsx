@@ -1,3 +1,4 @@
+import { getInviteFromLocation } from '../../services/invites';
 import React, { useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -12,7 +13,7 @@ import {
 interface ConnectTrainerViewProps {
   onBack: () => void;
   onSkip: () => void;
-  onConnect: (code: string) => void;
+  onConnect: (code: string) => Promise<void>;
 }
 
 export function ConnectTrainerView({
@@ -20,11 +21,14 @@ export function ConnectTrainerView({
   onSkip,
   onConnect,
 }: ConnectTrainerViewProps) {
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(getInviteFromLocation);
   const [showError, setShowError] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const connecting = useRef(false);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (connecting.current) return;
     const normalized = code.trim().toUpperCase();
     if (!normalized) {
       setShowError(true);
@@ -32,7 +36,9 @@ export function ConnectTrainerView({
       return;
     }
     setShowError(false);
-    onConnect(normalized);
+    connecting.current = true;
+    setIsConnecting(true);
+    try { await onConnect(normalized); } finally { connecting.current = false; setIsConnecting(false); }
   };
 
   return (
@@ -145,7 +151,7 @@ export function ConnectTrainerView({
                 ref={inputRef}
                 id="trainer-code-input"
                 type="text"
-                maxLength={12}
+                maxLength={40}
                 autoComplete="off"
                 spellCheck={false}
                 value={code}
@@ -164,7 +170,7 @@ export function ConnectTrainerView({
                 }}
                 aria-invalid={showError || undefined}
                 aria-describedby={showError ? 'trainer-code-error' : undefined}
-                placeholder="e.g. CAL-4829"
+                placeholder="e.g. A1B2C3D4"
                 className="flex-1 min-w-0 bg-transparent border-0 p-0 font-mono text-lg font-semibold leading-[24px] tracking-wider uppercase text-on-surface placeholder:text-outline placeholder:normal-case placeholder:tracking-normal placeholder:font-body placeholder:text-sm placeholder:font-normal focus:outline-none focus:ring-0"
               />
             </div>
@@ -215,11 +221,12 @@ export function ConnectTrainerView({
           <button
             id="connect-code-btn"
             type="button"
+            disabled={isConnecting}
             onClick={handleSubmit}
-            className="w-full h-12 px-6 rounded-full bg-primary text-on-primary font-label text-sm font-semibold tracking-[0.1px] inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-95 transition-all duration-100"
+            className="w-full h-12 px-6 rounded-full bg-primary text-on-primary font-label text-sm font-semibold tracking-[0.1px] inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-95 transition-all duration-100 disabled:opacity-60"
           >
-            <span>Connect</span>
-            <Check className="w-4 h-4" aria-hidden="true" />
+            <span>{isConnecting ? 'Connecting…' : 'Connect'}</span>
+            {!isConnecting && <Check className="w-4 h-4" aria-hidden="true" />}
           </button>
           <p className="font-label text-[11px] font-medium leading-[14px] tracking-[0.25px] text-on-surface-variant text-center">
             Your meal plans &amp; coach notes sync right away

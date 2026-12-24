@@ -1,3 +1,5 @@
+import { useCalothrix } from '../../context/CalothrixContext';
+import { errorText, listMessages, sendMessage, useRemoteList } from '../../services/supabase';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
@@ -6,13 +8,14 @@ import {
   PlusCircle,
   Send,
 } from 'lucide-react';
+import { TrainerAvatar } from '../TrainerAvatar';
 import type { TrainerProfile, TrainerRecipe, WorkoutPlan } from '../../types/calothrix';
 
 export type CoachFeedFilter = 'all' | 'recipe' | 'workout' | 'message';
 
 export interface CoachFeedEntry {
   id: string;
-  dayGroup: 'Today' | 'Yesterday';
+  dayGroup: 'Today' | 'Yesterday' | 'Earlier';
   timeLabel: string;
   kind: 'recipe' | 'workout-edited' | 'schedule-updated' | 'message-coach' | 'message-user';
   title?: string;
@@ -44,131 +47,6 @@ function getDisplayCoachName(fullName: string): string {
   return cleaned || fullName;
 }
 
-function getStorageKey(trainerId: string): string {
-  return `calothrix_coach_messages_${trainerId}`;
-}
-
-function formatCurrentTimeLabel(): string {
-  return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-}
-
-function buildSeedFeed(
-  trainerRecipes: TrainerRecipe[],
-  trainerWorkoutPlan: WorkoutPlan,
-  trainerWorkoutNote: string
-): CoachFeedEntry[] {
-  const todayRecipe = trainerRecipes[0];
-  const yesterdayRecipe = trainerRecipes[1] ?? trainerRecipes[0];
-  const trainingDay =
-    trainerWorkoutPlan.days.find((d) => d.dayIndex === 3 && !d.isRest) ??
-    trainerWorkoutPlan.days.find((d) => !d.isRest && d.exercises.length > 0);
-  const restDay = trainerWorkoutPlan.days.find((d) => d.isRest);
-  const firstExercise = trainingDay?.exercises[0];
-
-  const entries: CoachFeedEntry[] = [];
-
-  entries.push({
-    id: 'seed-schedule-yesterday',
-    dayGroup: 'Yesterday',
-    timeLabel: '4:10 PM',
-    kind: 'schedule-updated',
-    title: `Week 4 · ${trainerWorkoutPlan.split}`,
-    body: restDay
-      ? `Set ${restDay.dayName} to Rest & Recovery (20 min mobility).`
-      : `Updated your ${trainerWorkoutPlan.daysPerWeek}-day weekly training split.`,
-    actionLabel: 'Open',
-    targetTab: 'workouts',
-    targetDayIndex: restDay?.dayIndex ?? trainingDay?.dayIndex,
-  });
-
-  if (yesterdayRecipe && yesterdayRecipe.id !== todayRecipe?.id) {
-    entries.push({
-      id: `seed-recipe-yesterday-${yesterdayRecipe.id}`,
-      dayGroup: 'Yesterday',
-      timeLabel: '6:30 PM',
-      kind: 'recipe',
-      title: yesterdayRecipe.name,
-      body: yesterdayRecipe.coachNote,
-      imageUrl: yesterdayRecipe.imageUrl,
-      metaLine: `${yesterdayRecipe.kcal} kcal · P ${yesterdayRecipe.protein}g · C ${yesterdayRecipe.carbs}g · F ${yesterdayRecipe.fat}g`,
-      actionLabel: 'View',
-      targetTab: 'recipes',
-    });
-  }
-
-  entries.push({
-    id: 'seed-msg-coach-1',
-    dayGroup: 'Today',
-    timeLabel: '9:12 AM',
-    kind: 'message-coach',
-    body: firstExercise
-      ? `Morning! Week 4 ${trainerWorkoutPlan.split} is live. Focus on controlled 3-second eccentrics on ${firstExercise.name} today.`
-      : `Morning! Week 4 ${trainerWorkoutPlan.split} is live. ${trainerWorkoutNote}`,
-  });
-
-  if (trainingDay) {
-    const loadPart = firstExercise?.weightKg ? ` @ ${firstExercise.weightKg} kg` : '';
-    entries.push({
-      id: `seed-workout-today-${trainingDay.dayIndex}`,
-      dayGroup: 'Today',
-      timeLabel: '9:15 AM',
-      kind: 'workout-edited',
-      title: `${trainingDay.dayName} · ${trainingDay.focus}`,
-      body: firstExercise
-        ? `Updated ${firstExercise.name} to ${firstExercise.setsReps}${loadPart} (controlled tempo).`
-        : trainerWorkoutNote || 'Updated session structure and rest periods.',
-      actionLabel: 'Open',
-      targetTab: 'workouts',
-      targetDayIndex: trainingDay.dayIndex,
-    });
-  }
-
-  entries.push({
-    id: 'seed-msg-user-1',
-    dayGroup: 'Today',
-    timeLabel: '9:18 AM',
-    kind: 'message-user',
-    body: firstExercise?.weightKg
-      ? `Got it! Should I keep ${firstExercise.weightKg} kg on ${firstExercise.name} or drop slightly for the slower tempo?`
-      : 'Got it! Should I keep the prescribed load or drop slightly for the slower tempo?',
-  });
-
-  if (todayRecipe) {
-    entries.push({
-      id: `seed-recipe-today-${todayRecipe.id}`,
-      dayGroup: 'Today',
-      timeLabel: '9:40 AM',
-      kind: 'recipe',
-      title: todayRecipe.name,
-      body: todayRecipe.coachNote,
-      imageUrl: todayRecipe.imageUrl,
-      metaLine: `${todayRecipe.kcal} kcal · P ${todayRecipe.protein}g · C ${todayRecipe.carbs}g · F ${todayRecipe.fat}g`,
-      actionLabel: 'View',
-      targetTab: 'recipes',
-    });
-  }
-
-  return entries;
-}
-
-function loadUserMessages(trainerId: string): CoachFeedEntry[] {
-  try {
-    const raw = window.localStorage.getItem(getStorageKey(trainerId));
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is CoachFeedEntry =>
-        Boolean(item) &&
-        typeof item.id === 'string' &&
-        typeof item.body === 'string' &&
-        item.kind === 'message-user'
-    );
-  } catch {
-    return [];
-  }
-}
-
 function filterTypeOf(entry: CoachFeedEntry): Exclude<CoachFeedFilter, 'all'> {
   if (entry.kind === 'recipe') return 'recipe';
   if (entry.kind === 'workout-edited' || entry.kind === 'schedule-updated') return 'workout';
@@ -186,29 +64,31 @@ export function CoachMessagesView({
   const displayName = getDisplayCoachName(trainerProfile.name);
   const [filter, setFilter] = useState<CoachFeedFilter>('all');
   const [draft, setDraft] = useState('');
-  const [userMessages, setUserMessages] = useState<CoachFeedEntry[]>(() =>
-    loadUserMessages(trainerProfile.id)
-  );
+  const [sending, setSending] = useState(false);
+  const { userId, showToast } = useCalothrix();
+  const [version, setVersion] = useState(0);
+  const rows = useRemoteList(userId && trainerProfile.id ? `${userId}/${trainerProfile.id}` : null, () => listMessages(userId!, 'client'), version);
   const bottomRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    setUserMessages(loadUserMessages(trainerProfile.id));
-  }, [trainerProfile.id]);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
-  }, [filter]);
-
-  const seedFeed = useMemo(
-    () => buildSeedFeed(trainerRecipes, trainerWorkoutPlan, trainerWorkoutNote),
-    [trainerRecipes, trainerWorkoutPlan, trainerWorkoutNote]
-  );
-
-  const allEntries = useMemo(() => {
-    const yesterdaySeeds = seedFeed.filter((e) => e.dayGroup === 'Yesterday');
-    const todaySeeds = seedFeed.filter((e) => e.dayGroup === 'Today');
-    return [...yesterdaySeeds, ...todaySeeds, ...userMessages];
-  }, [seedFeed, userMessages]);
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }); }, [filter]);
+  const allEntries = useMemo<CoachFeedEntry[]>(() => {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const yesterdayStart = new Date(todayStart);
+    yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+    return rows.filter((row) => row.coach_id === trainerProfile.id).map((row) => {
+      const date = new Date(row.created_at);
+      const dayGroup: CoachFeedEntry['dayGroup'] =
+        date >= todayStart ? 'Today' : date >= yesterdayStart ? 'Yesterday' : 'Earlier';
+      return {
+        id: row.id,
+        dayGroup,
+        timeLabel: date.toLocaleDateString() + ' · ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        kind: row.sender_id === userId ? 'message-user' : 'message-coach',
+        body: row.body,
+      };
+    });
+  }, [rows, trainerProfile.id, userId]);
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }); }, [allEntries.length]);
 
   const counts = useMemo(() => {
     let recipe = 0;
@@ -228,41 +108,29 @@ export function CoachMessagesView({
     return allEntries.filter((e) => filterTypeOf(e) === filter);
   }, [allEntries, filter]);
 
-  const todayVisible = visibleEntries.filter((e) => e.dayGroup === 'Today');
+  const earlierVisible = visibleEntries.filter((e) => e.dayGroup === 'Earlier');
   const yesterdayVisible = visibleEntries.filter((e) => e.dayGroup === 'Yesterday');
+  const todayVisible = visibleEntries.filter((e) => e.dayGroup === 'Today');
 
-  const appendUserMessage = (rawText: string) => {
+  const appendUserMessage = async (rawText: string) => {
     const text = rawText.trim();
-    if (!text) return;
-    const newEntry: CoachFeedEntry = {
-      id: `user-msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      dayGroup: 'Today',
-      timeLabel: formatCurrentTimeLabel(),
-      kind: 'message-user',
-      body: text,
-    };
-    setUserMessages((prev) => {
-      const next = [...prev, newEntry];
-      try {
-        window.localStorage.setItem(getStorageKey(trainerProfile.id), JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
-      return next;
-    });
-    if (filter !== 'all' && filter !== 'message') {
-      setFilter('all');
+    if (!text || !userId || sending) return;
+    setSending(true);
+    try {
+      await sendMessage(userId, trainerProfile.id, text);
+      setDraft((current) => current.trim() === text ? '' : current);
+      setVersion((previous) => previous + 1);
+      if (filter !== 'all' && filter !== 'message') setFilter('all');
+      window.setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 60);
+    } catch (error) {
+      showToast(errorText(error));
+    } finally {
+      setSending(false);
     }
-    window.setTimeout(() => {
-      bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    }, 60);
   };
-
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!draft.trim()) return;
-    appendUserMessage(draft);
-    setDraft('');
+    void appendUserMessage(draft);
   };
 
   const renderEntry = (entry: CoachFeedEntry) => {
@@ -289,6 +157,9 @@ export function CoachMessagesView({
                   src={entry.imageUrl}
                   alt={entry.title ?? 'Recipe'}
                   referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
                   className="w-12 h-12 rounded-[14px] object-cover shrink-0 bg-surface-container-low"
                 />
               )}
@@ -411,9 +282,13 @@ export function CoachMessagesView({
               </button>
 
               <div className="relative shrink-0">
-                <div className="w-10 h-10 rounded-full bg-primary text-on-primary font-title text-[15px] font-semibold flex items-center justify-center">
-                  {trainerProfile.initials}
-                </div>
+                <TrainerAvatar
+                  name={displayName}
+                  initials={trainerProfile.initials}
+                  avatarUrl={trainerProfile.avatarUrl}
+                  className="w-10 h-10 rounded-full"
+                  textClassName="font-title text-[15px] font-semibold"
+                />
                 <span
                   className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-accent-emerald ring-2 ring-surface"
                   aria-hidden="true"
@@ -467,9 +342,20 @@ export function CoachMessagesView({
 
         {/* Activity & Chat Feed */}
         <main className="flex-1 px-4 sm:px-5 py-4 flex flex-col gap-4">
-          {yesterdayVisible.length > 0 && (
+          {earlierVisible.length > 0 && (
             <>
               <div className="flex justify-center">
+                <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
+                  Earlier
+                </span>
+              </div>
+              {earlierVisible.map(renderEntry)}
+            </>
+          )}
+
+          {yesterdayVisible.length > 0 && (
+            <>
+              <div className={`flex justify-center ${earlierVisible.length > 0 ? 'pt-1' : ''}`}>
                 <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
                   Yesterday
                 </span>
@@ -480,7 +366,7 @@ export function CoachMessagesView({
 
           {todayVisible.length > 0 && (
             <>
-              <div className={`flex justify-center ${yesterdayVisible.length > 0 ? 'pt-1' : ''}`}>
+              <div className={`flex justify-center ${(earlierVisible.length > 0 || yesterdayVisible.length > 0) ? 'pt-1' : ''}`}>
                 <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
                   Today
                 </span>
@@ -510,8 +396,9 @@ export function CoachMessagesView({
               <button
                 key={text}
                 type="button"
+                disabled={sending}
                 onClick={() => appendUserMessage(text)}
-                className="px-3 py-1.5 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container"
+                className="px-3 py-1.5 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container disabled:opacity-60"
               >
                 {text}
               </button>
@@ -521,6 +408,7 @@ export function CoachMessagesView({
           <form onSubmit={handleSubmit} className="flex items-center gap-2">
             <input
               type="text"
+              maxLength={4000}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder={`Message ${displayName}...`}
@@ -529,8 +417,9 @@ export function CoachMessagesView({
             />
             <button
               type="submit"
+              disabled={sending || !draft.trim()}
               aria-label="Send message"
-              className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary"
+              className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary disabled:opacity-60"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
             </button>

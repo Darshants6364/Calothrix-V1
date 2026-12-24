@@ -30,26 +30,38 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
   const currentUnitLabel: WeightUnitLabel =
     userProfile.units === 'imperial' ? 'Pounds (lb)' : 'Kilograms (kg)';
 
-  const [targetWeightInput, setTargetWeightInput] = useState(`${goals.weightGoalKg.toFixed(1)} kg`);
-  const [currentWeightInput, setCurrentWeightInput] = useState(`${latestWeight.toFixed(1)} kg`);
+  const formatKgInput = (val: number | null) => (val !== null ? `${val.toFixed(1)} kg` : '');
+  const formatKgDisplay = (val: number | null) => (val !== null ? `${val.toFixed(1)} kg` : 'Not set');
+
+  const [targetWeightInput, setTargetWeightInput] = useState(formatKgInput(goals.weightGoalKg));
+  const [currentWeightInput, setCurrentWeightInput] = useState(formatKgInput(latestWeight));
   const [goalTypeInput, setGoalTypeInput] = useState<WeightGoalType>(currentGoalType);
   const [paceInput, setPaceInput] = useState<WeeklyPace>(currentPace);
   const [unitInput, setUnitInput] = useState<WeightUnitLabel>(currentUnitLabel);
 
   useEffect(() => {
     if (!isEditing) {
-      setTargetWeightInput(`${goals.weightGoalKg.toFixed(1)} kg`);
-      setCurrentWeightInput(`${latestWeight.toFixed(1)} kg`);
+      setTargetWeightInput(goals.weightGoalKg !== null ? `${goals.weightGoalKg.toFixed(1)} kg` : '');
+      setCurrentWeightInput(latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : '');
       setGoalTypeInput(goals.weightGoalType ?? 'Lose weight');
       setPaceInput(goals.weeklyPace ?? '0.5 kg / week');
       setUnitInput(userProfile.units === 'imperial' ? 'Pounds (lb)' : 'Kilograms (kg)');
     }
   }, [isEditing, goals, latestWeight, userProfile.units]);
 
-  const weightDelta = latestWeight - goals.weightStartKg;
-  const formattedDelta = `${weightDelta > 0 ? '+' : ''}${weightDelta.toFixed(1)} kg so far`;
+  const weightDelta =
+    latestWeight !== null && goals.weightStartKg !== null
+      ? latestWeight - goals.weightStartKg
+      : null;
+  const formattedDelta =
+    weightDelta !== null
+      ? `${weightDelta > 0 ? '+' : ''}${weightDelta.toFixed(1)} kg so far`
+      : 'Not set';
 
   const estimateGoalDate = () => {
+    if (latestWeight === null || goals.weightGoalKg === null) {
+      return 'Not set';
+    }
     const remainingKg = Math.abs(latestWeight - goals.weightGoalKg);
     const paceKg = parseFloat(currentPace) || 0.5;
     if (remainingKg < 0.2 || currentGoalType === 'Maintain weight') {
@@ -71,9 +83,12 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
       return;
     }
 
-    const parsedTarget = parseFloat(targetWeightInput.replace(/[^\d.]/g, ''));
+    const cleanedTarget = targetWeightInput.trim();
+    const parsedTarget = cleanedTarget ? parseFloat(cleanedTarget.replace(/[^\d.]/g, '')) : NaN;
     const nextTargetKg =
-      Number.isFinite(parsedTarget) && parsedTarget >= 30 && parsedTarget <= 300
+      cleanedTarget === ''
+        ? null
+        : Number.isFinite(parsedTarget) && parsedTarget >= 30 && parsedTarget <= 300
         ? Number(parsedTarget.toFixed(1))
         : goals.weightGoalKg;
 
@@ -82,7 +97,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
       Number.isFinite(parsedCurrent) &&
       parsedCurrent >= 30 &&
       parsedCurrent <= 300 &&
-      Math.abs(parsedCurrent - latestWeight) >= 0.05
+      (latestWeight === null || Math.abs(parsedCurrent - latestWeight) >= 0.05)
     ) {
       addWeightEntry(Number(parsedCurrent.toFixed(1)), todayISO);
     }
@@ -142,11 +157,15 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
               Target weight
             </p>
             <h2 className="font-display text-[32px] leading-[36px] tracking-[-0.5px] font-bold text-on-surface tabular-nums">
-              {`${goals.weightGoalKg.toFixed(1)} kg`}
+              {formatKgDisplay(goals.weightGoalKg)}
             </h2>
             <span
               className={`mt-1 inline-flex items-center px-3.5 py-1.5 rounded-lg bg-surface border border-outline-variant font-title text-[15px] font-semibold tabular-nums ${
-                weightDelta <= 0 ? 'text-brand-green' : 'text-brand-coral'
+                weightDelta === null
+                  ? 'text-on-surface-variant'
+                  : weightDelta <= 0
+                  ? 'text-brand-green'
+                  : 'text-brand-coral'
               }`}
             >
               {formattedDelta}
@@ -167,12 +186,13 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                     type="text"
                     value={targetWeightInput}
                     onChange={(e) => setTargetWeightInput(e.target.value)}
+                    placeholder="Enter kg"
                     aria-label="Target weight"
                     className="w-28 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                    {`${goals.weightGoalKg.toFixed(1)} kg`}
+                    {formatKgDisplay(goals.weightGoalKg)}
                   </span>
                 )}
               </div>
@@ -186,12 +206,13 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                     type="text"
                     value={currentWeightInput}
                     onChange={(e) => setCurrentWeightInput(e.target.value)}
+                    placeholder="Enter kg"
                     aria-label="Current weight"
                     className="w-28 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                    {`${latestWeight.toFixed(1)} kg`}
+                    {formatKgDisplay(latestWeight)}
                   </span>
                 )}
               </div>
@@ -201,7 +222,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                   Starting weight
                 </span>
                 <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                  {`${goals.weightStartKg.toFixed(1)} kg`}
+                  {formatKgDisplay(goals.weightStartKg)}
                 </span>
               </div>
 

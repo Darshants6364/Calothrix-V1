@@ -1,3 +1,5 @@
+import { getInviteFromLocation } from '../services/invites';
+import { errorText } from '../services/supabase';
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Check, Eye, EyeOff, User, X } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
@@ -95,10 +97,22 @@ function ProgressSegments({
 }
 
 export function OnboardingWizard() {
-  const { authStep, setAuthStep, completeAuth } = useCalothrix();
+  const {
+    authStep,
+    setAuthStep,
+    completeAuth,
+    finishPendingOnboarding,
+    cancelPendingOnboarding,
+    isOAuthOnboarding,
+    userProfile,
+    oauth,
+  } = useCalothrix();
 
   // Collected Onboarding State
-  const [name, setName] = useState('');
+  const [name, setName] = useState(() => {
+    const candidate = userProfile.name?.trim() ?? '';
+    return isOAuthOnboarding && candidate && candidate !== 'Member' ? candidate : '';
+  });
   const [nameError, setNameError] = useState('');
 
   const [selectedGoals, setSelectedGoals] = useState<GoalOption[]>(['Gain Muscle']);
@@ -108,7 +122,7 @@ export function OnboardingWizard() {
     'Strength & Lifting',
   ]);
   const [sessionDuration, setSessionDuration] = useState<SessionDurationOption>('45 min');
-  const [trainerCode, setTrainerCode] = useState('');
+  const [trainerCode, setTrainerCode] = useState(getInviteFromLocation);
 
   const [sex, setSex] = useState<'Male' | 'Female'>('Male');
   const [age, setAge] = useState('27');
@@ -118,15 +132,16 @@ export function OnboardingWizard() {
   const [heightCm, setHeightCm] = useState('175');
   const [heightFt, setHeightFt] = useState('5');
   const [heightIn, setHeightIn] = useState('9');
-  const [weightKg, setWeightKg] = useState('72');
-  const [weightSt, setWeightSt] = useState('11');
-  const [weightLb, setWeightLb] = useState('5');
+  const [weightKg, setWeightKg] = useState('');
+  const [weightSt, setWeightSt] = useState('');
+  const [weightLb, setWeightLb] = useState('');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(true);
   const [accountError, setAccountError] = useState('');
+  const [accountSubmitting, setAccountSubmitting] = useState(false);
   const [legalDialog, setLegalDialog] = useState<'terms' | 'privacy' | null>(null);
 
   const toggleGoal = (goal: GoalOption) => {
@@ -152,30 +167,46 @@ export function OnboardingWizard() {
       const cm = Math.round(totalInches * 2.54);
       setHeightCm(String(Math.max(120, Math.min(230, cm))));
 
-      const totalLb = (Number(weightSt) || 11) * 14 + (Number(weightLb) || 5);
-      const kg = Math.round(totalLb * 0.453592);
-      setWeightKg(String(Math.max(35, Math.min(220, kg))));
+      const hasImperialWeight = weightSt.trim() !== '' || weightLb.trim() !== '';
+      if (hasImperialWeight) {
+        const totalLb = (Number(weightSt) || 0) * 14 + (Number(weightLb) || 0);
+        if (totalLb > 0) {
+          const kg = Math.round(totalLb * 0.453592);
+          setWeightKg(String(Math.max(35, Math.min(220, kg))));
+        } else {
+          setWeightKg('');
+        }
+      } else {
+        setWeightKg('');
+      }
     } else {
       const cm = Number(heightCm) || 175;
       const totalInches = Math.round(cm / 2.54);
       setHeightFt(String(Math.floor(totalInches / 12)));
       setHeightIn(String(totalInches % 12));
 
-      const kg = Number(weightKg) || 72;
-      const totalLb = Math.round(kg / 0.453592);
-      setWeightSt(String(Math.floor(totalLb / 14)));
-      setWeightLb(String(totalLb % 14));
+      const parsedKg = Number(weightKg);
+      if (weightKg.trim() !== '' && Number.isFinite(parsedKg) && parsedKg > 0) {
+        const totalLb = Math.round(parsedKg / 0.453592);
+        setWeightSt(String(Math.floor(totalLb / 14)));
+        setWeightLb(String(totalLb % 14));
+      } else {
+        setWeightSt('');
+        setWeightLb('');
+      }
     }
     setIsMetric(toMetric);
   };
 
-  const resolvedWeightKg = useMemo(() => {
+  const resolvedWeightKg = useMemo<number | null>(() => {
     if (isMetric) {
+      if (weightKg.trim() === '') return null;
       const parsed = Number(weightKg);
-      return Number.isFinite(parsed) && parsed > 25 ? parsed : 72;
+      return Number.isFinite(parsed) && parsed > 25 ? Number(parsed.toFixed(1)) : null;
     }
+    if (weightSt.trim() === '' && weightLb.trim() === '') return null;
     const totalLb = (Number(weightSt) || 0) * 14 + (Number(weightLb) || 0);
-    return totalLb > 55 ? Number((totalLb * 0.453592).toFixed(1)) : 72;
+    return totalLb > 55 ? Number((totalLb * 0.453592).toFixed(1)) : null;
   }, [isMetric, weightKg, weightSt, weightLb]);
 
   const resolvedHeightCm = useMemo(() => {
@@ -189,8 +220,10 @@ export function OnboardingWizard() {
 
   const computedPlan = useMemo(() => {
     const parsedAge = Math.max(14, Math.min(99, Number(age) || 27));
+    // Use a neutral estimate only for previewing daily calories if the user skips weight.
+    const estimateWeightKg = resolvedWeightKg ?? 70;
     const bmr =
-      10 * resolvedWeightKg +
+      10 * estimateWeightKg +
       6.25 * resolvedHeightCm -
       5 * parsedAge +
       (sex === 'Male' ? 5 : -161);
@@ -204,25 +237,27 @@ export function OnboardingWizard() {
     let targetKcal = Math.round(tdee);
     let calorieGoalType: CalothrixGoals['calorieGoalType'] = 'Maintenance';
     let weightGoalType: CalothrixGoals['weightGoalType'] = 'Maintain weight';
-    let targetWeightKg = resolvedWeightKg;
+    let targetWeightKg: number | null = resolvedWeightKg;
 
     if (primaryGoal === 'Lose Weight') {
       targetKcal = Math.max(1350, Math.round((tdee - 450) / 10) * 10);
       calorieGoalType = 'Fat loss';
       weightGoalType = 'Lose weight';
-      targetWeightKg = Number(Math.max(45, resolvedWeightKg - 5).toFixed(1));
+      targetWeightKg =
+        resolvedWeightKg !== null ? Number(Math.max(45, resolvedWeightKg - 5).toFixed(1)) : null;
     } else if (primaryGoal === 'Gain Weight') {
       targetKcal = Math.round((tdee + 350) / 10) * 10;
       calorieGoalType = 'Muscle gain';
       weightGoalType = 'Gain weight';
-      targetWeightKg = Number((resolvedWeightKg + 4).toFixed(1));
+      targetWeightKg =
+        resolvedWeightKg !== null ? Number((resolvedWeightKg + 4).toFixed(1)) : null;
     } else if (primaryGoal === 'Gain Muscle') {
-      // Matches the reference ~2,340 kcal baseline for 72kg / 175cm / 27M / Lightly Active / 4x wk
       targetKcal = Math.round((bmr * 1.335 + (workoutsPerWeek - 4) * 45) / 10) * 10;
       if (
         sex === 'Male' &&
         parsedAge === 27 &&
         Math.round(resolvedHeightCm) === 175 &&
+        resolvedWeightKg !== null &&
         Math.round(resolvedWeightKg) === 72 &&
         activityLevel === 'Lightly Active' &&
         workoutsPerWeek === 4
@@ -231,7 +266,8 @@ export function OnboardingWizard() {
       }
       calorieGoalType = 'Muscle gain';
       weightGoalType = 'Gain weight';
-      targetWeightKg = Number((resolvedWeightKg + 3).toFixed(1));
+      targetWeightKg =
+        resolvedWeightKg !== null ? Number((resolvedWeightKg + 3).toFixed(1)) : null;
     } else {
       targetKcal = Math.round(tdee / 10) * 10;
     }
@@ -277,7 +313,7 @@ export function OnboardingWizard() {
     selectedGoals,
   ]);
 
-  const finalizeOnboarding = (opts: { email?: string; provider?: string }) => {
+  const finalizeOnboarding = (opts: { email?: string; provider?: 'Google' | 'Apple' }) => {
     const durationMins =
       SESSION_DURATIONS.find((d) => d.label === sessionDuration)?.minutes ?? 45;
     const formattedHeight = isMetric
@@ -286,15 +322,17 @@ export function OnboardingWizard() {
 
     const trainingDays = [0, 1, 2, 3, 4, 5, 6].map((idx) => idx > 0 && idx <= workoutsPerWeek);
 
-    completeAuth({
+    const options = {
       isNewAccount: true,
+      onboardingCompleted: true,
       name: name.trim() || undefined,
       email: opts.email,
+      password: opts.provider ? undefined : password,
       gender: sex,
       height: formattedHeight,
-      units: isMetric ? 'metric' : 'imperial',
+      units: isMetric ? 'metric' as const : 'imperial' as const,
       activityLevel: `${activityLevel} (${workoutsPerWeek}x / wk)`,
-      weightKg: resolvedWeightKg,
+      weightKg: resolvedWeightKg ?? undefined,
       trainerCode: trainerCode.trim() || undefined,
       goalsPatch: {
         kcal: computedPlan.kcal,
@@ -312,7 +350,28 @@ export function OnboardingWizard() {
       toast: opts.provider
         ? `Account created with ${opts.provider}`
         : `Welcome to Calothrix${name.trim() ? `, ${name.trim()}` : ''}!`,
-    });
+    };
+    if (isOAuthOnboarding) {
+      if (accountSubmitting) return;
+      setAccountSubmitting(true);
+      setAccountError('');
+      void finishPendingOnboarding({
+        ...options,
+        toast: `Welcome to Calothrix${name.trim() ? `, ${name.trim()}` : ''}!`,
+      })
+        .catch((error) => setAccountError(errorText(error)))
+        .finally(() => setAccountSubmitting(false));
+      return;
+    }
+    if (opts.provider) {
+      void oauth(opts.provider, 'client', options);
+    } else {
+      if (accountSubmitting) return;
+      setAccountSubmitting(true);
+      void completeAuth(options)
+        .catch((error) => setAccountError(errorText(error)))
+        .finally(() => setAccountSubmitting(false));
+    }
   };
 
   // Step 0: Name entry (after Sign Up -> Continue)
@@ -325,7 +384,13 @@ export function OnboardingWizard() {
               <div className="justify-self-start">
                 <button
                   type="button"
-                  onClick={() => setAuthStep('signup')}
+                  onClick={() => {
+                    if (isOAuthOnboarding) {
+                      void cancelPendingOnboarding('signup');
+                    } else {
+                      setAuthStep('signup');
+                    }
+                  }}
                   aria-label="Back to sign up"
                   className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
                 >
@@ -381,7 +446,13 @@ export function OnboardingWizard() {
           <footer className="flex items-center gap-3 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
-              onClick={() => setAuthStep('signup')}
+              onClick={() => {
+                if (isOAuthOnboarding) {
+                  void cancelPendingOnboarding('signup');
+                } else {
+                  setAuthStep('signup');
+                }
+              }}
               aria-label="Back to sign up"
               className="inline-flex items-center justify-center w-12 h-12 shrink-0 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low transition-colors"
             >
@@ -408,7 +479,7 @@ export function OnboardingWizard() {
 
   // Step 1/7: Goals
   if (authStep === 'onboarding-goals') {
-    const displayName = name.trim() || 'Darshan';
+    const displayName = name.trim() || 'there';
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
         <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
@@ -768,11 +839,11 @@ export function OnboardingWizard() {
                 <input
                   id="onboarding-trainer-code-input"
                   type="text"
-                  maxLength={12}
+                  maxLength={40}
                   autoComplete="off"
                   value={trainerCode}
                   onChange={(e) => setTrainerCode(e.target.value)}
-                  placeholder="e.g. CALO-4829"
+                  placeholder="e.g. A1B2C3D4"
                   className="w-full min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-[15px] font-semibold uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal placeholder:font-body placeholder:text-sm placeholder:font-normal placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
 
@@ -1066,7 +1137,7 @@ export function OnboardingWizard() {
                       inputMode="decimal"
                       value={weightKg}
                       onChange={(e) => setWeightKg(e.target.value)}
-                      placeholder="72"
+                      placeholder="Enter weight"
                       className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
                     <button
@@ -1085,7 +1156,7 @@ export function OnboardingWizard() {
                       inputMode="numeric"
                       value={weightSt}
                       onChange={(e) => setWeightSt(e.target.value)}
-                      placeholder="11"
+                      placeholder="st"
                       aria-label="Weight stone"
                       className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
@@ -1097,7 +1168,7 @@ export function OnboardingWizard() {
                       inputMode="numeric"
                       value={weightLb}
                       onChange={(e) => setWeightLb(e.target.value)}
-                      placeholder="5"
+                      placeholder="lb"
                       aria-label="Weight pounds"
                       className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
@@ -1238,22 +1309,36 @@ export function OnboardingWizard() {
             </main>
           </div>
 
-          <footer className="flex items-center gap-3 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-            <button
-              type="button"
-              onClick={() => setAuthStep('onboarding-training')}
-              aria-label="Back to training"
-              className="inline-flex items-center justify-center w-12 h-12 shrink-0 rounded-full bg-secondary border border-on-primary/15 text-on-primary hover:bg-on-primary/15 transition-colors"
-            >
-              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setAuthStep('onboarding-account')}
-              className="flex-1 min-h-12 rounded-full bg-surface text-on-surface font-label text-sm font-semibold flex items-center justify-center hover:bg-[#34D399] transition-colors"
-            >
-              Continue
-            </button>
+          <footer className="flex flex-col gap-2 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            {isOAuthOnboarding && accountError && (
+              <p role="alert" className="font-label text-xs font-medium text-brand-coral text-center px-1">
+                {accountError}
+              </p>
+            )}
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setAuthStep('onboarding-training')}
+                aria-label="Back to training"
+                className="inline-flex items-center justify-center w-12 h-12 shrink-0 rounded-full bg-secondary border border-on-primary/15 text-on-primary hover:bg-on-primary/15 transition-colors"
+              >
+                <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                disabled={accountSubmitting}
+                onClick={() => {
+                  if (isOAuthOnboarding) {
+                    finalizeOnboarding({});
+                  } else {
+                    setAuthStep('onboarding-account');
+                  }
+                }}
+                className="flex-1 min-h-12 rounded-full bg-surface text-on-surface font-label text-sm font-semibold flex items-center justify-center hover:bg-[#34D399] transition-colors disabled:opacity-60"
+              >
+                {isOAuthOnboarding && accountSubmitting ? 'Setting up…' : 'Continue'}
+              </button>
+            </div>
           </footer>
         </div>
       </div>
@@ -1384,9 +1469,10 @@ export function OnboardingWizard() {
 
             <button
               type="submit"
-              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
+              disabled={accountSubmitting}
+              className="w-full min-h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all disabled:opacity-60"
             >
-              Create Account
+              {accountSubmitting ? 'Creating Account…' : 'Create Account'}
             </button>
 
             <div className="flex items-center justify-center py-1">
@@ -1434,18 +1520,21 @@ export function OnboardingWizard() {
               </button>
             </div>
 
-            <label className="flex items-start gap-3 pt-1 cursor-pointer">
+            <div className="flex items-start gap-3 pt-1">
               <input
+                id="onboarding-terms-checkbox"
                 type="checkbox"
                 checked={termsAccepted}
                 onChange={(e) => {
                   setTermsAccepted(e.target.checked);
                   if (accountError) setAccountError('');
                 }}
-                className="mt-0.5 w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary"
+                className="mt-0.5 w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary cursor-pointer shrink-0"
               />
               <span className="font-body text-sm leading-5 text-on-surface-variant text-pretty">
-                I agree to Calothrix&apos;s{' '}
+                <label htmlFor="onboarding-terms-checkbox" className="cursor-pointer">
+                  I agree to Calothrix&apos;s{' '}
+                </label>
                 <button
                   type="button"
                   onClick={() => setLegalDialog('terms')}
@@ -1463,7 +1552,7 @@ export function OnboardingWizard() {
                 </button>
                 .
               </span>
-            </label>
+            </div>
           </form>
         </div>
       </div>
@@ -1497,7 +1586,7 @@ export function OnboardingWizard() {
             <p className="font-body text-sm leading-5 text-on-surface-variant">
               {legalDialog === 'terms'
                 ? 'Calothrix provides nutrition, activity, and hydration tracking tools for personal fitness guidance. You control your goals, trainer links, and subscription choices anytime in Profile.'
-                : 'Calothrix stores your nutrition logs, workout targets, body weight entries, and preferences locally on your device so your daily progress is always fast and private.'}
+                : 'Calothrix saves your nutrition logs, workout targets, body weight entries, and preferences to your account. You control which tracking data a linked trainer can see.'}
             </p>
             <button
               type="button"

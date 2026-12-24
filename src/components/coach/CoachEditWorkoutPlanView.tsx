@@ -141,9 +141,11 @@ export function CoachEditWorkoutPlanView({
 
   // Plan details
   const [planName, setPlanName] = useState(
-    client.planName.includes('·')
-      ? client.planName.split('·').slice(1).join('·').trim()
-      : client.planName
+    client.planName && client.planName !== 'No plan assigned'
+      ? client.planName.includes('·')
+        ? client.planName.split('·').slice(1).join('·').trim()
+        : client.planName
+      : ''
   );
   const [coachNote, setCoachNote] = useState(client.coachNote);
   const [goal, setGoal] = useState<WorkoutGoalOption>(() => inferWorkoutGoal(client.goalLabel));
@@ -1208,7 +1210,7 @@ export function CoachEditWorkoutPlanView({
             planName={planName}
             onPlanNameChange={setPlanName}
             planNamePlaceholder="e.g. Upper / Lower Hypertrophy"
-            contextLabel={`${client.weekLabel || 'Week 4'} · ${client.goalLabel}`}
+            contextLabel={client.weekLabel ? `${client.weekLabel} · ${client.goalLabel}` : client.goalLabel}
             goal={goal}
             onGoalChange={setGoal}
             daysPerWeek={activeTrainingDays.length}

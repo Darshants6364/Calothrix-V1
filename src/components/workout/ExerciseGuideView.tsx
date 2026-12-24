@@ -7,6 +7,7 @@ import {
   Pause,
   Play,
 } from 'lucide-react';
+import { useCalothrix } from '../../context/CalothrixContext';
 import {
   getAlternativeExercises,
   resolveExerciseGuide,
@@ -31,18 +32,22 @@ interface ExerciseGuideViewProps {
 
 const SAVED_EXERCISES_STORAGE_KEY = 'calothrix_saved_exercises_v1';
 
-function readSavedExercises(): Record<string, boolean> {
+function getSavedExercisesStorageKey(userId: string | null): string {
+  return userId ? `${SAVED_EXERCISES_STORAGE_KEY}:${userId}` : SAVED_EXERCISES_STORAGE_KEY;
+}
+
+function readSavedExercises(storageKey: string): Record<string, boolean> {
   try {
-    const raw = window.localStorage.getItem(SAVED_EXERCISES_STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
   } catch {
     return {};
   }
 }
 
-function writeSavedExercises(map: Record<string, boolean>) {
+function writeSavedExercises(storageKey: string, map: Record<string, boolean>) {
   try {
-    window.localStorage.setItem(SAVED_EXERCISES_STORAGE_KEY, JSON.stringify(map));
+    window.localStorage.setItem(storageKey, JSON.stringify(map));
   } catch {
     // ignore storage errors
   }
@@ -255,13 +260,19 @@ export function ExerciseGuideView({
     });
   }, [initialExerciseName, setsRepsOverride, muscleGroupOverride]);
 
+  const { userId } = useCalothrix();
+  const savedStorageKey = getSavedExercisesStorageKey(userId);
   const [gender, setGender] = useState<'male' | 'female'>('male');
   const [phase, setPhase] = useState<0 | 1>(0);
   const [playing, setPlaying] = useState(true);
   const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
   const [savedMap, setSavedMap] = useState<Record<string, boolean>>(() =>
-    readSavedExercises()
+    readSavedExercises(savedStorageKey)
   );
+
+  useEffect(() => {
+    setSavedMap(readSavedExercises(savedStorageKey));
+  }, [savedStorageKey]);
 
   const guide = useMemo(
     () => resolveExerciseGuide(activeExerciseName, activeOverrides),
@@ -301,7 +312,7 @@ export function ExerciseGuideView({
     const key = guide.title.toLowerCase();
     const next = { ...savedMap, [key]: !isSaved };
     setSavedMap(next);
-    writeSavedExercises(next);
+    writeSavedExercises(savedStorageKey, next);
     onShowToast?.(
       !isSaved ? `Saved ${guide.title} to your guides` : `Removed ${guide.title} from saved guides`
     );

@@ -16,6 +16,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { toISODate } from '../../context/CalothrixContext';
 import {
   EQUIPMENT_FILTERS,
   EXERCISE_CATALOG,
@@ -579,7 +580,7 @@ export function CoachCreateWorkoutView({
       prescribedMeals: [],
       weeklySchedule: schedule,
       assignedClientIds: [],
-      createdAtISO: savedPlan?.createdAtISO ?? new Date().toISOString().slice(0, 10),
+      createdAtISO: savedPlan?.createdAtISO ?? toISODate(new Date()),
     };
   };
 

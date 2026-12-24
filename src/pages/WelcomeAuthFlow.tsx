@@ -1,3 +1,4 @@
+import { errorText } from '../services/supabase';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Dumbbell, Eye, EyeOff, Lock, Mail, X } from 'lucide-react';
 import { OnboardingWizard } from '../components/OnboardingWizard';
@@ -22,16 +23,17 @@ const PROTEIN_BARS = [
 ];
 
 export function WelcomeAuthFlow() {
-  const { authStep, setAuthStep, completeAuth, userProfile } = useCalothrix();
+  const { authStep, setAuthStep, completeAuth, oauth } = useCalothrix();
 
   const [activeSlide, setActiveSlide] = useState(0);
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
   // Log In form state
-  const [loginEmail, setLoginEmail] = useState(userProfile.email || 'arjun@calothrix.app');
-  const [loginPassword, setLoginPassword] = useState('••••••••');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const scrollTimerRef = useRef<number | null>(null);
@@ -73,8 +75,9 @@ export function WelcomeAuthFlow() {
     }
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loginSubmitting) return;
     const trimmedEmail = loginEmail.trim();
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
       setLoginError('Enter a valid email address to log in.');
@@ -85,7 +88,14 @@ export function WelcomeAuthFlow() {
       return;
     }
     setLoginError('');
-    completeAuth({ email: trimmedEmail, toast: 'Welcome back to Calothrix' });
+    setLoginSubmitting(true);
+    try {
+      await completeAuth({ email: trimmedEmail, password: loginPassword, toast: 'Welcome back to Calothrix' });
+    } catch (error) {
+      setLoginError(errorText(error));
+    } finally {
+      setLoginSubmitting(false);
+    }
   };
 
   if (authStep.startsWith('onboarding-')) {
@@ -142,7 +152,7 @@ export function WelcomeAuthFlow() {
               <button
                 type="button"
                 onClick={() =>
-                  completeAuth({ toast: 'Signed in with Google' })
+                  oauth('Google')
                 }
                 className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
@@ -170,7 +180,7 @@ export function WelcomeAuthFlow() {
               <button
                 type="button"
                 onClick={() =>
-                  completeAuth({ toast: 'Signed in with Apple' })
+                  oauth('Apple')
                 }
                 className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
@@ -225,7 +235,7 @@ export function WelcomeAuthFlow() {
                 </button>
               </div>
               <p className="font-body text-sm leading-5 text-on-surface-variant">
-                Calothrix stores your nutrition logs, workout targets, body weight entries, and preferences locally on your device so your daily progress is always fast and private. You can export or reset your data anytime in Profile → Privacy.
+                Calothrix saves your nutrition logs, workout targets, body weight entries, and preferences to your account so you can access them across devices. Manage trainer access in Profile → Privacy.
               </p>
               <button
                 type="button"
@@ -318,9 +328,10 @@ export function WelcomeAuthFlow() {
 
               <button
                 type="submit"
-                className="w-full min-h-12 mt-1 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
+                disabled={loginSubmitting}
+                className="w-full min-h-12 mt-1 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all disabled:opacity-60"
               >
-                Log In
+                {loginSubmitting ? 'Logging in…' : 'Log In'}
               </button>
 
               <div className="flex items-center justify-center py-1">
@@ -331,7 +342,7 @@ export function WelcomeAuthFlow() {
 
               <button
                 type="button"
-                onClick={() => completeAuth({ toast: 'Signed in with Google' })}
+                onClick={() => oauth('Google')}
                 className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
@@ -357,7 +368,7 @@ export function WelcomeAuthFlow() {
 
               <button
                 type="button"
-                onClick={() => completeAuth({ toast: 'Signed in with Apple' })}
+                onClick={() => oauth('Apple')}
                 className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-current" aria-hidden="true">

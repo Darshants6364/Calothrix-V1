@@ -336,6 +336,10 @@ export function FoodDetailView({
                 src={food.imageUrl}
                 alt={food.name}
                 referrerPolicy="no-referrer"
+                onError={(e) => {
+                  const wrapper = e.currentTarget.parentElement;
+                  if (wrapper) wrapper.style.display = 'none';
+                }}
                 className="w-full h-full object-cover"
               />
             </div>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   Check,
@@ -13,17 +13,18 @@ import {
   X,
 } from 'lucide-react';
 import { TrackerHeader } from '../components/TrackerHeader';
-import { useCalothrix } from '../context/CalothrixContext';
+import { addDays, toISODate, useCalothrix } from '../context/CalothrixContext';
 import type { WeightRange } from '../types/calothrix';
 
 const RANGE_OPTIONS: WeightRange[] = ['1 Week', '1 Month', '3 Months', '1 Year', 'All'];
 
 export function WeightPage() {
   const {
+    todayDate,
     goals,
     weightEntries,
     latestWeight,
-    toggleWeightPhoto,
+    attachWeightPhoto,
     weightRange,
     setWeightRange,
     weightReturnPage,
@@ -33,36 +34,83 @@ export function WeightPage() {
 
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
   const [rangePickerOpen, setRangePickerOpen] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const photoTargetIdRef = useRef<string | null>(null);
 
   const sortedNewest = useMemo(
-    () => [...weightEntries].sort((a, b) => (a.dateISO < b.dateISO ? 1 : -1)),
+    () =>
+      [...weightEntries].sort((a, b) =>
+        a.dateISO === b.dateISO ? 0 : a.dateISO < b.dateISO ? 1 : -1
+      ),
     [weightEntries]
   );
 
   const chartOrdered = useMemo(() => {
-    const asc = [...weightEntries].sort((a, b) => (a.dateISO > b.dateISO ? 1 : -1));
-    if (weightRange === '1 Week') return asc.slice(-2);
-    if (weightRange === '1 Month') return asc.slice(-6);
-    return asc;
-  }, [weightEntries, weightRange]);
+    const asc = [...weightEntries].sort((a, b) =>
+      a.dateISO === b.dateISO ? 0 : a.dateISO > b.dateISO ? 1 : -1
+    );
+    if (weightRange === 'All') return asc;
+    const daysBack =
+      weightRange === '1 Week'
+        ? 7
+        : weightRange === '1 Month'
+        ? 30
+        : weightRange === '3 Months'
+        ? 90
+        : 365;
+    const cutoffISO = toISODate(addDays(todayDate, -daysBack));
+    const filtered = asc.filter((e) => e.dateISO >= cutoffISO);
+    return filtered.length > 0 ? filtered : asc.slice(-1);
+  }, [weightEntries, weightRange, todayDate]);
 
   const startKg = goals.weightStartKg;
   const goalKg = goals.weightGoalKg;
-  const diffKg = latestWeight - startKg;
-  const diffPct = ((diffKg / Math.max(0.1, startKg)) * 100).toFixed(1);
-  const sign = diffKg > 0 ? '+' : '';
+  const diffKg = latestWeight !== null && startKg !== null ? latestWeight - startKg : null;
+  const diffPct =
+    diffKg !== null && startKg !== null
+      ? ((diffKg / Math.max(0.1, startKg)) * 100).toFixed(1)
+      : null;
+  const sign = diffKg !== null && diffKg > 0 ? '+' : '';
 
-  const totalToLose = Math.max(0.1, startKg - goalKg);
-  const lost = startKg - latestWeight;
-  const progressPct = Math.max(0, Math.min(100, Math.round((lost / totalToLose) * 100)));
-  const remainingKg = Math.max(0, latestWeight - goalKg);
+  const isGainGoal = startKg !== null && goalKg !== null && goalKg > startKg;
+  const isMaintainGoal =
+    startKg !== null && goalKg !== null && Math.abs(goalKg - startKg) < 0.05;
+  const totalDelta =
+    startKg !== null && goalKg !== null ? Math.max(0.1, Math.abs(goalKg - startKg)) : null;
+  const moved =
+    startKg !== null && latestWeight !== null
+      ? isGainGoal
+        ? latestWeight - startKg
+        : startKg - latestWeight
+      : null;
+  const progressPct =
+    latestWeight !== null && startKg !== null && goalKg !== null && totalDelta !== null
+      ? isMaintainGoal
+        ? Math.abs(latestWeight - goalKg) <= 0.5
+          ? 100
+          : 0
+        : Math.max(0, Math.min(100, Math.round(((moved ?? 0) / totalDelta) * 100)))
+      : 0;
+  const remainingKg =
+    latestWeight !== null && goalKg !== null
+      ? isGainGoal
+        ? Math.max(0, goalKg - latestWeight)
+        : isMaintainGoal
+        ? Math.abs(latestWeight - goalKg)
+        : Math.max(0, latestWeight - goalKg)
+      : null;
 
   // Chart geometry
   const chartData = useMemo(() => {
     const weights = chartOrdered.map((e) => e.weight);
-    const rawMin = Math.min(goalKg, ...weights, 65);
-    const rawMax = Math.max(startKg, ...weights, 74);
-    const minVal = Math.floor(rawMin);
+    const bounds = [...weights];
+    if (goalKg !== null) bounds.push(goalKg);
+    if (startKg !== null) bounds.push(startKg);
+
+    const hasBounds = bounds.length > 0;
+    const rawMin = hasBounds ? Math.min(...bounds) - 1 : 0;
+    const rawMax = hasBounds ? Math.max(...bounds) + 1 : 10;
+    const minVal = Math.max(0, Math.floor(rawMin));
     const maxVal = Math.ceil(rawMax);
     const span = Math.max(3, maxVal - minVal);
     const yTicks = [
@@ -103,8 +151,9 @@ export function WeightPage() {
       pts,
       lineD,
       areaD,
-      goalY: mapY(goalKg),
+      goalY: goalKg !== null ? mapY(goalKg) : null,
       yTicks,
+      hasBounds,
     };
   }, [chartOrdered, goalKg, startKg]);
 
@@ -118,11 +167,87 @@ export function WeightPage() {
   };
 
   const handleShare = () => {
-    const summary = `Calothrix Weight: ${latestWeight.toFixed(1)} kg (${sign}${diffKg.toFixed(1)} kg toward ${goalKg.toFixed(1)} kg goal)`;
+    const currentText = latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set';
+    const goalText = goalKg !== null ? `${goalKg.toFixed(1)} kg goal` : 'no goal set';
+    const changeText = diffKg !== null ? ` (${sign}${diffKg.toFixed(1)} kg toward ${goalText})` : ` (${goalText})`;
+    const summary = `Calothrix Weight: ${currentText}${changeText}`;
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       navigator.clipboard.writeText(summary).catch(() => {});
     }
-    showToast('Weight summary ready to share');
+    showToast('Weight summary copied');
+  };
+
+  const handleExportEntries = () => {
+    if (sortedNewest.length === 0) {
+      showToast('No weight entries to export yet');
+      return;
+    }
+    try {
+      const header = 'date,weight_kg';
+      const rows = sortedNewest.map(
+        (entry) => `${entry.dateISO},${entry.weight.toFixed(1)}`
+      );
+      const blob = new Blob([[header, ...rows].join('\n')], {
+        type: 'text/csv;charset=utf-8;',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'calothrix-weight-entries.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Weight entries exported');
+    } catch {
+      showToast('Could not export entries right now');
+    }
+  };
+
+  const handleOpenEntryPhoto = (entryId: string) => {
+    photoTargetIdRef.current = entryId;
+    if (photoInputRef.current) {
+      photoInputRef.current.value = '';
+      photoInputRef.current.click();
+    }
+  };
+
+  const handleEntryPhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const targetId = photoTargetIdRef.current;
+    photoTargetIdRef.current = null;
+    if (!file || !targetId) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('Please choose an image file');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => showToast('Could not load selected photo');
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) {
+        showToast('Could not load selected photo');
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => attachWeightPhoto(targetId, dataUrl);
+      img.onload = () => {
+        const maxDim = 640;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          attachWeightPhoto(targetId, dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        attachWeightPhoto(targetId, canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
   };
 
   const backLabel =
@@ -192,7 +317,7 @@ export function WeightPage() {
         >
           <div className="flex flex-col items-start px-2.5 sm:px-3 border-r border-outline-variant min-w-0">
             <span className="font-title text-base sm:text-lg font-semibold text-on-surface tabular-nums">
-              {startKg.toFixed(1)} kg
+              {startKg !== null ? `${startKg.toFixed(1)} kg` : 'Not set'}
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1">
               Start
@@ -201,7 +326,7 @@ export function WeightPage() {
 
           <div className="flex flex-col items-start px-2.5 sm:px-3 border-r border-outline-variant min-w-0">
             <span className="font-title text-base sm:text-lg font-semibold text-on-surface tabular-nums">
-              {latestWeight.toFixed(1)} kg
+              {latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set'}
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1">
               Current
@@ -211,15 +336,17 @@ export function WeightPage() {
           <div className="flex flex-col items-start px-2.5 sm:px-3 min-w-0">
             <span
               className={`font-title text-base sm:text-lg font-semibold tabular-nums ${
-                diffKg <= 0 ? 'text-brand-green' : 'text-brand-coral'
+                diffKg === null
+                  ? 'text-on-surface-variant'
+                  : diffKg <= 0
+                  ? 'text-brand-green'
+                  : 'text-brand-coral'
               }`}
             >
-              {sign}
-              {diffKg.toFixed(1)} kg
+              {diffKg !== null ? `${sign}${diffKg.toFixed(1)} kg` : 'Not set'}
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1 truncate max-w-full">
-              Change ({sign}
-              {diffPct}%)
+              {diffPct !== null ? `Change (${sign}${diffPct}%)` : 'Change'}
             </span>
           </div>
         </section>
@@ -235,14 +362,16 @@ export function WeightPage() {
                 <span className="font-title text-[15px] font-semibold text-on-surface">Progress trend</span>
                 <span className="font-label text-xs text-on-surface-variant tabular-nums">
                   {chartOrdered.length > 0
-                    ? `${chartOrdered[0].shortDate} – ${chartOrdered[chartOrdered.length - 1].shortDate} · Goal ${goalKg.toFixed(1)} kg`
-                    : `Goal ${goalKg.toFixed(1)} kg`}
+                    ? `${chartOrdered[0].shortDate} – ${chartOrdered[chartOrdered.length - 1].shortDate} · Goal ${goalKg !== null ? `${goalKg.toFixed(1)} kg` : 'Not set'}`
+                    : `Goal ${goalKg !== null ? `${goalKg.toFixed(1)} kg` : 'Not set'}`}
                 </span>
               </div>
               <span className="font-mono text-xs font-medium px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface tabular-nums">
                 {activePoint
                   ? `${activePoint.weight.toFixed(1)} kg · ${activePoint.shortDate}`
-                  : `${latestWeight.toFixed(1)} kg`}
+                  : latestWeight !== null
+                  ? `${latestWeight.toFixed(1)} kg`
+                  : 'Not set'}
               </span>
             </div>
 
@@ -278,16 +407,30 @@ export function WeightPage() {
                 ))}
 
                 {/* Goal dashed line */}
-                <line
-                  x1="34"
-                  y1={chartData.goalY}
-                  x2="312"
-                  y2={chartData.goalY}
-                  stroke="#15803D"
-                  strokeWidth="1.25"
-                  strokeDasharray="4 4"
-                  opacity="0.65"
-                />
+                {chartData.goalY !== null && (
+                  <line
+                    x1="34"
+                    y1={chartData.goalY}
+                    x2="312"
+                    y2={chartData.goalY}
+                    stroke="#15803D"
+                    strokeWidth="1.25"
+                    strokeDasharray="4 4"
+                    opacity="0.65"
+                  />
+                )}
+                {!chartData.hasBounds && (
+                  <text
+                    x="173"
+                    y="76"
+                    textAnchor="middle"
+                    fill="#686D78"
+                    fontSize="12"
+                    fontFamily="Instrument Sans, sans-serif"
+                  >
+                    No weight logs yet
+                  </text>
+                )}
 
                 {chartData.areaD && <path d={chartData.areaD} fill="url(#weightAreaGradReact)" />}
                 {chartData.lineD && (
@@ -338,11 +481,13 @@ export function WeightPage() {
                 <div className="flex items-center gap-1.5">
                   <Flag className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
                   <span className="font-label text-xs font-semibold text-on-surface">
-                    Goal: {goalKg.toFixed(1)} kg
+                    Goal: {goalKg !== null ? `${goalKg.toFixed(1)} kg` : 'Not set'}
                   </span>
                 </div>
                 <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
-                  {remainingKg.toFixed(1)} kg to go · {progressPct}%
+                  {remainingKg !== null
+                    ? `${remainingKg.toFixed(1)} kg to go · ${progressPct}%`
+                    : 'Not set'}
                 </span>
               </div>
               <div className="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
@@ -365,7 +510,7 @@ export function WeightPage() {
               </div>
               <button
                 type="button"
-                onClick={() => showToast('Entries exported')}
+                onClick={handleExportEntries}
                 aria-label="Export entries"
                 className="w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-100"
               >
@@ -374,11 +519,21 @@ export function WeightPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              {sortedNewest.map((entry, idx) => {
-                const prev = sortedNewest[idx + 1];
-                const delta = prev ? entry.weight - prev.weight : null;
-                const deltaSign = delta !== null && delta > 0 ? '+' : '';
-                const isLoss = delta !== null && delta <= 0;
+              {sortedNewest.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-outline-variant bg-surface px-4 py-6 text-center">
+                  <p className="font-title text-[15px] font-semibold text-on-surface">
+                    No weight logs yet
+                  </p>
+                  <p className="font-body text-xs text-on-surface-variant mt-1">
+                    Tap the + button to record your first weigh-in.
+                  </p>
+                </div>
+              ) : (
+                sortedNewest.map((entry, idx) => {
+                  const prev = sortedNewest[idx + 1];
+                  const delta = prev ? entry.weight - prev.weight : null;
+                  const deltaSign = delta !== null && delta > 0 ? '+' : '';
+                  const isLoss = delta !== null && delta <= 0;
 
                 return (
                   <article
@@ -410,15 +565,15 @@ export function WeightPage() {
 
                     <button
                       type="button"
-                      onClick={() => toggleWeightPhoto(entry.id)}
-                      aria-label={entry.hasPhoto ? 'Progress photo attached' : 'Add progress photo'}
+                      onClick={() => handleOpenEntryPhoto(entry.id)}
+                      aria-label={entry.hasPhoto || entry.photoDataUrl ? 'Replace progress photo' : 'Add progress photo'}
                       className={`w-10 h-10 rounded-xl border border-outline-variant flex items-center justify-center shrink-0 active:scale-95 transition-all duration-100 ${
-                        entry.hasPhoto
+                        entry.hasPhoto || entry.photoDataUrl
                           ? 'bg-surface-container-low text-on-surface'
                           : 'bg-surface text-on-surface-variant hover:text-on-surface'
                       }`}
                     >
-                      {entry.hasPhoto ? (
+                      {entry.hasPhoto || entry.photoDataUrl ? (
                         <ImageIcon className="w-5 h-5" aria-hidden="true" />
                       ) : (
                         <ImagePlus className="w-5 h-5" aria-hidden="true" />
@@ -426,8 +581,15 @@ export function WeightPage() {
                     </button>
                   </article>
                 );
-              })}
+              }))}
             </div>
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleEntryPhotoChange}
+              className="hidden"
+            />
           </section>
         </div>
       </main>

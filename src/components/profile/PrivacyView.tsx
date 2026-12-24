@@ -12,11 +12,10 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
 
   const shareNutritionWithTrainer = userProfile.shareNutritionWithTrainer ?? true;
   const shareWorkoutActivity = userProfile.shareWorkoutActivity ?? true;
-  const profileVisibility = userProfile.profileVisibility ?? 'Private';
-  const usageAnalytics = userProfile.usageAnalytics ?? false;
+  const profileVisibility = userProfile.profileVisibility ?? 'Trainer only';
 
   const toggleSwitch = (
-    key: 'shareNutritionWithTrainer' | 'shareWorkoutActivity' | 'usageAnalytics',
+    key: 'shareNutritionWithTrainer' | 'shareWorkoutActivity',
     current: boolean,
     label: string
   ) => {
@@ -26,7 +25,6 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
   };
 
   const handleExportData = () => {
-    showToast('Preparing your data export...');
     try {
       const payload = {
         exportedAt: new Date().toISOString(),
@@ -44,9 +42,10 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Data export downloaded');
     } catch {
-      // Fallback already shows toast
+      showToast('Could not export data right now');
     }
   };
 
@@ -163,44 +162,11 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
             </div>
           </section>
 
-          {/* Data & Permissions Section */}
-          <section aria-label="Data and permissions" className="flex flex-col gap-1.5">
-            <h2 className="font-title text-lg font-semibold text-on-surface">
-              Data &amp; permissions
-            </h2>
+          {/* Data Section */}
+          <section aria-label="Data" className="flex flex-col gap-1.5">
+            <h2 className="font-title text-lg font-semibold text-on-surface">Data</h2>
 
             <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface">
-                  Health data access
-                </span>
-                <span className="font-label text-xs font-semibold text-brand-green">Allowed</span>
-              </div>
-
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface">
-                  Usage analytics
-                </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={usageAnalytics}
-                  aria-label="Usage analytics"
-                  onClick={() =>
-                    toggleSwitch('usageAnalytics', usageAnalytics, 'Usage analytics')
-                  }
-                  className={`relative w-11 h-6 rounded-full transition-colors duration-100 shrink-0 ${
-                    usageAnalytics ? 'bg-primary' : 'bg-surface-container-high'
-                  }`}
-                >
-                  <span
-                    className={`block w-5 h-5 rounded-full bg-surface transition-transform duration-100 ${
-                      usageAnalytics ? 'translate-x-[22px]' : 'translate-x-[2px]'
-                    }`}
-                  />
-                </button>
-              </div>
-
               <button
                 type="button"
                 onClick={handleExportData}

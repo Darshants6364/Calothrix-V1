@@ -1771,6 +1771,7 @@ export function buildLiveUserClient(params: {
   trackedExercises: TrackedExercise[];
   clientDisplayName: string;
   coachNote?: string;
+  includeSeedMeals?: boolean;
 }): CoachClient {
   const {
     todayDate,
@@ -1786,12 +1787,13 @@ export function buildLiveUserClient(params: {
     trackedExercises,
     clientDisplayName,
     coachNote,
+    includeSeedMeals = true,
   } = params;
 
   const dates = makePastDates(todayDate);
   const todayISO = toISODate(todayDate);
   const sortedWeightsAsc = [...weightEntries].sort((a, b) => (a.dateISO > b.dateISO ? 1 : -1));
-  const latestWeight = sortedWeightsAsc[sortedWeightsAsc.length - 1]?.weight ?? goals.weightStartKg;
+  const latestWeight = sortedWeightsAsc[sortedWeightsAsc.length - 1]?.weight ?? goals.weightStartKg ?? 0;
 
   const waterByDate = new Map(waterDays.map((w) => [w.dateISO, w.ml]));
   const weightByDate = new Map(weightEntries.map((w) => [w.dateISO, w.weight]));
@@ -1888,33 +1890,57 @@ export function buildLiveUserClient(params: {
     initials,
     avatarTone: 'lime',
     isLiveUserSync: true,
-    goalLabel: `${goals.calorieGoalType || goals.weightGoalType || 'Body Recomp'} · ${goals.weeklyPace || '0.5 kg / week'}`,
+    goalLabel: (() => {
+      const type = goals.calorieGoalType || goals.weightGoalType;
+      const pace = goals.weeklyPace;
+      if (type && pace) return `${type} · ${pace}`;
+      if (type) return type;
+      return includeSeedMeals ? 'Body Recomp · 0.5 kg / week' : 'No goal set yet';
+    })(),
     dietPreference: 'User App Live Sync',
     status: isTodayRest ? 'rest' : todayKcal > 0 ? 'ontrack' : 'review',
     statusLabel: isTodayRest ? 'Rest Day' : todayKcal > 0 ? 'Live Sync' : 'Check-in',
-    weekLabel: 'Week 2',
-    totalWeeks: 12,
-    streakDays: Math.max(1, days7.filter((d) => d.meals.length > 0).length),
-    startWeightKg: goals.weightStartKg,
+    weekLabel: includeSeedMeals ? 'Week 2' : '',
+    totalWeeks: includeSeedMeals ? 12 : 0,
+    streakDays: (() => {
+      const hasActivity = (iso: string): boolean => {
+        const kcal = (mealsByDate[iso] ?? []).reduce((s, m) => s + m.kcal, 0);
+        if (kcal > 0) return true;
+        if ((workoutMinutesByDate[iso] ?? 0) > 0) return true;
+        return Boolean(completedWorkoutsByDate[iso]);
+      };
+      const startOffset = hasActivity(todayISO) ? 0 : -1;
+      let count = 0;
+      for (let i = startOffset; i >= -3650; i -= 1) {
+        const d = new Date(todayDate);
+        d.setDate(d.getDate() + i);
+        if (!hasActivity(toISODate(d))) break;
+        count += 1;
+      }
+      return count;
+    })(),
+    startWeightKg: goals.weightStartKg ?? undefined,
     kcalTarget: goals.kcal,
     proteinTarget: goals.protein,
     carbsTarget: goals.carbs,
     fatTarget: goals.fat,
     fibreTarget: goals.fibre,
     waterTargetMl: goals.waterGoalMl,
-    mealsPerDay: 4,
+    mealsPerDay: includeSeedMeals ? 4 : undefined,
     currentWeightKg: latestWeight,
-    targetWeightKg: goals.weightGoalKg,
+    targetWeightKg: goals.weightGoalKg ?? 0,
     weightHistory7d,
-    planName: workoutPlan ? `${workoutPlan.goal} · ${workoutPlan.split}` : 'Custom User Plan',
+    planName: workoutPlan ? `${workoutPlan.goal} · ${workoutPlan.split}` : 'No plan assigned',
     lastCheckIn:
-      todayMeals.length > 0
-        ? `Live synced ${todayMeals.length} meal${todayMeals.length === 1 ? '' : 's'} today (${todayKcal.toLocaleString()} kcal) · ${Math.round(waterByDate.get(todayISO) ?? 0)} ml water`
-        : 'Live app connected · Waiting for today’s meal logs',
+      todayMeals.length > 0 || Boolean(completedWorkoutsByDate[todayISO])
+        ? `Synced ${todayMeals.length} meal${todayMeals.length === 1 ? '' : 's'} today (${todayKcal.toLocaleString()} kcal) · ${Math.round(waterByDate.get(todayISO) ?? 0)} ml water${completedWorkoutsByDate[todayISO] ? ' · Workout logged' : ''}`
+        : 'Connected · Waiting for today’s logs',
     coachNote:
       coachNote ||
-      'Synced directly with the user tracker. Adjustments to targets update the user diary & targets.',
-    prescribedMeals: [
+      (includeSeedMeals
+        ? 'Synced directly with the client app. Target updates appear on the client side.'
+        : ''),
+    prescribedMeals: !includeSeedMeals ? [] : [
       {
         id: 'pm-live-b1',
         slot: 'breakfast',
@@ -2004,35 +2030,39 @@ export function buildLiveUserClient(params: {
         fibre: 6,
       },
     ],
-    progressPhotos: [
-      {
-        id: 'live-wk1',
-        label: 'Week 1',
-        imageUrl: week1Photo,
-        weightKg: goals.weightStartKg,
-        dateLabel: 'Start',
-      },
-      {
-        id: 'live-wk2',
-        label: 'Current',
-        imageUrl: week4Photo,
-        weightKg: latestWeight,
-        dateLabel: 'Today',
-      },
-    ],
+    progressPhotos: includeSeedMeals
+      ? [
+          {
+            id: 'live-wk1',
+            label: 'Week 1',
+            imageUrl: week1Photo,
+            weightKg: goals.weightStartKg ?? 0,
+            dateLabel: 'Start',
+          },
+          {
+            id: 'live-wk2',
+            label: 'Current',
+            imageUrl: week4Photo,
+            weightKg: latestWeight,
+            dateLabel: 'Today',
+          },
+        ]
+      : [],
     days7,
     weeklySchedule:
       workoutPlan?.days ??
-      createScheduleFromPreset([], 'live'),
+      (includeSeedMeals ? createScheduleFromPreset([], 'live') : []),
     trackedPrs: trackedExercises,
-    messages: [
-      {
-        id: 'm-live-1',
-        sender: 'client',
-        text: 'My meals, macros, water, weight, and workouts are synced live with your Coach Hub.',
-        timeLabel: 'Live',
-      },
-    ],
+    messages: includeSeedMeals
+      ? [
+          {
+            id: 'm-live-1',
+            sender: 'client',
+            text: 'My meals, macros, water, weight, and workouts are synced live with your Coach Hub.',
+            timeLabel: 'Live',
+          },
+        ]
+      : [],
   };
 }
 

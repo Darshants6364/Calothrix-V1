@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -7,6 +7,7 @@ import {
   Dumbbell,
   Edit3,
   Loader2,
+  Lock,
   MessageSquare,
   Play,
   Plus,
@@ -120,7 +121,7 @@ interface CoachClientDetailViewProps {
   ) => void;
   onUpdateDayComment: (clientId: string, dateISO: string, comment: string) => void;
   onUpdateWeeklySchedule: (clientId: string, schedule: WorkoutPlanDay[]) => void;
-  onSendMessage: (clientId: string, text: string) => void;
+  onSendMessage: (clientId: string, text: string) => Promise<void>;
   onShowToast: (msg: string) => void;
 }
 
@@ -142,6 +143,9 @@ export function CoachClientDetailView({
 }: CoachClientDetailViewProps) {
   const [screen, setScreen] = useState<ClientPageScreen>(initialScreen);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [client.avatarUrl]);
   const [selectedNutritionMealId, setSelectedNutritionMealId] = useState<string | null>(null);
   const [brokenMealImgs, setBrokenMealImgs] = useState<Record<string, boolean>>({});
   const [selectedDayIdx, setSelectedDayIdx] = useState<number>(
@@ -265,7 +269,9 @@ export function CoachClientDetailView({
       : client.planName;
     const workoutTitle = client.planName.includes('·')
       ? client.planName.split('·').slice(1).join('·').trim()
-      : `${trainingDays.length}-Day Split`;
+      : trainingDays.length > 0
+      ? `${trainingDays.length}-Day Split`
+      : 'No split assigned';
 
     const prescribedList = client.prescribedMeals ?? [];
     const slotCounts = (
@@ -283,13 +289,7 @@ export function CoachClientDetailView({
       .filter((item): item is string => Boolean(item));
 
     const assignedSlotsText =
-      slotCounts.length > 0
-        ? slotCounts.join(' · ')
-        : client.mealsPerDay === 5
-        ? 'Breakfast · Snack · Lunch · Snack · Dinner'
-        : client.mealsPerDay === 3
-        ? 'Breakfast · Lunch · Dinner'
-        : 'Breakfast · Lunch · Snack · Dinner';
+      slotCounts.length > 0 ? slotCounts.join(' · ') : 'None assigned yet';
 
     return {
       todayLog,
@@ -305,7 +305,7 @@ export function CoachClientDetailView({
       nutritionTitle,
       workoutTitle,
       assignedSlotsText,
-      mealsPerDay: client.mealsPerDay ?? 4,
+      mealsPerDay: client.mealsPerDay ?? 0,
     };
   }, [client]);
 
@@ -471,12 +471,14 @@ export function CoachClientDetailView({
     onShowToast(`Added ${items.length} ${items.length === 1 ? 'lift' : 'lifts'} to ${activeSplitDay?.dayShort}`);
   };
 
-  const handleSendDirectMessage = (e: React.FormEvent) => {
+  const handleSendDirectMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = messageDraft.trim();
     if (!trimmed) return;
-    onSendMessage(client.id, trimmed);
-    setMessageDraft('');
+    try {
+      await onSendMessage(client.id, trimmed);
+      setMessageDraft((current) => current.trim() === trimmed ? '' : current);
+    } catch { /* The persisted-send handler reports the error; leave the draft in place. */ }
   };
 
   const DaySelectorStrip = (
@@ -726,6 +728,21 @@ export function CoachClientDetailView({
 
           {/* Main Content */}
           <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+            {client.hasSharedData === false && (
+              <div className="rounded-2xl bg-surface-container-low border border-outline-variant/80 px-4 py-3 flex items-start gap-3">
+                <span className="w-8 h-8 rounded-full bg-surface border border-outline-variant flex items-center justify-center shrink-0 mt-0.5">
+                  <Lock className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
+                </span>
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-title text-sm font-semibold text-on-surface">
+                    Client hasn’t shared tracking data yet
+                  </span>
+                  <span className="font-body text-xs text-on-surface-variant leading-relaxed">
+                    {client.name.split(' ')[0]} can enable sharing from Profile → Privacy. You can still assign nutrition plans, workout splits, and send messages anytime.
+                  </span>
+                </div>
+              </div>
+            )}
             {/* Client Snapshot Card (Taps -> Progress Page) */}
             <button
               type="button"
@@ -754,11 +771,13 @@ export function CoachClientDetailView({
                     {!client.goalLabel.includes('Week') && weekSuffix ? weekSuffix : ''}
                   </span>
                   <span className="font-body text-sm text-on-surface-variant tabular-nums truncate">
-                    {client.currentWeightKg.toFixed(1)} kg ({overviewStats.weightDeltaStr}) ·{' '}
-                    {overviewStats.displayWaterL} / {overviewStats.targetWaterL} L
+                    {client.currentWeightKg > 0
+                      ? `${client.currentWeightKg.toFixed(1)} kg (${overviewStats.weightDeltaStr})`
+                      : 'Weight not set'}{' '}
+                    · {overviewStats.displayWaterL} / {overviewStats.targetWaterL} L
                   </span>
                   <span className="font-label text-xs text-on-surface-variant truncate">
-                    {client.dietPreference} · {client.streakDays ?? 7}-day streak
+                    {client.dietPreference} · {client.streakDays ?? 0}-day streak
                   </span>
                 </div>
               </div>
@@ -777,7 +796,10 @@ export function CoachClientDetailView({
                       Nutrition Plan
                     </h2>
                     <span className="font-label text-xs text-on-surface-variant truncate">
-                      {overviewStats.nutritionTitle} · {overviewStats.mealsPerDay} meals/day
+                      {overviewStats.nutritionTitle}
+                      {overviewStats.mealsPerDay > 0
+                        ? ` · ${overviewStats.mealsPerDay} meals/day`
+                        : ' · No meals assigned'}
                       {weekSuffix}
                     </span>
                   </div>
@@ -905,11 +927,15 @@ export function CoachClientDetailView({
                           ? latestW.focusHeadline
                           : overviewStats.todayScheduled && !overviewStats.todayScheduled.isRest
                           ? `${overviewStats.todayScheduled.dayName} — ${overviewStats.todayScheduled.focus}`
+                          : client.weeklySchedule.length === 0
+                          ? 'No workout plan assigned yet'
                           : 'Rest & Active Recovery'}
                       </span>
                       <span className="font-label text-xs text-on-surface-variant tabular-nums truncate">
                         {latestW
                           ? `${isLatestToday ? 'Completed today' : overviewStats.latestCompletedDay?.shortDate} · ${latestW.durationMinutes} min · ${latestW.exercises.length} exercises`
+                          : client.weeklySchedule.length === 0
+                          ? 'Tap Edit Plan to assign a workout split'
                           : 'Tap to inspect 7-day log & split'}
                       </span>
                     </div>
@@ -1009,7 +1035,9 @@ export function CoachClientDetailView({
                   <span className="font-body text-sm text-on-surface-variant">
                     <strong className="text-on-surface font-semibold">Nutrition:</strong>{' '}
                     {aiAnalysis?.nutritionInsights[0] ??
-                      `${overviewStats.todayTotals.protein} / ${client.proteinTarget}g protein logged with ${overviewStats.remainingKcal.toLocaleString()} kcal remaining today.`}
+                      (client.proteinTarget > 0 || client.kcalTarget > 0
+                        ? `${overviewStats.todayTotals.protein} / ${client.proteinTarget}g protein logged with ${overviewStats.remainingKcal.toLocaleString()} kcal remaining today.`
+                        : 'No nutrition targets set yet.')}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
@@ -1020,9 +1048,11 @@ export function CoachClientDetailView({
                   <span className="font-body text-sm text-on-surface-variant">
                     <strong className="text-on-surface font-semibold">Training:</strong>{' '}
                     {aiAnalysis?.workoutInsights[0] ??
-                      `${client.streakDays ?? 7}-day streak active${
-                        latestW ? `; ${latestW.focusHeadline} finished in ${latestW.durationMinutes} min` : ''
-                      }${overviewStats.latestPr ? ` (${overviewStats.latestPr.bestText})` : ''}.`}
+                      ((client.streakDays ?? 0) > 0 || latestW
+                        ? `${client.streakDays ?? 0}-day streak active${
+                            latestW ? `; ${latestW.focusHeadline} finished in ${latestW.durationMinutes} min` : ''
+                          }${overviewStats.latestPr ? ` (${overviewStats.latestPr.bestText})` : ''}.`
+                        : 'No workouts logged yet.')}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
@@ -1032,7 +1062,8 @@ export function CoachClientDetailView({
                   />
                   <span className="font-body text-sm text-on-surface-variant">
                     <strong className="text-on-surface font-semibold">Next step:</strong>{' '}
-                    {aiAnalysis?.recommendedTargets.rationale ?? client.coachNote}
+                    {aiAnalysis?.recommendedTargets.rationale ??
+                      (client.coachNote || 'Tap Edit Plan to assign targets or meals.')}
                   </span>
                 </li>
               </ul>
@@ -1100,6 +1131,14 @@ export function CoachClientDetailView({
           </header>
 
           <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+            {client.sharedNutrition === false && (
+              <div className="rounded-2xl bg-surface-container-low border border-outline-variant/80 px-3.5 py-2.5 flex items-center gap-2.5">
+                <Lock className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+                <span className="font-body text-xs text-on-surface-variant">
+                  Nutrition and body logs are currently private for this client.
+                </span>
+              </div>
+            )}
             {DaySelectorStrip}
 
             {/* Concentric Rings + Progress Bars */}
@@ -1395,6 +1434,14 @@ export function CoachClientDetailView({
           </header>
 
           <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+            {client.sharedWorkouts === false && (
+              <div className="rounded-2xl bg-surface-container-low border border-outline-variant/80 px-3.5 py-2.5 flex items-center gap-2.5">
+                <Lock className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+                <span className="font-body text-xs text-on-surface-variant">
+                  Completed workouts and exercise progress are currently private for this client.
+                </span>
+              </div>
+            )}
             {/* Weekly Program Strip */}
             <section className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3.5">
               <div className="flex items-center justify-between">
@@ -1433,14 +1480,14 @@ export function CoachClientDetailView({
                             : 'text-primary'
                         }`}
                       >
-                        {dayObj?.isRest ? 'Rest' : `${dayObj?.exercises.length ?? 0} ex`}
+                        {!dayObj ? '—' : dayObj.isRest ? 'Rest' : `${dayObj.exercises.length} ex`}
                       </span>
                     </button>
                   );
                 })}
               </div>
 
-              {activeSplitDay && (
+              {activeSplitDay ? (
                 <div className="rounded-2xl bg-surface-container-low p-3.5 flex flex-col gap-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-col min-w-0">
@@ -1576,6 +1623,15 @@ export function CoachClientDetailView({
                       </button>
                     </div>
                   )}
+                </div>
+              ) : (
+                <div className="rounded-2xl bg-surface-container-low border border-dashed border-outline-variant p-4 text-center flex flex-col items-center gap-1">
+                  <span className="font-title text-sm font-semibold text-on-surface">
+                    No workout split assigned yet
+                  </span>
+                  <span className="font-body text-xs text-on-surface-variant">
+                    Tap Edit Plan above to build a weekly workout split for {client.name.split(' ')[0]}.
+                  </span>
                 </div>
               )}
             </section>

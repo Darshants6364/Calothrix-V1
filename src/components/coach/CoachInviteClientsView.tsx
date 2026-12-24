@@ -1,3 +1,4 @@
+import QRCode from 'qrcode';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -10,7 +11,6 @@ import {
   MessageSquare,
   QrCode,
   Share,
-  Star,
 } from 'lucide-react';
 
 interface CoachInviteClientsViewProps {
@@ -24,61 +24,6 @@ interface CoachInviteClientsViewProps {
   onShowToast?: (msg: string) => void;
 }
 
-function buildQrModules(seed: string): boolean[][] {
-  const size = 21;
-  const grid: boolean[][] = Array.from({ length: size }, () =>
-    Array.from({ length: size }, () => false)
-  );
-
-  const isFinder = (r: number, c: number) =>
-    (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-
-  const drawFinder = (sr: number, sc: number) => {
-    for (let r = 0; r < 7; r += 1) {
-      for (let c = 0; c < 7; c += 1) {
-        const edge = r === 0 || r === 6 || c === 0 || c === 6;
-        const inner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        grid[sr + r][sc + c] = edge || inner;
-      }
-    }
-  };
-
-  drawFinder(0, 0);
-  drawFinder(0, size - 7);
-  drawFinder(size - 7, 0);
-
-  let hash = 2166136261;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash ^= seed.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-
-  for (let r = 0; r < size; r += 1) {
-    for (let c = 0; c < size; c += 1) {
-      if (isFinder(r, c)) continue;
-      if (
-        (r === 7 && c < 8) ||
-        (c === 7 && r < 8) ||
-        (r === 7 && c >= size - 8) ||
-        (c === size - 8 && r < 8) ||
-        (r === size - 8 && c < 8) ||
-        (c === 7 && r >= size - 8)
-      ) {
-        continue;
-      }
-      if (r === 6 || c === 6) {
-        grid[r][c] = (r + c) % 2 === 0;
-        continue;
-      }
-      hash ^= (r * 31 + c * 17) | 0;
-      hash = Math.imul(hash, 16777619);
-      grid[r][c] = ((hash >>> 0) % 10) < 5;
-    }
-  }
-
-  return grid;
-}
-
 export function CoachInviteClientsView({
   coachDisplayName,
   coachInitials,
@@ -89,16 +34,22 @@ export function CoachInviteClientsView({
   onBack,
   onShowToast,
 }: CoachInviteClientsViewProps) {
-  const inviteLink = `https://calothrix.app/join/${inviteCode}`;
-  const shortLink = `calothrix.app/join/${inviteCode}`;
+  const cleanInviteCode = inviteCode.trim();
+  const hasInviteCode = cleanInviteCode.length > 0;
+  const inviteLink = hasInviteCode
+    ? new URL(`/join/${encodeURIComponent(cleanInviteCode)}`, window.location.origin).href
+    : '';
+  const shortLink = inviteLink ? inviteLink.replace(/^https?:\/\//, '') : 'Not ready yet';
 
   const [messageText, setMessageText] = useState(
     () =>
-      `Hey! Join me on Calothrix so I can send your workout and meal plans. Tap ${inviteLink} or enter code ${inviteCode}.`
+      hasInviteCode
+        ? `Hey! Join me on Calothrix so I can send your workout and meal plans. Tap ${inviteLink} or enter code ${cleanInviteCode}.`
+        : ''
   );
   const [hasEditedMessage, setHasEditedMessage] = useState(false);
   const [isEditingMessage, setIsEditingMessage] = useState(false);
-  const [showQrView, setShowQrView] = useState(initialShowQr);
+  const [showQrView, setShowQrView] = useState(initialShowQr && hasInviteCode);
   const [toastText, setToastText] = useState('');
   const [codeCopied, setCodeCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -106,15 +57,28 @@ export function CoachInviteClientsView({
   const codeCopiedTimerRef = useRef<number | null>(null);
   const linkCopiedTimerRef = useRef<number | null>(null);
 
-  const qrMatrix = useMemo(() => buildQrModules(inviteLink), [inviteLink]);
+  const qr = useMemo(
+    () => (hasInviteCode ? QRCode.create(inviteLink, { errorCorrectionLevel: 'M' }).modules : null),
+    [hasInviteCode, inviteLink]
+  );
+  const qrPath = useMemo(() => {
+    if (!qr) return '';
+    let path = '';
+    for (let y = 0; y < qr.size; y++) {
+      for (let x = 0; x < qr.size; x++) if (qr.get(y, x)) path += `M${x} ${y}h1v1h-1z`;
+    }
+    return path;
+  }, [qr]);
 
   useEffect(() => {
     if (!hasEditedMessage) {
       setMessageText(
-        `Hey! Join me on Calothrix so I can send your workout and meal plans. Tap ${inviteLink} or enter code ${inviteCode}.`
+        hasInviteCode
+          ? `Hey! Join me on Calothrix so I can send your workout and meal plans. Tap ${inviteLink} or enter code ${cleanInviteCode}.`
+          : ''
       );
     }
-  }, [hasEditedMessage, inviteCode, inviteLink]);
+  }, [cleanInviteCode, hasEditedMessage, hasInviteCode, inviteLink]);
 
   useEffect(() => {
     return () => {
@@ -128,8 +92,8 @@ export function CoachInviteClientsView({
   }, [avatarUrl]);
 
   useEffect(() => {
-    setShowQrView(initialShowQr);
-  }, [initialShowQr]);
+    setShowQrView(initialShowQr && hasInviteCode);
+  }, [hasInviteCode, initialShowQr]);
 
   useEffect(() => {
     if (!toastText) return;
@@ -150,34 +114,38 @@ export function CoachInviteClientsView({
   };
 
   const handleCopyCode = () => {
-    copyText(inviteCode, 'Code copied');
+    if (!hasInviteCode) return;
+    copyText(cleanInviteCode, 'Code copied');
     setCodeCopied(true);
     if (codeCopiedTimerRef.current) window.clearTimeout(codeCopiedTimerRef.current);
     codeCopiedTimerRef.current = window.setTimeout(() => setCodeCopied(false), 1500);
   };
 
   const handleCopyLink = () => {
+    if (!hasInviteCode) return;
     copyText(inviteLink, 'Link copied');
     setLinkCopied(true);
     if (linkCopiedTimerRef.current) window.clearTimeout(linkCopiedTimerRef.current);
     linkCopiedTimerRef.current = window.setTimeout(() => setLinkCopied(false), 1500);
   };
 
-  const cleanMessage =
-    messageText.trim() || `Join me on Calothrix with code ${inviteCode}: ${inviteLink}`;
+  const cleanMessage = hasInviteCode
+    ? messageText.trim() || `Join me on Calothrix with code ${cleanInviteCode}: ${inviteLink}`
+    : '';
 
-  const previewMessage = cleanMessage
-    .replace(`Tap ${inviteLink} or enter`, 'Use')
-    .replace(inviteLink, shortLink);
+  const previewMessage = hasInviteCode
+    ? cleanMessage.replace(`Tap ${inviteLink} or enter`, 'Use').replace(inviteLink, shortLink)
+    : 'Your invite code will appear once your coach account finishes syncing.';
 
   const encodedMessage = encodeURIComponent(cleanMessage);
-  const whatsappHref = `https://wa.me/?text=${encodedMessage}`;
-  const smsHref = `sms:?body=${encodedMessage}`;
-  const emailHref = `mailto:?subject=${encodeURIComponent(
-    'Join me on Calothrix'
-  )}&body=${encodedMessage}`;
+  const whatsappHref = hasInviteCode ? `https://wa.me/?text=${encodedMessage}` : undefined;
+  const smsHref = hasInviteCode ? `sms:?body=${encodedMessage}` : undefined;
+  const emailHref = hasInviteCode
+    ? `mailto:?subject=${encodeURIComponent('Join me on Calothrix')}&body=${encodedMessage}`
+    : undefined;
 
   const handlePrimaryShare = async () => {
+    if (!hasInviteCode) return;
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
@@ -274,27 +242,16 @@ export function CoachInviteClientsView({
                       {coachDisplayName}
                     </span>
                     <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant truncate">
-                      {specialty || 'Strength & Nutrition Coach'}
+                      {specialty || 'Coach'}
                     </span>
-                    <div className="inline-flex items-center gap-1 mt-0.5">
-                      <Star
-                        className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span className="font-label text-[11px] font-semibold text-on-surface tabular-nums">
-                        4.9
-                      </span>
-                      <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                        (28 client reviews)
-                      </span>
-                    </div>
                   </div>
                 </div>
 
                 <button
                   type="button"
+                  disabled={!hasInviteCode}
                   onClick={() => setShowQrView((v) => !v)}
-                  className="shrink-0 min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all"
+                  className="shrink-0 min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
                 >
                   {showQrView ? (
                     <>
@@ -312,36 +269,22 @@ export function CoachInviteClientsView({
 
               <div className="h-px bg-outline-variant/70" />
 
-              {showQrView ? (
+              {showQrView && qr ? (
                 <div className="flex flex-col items-center gap-3 py-1">
                   <div className="w-40 h-40 sm:w-44 sm:h-44 rounded-[20px] bg-surface border border-outline-variant/80 p-3 shadow-xs flex items-center justify-center">
                     <svg
-                      viewBox="0 0 21 21"
+                      viewBox={`-4 -4 ${qr.size + 8} ${qr.size + 8}`}
                       className="w-full h-full text-primary"
                       role="img"
-                      aria-label={`QR code for coach code ${inviteCode}`}
+                      aria-label={`QR code for coach code ${cleanInviteCode}`}
                     >
-                      <rect width="21" height="21" fill="#FFFFFF" />
-                      {qrMatrix.map((row, r) =>
-                        row.map((filled, c) =>
-                          filled ? (
-                            <rect
-                              key={`${r}-${c}`}
-                              x={c}
-                              y={r}
-                              width="1"
-                              height="1"
-                              rx="0.16"
-                              fill="currentColor"
-                            />
-                          ) : null
-                        )
-                      )}
+                      <rect x="-4" y="-4" width={qr.size + 8} height={qr.size + 8} fill="#FFFFFF" />
+                      <path d={qrPath} fill="currentColor" shapeRendering="crispEdges" />
                     </svg>
                   </div>
                   <div className="text-center flex flex-col gap-0.5">
                     <span className="font-mono text-[17px] font-bold tracking-wider text-on-surface">
-                      {inviteCode}
+                      {cleanInviteCode}
                     </span>
                     <span className="font-body text-xs text-on-surface-variant">
                       Scan with phone camera to connect instantly
@@ -357,13 +300,14 @@ export function CoachInviteClientsView({
                         Coach Code
                       </span>
                       <span className="font-mono text-[20px] leading-6 font-bold text-on-surface tracking-wider truncate">
-                        {inviteCode}
+                        {hasInviteCode ? cleanInviteCode : 'Not ready'}
                       </span>
                     </div>
                     <button
                       type="button"
+                      disabled={!hasInviteCode}
                       onClick={handleCopyCode}
-                      className="shrink-0 min-h-9 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold shadow-xs hover:bg-surface-container active:scale-95 transition-all"
+                      className="shrink-0 min-h-9 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold shadow-xs hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
                     >
                       {codeCopied ? (
                         <>
@@ -391,9 +335,10 @@ export function CoachInviteClientsView({
                     </div>
                     <button
                       type="button"
+                      disabled={!hasInviteCode}
                       onClick={handleCopyLink}
                       aria-label="Copy invite link"
-                      className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                      className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
                     >
                       {linkCopied ? (
                         <Check className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
@@ -420,8 +365,9 @@ export function CoachInviteClientsView({
                 </div>
                 <button
                   type="button"
+                  disabled={!hasInviteCode}
                   onClick={() => setIsEditingMessage((prev) => !prev)}
-                  className="min-h-8 px-2 font-label text-xs font-semibold text-[#2B8FD4] hover:underline"
+                  className="min-h-8 px-2 font-label text-xs font-semibold text-[#2B8FD4] hover:underline disabled:opacity-50 disabled:pointer-events-none"
                 >
                   {isEditingMessage ? 'Done' : 'Edit'}
                 </button>
@@ -452,9 +398,14 @@ export function CoachInviteClientsView({
             <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
               <a
                 href={whatsappHref}
+                aria-disabled={!hasInviteCode}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-w-0 rounded-[20px] bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-2.5 sm:py-3 px-2 flex flex-col items-center gap-1.5 hover:bg-surface-container-low active:scale-95 transition-all"
+                className={`min-w-0 rounded-[20px] bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-2.5 sm:py-3 px-2 flex flex-col items-center gap-1.5 transition-all ${
+                  hasInviteCode
+                    ? 'hover:bg-surface-container-low active:scale-95'
+                    : 'opacity-50 pointer-events-none'
+                }`}
               >
                 <span className="w-10 h-10 rounded-full bg-[#E8F5EC] flex items-center justify-center text-[#15803D]">
                   <MessageCircle className="w-5 h-5" aria-hidden="true" />
@@ -466,7 +417,12 @@ export function CoachInviteClientsView({
 
               <a
                 href={smsHref}
-                className="min-w-0 rounded-[20px] bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-2.5 sm:py-3 px-2 flex flex-col items-center gap-1.5 hover:bg-surface-container-low active:scale-95 transition-all"
+                aria-disabled={!hasInviteCode}
+                className={`min-w-0 rounded-[20px] bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-2.5 sm:py-3 px-2 flex flex-col items-center gap-1.5 transition-all ${
+                  hasInviteCode
+                    ? 'hover:bg-surface-container-low active:scale-95'
+                    : 'opacity-50 pointer-events-none'
+                }`}
               >
                 <span className="w-10 h-10 rounded-full bg-[#EAF5FE] flex items-center justify-center text-[#2B8FD4]">
                   <MessageSquare className="w-5 h-5" aria-hidden="true" />
@@ -478,7 +434,12 @@ export function CoachInviteClientsView({
 
               <a
                 href={emailHref}
-                className="min-w-0 rounded-[20px] bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-2.5 sm:py-3 px-2 flex flex-col items-center gap-1.5 hover:bg-surface-container-low active:scale-95 transition-all"
+                aria-disabled={!hasInviteCode}
+                className={`min-w-0 rounded-[20px] bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-2.5 sm:py-3 px-2 flex flex-col items-center gap-1.5 transition-all ${
+                  hasInviteCode
+                    ? 'hover:bg-surface-container-low active:scale-95'
+                    : 'opacity-50 pointer-events-none'
+                }`}
               >
                 <span className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface">
                   <Mail className="w-5 h-5" aria-hidden="true" />
@@ -491,8 +452,9 @@ export function CoachInviteClientsView({
 
             <button
               type="button"
+              disabled={!hasInviteCode}
               onClick={handlePrimaryShare}
-              className="w-full min-h-12 px-5 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(30,32,37,0.18)] hover:bg-secondary active:scale-[0.98] transition-all"
+              className="w-full min-h-12 px-5 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(30,32,37,0.18)] hover:bg-secondary active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none"
             >
               <Share className="w-5 h-5" aria-hidden="true" />
               <span>Share Invite</span>

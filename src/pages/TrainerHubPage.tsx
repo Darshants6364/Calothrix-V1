@@ -17,6 +17,7 @@ import {
 import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
 import { FoodDetailView, type FoodDetailItem } from '../components/food-library/FoodDetailView';
 import { CoachMessagesView } from '../components/trainer/CoachMessagesView';
+import { TrainerAvatar } from '../components/TrainerAvatar';
 import { ActiveSessionView } from '../components/workout/ActiveSessionView';
 import { ExerciseGuideView } from '../components/workout/ExerciseGuideView';
 import { parseSetsCount } from '../components/workout/exerciseCatalog';
@@ -80,7 +81,7 @@ export function TrainerHubPage() {
 
   const [activeTab, setActiveTab] = useState<TrainerHubTab>('workouts');
   const [showMessages, setShowMessages] = useState(false);
-  const [hasUnreadMessages, setHasUnreadMessages] = useState(true);
+  const [hasUnreadMessages, setHasUnreadMessages] = useState(false);
   const [activeSessionOpen, setActiveSessionOpen] = useState(false);
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false);
 
@@ -98,6 +99,23 @@ export function TrainerHubPage() {
     );
     return firstActive ? firstActive.dayIndex : todayIdx;
   });
+  const syncedPlanKeyRef = useRef('');
+  useEffect(() => {
+    const planKey = `${trainerWorkoutPlan.id}|${trainerWorkoutPlan.updatedAtISO}`;
+    if (!trainerWorkoutPlan.days.some((d) => !d.isRest && d.exercises.length > 0)) return;
+    if (syncedPlanKeyRef.current === planKey) return;
+    syncedPlanKeyRef.current = planKey;
+    const todayIdx = todayDate.getDay();
+    const todayEntry = trainerWorkoutPlan.days.find((d) => d.dayIndex === todayIdx);
+    if (todayEntry && !todayEntry.isRest && todayEntry.exercises.length > 0) {
+      setSelectedDayIdx(todayIdx);
+      return;
+    }
+    const firstActive = trainerWorkoutPlan.days.find(
+      (d) => !d.isRest && d.exercises.length > 0
+    );
+    if (firstActive) setSelectedDayIdx(firstActive.dayIndex);
+  }, [trainerWorkoutPlan.id, trainerWorkoutPlan.updatedAtISO, trainerWorkoutPlan.days, todayDate]);
 
   // Sub-views inside Trainer Hub
   const [activeExerciseGuide, setActiveExerciseGuide] = useState<{
@@ -206,11 +224,11 @@ export function TrainerHubPage() {
       slot,
       title: getSlotLabel(slot),
       itemsSummary: recipe.name,
-      kcal: recipe.kcal,
-      protein: recipe.protein,
-      carbs: recipe.carbs,
-      fat: recipe.fat,
-      fibre: recipe.fibre,
+      kcal: recipe.kcal ?? 0,
+      protein: recipe.protein ?? 0,
+      carbs: recipe.carbs ?? 0,
+      fat: recipe.fat ?? 0,
+      fibre: recipe.fibre ?? 0,
     });
     setJustLoggedId(recipe.id);
     if (justLoggedTimerRef.current) {
@@ -228,8 +246,8 @@ export function TrainerHubPage() {
           <ConnectTrainerView
             onBack={() => navigateTo('today')}
             onSkip={() => navigateTo('today')}
-            onConnect={(code) => {
-              connectTrainer(code);
+            onConnect={async (code) => {
+              if (!(await connectTrainer(code))) return;
             }}
           />
         </div>
@@ -387,9 +405,13 @@ export function TrainerHubPage() {
           >
             <div className="flex items-center gap-4">
               <div className="relative shrink-0">
-                <div className="w-14 h-14 rounded-full bg-primary text-on-primary font-headline text-[20px] font-bold flex items-center justify-center">
-                  {trainerProfile.initials}
-                </div>
+                <TrainerAvatar
+                  name={displayCoachName}
+                  initials={trainerProfile.initials}
+                  avatarUrl={trainerProfile.avatarUrl}
+                  className="w-14 h-14 rounded-full"
+                  textClassName="font-headline text-[20px] font-bold"
+                />
                 <span
                   className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-surface flex items-center justify-center"
                   aria-hidden="true"
@@ -429,7 +451,7 @@ export function TrainerHubPage() {
                   Split
                 </span>
                 <span className="font-mono text-xs font-medium text-primary tabular-nums">
-                  {scheduledDays.length} days/wk
+                  {scheduledDays.length > 0 ? `${scheduledDays.length} days/wk` : 'Not set'}
                 </span>
               </div>
               <div className="px-2 flex flex-col">
@@ -437,7 +459,9 @@ export function TrainerHubPage() {
                   Session
                 </span>
                 <span className="font-mono text-xs font-medium text-accent-coral tabular-nums">
-                  ~{trainerWorkoutPlan.sessionMinutes} min
+                  {trainerWorkoutPlan.sessionMinutes > 0
+                    ? `~${trainerWorkoutPlan.sessionMinutes} min`
+                    : '—'}
                 </span>
               </div>
               <div className="pl-2 flex flex-col">
@@ -445,7 +469,7 @@ export function TrainerHubPage() {
                   Goal
                 </span>
                 <span className="font-mono text-xs font-medium text-accent-emerald tabular-nums truncate">
-                  {trainerWorkoutPlan.goal}
+                  {scheduledDays.length > 0 ? trainerWorkoutPlan.goal : 'Custom'}
                 </span>
               </div>
             </div>
@@ -484,7 +508,7 @@ export function TrainerHubPage() {
           </nav>
 
           {/* Weekly Schedule Strip (Workout tab only) */}
-          {activeTab === 'workouts' && (
+          {activeTab === 'workouts' && trainerWorkoutPlan.days.length > 0 && selectedPlanDay && (
             <section aria-label="Weekly schedule" className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">
                 <div className="flex flex-col gap-0.5 min-w-0">
@@ -497,7 +521,7 @@ export function TrainerHubPage() {
                 </div>
                 <div className="flex flex-col items-end gap-0.5 shrink-0">
                   <span className="font-mono text-xs font-medium text-primary tabular-nums">
-                    Week 4
+                    Assigned plan
                   </span>
                   <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
                     {scheduledDays.length} training · {restDaysCount} rest
@@ -566,6 +590,41 @@ export function TrainerHubPage() {
                 transition={{ duration: 0.16, ease: 'easeOut' }}
                 className="w-full flex flex-col gap-2"
               >
+                {!selectedPlanDay || trainerWorkoutPlan.days.length === 0 ? (
+                  <div className="rounded-[24px] border border-dashed border-outline-variant bg-surface-container-low/60 p-6 flex flex-col items-center text-center gap-3">
+                    <div className="w-11 h-11 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface-variant">
+                      <Dumbbell className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <h3 className="font-title text-[16px] font-semibold text-on-surface">
+                        No workout plan assigned yet
+                      </h3>
+                      <p className="font-body text-sm text-on-surface-variant max-w-xs">
+                        {displayCoachName} hasn&apos;t sent a workout schedule yet. Once assigned,
+                        your weekly plan will appear here.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap justify-center pt-1">
+                      {trainerRecipes.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => goToTab('recipes')}
+                          className="h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors"
+                        >
+                          View recipes ({trainerRecipes.length})
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowMessages(true)}
+                        className="h-10 px-4 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low transition-colors"
+                      >
+                        Message {displayCoachName}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                <>
                 <div className="flex items-start justify-between gap-2 pb-1">
                   <div className="flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-2">
@@ -659,6 +718,8 @@ export function TrainerHubPage() {
                       </button>
                     ))}
                   </div>
+                )}
+                </>
                 )}
               </motion.div>
               ) : (
@@ -774,6 +835,9 @@ export function TrainerHubPage() {
                                   src={recipe.imageUrl}
                                   alt={recipe.name}
                                   referrerPolicy="no-referrer"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                  }}
                                   className="w-14 h-14 rounded-[16px] object-cover shrink-0 bg-surface-container-low"
                                 />
                               )}
@@ -825,11 +889,11 @@ export function TrainerHubPage() {
                           >
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                               <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
-                                {recipe.kcal} kcal
+                                {recipe.kcal ?? 0} kcal
                               </span>
                               <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
-                                P {recipe.protein}g · C {recipe.carbs}g · F {recipe.fat}g · Fibre{' '}
-                                {recipe.fibre}g
+                                P {recipe.protein ?? 0}g · C {recipe.carbs ?? 0}g · F {recipe.fat ?? 0}g · Fibre{' '}
+                                {recipe.fibre ?? 0}g
                               </span>
                             </div>
                             <div className="flex items-center justify-between text-on-surface-variant w-full">
@@ -871,7 +935,7 @@ export function TrainerHubPage() {
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.16, ease: 'easeOut' }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-[24px] bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-4"
+              className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-[24px] bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-4"
             >
               <div className="flex flex-col gap-2">
                 <div className="w-11 h-11 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-accent-coral">
@@ -899,10 +963,10 @@ export function TrainerHubPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
+                    const disconnected = await disconnectTrainer();
                     setShowDisconnectConfirm(false);
-                    disconnectTrainer();
-                    navigateTo('today');
+                    if (disconnected) navigateTo('today');
                   }}
                   className="h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold active:scale-[0.98] transition-all hover:bg-secondary"
                 >
