@@ -3,12 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { BottomNav } from './components/BottomNav';
 import { PlusActionSheet } from './components/PlusActionSheet';
 import { ProfileGoalsModal } from './components/ProfileGoalsModal';
 import { ProPaywallModal } from './components/ProPaywallModal';
+import { SplashScreen } from './components/SplashScreen';
 import { TrainerSharingConsentModal } from './components/trainer/TrainerSharingConsentModal';
 import { CalothrixProvider, useCalothrix } from './context/CalothrixContext';
 import { ActivityPage } from './pages/ActivityPage';
@@ -27,7 +29,24 @@ import { WelcomeAuthFlow } from './pages/WelcomeAuthFlow';
 import { WorkoutPage } from './pages/WorkoutPage';
 
 function AppShell() {
-  const { activePage, workoutSubView, todayTrainerOpen, progressTab, toastMessage, isAuthenticated, accountRole } = useCalothrix();
+  const { activePage, workoutSubView, todayTrainerOpen, progressTab, toastMessage, authReady, isAuthenticated, accountRole } = useCalothrix();
+
+  const [minSplashDone, setMinSplashDone] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setMinSplashDone(true);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const showSplash = !(minSplashDone && authReady);
+
+  const splashOverlay = (
+    <AnimatePresence>
+      {showSplash && <SplashScreen key="calothrix-splash" />}
+    </AnimatePresence>
+  );
 
   const mobileNavVisible =
     isAuthenticated &&
@@ -70,6 +89,7 @@ function AppShell() {
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface">
         <WelcomeAuthFlow />
         {toastOverlay}
+        {splashOverlay}
       </div>
     );
   }
@@ -79,6 +99,7 @@ function AppShell() {
       <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface">
         <CoachDashboardPage />
         {toastOverlay}
+        {splashOverlay}
       </div>
     );
   }
@@ -143,6 +164,7 @@ function AppShell() {
       <TrainerSharingConsentModal />
 
       {toastOverlay}
+      {splashOverlay}
     </div>
   );
 }

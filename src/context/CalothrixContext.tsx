@@ -1355,6 +1355,7 @@ interface CalothrixContextValue {
   resetDemoData: () => void;
 
   // Onboarding & Auth gate
+  authReady: boolean;
   isAuthenticated: boolean;
   isOAuthOnboarding: boolean;
   accountRole: 'client' | 'coach';
@@ -1398,6 +1399,7 @@ const CalothrixContext = createContext<CalothrixContextValue | null>(null);
 export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [store, setStore] = useState<CalothrixStoreState>(() => buildFreshClientState());
   const [userId, setUserId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState<boolean>(() => !supabase?.auth);
   const [networkVersion, setNetworkVersion] = useState(0);
   const authBusy = useRef(false);
   const currentId = useRef<string | null>(null);
@@ -2656,7 +2658,13 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
   useEffect(() => {
     const auth = supabase?.auth;
-    if (!auth) return;
+    if (!auth) {
+      setAuthReady(true);
+      return;
+    }
+    const safetyTimer = window.setTimeout(() => {
+      setAuthReady(true);
+    }, 3000);
     const { data } = auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         signedOutGeneration.current++;
@@ -2669,19 +2677,36 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         setPendingTrainerConsent(false);
         setUserId(null);
         setStore(buildFreshClientState());
+        setAuthReady(true);
         return;
       }
       if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session?.user) {
         setTimeout(async () => {
-          if (authBusy.current || currentId.current === session.user.id) return;
+          if (authBusy.current || currentId.current === session.user.id) {
+            setAuthReady(true);
+            return;
+          }
           const { data } = await auth.getSession();
-          if (authBusy.current || currentId.current === session.user.id || data.session?.user.id !== session.user.id) return;
+          if (authBusy.current || currentId.current === session.user.id || data.session?.user.id !== session.user.id) {
+            setAuthReady(true);
+            return;
+          }
           authBusy.current = true;
-          void activateAccount(data.session.user, readPending(data.session.user.email ?? '')).catch((error) => showToast(errorText(error))).finally(() => { authBusy.current = false; });
+          void activateAccount(data.session.user, readPending(data.session.user.email ?? ''))
+            .catch((error) => showToast(errorText(error)))
+            .finally(() => {
+              authBusy.current = false;
+              setAuthReady(true);
+            });
         }, 0);
+      } else if (event === 'INITIAL_SESSION') {
+        setAuthReady(true);
       }
     });
-    return () => data.subscription.unsubscribe();
+    return () => {
+      window.clearTimeout(safetyTimer);
+      data.subscription.unsubscribe();
+    };
   }, []);
   const completeAuth = async (options: AuthOptions) => {
     if (authBusy.current) return;
@@ -2964,6 +2989,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     toastMessage,
     showToast,
     resetDemoData,
+    authReady,
     isAuthenticated,
     isOAuthOnboarding,
     accountRole,

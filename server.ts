@@ -12,8 +12,133 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 
 const GROQ_CHAT_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_TRANSCRIBE_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
-const GROQ_CHAT_MODEL = process.env.GROQ_MODEL?.trim() || 'llama-3.3-70b-versatile';
-const GROQ_WHISPER_MODEL = 'whisper-large-v3-turbo';
+const GROQ_MODELS_URL = 'https://api.groq.com/openai/v1/models';
+
+const PREFERRED_CHAT_MODELS = [
+  'llama-3.3-70b-versatile',
+  'llama-3.1-8b-instant',
+  'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
+  'meta-llama/llama-4-scout-17b-16e-instruct',
+  'meta-llama/llama-4-maverick-17b-128e-instruct',
+  'qwen/qwen3-32b',
+  'gemma2-9b-it',
+];
+
+const PREFERRED_WHISPER_MODELS = [
+  'whisper-large-v3-turbo',
+  'whisper-large-v3',
+  'distil-whisper-large-v3-en',
+];
+
+const NON_CHAT_MODEL_RE = /whisper|tts|playai|orpheus|guard|safeguard|moderation|embed/i;
+
+let cachedModels: { apiKey: string; fetchedAt: number; ids: string[] } | null = null;
+const MODELS_CACHE_TTL_MS = 10 * 60 * 1000;
+
+function isModelUnavailableError(err: unknown): boolean {
+  if (err instanceof GroqApiError) {
+    const code = (err.code || '').toLowerCase();
+    const msg = err.message.toLowerCase();
+    return (
+      err.status === 404 ||
+      code === 'model_not_found' ||
+      code === 'model_decommissioned' ||
+      msg.includes('model_not_found') ||
+      msg.includes('model not found') ||
+      msg.includes('does not exist') ||
+      msg.includes('decommissioned')
+    );
+  }
+  return false;
+}
+
+async function fetchActiveGroqModels(apiKey: string, forceRefresh = false): Promise<string[]> {
+  const now = Date.now();
+  if (
+    !forceRefresh &&
+    cachedModels &&
+    cachedModels.apiKey === apiKey &&
+    now - cachedModels.fetchedAt < MODELS_CACHE_TTL_MS &&
+    cachedModels.ids.length > 0
+  ) {
+    return cachedModels.ids;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12_000);
+  try {
+    const response = await fetch(GROQ_MODELS_URL, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+      },
+      signal: controller.signal,
+    });
+
+    const payload = (await response.json().catch(() => ({}))) as {
+      data?: Array<{ id?: string; active?: boolean }>;
+      error?: { message?: string; code?: string };
+    };
+
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new GroqApiError(
+          payload?.error?.message || 'Groq API key is missing or invalid.',
+          response.status,
+          payload?.error?.code
+        );
+      }
+      return [];
+    }
+
+    const ids = (Array.isArray(payload?.data) ? payload.data : [])
+      .filter((m) => m && typeof m.id === 'string' && m.id.trim().length > 0 && m.active !== false)
+      .map((m) => m.id!.trim());
+
+    if (ids.length > 0) {
+      cachedModels = { apiKey, fetchedAt: now, ids };
+    }
+    return ids;
+  } catch (err) {
+    if (err instanceof GroqApiError && (err.status === 401 || err.status === 403)) {
+      throw err;
+    }
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function rankModels(availableIds: string[], preferred: string[], filterFn: (id: string) => boolean): string[] {
+  const filtered = availableIds.filter(filterFn);
+  if (filtered.length === 0) {
+    return [...preferred];
+  }
+  const availableSet = new Set(filtered);
+  const ordered: string[] = [];
+  for (const modelId of preferred) {
+    if (availableSet.has(modelId)) {
+      ordered.push(modelId);
+    }
+  }
+  for (const modelId of filtered) {
+    if (!ordered.includes(modelId)) {
+      ordered.push(modelId);
+    }
+  }
+  return ordered;
+}
+
+async function getAutoChatModels(apiKey: string, forceRefresh = false): Promise<string[]> {
+  const ids = await fetchActiveGroqModels(apiKey, forceRefresh);
+  return rankModels(ids, PREFERRED_CHAT_MODELS, (id) => !NON_CHAT_MODEL_RE.test(id));
+}
+
+async function getAutoWhisperModels(apiKey: string, forceRefresh = false): Promise<string[]> {
+  const ids = await fetchActiveGroqModels(apiKey, forceRefresh);
+  return rankModels(ids, PREFERRED_WHISPER_MODELS, (id) => /whisper/i.test(id));
+}
 
 class GroqApiError extends Error {
   status: number;
@@ -106,7 +231,7 @@ async function callGroqChat(params: {
   temperature?: number;
   maxTokens?: number;
 }): Promise<string> {
-  const runRequest = async (useJsonFormat: boolean): Promise<string> => {
+  const runRequest = async (modelId: string, useJsonFormat: boolean): Promise<string> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 45_000);
     try {
@@ -117,7 +242,7 @@ async function callGroqChat(params: {
           Authorization: `Bearer ${params.apiKey}`,
         },
         body: JSON.stringify({
-          model: GROQ_CHAT_MODEL,
+          model: modelId,
           messages: params.messages,
           temperature: params.temperature ?? 0.35,
           max_tokens: params.maxTokens ?? 4096,
@@ -152,20 +277,69 @@ async function callGroqChat(params: {
     }
   };
 
-  try {
-    return await runRequest(Boolean(params.jsonMode));
-  } catch (err) {
-    // Groq occasionally throws json_validate_failed on strict json_object; retry once without strict flag
-    if (
-      params.jsonMode &&
-      err instanceof GroqApiError &&
-      err.status === 400 &&
-      (err.code === 'json_validate_failed' || err.message.toLowerCase().includes('json'))
-    ) {
-      return await runRequest(false);
+  const candidates = await getAutoChatModels(params.apiKey);
+  const tried = new Set<string>();
+  let lastError: unknown;
+
+  for (const modelId of candidates.slice(0, 5)) {
+    tried.add(modelId);
+    try {
+      return await runRequest(modelId, Boolean(params.jsonMode));
+    } catch (err) {
+      lastError = err;
+      if (
+        params.jsonMode &&
+        err instanceof GroqApiError &&
+        err.status === 400 &&
+        !isModelUnavailableError(err) &&
+        (err.code === 'json_validate_failed' || err.message.toLowerCase().includes('json'))
+      ) {
+        try {
+          return await runRequest(modelId, false);
+        } catch (retryErr) {
+          lastError = retryErr;
+          if (isModelUnavailableError(retryErr)) {
+            cachedModels = null;
+            continue;
+          }
+          throw retryErr;
+        }
+      }
+
+      if (isModelUnavailableError(err)) {
+        cachedModels = null;
+        continue;
+      }
+      throw err;
     }
-    throw err;
   }
+
+  // Force refresh from Groq API once in case cache held stale model IDs
+  const refreshed = await getAutoChatModels(params.apiKey, true);
+  for (const modelId of refreshed) {
+    if (tried.has(modelId)) continue;
+    try {
+      return await runRequest(modelId, Boolean(params.jsonMode));
+    } catch (err) {
+      lastError = err;
+      if (
+        params.jsonMode &&
+        err instanceof GroqApiError &&
+        err.status === 400 &&
+        !isModelUnavailableError(err) &&
+        (err.code === 'json_validate_failed' || err.message.toLowerCase().includes('json'))
+      ) {
+        return await runRequest(modelId, false);
+      }
+      if (!isModelUnavailableError(err)) {
+        throw err;
+      }
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new GroqApiError('No active Groq chat model is currently available.', 503);
 }
 
 function toCleanStringArray(value: unknown, options?: { stripNumbers?: boolean }): string[] {
@@ -818,48 +992,74 @@ async function startServer() {
           ? 'The speaker is explaining cooking and recipe preparation steps.'
           : 'The speaker is describing a nutrition recipe.';
 
-      const formData = new FormData();
-      formData.append('file', new Blob([audioBuffer], { type: cleanMime }), `voice-note.${ext}`);
-      formData.append('model', GROQ_WHISPER_MODEL);
-      formData.append('prompt', promptContext);
-      formData.append('response_format', 'json');
+      const runTranscribe = async (whisperModel: string): Promise<string> => {
+        const formData = new FormData();
+        formData.append('file', new Blob([audioBuffer], { type: cleanMime }), `voice-note.${ext}`);
+        formData.append('model', whisperModel);
+        formData.append('prompt', promptContext);
+        formData.append('response_format', 'json');
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 30_000);
-      try {
-        const response = await fetch(GROQ_TRANSCRIBE_URL, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-          },
-          body: formData,
-          signal: controller.signal,
-        });
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 30_000);
+        try {
+          const response = await fetch(GROQ_TRANSCRIBE_URL, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: formData,
+            signal: controller.signal,
+          });
 
-        const data = (await response.json().catch(() => ({}))) as {
-          text?: string;
-          error?: { message?: string; code?: string };
-        };
+          const data = (await response.json().catch(() => ({}))) as {
+            text?: string;
+            error?: { message?: string; code?: string };
+          };
 
-        if (!response.ok) {
-          throw new GroqApiError(
-            data?.error?.message || `Transcription failed (${response.status})`,
-            response.status,
-            data?.error?.code
-          );
+          if (!response.ok) {
+            throw new GroqApiError(
+              data?.error?.message || `Transcription failed (${response.status})`,
+              response.status,
+              data?.error?.code
+            );
+          }
+
+          return typeof data?.text === 'string' ? data.text.trim() : '';
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') {
+            throw new GroqApiError('Voice transcription timed out. Please try again.', 504);
+          }
+          throw err;
+        } finally {
+          clearTimeout(timer);
         }
+      };
 
-        return res.json({
-          transcript: typeof data?.text === 'string' ? data.text.trim() : '',
-        });
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') {
-          throw new GroqApiError('Voice transcription timed out. Please try again.', 504);
+      const whisperModels = await getAutoWhisperModels(apiKey);
+      let transcript = '';
+      let lastErr: unknown;
+      let succeeded = false;
+      for (const modelId of whisperModels.slice(0, 3)) {
+        try {
+          transcript = await runTranscribe(modelId);
+          succeeded = true;
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (isModelUnavailableError(err)) {
+            cachedModels = null;
+            continue;
+          }
+          throw err;
         }
-        throw err;
-      } finally {
-        clearTimeout(timer);
       }
+      if (!succeeded) {
+        throw lastErr instanceof Error
+          ? lastErr
+          : new GroqApiError('No active Groq speech model is currently available.', 503);
+      }
+
+      return res.json({ transcript });
     } catch (err) {
       return handleGroqError(res, err);
     }
