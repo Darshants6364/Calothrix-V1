@@ -66,6 +66,7 @@ export function WorkoutPage() {
     connectTrainer,
     trainerConnected,
     trainerProfile,
+    trainerWorkoutPlan,
     workoutPlan,
     workoutSubView,
     setWorkoutSubView,
@@ -93,17 +94,25 @@ export function WorkoutPage() {
   >(undefined);
   const [shareCompletedOpen, setShareCompletedOpen] = useState(false);
 
+  const activeWorkoutPlan = useMemo(() => {
+    if (workoutPlan) return workoutPlan;
+    if (trainerConnected && trainerWorkoutPlan.days.length > 0) {
+      return trainerWorkoutPlan;
+    }
+    return null;
+  }, [workoutPlan, trainerConnected, trainerWorkoutPlan]);
+
   const selectedDaySummary =
     days[selectedWeekdayIdx] ?? days[todayDate.getDay()] ?? days[0];
 
   const selectedPlanDay = useMemo(() => {
-    if (!workoutPlan) return null;
+    if (!activeWorkoutPlan) return null;
     return (
-      workoutPlan.days.find((pd) => pd.dayIndex === selectedWeekdayIdx) ??
-      workoutPlan.days[0] ??
+      activeWorkoutPlan.days.find((pd) => pd.dayIndex === selectedWeekdayIdx) ??
+      activeWorkoutPlan.days[0] ??
       null
     );
-  }, [workoutPlan, selectedWeekdayIdx]);
+  }, [activeWorkoutPlan, selectedWeekdayIdx]);
 
   const muscleGroups = useMemo(() => {
     if (!selectedPlanDay || selectedPlanDay.isRest) return [];
@@ -188,7 +197,7 @@ export function WorkoutPage() {
   }
 
   // POST-PLANNING HOME: Today's Workout or Workout Done view
-  if (workoutPlan && selectedPlanDay) {
+  if (activeWorkoutPlan && selectedPlanDay) {
     const isRestDay =
       selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0;
     const selDateObj = selectedDaySummary
@@ -201,7 +210,7 @@ export function WorkoutPage() {
     const estMinutes =
       selectedPlanDay.durationMin > 0
         ? selectedPlanDay.durationMin
-        : workoutPlan.sessionMinutes || 45;
+        : activeWorkoutPlan.sessionMinutes || 45;
 
     const completedRecord =
       !isRestDay && selectedDaySummary
@@ -212,7 +221,7 @@ export function WorkoutPage() {
     let nextWorkoutOffset: number | null = null;
     for (let offset = 1; offset <= 6; offset += 1) {
       const candidateIdx = (selectedWeekdayIdx + offset) % 7;
-      const candidatePlan = workoutPlan.days.find(
+      const candidatePlan = activeWorkoutPlan.days.find(
         (pd) => pd.dayIndex === candidateIdx
       );
       if (
@@ -226,7 +235,7 @@ export function WorkoutPage() {
     }
     const nextPlanDay =
       nextWorkoutOffset !== null
-        ? workoutPlan.days.find(
+        ? activeWorkoutPlan.days.find(
             (pd) => pd.dayIndex === (selectedWeekdayIdx + nextWorkoutOffset) % 7
           ) ?? null
         : null;
@@ -239,7 +248,7 @@ export function WorkoutPage() {
     const nextEstMin = nextPlanDay
       ? nextPlanDay.durationMin > 0
         ? nextPlanDay.durationMin
-        : workoutPlan.sessionMinutes || 45
+        : activeWorkoutPlan.sessionMinutes || 45
       : 45;
 
     return (
@@ -272,7 +281,7 @@ export function WorkoutPage() {
               className="grid grid-cols-7 gap-1 text-center lg:bg-surface lg:px-5 lg:py-3.5 lg:rounded-2xl lg:border lg:border-outline-variant"
             >
               {days.map((d, idx) => {
-                const planDay = workoutPlan.days.find(
+                const planDay = activeWorkoutPlan.days.find(
                   (pd) => pd.dayIndex === idx
                 );
                 const isScheduled = Boolean(

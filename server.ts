@@ -3,7 +3,6 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -11,55 +10,261 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
+const GROQ_CHAT_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_TRANSCRIBE_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
+const GROQ_CHAT_MODEL = process.env.GROQ_MODEL?.trim() || 'llama-3.3-70b-versatile';
+const GROQ_WHISPER_MODEL = 'whisper-large-v3-turbo';
+
+class GroqApiError extends Error {
+  status: number;
+  code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'GroqApiError';
+    this.status = status;
+    this.code = code;
+  }
 }
 
-const audioAiKey = process.env.GEMINI_API_KEY?.trim();
-// Audio transcription requires v1beta on @google/genai.
-const audioAi = audioAiKey
-  ? new GoogleGenAI({
-      apiKey: audioAiKey,
-      apiVersion: 'v1beta',
-      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-    })
-  : null;
+function getGroqApiKey(): string | null {
+  const apiKey = process.env.GROQ_API_KEY?.trim();
+  return apiKey || null;
+}
 
-function handleGeminiError(res: express.Response, err: unknown) {
-  const message =
-    err instanceof Error ? err.message : 'Unable to reach Gemini coaching assistant.';
-  const lower = message.toLowerCase();
-  if (lower.includes('api_key_invalid') || lower.includes('permission_denied') || lower.includes('403')) {
-    return res.status(403).json({
-      error: 'Gemini API key is missing or invalid. Please check Settings > Secrets.',
+function handleGroqError(res: express.Response, err: unknown) {
+  if (err instanceof GroqApiError) {
+    if (err.status === 401 || err.status === 403) {
+      return res.status(403).json({
+        error: 'Groq API key is missing or invalid. Please check GROQ_API_KEY in Settings > Secrets.',
+      });
+    }
+    if (err.status === 429) {
+      return res.status(429).json({
+        error: 'Groq AI rate limit reached for now. Please try again in a moment.',
+      });
+    }
+    return res.status(err.status >= 400 && err.status < 600 ? err.status : 500).json({
+      error: err.message,
     });
   }
-  if (lower.includes('resource_exhausted') || lower.includes('429')) {
+
+  const message =
+    err instanceof Error ? err.message : 'Unable to reach Groq AI assistant right now.';
+  const lower = message.toLowerCase();
+  if (lower.includes('invalid_api_key') || lower.includes('unauthorized') || lower.includes('401')) {
+    return res.status(403).json({
+      error: 'Groq API key is missing or invalid. Please check GROQ_API_KEY in Settings > Secrets.',
+    });
+  }
+  if (lower.includes('rate_limit') || lower.includes('429')) {
     return res.status(429).json({
-      error: 'AI quota reached for now. Please try again in a moment.',
+      error: 'Groq AI rate limit reached for now. Please try again in a moment.',
     });
   }
   return res.status(500).json({ error: message });
 }
+
+function extractJsonObject(raw: string): Record<string, unknown> {
+  const trimmed = raw.trim();
+  const withoutFences = trimmed
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  try {
+    const parsed = JSON.parse(withoutFences);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // Fall through to brace extraction
+  }
+
+  const firstBrace = withoutFences.indexOf('{');
+  const lastBrace = withoutFences.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    const sliced = withoutFences.slice(firstBrace, lastBrace + 1);
+    const parsed = JSON.parse(sliced);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  }
+
+  throw new Error('AI returned an unexpected response format. Please try again.');
+}
+
+interface GroqMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+async function callGroqChat(params: {
+  apiKey: string;
+  messages: GroqMessage[];
+  jsonMode?: boolean;
+  temperature?: number;
+  maxTokens?: number;
+}): Promise<string> {
+  const runRequest = async (useJsonFormat: boolean): Promise<string> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45_000);
+    try {
+      const response = await fetch(GROQ_CHAT_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${params.apiKey}`,
+        },
+        body: JSON.stringify({
+          model: GROQ_CHAT_MODEL,
+          messages: params.messages,
+          temperature: params.temperature ?? 0.35,
+          max_tokens: params.maxTokens ?? 4096,
+          ...(useJsonFormat ? { response_format: { type: 'json_object' } } : {}),
+        }),
+        signal: controller.signal,
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as {
+        choices?: Array<{ message?: { content?: string } }>;
+        error?: { message?: string; code?: string };
+      };
+
+      if (!response.ok) {
+        const msg = payload?.error?.message || `Groq request failed (${response.status})`;
+        const code = payload?.error?.code;
+        throw new GroqApiError(msg, response.status, code);
+      }
+
+      const content = payload?.choices?.[0]?.message?.content?.trim();
+      if (!content) {
+        throw new GroqApiError('Groq returned an empty response. Please try again.', 502);
+      }
+      return content;
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new GroqApiError('AI request timed out. Please try again.', 504);
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  try {
+    return await runRequest(Boolean(params.jsonMode));
+  } catch (err) {
+    // Groq occasionally throws json_validate_failed on strict json_object; retry once without strict flag
+    if (
+      params.jsonMode &&
+      err instanceof GroqApiError &&
+      err.status === 400 &&
+      (err.code === 'json_validate_failed' || err.message.toLowerCase().includes('json'))
+    ) {
+      return await runRequest(false);
+    }
+    throw err;
+  }
+}
+
+function toCleanStringArray(value: unknown, options?: { stripNumbers?: boolean }): string[] {
+  let items: string[] = [];
+  if (Array.isArray(value)) {
+    items = value.map((item) => String(item ?? '').trim());
+  } else if (typeof value === 'string' && value.trim()) {
+    items = value
+      .split(/\r?\n/)
+      .map((line) => line.trim());
+  }
+
+  return items
+    .map((item) => {
+      let cleaned = item.replace(/^[-•*]\s+/, '').trim();
+      if (options?.stripNumbers) {
+        cleaned = cleaned.replace(/^(?:step\s*\d+\s*[:.)-]|\d+\s*[.):-])\s*/i, '').trim();
+      }
+      return cleaned;
+    })
+    .filter(Boolean);
+}
+
+function toInt(value: unknown, fallback: number, min = 0, max = 50_000): number {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(num)));
+}
+
+function toStr(value: unknown, fallback = ''): string {
+  return typeof value === 'string' && value.trim() ? value.trim() : fallback;
+}
+
+function normalizeWorkoutSchedule(rawSchedule: unknown, fallbackDuration: number) {
+  const source = Array.isArray(rawSchedule) ? rawSchedule : [];
+  const byDay = new Map<number, Record<string, unknown>>();
+  for (const item of source) {
+    if (item && typeof item === 'object') {
+      const rec = item as Record<string, unknown>;
+      const idx = toInt(rec.dayIndex, -1, -1, 6);
+      if (idx >= 0 && idx <= 6) {
+        byDay.set(idx, rec);
+      }
+    }
+  }
+
+  return [0, 1, 2, 3, 4, 5, 6].map((dayIndex) => {
+    const entry = byDay.get(dayIndex);
+    const rawExercises = Array.isArray(entry?.exercises) ? entry.exercises : [];
+    const exercises = rawExercises
+      .filter((ex): ex is Record<string, unknown> => Boolean(ex && typeof ex === 'object'))
+      .map((ex) => ({
+        name: toStr(ex.name, 'Strength Exercise'),
+        muscleGroup: toStr(ex.muscleGroup, 'Strength'),
+        setsReps: toStr(ex.setsReps, '3 × 10'),
+      }))
+      .filter((ex) => ex.name.length > 0);
+
+    const isRest = Boolean(entry?.isRest) || exercises.length === 0;
+    return {
+      dayIndex,
+      isRest,
+      focus: isRest ? 'Rest' : toStr(entry?.focus, 'Training'),
+      durationMin: isRest ? 0 : toInt(entry?.durationMin, fallbackDuration, 15, 180),
+      exercises: isRest ? [] : exercises,
+    };
+  });
+}
+
+const MIME_EXT_MAP: Record<string, string> = {
+  'audio/webm': 'webm',
+  'audio/mp4': 'mp4',
+  'audio/m4a': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'audio/mpeg': 'mp3',
+  'audio/mp3': 'mp3',
+  'audio/ogg': 'ogg',
+  'audio/wav': 'wav',
+  'audio/aac': 'aac',
+  'audio/flac': 'flac',
+};
 
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '10mb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, aiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()) });
+    res.json({
+      ok: true,
+      aiConfigured: Boolean(getGroqApiKey()),
+      provider: 'groq',
+    });
   });
 
   app.post('/api/coach/analyze-client', async (req, res) => {
-    const ai = getGeminiClient();
-    if (!ai) {
+    const apiKey = getGroqApiKey();
+    if (!apiKey) {
       return res.status(503).json({
-        error: 'GEMINI_API_KEY is not configured in server secrets. Add it in Settings > Secrets to enable AI Coaching.',
+        error: 'GROQ_API_KEY is not configured in server secrets. Add it in Settings > Secrets to enable AI Coaching.',
       });
     }
 
@@ -77,206 +282,203 @@ async function startServer() {
           ? focusArea
           : '';
 
-      const systemInstruction = [
+      const systemPrompt = [
         'You are an experienced sports dietitian and certified strength & conditioning coach inside Calothrix Coach Portal.',
-        'Analyze the client\'s past 7 days of real nutrition logs, macros, hydration, weight trend, and workout sessions.',
+        "Analyze the client's past 7 days of real nutrition logs, macros, hydration, weight trend, and workout sessions.",
         'Be concise, practical, evidence-based, and encouraging. Never invent medical diagnoses.',
-        'Keep macro math consistent: protein = 4 kcal/g, carbs = 4 kcal/g, fat = 9 kcal/g.',
+        'Keep macro math consistent: protein * 4 + carbs * 4 + fat * 9 approx equals kcal.',
         safeFocusArea ? `Prioritize analysis on: ${safeFocusArea}.` : '',
+        'Respond ONLY with a valid JSON object matching this exact schema:',
+        '{',
+        '  "summary": "2-3 sentence coaching summary",',
+        '  "nutritionInsights": ["2-3 concrete nutrition/macro/hydration observations"],',
+        '  "workoutInsights": ["2-3 concrete workout volume/adherence/recovery observations"],',
+        '  "recommendedTargets": {',
+        '    "kcal": 2000,',
+        '    "protein": 160,',
+        '    "carbs": 200,',
+        '    "fat": 60,',
+        '    "fibre": 30,',
+        '    "waterMl": 2800,',
+        '    "rationale": "1-2 sentence explanation"',
+        '  },',
+        '  "actionSteps": ["3 specific next-week coach action steps"]',
+        '}',
       ]
         .filter(Boolean)
-        .join(' ');
+        .join('\n');
 
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        system_instruction: systemInstruction,
-        input: `Analyze this client's past 7-day nutrition and workout data and return practical coaching recommendations:\n${serializedSummary}`,
-        store: false,
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: {
-            type: 'object',
-            properties: {
-              summary: {
-                type: 'string',
-                description: '2-3 sentence clinical/coaching summary of the past 7 days.',
-              },
-              nutritionInsights: {
-                type: 'array',
-                items: { type: 'string' },
-                description: '2-3 concrete nutrition, macro, fibre, or hydration observations.',
-              },
-              workoutInsights: {
-                type: 'array',
-                items: { type: 'string' },
-                description: '2-3 concrete training volume, adherence, recovery, or progression observations.',
-              },
-              recommendedTargets: {
-                type: 'object',
-                properties: {
-                  kcal: { type: 'integer' },
-                  protein: { type: 'integer' },
-                  carbs: { type: 'integer' },
-                  fat: { type: 'integer' },
-                  fibre: { type: 'integer' },
-                  waterMl: { type: 'integer' },
-                  rationale: { type: 'string' },
-                },
-                required: ['kcal', 'protein', 'carbs', 'fat', 'fibre', 'waterMl', 'rationale'],
-              },
-              actionSteps: {
-                type: 'array',
-                items: { type: 'string' },
-                description: '3 specific coach action steps or meal/exercise swaps for next week.',
-              },
-            },
-            required: [
-              'summary',
-              'nutritionInsights',
-              'workoutInsights',
-              'recommendedTargets',
-              'actionSteps',
-            ],
+      const raw = await callGroqChat({
+        apiKey,
+        jsonMode: true,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          {
+            role: 'user',
+            content: `Analyze this client's past 7-day nutrition and workout data and return JSON:\n${serializedSummary}`,
           },
-        },
+        ],
       });
 
-      const raw = interaction.output_text?.trim() || '{}';
-      const parsed = JSON.parse(raw);
-      return res.json(parsed);
+      const parsed = extractJsonObject(raw);
+      const rec =
+        parsed.recommendedTargets && typeof parsed.recommendedTargets === 'object'
+          ? (parsed.recommendedTargets as Record<string, unknown>)
+          : {};
+
+      const protein = toInt(rec.protein, 150, 40, 450);
+      const carbs = toInt(rec.carbs, 190, 20, 800);
+      const fat = toInt(rec.fat, 60, 15, 250);
+      const computedKcal = protein * 4 + carbs * 4 + fat * 9;
+
+      return res.json({
+        summary: toStr(parsed.summary, 'Steady adherence across the past 7 days with clear room to fine-tune recovery and protein consistency.'),
+        nutritionInsights: toCleanStringArray(parsed.nutritionInsights),
+        workoutInsights: toCleanStringArray(parsed.workoutInsights),
+        recommendedTargets: {
+          kcal: toInt(rec.kcal, computedKcal, 900, 6500),
+          protein,
+          carbs,
+          fat,
+          fibre: toInt(rec.fibre, 30, 10, 100),
+          waterMl: toInt(rec.waterMl, 2800, 1000, 6000),
+          rationale: toStr(rec.rationale, 'Targets aligned with recent intake, training volume, and body composition goals.'),
+        },
+        actionSteps: toCleanStringArray(parsed.actionSteps),
+      });
     } catch (err) {
-      return handleGeminiError(res, err);
+      return handleGroqError(res, err);
     }
   });
 
   app.post('/api/coach/generate-plan', async (req, res) => {
-    const ai = getGeminiClient();
-    if (!ai) {
+    const apiKey = getGroqApiKey();
+    if (!apiKey) {
       return res.status(503).json({
-        error: 'GEMINI_API_KEY is not configured in server secrets. Add it in Settings > Secrets to generate AI plans.',
+        error: 'GROQ_API_KEY is not configured in server secrets. Add it in Settings > Secrets to generate AI plans.',
       });
     }
 
     try {
       const { goal, dietPreference, equipment, daysPerWeek, targetKcal, notes } = req.body ?? {};
+      const safeDays = toInt(daysPerWeek, 4, 1, 7);
+      const safeGoal = toStr(goal, 'Lean fat loss & strength retention').slice(0, 500);
+      const safeDiet = toStr(dietPreference, 'Balanced high-protein').slice(0, 300);
+      const safeEquipment = toStr(equipment, 'Full gym').slice(0, 120);
+      const safeKcal = targetKcal ? toInt(targetKcal, 2000, 1000, 6000) : null;
+      const safeNotes = toStr(notes, '').slice(0, 1500);
 
-      const systemInstruction = [
+      const systemPrompt = [
         'You are a registered sports dietitian and strength coach creating a complete 7-day nutrition + workout template for Calothrix.',
         'Return realistic daily meals across breakfast, lunch, snack, dinner and a complete 7-day schedule (dayIndex 0=Sun through 6=Sat) matching the requested training days per week.',
         'Ensure protein * 4 + carbs * 4 + fat * 9 roughly equals kcal, and prescribe safe, balanced exercises.',
-      ].join(' ');
+        'Respond ONLY with a valid JSON object matching this exact schema:',
+        '{',
+        '  "name": "Plan Name",',
+        '  "category": "Fat Loss | Muscle Gain | Recomp | Conditioning",',
+        '  "split": "e.g. 4x Upper / Lower",',
+        '  "kcal": 2000,',
+        '  "protein": 165,',
+        '  "carbs": 195,',
+        '  "fat": 60,',
+        '  "fibre": 30,',
+        '  "waterGoalMl": 2800,',
+        '  "dietaryNotes": "Short coaching guidance",',
+        '  "prescribedMeals": [',
+        '    {',
+        '      "slot": "breakfast | lunch | snack | dinner",',
+        '      "title": "Meal Title",',
+        '      "itemsSummary": "Measured ingredients summary",',
+        '      "kcal": 500,',
+        '      "protein": 40,',
+        '      "carbs": 50,',
+        '      "fat": 15,',
+        '      "fibre": 7,',
+        '      "coachTip": "Optional swap or prep note"',
+        '    }',
+        '  ],',
+        '  "weeklySchedule": [',
+        '    {',
+        '      "dayIndex": 0,',
+        '      "isRest": true,',
+        '      "focus": "Rest",',
+        '      "durationMin": 0,',
+        '      "exercises": [{ "name": "Exercise", "muscleGroup": "Muscle", "setsReps": "3 × 10" }]',
+        '    }',
+        '  ]',
+        '}',
+      ].join('\n');
 
-      const prompt = [
-        `Goal: ${goal || 'Lean fat loss & strength retention'}`,
-        `Diet preference: ${dietPreference || 'Balanced high-protein'}`,
-        `Equipment: ${equipment || 'Full gym'}`,
-        `Training days per week: ${daysPerWeek || 4}`,
-        targetKcal ? `Target daily calories: ${targetKcal} kcal` : 'Choose appropriate calories for the goal',
-        notes ? `Additional coach notes: ${notes}` : '',
+      const userPrompt = [
+        `Goal: ${safeGoal}`,
+        `Diet preference: ${safeDiet}`,
+        `Equipment: ${safeEquipment}`,
+        `Training days per week: ${safeDays}`,
+        safeKcal ? `Target daily calories: ${safeKcal} kcal` : 'Choose appropriate calories for the goal',
+        safeNotes ? `Additional coach notes: ${safeNotes}` : '',
       ]
         .filter(Boolean)
         .join('\n');
 
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        system_instruction: systemInstruction,
-        input: prompt,
-        store: false,
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: {
-            type: 'object',
-            properties: {
-              name: { type: 'string' },
-              category: {
-                type: 'string',
-                description: 'Short label like Fat Loss, Muscle Gain, Recomp, or Conditioning',
-              },
-              split: { type: 'string' },
-              kcal: { type: 'integer' },
-              protein: { type: 'integer' },
-              carbs: { type: 'integer' },
-              fat: { type: 'integer' },
-              fibre: { type: 'integer' },
-              waterGoalMl: { type: 'integer' },
-              dietaryNotes: { type: 'string' },
-              prescribedMeals: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    slot: { type: 'string', enum: ['breakfast', 'lunch', 'snack', 'dinner'] },
-                    title: { type: 'string' },
-                    itemsSummary: { type: 'string' },
-                    kcal: { type: 'integer' },
-                    protein: { type: 'integer' },
-                    carbs: { type: 'integer' },
-                    fat: { type: 'integer' },
-                    fibre: { type: 'integer' },
-                    coachTip: { type: 'string' },
-                  },
-                  required: ['slot', 'title', 'itemsSummary', 'kcal', 'protein', 'carbs', 'fat', 'fibre'],
-                },
-              },
-              weeklySchedule: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    dayIndex: { type: 'integer' },
-                    isRest: { type: 'boolean' },
-                    focus: { type: 'string' },
-                    durationMin: { type: 'integer' },
-                    exercises: {
-                      type: 'array',
-                      items: {
-                        type: 'object',
-                        properties: {
-                          name: { type: 'string' },
-                          muscleGroup: { type: 'string' },
-                          setsReps: { type: 'string' },
-                        },
-                        required: ['name', 'muscleGroup', 'setsReps'],
-                      },
-                    },
-                  },
-                  required: ['dayIndex', 'isRest', 'focus', 'durationMin', 'exercises'],
-                },
-              },
-            },
-            required: [
-              'name',
-              'category',
-              'split',
-              'kcal',
-              'protein',
-              'carbs',
-              'fat',
-              'fibre',
-              'waterGoalMl',
-              'dietaryNotes',
-              'prescribedMeals',
-              'weeklySchedule',
-            ],
-          },
-        },
+      const raw = await callGroqChat({
+        apiKey,
+        jsonMode: true,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
       });
 
-      const raw = interaction.output_text?.trim() || '{}';
-      const parsed = JSON.parse(raw);
-      return res.json(parsed);
+      const parsed = extractJsonObject(raw);
+      const validSlots = new Set(['breakfast', 'lunch', 'snack', 'dinner']);
+      const rawMeals = Array.isArray(parsed.prescribedMeals) ? parsed.prescribedMeals : [];
+      const prescribedMeals = rawMeals
+        .filter((m): m is Record<string, unknown> => Boolean(m && typeof m === 'object'))
+        .map((m) => {
+          const slotRaw = toStr(m.slot, 'lunch').toLowerCase();
+          const slot = validSlots.has(slotRaw) ? slotRaw : 'lunch';
+          return {
+            slot,
+            title: toStr(m.title, 'Balanced Meal'),
+            itemsSummary: toStr(m.itemsSummary, 'High-protein balanced meal ingredients'),
+            kcal: toInt(m.kcal, 450, 50, 2500),
+            protein: toInt(m.protein, 35, 0, 200),
+            carbs: toInt(m.carbs, 45, 0, 300),
+            fat: toInt(m.fat, 14, 0, 150),
+            fibre: toInt(m.fibre, 6, 0, 60),
+            coachTip: toStr(m.coachTip, ''),
+          };
+        });
+
+      const protein = toInt(parsed.protein, 160, 40, 450);
+      const carbs = toInt(parsed.carbs, 195, 20, 800);
+      const fat = toInt(parsed.fat, 60, 15, 250);
+      const computedKcal = protein * 4 + carbs * 4 + fat * 9;
+
+      return res.json({
+        name: toStr(parsed.name, `${safeGoal.slice(0, 32)} Plan`),
+        category: toStr(parsed.category, 'Recomp'),
+        split: toStr(parsed.split, `${safeDays}x Custom Split`),
+        kcal: toInt(parsed.kcal, safeKcal ?? computedKcal, 900, 6500),
+        protein,
+        carbs,
+        fat,
+        fibre: toInt(parsed.fibre, 30, 10, 100),
+        waterGoalMl: toInt(parsed.waterGoalMl, 2800, 1000, 6000),
+        dietaryNotes: toStr(parsed.dietaryNotes, 'Prioritize protein consistency and hydration around training.'),
+        prescribedMeals,
+        weeklySchedule: normalizeWorkoutSchedule(parsed.weeklySchedule, 45),
+      });
     } catch (err) {
-      return handleGeminiError(res, err);
+      return handleGroqError(res, err);
     }
   });
 
   app.post('/api/coach/chat', async (req, res) => {
-    const ai = getGeminiClient();
-    if (!ai) {
+    const apiKey = getGroqApiKey();
+    if (!apiKey) {
       return res.status(503).json({
-        error: 'GEMINI_API_KEY is not configured in server secrets. Add it in Settings > Secrets to chat with AI Coach.',
+        error: 'GROQ_API_KEY is not configured in server secrets. Add it in Settings > Secrets to chat with AI Coach.',
       });
     }
 
@@ -299,44 +501,49 @@ async function startServer() {
 
       const systemInstruction = [
         'You are the Calothrix AI Dietitian & Strength Coach Copilot assisting a personal trainer.',
-        'Base every answer on the client\'s actual 7-day nutrition logs, macro adherence, hydration, weight trend, and workout sessions provided below.',
+        "Base every answer on the client's actual 7-day nutrition logs, macro adherence, hydration, weight trend, and workout sessions provided below.",
         'Keep answers concise, structured with short bullet points when helpful, and actionable for a coach.',
         serializedContext ? `Client context JSON:\n${serializedContext}` : '',
       ]
         .filter(Boolean)
         .join('\n\n');
 
-      const transcript = Array.isArray(history)
+      const historyMessages: GroqMessage[] = Array.isArray(history)
         ? history
             .slice(-6)
-            .map((m: { role?: string; text?: string }) =>
-              `${m?.role === 'coach' ? 'Coach' : 'AI'}: ${String(m?.text || '').slice(0, 1500)}`
+            .filter(
+              (m): m is { role?: string; text?: string } =>
+                Boolean(m && typeof m === 'object' && typeof m.text === 'string' && m.text.trim())
             )
-            .join('\n')
-        : '';
+            .map((m) => ({
+              role: m.role === 'coach' ? ('user' as const) : ('assistant' as const),
+              content: String(m.text).slice(0, 1500),
+            }))
+        : [];
 
-      const input = transcript ? `${transcript}\nCoach: ${trimmedMessage}` : trimmedMessage;
-
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        system_instruction: systemInstruction,
-        input,
-        store: false,
+      const reply = await callGroqChat({
+        apiKey,
+        jsonMode: false,
+        messages: [
+          { role: 'system', content: systemInstruction },
+          ...historyMessages,
+          { role: 'user', content: trimmedMessage },
+        ],
       });
 
       return res.json({
-        reply: interaction.output_text?.trim() || 'No response returned. Please try rephrasing your question.',
+        reply: reply || 'No response returned. Please try rephrasing your question.',
       });
     } catch (err) {
-      return handleGeminiError(res, err);
+      return handleGroqError(res, err);
     }
   });
 
   app.post('/api/coach/workout-ai', async (req, res) => {
-    const ai = getGeminiClient();
-    if (!ai) {
+    const apiKey = getGroqApiKey();
+    if (!apiKey) {
       return res.status(503).json({
-        error: 'GEMINI_API_KEY is not configured in server secrets. Add it in Settings > Secrets to use AI Workout Copilot.',
+        error: 'GROQ_API_KEY is not configured in server secrets. Add it in Settings > Secrets to use AI Workout Copilot.',
       });
     }
 
@@ -361,9 +568,12 @@ async function startServer() {
         return res.status(400).json({ error: 'Prompt is too long (max 4,000 characters).' });
       }
 
-      const systemInstruction = [
+      const safeDays = toInt(daysPerWeek, 4, 1, 7);
+      const safeSessionMin = toInt(sessionMinutes, 45, 15, 180);
+
+      const systemPrompt = [
         'You are an NSCA-certified strength & conditioning coach inside Calothrix Coach Portal.',
-        'Always return a complete 7-day weeklySchedule covering dayIndex 0 (Sunday) through 6 (Saturday) with zero missing dayIndex values.',
+        'Always return a complete 7-day weeklySchedule covering ALL 7 days: dayIndex 0 (Sunday) through 6 (Saturday) with zero missing dayIndex values.',
         'Format setsReps concisely like "4 × 8", "3 × 10", or "3 × 45s" using the " × " character.',
         'Use clean muscleGroup labels like Chest, Upper chest, Back, Lats, Mid back, Shoulders, Side delts, Rear delts, Biceps, Triceps, Quads · Glutes, Hamstrings, Calves, Glutes, Core, Abs.',
         'For rest days set isRest: true, focus: "Rest", durationMin: 0, exercises: [].',
@@ -374,96 +584,78 @@ async function startServer() {
           : mode === 'suggest-day'
           ? `Focus specifically on upgrading or building dayIndex ${Number(targetDayIndex ?? 1)} while preserving all other days from currentSchedule.`
           : 'Design a safe, progressive weekly split aligned with the coach prompt, goal, equipment, and daysPerWeek.',
-      ].join(' ');
+        'Respond ONLY with a valid JSON object matching this exact schema:',
+        '{',
+        '  "planName": "Concise workout plan title",',
+        '  "splitLabel": "e.g. Upper / Lower · 4d",',
+        '  "summary": "1-2 concise coaching sentences explaining the split or changes made",',
+        '  "changedDayIndices": [1, 2, 4, 5],',
+        '  "weeklySchedule": [',
+        '    {',
+        '      "dayIndex": 0,',
+        '      "isRest": true,',
+        '      "focus": "Rest",',
+        '      "durationMin": 0,',
+        '      "exercises": [{ "name": "Exercise name", "muscleGroup": "Muscle", "setsReps": "3 × 10" }]',
+        '    }',
+        '  ]',
+        '}',
+      ].join('\n');
 
-      const inputParts = [
-        `Mode: ${mode}`,
-        prompt ? `Coach prompt: ${String(prompt)}` : '',
-        goal ? `Training goal: ${String(goal)}` : '',
-        equipment ? `Available equipment: ${String(equipment)}` : '',
-        daysPerWeek ? `Target training days per week: ${Number(daysPerWeek)}` : '',
-        sessionMinutes ? `Target session duration: ${Number(sessionMinutes)} min` : '',
-        splitStyle ? `Preferred split style: ${String(splitStyle)}` : '',
+      const userPrompt = [
+        `Mode: ${String(mode).slice(0, 40)}`,
+        prompt ? `Coach prompt: ${String(prompt).slice(0, 4000)}` : '',
+        goal ? `Training goal: ${String(goal).slice(0, 200)}` : '',
+        equipment ? `Available equipment: ${String(equipment).slice(0, 120)}` : '',
+        `Target training days per week: ${safeDays}`,
+        `Target session duration: ${safeSessionMin} min`,
+        splitStyle ? `Preferred split style: ${String(splitStyle).slice(0, 160)}` : '',
         typeof targetDayIndex === 'number' ? `Target dayIndex: ${targetDayIndex}` : '',
-        clientSummary ? `Target client context:\n${JSON.stringify(clientSummary)}` : '',
+        clientSummary ? `Target client context:\n${JSON.stringify(clientSummary).slice(0, 20_000)}` : '',
         Array.isArray(currentSchedule)
-          ? `Current 7-day schedule:\n${JSON.stringify(currentSchedule)}`
+          ? `Current 7-day schedule:\n${JSON.stringify(currentSchedule).slice(0, 20_000)}`
           : '',
       ]
         .filter(Boolean)
         .join('\n');
 
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        system_instruction: systemInstruction,
-        input: inputParts,
-        store: false,
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: {
-            type: 'object',
-            properties: {
-              planName: {
-                type: 'string',
-                description: 'Concise workout plan title, e.g. "4-Day Knee-Friendly Muscle Gain"',
-              },
-              splitLabel: {
-                type: 'string',
-                description: 'Short split summary, e.g. "Upper / Lower · 4d"',
-              },
-              summary: {
-                type: 'string',
-                description: '1-2 concise coaching sentences explaining the split or changes made.',
-              },
-              changedDayIndices: {
-                type: 'array',
-                items: { type: 'integer' },
-              },
-              weeklySchedule: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    dayIndex: { type: 'integer' },
-                    isRest: { type: 'boolean' },
-                    focus: { type: 'string' },
-                    durationMin: { type: 'integer' },
-                    exercises: {
-                      type: 'array',
-                      items: {
-                        type: 'object',
-                        properties: {
-                          name: { type: 'string' },
-                          muscleGroup: { type: 'string' },
-                          setsReps: { type: 'string' },
-                        },
-                        required: ['name', 'muscleGroup', 'setsReps'],
-                      },
-                    },
-                  },
-                  required: ['dayIndex', 'isRest', 'focus', 'durationMin', 'exercises'],
-                },
-              },
-            },
-            required: ['planName', 'splitLabel', 'summary', 'changedDayIndices', 'weeklySchedule'],
-          },
-        },
+      const raw = await callGroqChat({
+        apiKey,
+        jsonMode: true,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
       });
 
-      const raw = interaction.output_text?.trim() || '{}';
-      const parsed = JSON.parse(raw);
-      return res.json(parsed);
+      const parsed = extractJsonObject(raw);
+      const weeklySchedule = normalizeWorkoutSchedule(parsed.weeklySchedule, safeSessionMin);
+      const changedRaw = Array.isArray(parsed.changedDayIndices) ? parsed.changedDayIndices : [];
+      const changedDayIndices = Array.from(
+        new Set(
+          changedRaw
+            .map((d) => Number(d))
+            .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+        )
+      );
+
+      return res.json({
+        planName: toStr(parsed.planName, `${safeDays}-Day Training Plan`),
+        splitLabel: toStr(parsed.splitLabel, `${safeDays}d Split`),
+        summary: toStr(parsed.summary, 'Updated weekly training split.'),
+        changedDayIndices,
+        weeklySchedule,
+      });
     } catch (err) {
-      return handleGeminiError(res, err);
+      return handleGroqError(res, err);
     }
   });
 
   app.post('/api/coach/recipe-ai', async (req, res) => {
-    const ai = getGeminiClient();
-    if (!ai) {
+    const apiKey = getGroqApiKey();
+    if (!apiKey) {
       return res.status(503).json({
-        error: 'GEMINI_API_KEY is not configured in server secrets. Add it in Settings > Secrets to use AI Recipe Writer.',
+        error: 'GROQ_API_KEY is not configured in server secrets. Add it in Settings > Secrets to use AI Recipe Writer.',
       });
     }
 
@@ -485,22 +677,48 @@ async function startServer() {
         coachNote,
       } = req.body ?? {};
 
-      const systemInstruction = [
+      const safeMode =
+        mode === 'ingredients' ||
+        mode === 'prep' ||
+        mode === 'ingredients-and-prep' ||
+        mode === 'full'
+          ? mode
+          : 'full';
+
+      const existingIngredients = toCleanStringArray(ingredients);
+      const existingSteps = toCleanStringArray(prepSteps, { stripNumbers: true });
+
+      const systemPrompt = [
         'You are a sports culinary nutritionist helping a fitness coach write practical, appetizing, macro-accurate recipes.',
-        'Always provide metric measurements in ingredients (e.g., "175g chicken breast, trimmed", "140g cooked jasmine rice").',
-        'Write concise, clear, numbered-ready preparation steps (1-2 sentences per step, 3-5 steps total).',
+        'Always provide clear metric measurements in ingredients (e.g., "175g chicken breast, trimmed", "140g cooked jasmine rice").',
+        'Write concise, clear preparation steps (1-2 sentences per step, 3-6 steps total, WITHOUT leading numbers like "1." or "Step 1:").',
         'Keep macro math consistent: protein * 4 + carbs * 4 + fat * 9 approx equals kcal.',
-        mode === 'ingredients'
-          ? 'Turn the coach\'s written or spoken description (Coach request) into a clean, accurately measured metric ingredients list tailored to the recipe name and macros. Do not invent unnecessary extra ingredients if the coach already specified what they used.'
-          : mode === 'prep'
-          ? 'Turn the coach\'s written or spoken description (Coach request) of what they did into clear, logical, step-wise preparation instructions (3-6 concise sequential steps, 1-2 sentences each, without leading numbers like "1."). Use the recipe name and current ingredients as context.'
-          : mode === 'ingredients-and-prep'
-          ? 'Write cohesive, practical measured ingredients and step-by-step preparation instructions for the given recipe.'
-          : 'Draft a complete recipe including name, category, serving size, prepMinutes, macros, ingredients list, preparation steps, and a practical coach swap tip.',
-      ].join(' ');
+        safeMode === 'ingredients'
+          ? 'TASK: Turn the coach\'s written or spoken description (Coach request) into a clean, accurately measured metric "ingredients" array tailored to the recipe name and macros. Always return at least 2 concrete items in "ingredients". Do not invent unrelated dishes if the coach specified what they used.'
+          : safeMode === 'prep'
+          ? 'TASK: Turn the coach\'s written or spoken description (Coach request) of what they did into 3-6 clear, logical, step-wise instructions in "prepSteps" (without leading numbers like "1."). Always return a non-empty "prepSteps" array.'
+          : safeMode === 'ingredients-and-prep'
+          ? 'TASK: Write cohesive, practical measured "ingredients" and step-by-step "prepSteps" for the given recipe.'
+          : 'TASK: Draft a complete recipe including name, category, serving size, prepMinutes, macros, ingredients list, preparation steps, and a practical coachNote.',
+        'Respond ONLY with a valid JSON object matching this exact schema:',
+        '{',
+        '  "name": "Recipe Title",',
+        '  "category": "breakfast | lunch-dinner | snack",',
+        '  "prepMinutes": 15,',
+        '  "serving": "1 bowl · 360 g",',
+        '  "kcal": 480,',
+        '  "protein": 38,',
+        '  "carbs": 48,',
+        '  "fat": 14,',
+        '  "fibre": 7,',
+        '  "ingredients": ["175g chicken breast, trimmed", "150g cooked jasmine rice"],',
+        '  "prepSteps": ["Season chicken and sear 5-6 minutes per side until cooked through.", "Slice and serve warm over rice with greens."],',
+        '  "coachNote": "Optional swap or meal prep tip"',
+        '}',
+      ].join('\n');
 
       const inputParts = [
-        `Mode: ${String(mode).slice(0, 40)}`,
+        `Mode: ${safeMode}`,
         prompt ? `Coach request: ${String(prompt).slice(0, 4000)}` : '',
         name ? `Recipe title: ${String(name).slice(0, 200)}` : '',
         category ? `Category: ${String(category).slice(0, 40)}` : '',
@@ -509,87 +727,66 @@ async function startServer() {
         kcal || protein || carbs || fat
           ? `Current nutrition targets: ${Number(kcal ?? 0)} kcal, ${Number(protein ?? 0)}g P, ${Number(carbs ?? 0)}g C, ${Number(fat ?? 0)}g F, ${Number(fibre ?? 0)}g fibre`
           : '',
-        Array.isArray(ingredients) && ingredients.length > 0
-          ? `Current ingredients:\n${ingredients.slice(0, 60).map((i) => `- ${String(i).slice(0, 240)}`).join('\n')}`
+        existingIngredients.length > 0
+          ? `Current ingredients:\n${existingIngredients.slice(0, 60).map((i) => `- ${i.slice(0, 240)}`).join('\n')}`
           : '',
-        Array.isArray(prepSteps) && prepSteps.length > 0
-          ? `Current steps:\n${prepSteps.slice(0, 30).map((s, i) => `${i + 1}. ${String(s).slice(0, 400)}`).join('\n')}`
+        existingSteps.length > 0
+          ? `Current steps:\n${existingSteps.slice(0, 30).map((s, i) => `${i + 1}. ${s.slice(0, 400)}`).join('\n')}`
           : '',
         coachNote ? `Coach note: ${String(coachNote).slice(0, 1000)}` : '',
       ]
         .filter(Boolean)
         .join('\n');
 
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        system_instruction: systemInstruction,
-        input: inputParts || 'Create a high-protein balanced meal bowl recipe.',
-        store: false,
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: {
-            type: 'object',
-            properties: {
-              name: { type: 'string' },
-              category: { type: 'string', enum: ['breakfast', 'lunch-dinner', 'snack'] },
-              prepMinutes: { type: 'integer' },
-              serving: { type: 'string' },
-              kcal: { type: 'integer' },
-              protein: { type: 'integer' },
-              carbs: { type: 'integer' },
-              fat: { type: 'integer' },
-              fibre: { type: 'integer' },
-              ingredients: {
-                type: 'array',
-                items: { type: 'string' },
-              },
-              prepSteps: {
-                type: 'array',
-                items: { type: 'string' },
-              },
-              coachNote: { type: 'string' },
-            },
-            required: [
-              'name',
-              'category',
-              'prepMinutes',
-              'serving',
-              'kcal',
-              'protein',
-              'carbs',
-              'fat',
-              'fibre',
-              'ingredients',
-              'prepSteps',
-              'coachNote',
-            ],
+      const raw = await callGroqChat({
+        apiKey,
+        jsonMode: true,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          {
+            role: 'user',
+            content: inputParts || 'Create a high-protein balanced meal bowl recipe in JSON.',
           },
-        },
+        ],
       });
 
-      const raw = interaction.output_text?.trim() || '{}';
-      const parsed = JSON.parse(raw);
-      return res.json(parsed);
+      const parsed = extractJsonObject(raw);
+      const validCategories = new Set(['breakfast', 'lunch-dinner', 'snack']);
+      const rawCat = toStr(parsed.category, toStr(category, 'lunch-dinner')).toLowerCase();
+      const safeCategory = validCategories.has(rawCat) ? rawCat : 'lunch-dinner';
+
+      const parsedProtein = toInt(parsed.protein, toInt(protein, 32, 0, 250), 0, 250);
+      const parsedCarbs = toInt(parsed.carbs, toInt(carbs, 45, 0, 400), 0, 400);
+      const parsedFat = toInt(parsed.fat, toInt(fat, 12, 0, 200), 0, 200);
+      const computedKcal = parsedProtein * 4 + parsedCarbs * 4 + parsedFat * 9;
+
+      const normalizedIngredients = toCleanStringArray(parsed.ingredients);
+      const normalizedSteps = toCleanStringArray(parsed.prepSteps, { stripNumbers: true });
+
+      return res.json({
+        name: toStr(parsed.name, toStr(name, 'Coach High-Protein Recipe')),
+        category: safeCategory,
+        prepMinutes: toInt(parsed.prepMinutes, toInt(prepMinutes, 15, 1, 240), 1, 240),
+        serving: toStr(parsed.serving, toStr(serving, '1 serving')),
+        kcal: toInt(parsed.kcal, computedKcal || toInt(kcal, 420, 0, 3000), 0, 3000),
+        protein: parsedProtein,
+        carbs: parsedCarbs,
+        fat: parsedFat,
+        fibre: toInt(parsed.fibre, toInt(fibre, 6, 0, 100), 0, 100),
+        ingredients: normalizedIngredients.length > 0 ? normalizedIngredients : existingIngredients,
+        prepSteps: normalizedSteps.length > 0 ? normalizedSteps : existingSteps,
+        coachNote: toStr(parsed.coachNote, toStr(coachNote, '')),
+      });
     } catch (err) {
-      return handleGeminiError(res, err);
+      return handleGroqError(res, err);
     }
   });
 
   app.post('/api/coach/transcribe-audio', async (req, res) => {
-    const activeAudioAi =
-      audioAi ??
-      (process.env.GEMINI_API_KEY?.trim()
-        ? new GoogleGenAI({
-            apiKey: process.env.GEMINI_API_KEY.trim(),
-            apiVersion: 'v1beta',
-            httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-          })
-        : null);
-
-    if (!activeAudioAi) {
+    const apiKey = getGroqApiKey();
+    if (!apiKey) {
       return res.status(503).json({
-        error: 'GEMINI_API_KEY is not configured in server secrets. Add it in Settings > Secrets to enable voice transcription.',
+        error: 'GROQ_API_KEY is not configured in server secrets. Add it in Settings > Secrets to enable voice transcription.',
       });
     }
 
@@ -602,52 +799,69 @@ async function startServer() {
         return res.status(413).json({ error: 'Audio recording is too large (max ~7 MB).' });
       }
 
-      const ALLOWED_AUDIO_MIMES = new Set([
-        'audio/webm',
-        'audio/mp4',
-        'audio/m4a',
-        'audio/x-m4a',
-        'audio/mpeg',
-        'audio/mp3',
-        'audio/ogg',
-        'audio/wav',
-        'audio/aac',
-        'audio/flac',
-      ]);
       const rawMime =
         typeof mimeType === 'string' && mimeType.trim()
           ? mimeType.split(';')[0].trim().toLowerCase()
           : 'audio/webm';
-      const cleanMime = ALLOWED_AUDIO_MIMES.has(rawMime) ? rawMime : 'audio/webm';
+      const cleanMime = MIME_EXT_MAP[rawMime] ? rawMime : 'audio/webm';
+      const ext = MIME_EXT_MAP[cleanMime] || 'webm';
+
+      const audioBuffer = Buffer.from(audioBase64, 'base64');
+      if (audioBuffer.byteLength < 64) {
+        return res.status(400).json({ error: 'Audio recording was empty. Please speak and try again.' });
+      }
 
       const promptContext =
         context === 'ingredients'
-          ? 'The speaker is describing recipe ingredients and quantities.'
+          ? 'The speaker is listing recipe ingredients and food measurements.'
           : context === 'prep'
-          ? 'The speaker is describing how they cooked or prepared a recipe.'
-          : 'The speaker is describing a recipe.';
+          ? 'The speaker is explaining cooking and recipe preparation steps.'
+          : 'The speaker is describing a nutrition recipe.';
 
-      const interaction = await activeAudioAi.interactions.create({
-        model: 'gemini-3.5-transcribe',
-        input: [
-          {
-            type: 'audio',
-            data: audioBase64,
-            mime_type: cleanMime,
-          },
-          {
-            type: 'text',
-            text: `Transcribe this voice note accurately into clean, natural plain text. ${promptContext} Output only the transcribed words without commentary.`,
-          },
-        ],
-        store: false,
-      });
+      const formData = new FormData();
+      formData.append('file', new Blob([audioBuffer], { type: cleanMime }), `voice-note.${ext}`);
+      formData.append('model', GROQ_WHISPER_MODEL);
+      formData.append('prompt', promptContext);
+      formData.append('response_format', 'json');
 
-      return res.json({
-        transcript: interaction.output_text?.trim() || '',
-      });
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 30_000);
+      try {
+        const response = await fetch(GROQ_TRANSCRIBE_URL, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: formData,
+          signal: controller.signal,
+        });
+
+        const data = (await response.json().catch(() => ({}))) as {
+          text?: string;
+          error?: { message?: string; code?: string };
+        };
+
+        if (!response.ok) {
+          throw new GroqApiError(
+            data?.error?.message || `Transcription failed (${response.status})`,
+            response.status,
+            data?.error?.code
+          );
+        }
+
+        return res.json({
+          transcript: typeof data?.text === 'string' ? data.text.trim() : '',
+        });
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          throw new GroqApiError('Voice transcription timed out. Please try again.', 504);
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
     } catch (err) {
-      return handleGeminiError(res, err);
+      return handleGroqError(res, err);
     }
   });
 

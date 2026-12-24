@@ -102,6 +102,9 @@ export function CoachCreateRecipeView({
     null | 'full' | 'ingredients' | 'prep'
   >(null);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [aiErrorSection, setAiErrorSection] = useState<null | 'full' | 'ingredients' | 'prep'>(
+    null
+  );
 
   // Photo & Video URL
   const [imageUrl, setImageUrl] = useState<string>(initialRecipe?.imageUrl ?? '');
@@ -281,6 +284,7 @@ export function CoachCreateRecipeView({
 
     try {
       setAiError(null);
+      setAiErrorSection(null);
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaStreamRef.current = stream;
 
@@ -356,6 +360,7 @@ export function CoachCreateRecipeView({
           const msg =
             err instanceof Error ? err.message : 'Unable to transcribe voice note right now.';
           setAiError(msg);
+          setAiErrorSection(section);
           onShowToast?.(msg);
         } finally {
           if (isMountedRef.current) {
@@ -402,6 +407,7 @@ export function CoachCreateRecipeView({
 
     setAiLoadingMode(mode);
     setAiError(null);
+    setAiErrorSection(null);
     try {
       const result = await generateOrAssistRecipeWithAI({
         mode,
@@ -439,19 +445,46 @@ export function CoachCreateRecipeView({
         setAiOpen(false);
         onShowToast?.(`Filled “${result.name || 'recipe'}” with AI`);
       } else if (mode === 'ingredients') {
-        if (result.ingredients?.length > 0) {
-          setIngredients(result.ingredients);
+        const cleaned = (result.ingredients ?? []).map((s) => s.trim()).filter(Boolean);
+        if (cleaned.length > 0) {
+          setIngredients(cleaned);
+          if (
+            pNum === 0 &&
+            cNum === 0 &&
+            fNum === 0 &&
+            ((result.protein ?? 0) > 0 || (result.carbs ?? 0) > 0 || (result.fat ?? 0) > 0)
+          ) {
+            setProtein(String(result.protein ?? 0));
+            setCarbs(String(result.carbs ?? 0));
+            setFat(String(result.fat ?? 0));
+            setFibre(String(result.fibre ?? 0));
+            setAutoCalcKcal(true);
+          }
           onShowToast?.('AI formatted your ingredients');
+        } else {
+          const emptyMsg = 'AI could not extract ingredients — try adding a bit more detail.';
+          setAiError(emptyMsg);
+          setAiErrorSection('ingredients');
+          onShowToast?.(emptyMsg);
         }
       } else if (mode === 'prep') {
-        if (result.prepSteps?.length > 0) {
-          setPrepSteps(result.prepSteps);
+        const cleaned = (result.prepSteps ?? [])
+          .map((s) => s.replace(/^(?:step\s*\d+\s*[:.)-]|\d+\s*[.):-])\s*/i, '').trim())
+          .filter(Boolean);
+        if (cleaned.length > 0) {
+          setPrepSteps(cleaned);
           onShowToast?.('AI wrote step-wise preparation');
+        } else {
+          const emptyMsg = 'AI could not draft preparation steps — try adding a bit more detail.';
+          setAiError(emptyMsg);
+          setAiErrorSection('prep');
+          onShowToast?.(emptyMsg);
         }
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to reach AI recipe writer.';
       setAiError(msg);
+      setAiErrorSection(mode);
       onShowToast?.(msg);
     } finally {
       setAiLoadingMode(null);
@@ -476,8 +509,28 @@ export function CoachCreateRecipeView({
       return;
     }
 
-    const cleanIngredients = ingredients.map((i) => i.trim()).filter(Boolean);
-    const cleanSteps = prepSteps.map((s) => s.trim()).filter(Boolean);
+    let cleanIngredients = ingredients.map((i) => i.trim()).filter(Boolean);
+    if (cleanIngredients.length === 0 && ingredientsPrompt.trim()) {
+      cleanIngredients = ingredientsPrompt
+        .split(/\r?\n|,/)
+        .map((s) => s.replace(/^[-•*]\s+/, '').trim())
+        .filter(Boolean);
+    }
+
+    let cleanSteps = prepSteps.map((s) => s.trim()).filter(Boolean);
+    if (cleanSteps.length === 0 && prepPrompt.trim()) {
+      const byLine = prepPrompt
+        .split(/\r?\n/)
+        .map((s) => s.replace(/^(?:step\s*\d+\s*[:.)-]|\d+\s*[.):-]|[-•*])\s*/i, '').trim())
+        .filter(Boolean);
+      cleanSteps =
+        byLine.length > 1
+          ? byLine
+          : prepPrompt
+              .split(/(?<=[.!?])\s+/)
+              .map((s) => s.trim())
+              .filter(Boolean);
+    }
 
     const recipePayload: Omit<CoachRecipeItem, 'id' | 'assignedClientIds'> = {
       name: trimmedTitle,
@@ -622,7 +675,7 @@ export function CoachCreateRecipeView({
             </section>
           )}
 
-          {aiError && (
+          {aiError && (aiErrorSection === null || aiErrorSection === 'full') && (
             <div
               role="alert"
               className="rounded-2xl bg-brand-coral/10 border border-brand-coral/35 px-4 py-3 text-xs text-on-surface flex items-start gap-2"
@@ -1194,6 +1247,16 @@ export function CoachCreateRecipeView({
                     </button>
                   </div>
                 </div>
+
+                {aiError && aiErrorSection === 'ingredients' && (
+                  <div
+                    role="alert"
+                    className="rounded-2xl bg-brand-coral/10 border border-brand-coral/35 px-3.5 py-2.5 text-xs text-on-surface flex items-start gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 text-brand-coral shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{aiError}</span>
+                  </div>
+                )}
               </section>
 
               {/* Preparation Steps */}
@@ -1340,6 +1403,16 @@ export function CoachCreateRecipeView({
                     </button>
                   </div>
                 </div>
+
+                {aiError && aiErrorSection === 'prep' && (
+                  <div
+                    role="alert"
+                    className="rounded-2xl bg-brand-coral/10 border border-brand-coral/35 px-3.5 py-2.5 text-xs text-on-surface flex items-start gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 text-brand-coral shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{aiError}</span>
+                  </div>
+                )}
               </section>
 
               {/* Publish Visibility Setting */}

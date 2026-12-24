@@ -68,6 +68,7 @@ export interface CoachProfileInfo {
 interface CalothrixStoreState {
   lastTodayISO?: string;
   coachNutritionRevision?: string;
+  coachWorkoutRevision?: string;
   selectedDateISO?: string;
   selectedDay: number;
   goals: CalothrixGoals;
@@ -2020,6 +2021,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const trainerWorkoutPlan: WorkoutPlan = workoutAssignment?.payload?.workout ?? EMPTY_TRAINER_WORKOUT_PLAN;
   const trainerWorkoutNote: string = workoutAssignment?.payload?.note ?? '';
   const assignmentApplied = useRef('');
+  const workoutAssignmentApplied = useRef('');
   useEffect(() => {
     const revision = nutritionAssignment?.updated_at;
     if (!revision || assignmentApplied.current === `${userId}/${revision}`) return;
@@ -2027,6 +2029,38 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     const goals = nutritionAssignment?.payload?.goals;
     if (goals) setStore((prev) => prev.coachNutritionRevision === revision ? prev : { ...prev, coachNutritionRevision: revision, goals: { ...prev.goals, ...goals } });
   }, [nutritionAssignment?.updated_at, userId]);
+
+  useEffect(() => {
+    const workout = workoutAssignment?.payload?.workout as WorkoutPlan | undefined;
+    const hasDays = Boolean(workout && Array.isArray(workout.days) && workout.days.length > 0);
+    const revision =
+      workoutAssignment?.updated_at ??
+      (workout ? `${workout.id}|${workout.updatedAtISO}` : undefined);
+    if (!trainerConnected || !hasDays || !workout || !revision) return;
+    if (workoutAssignmentApplied.current === `${userId}/${revision}`) return;
+    workoutAssignmentApplied.current = `${userId}/${revision}`;
+    const trainingDaysSunSat = [0, 1, 2, 3, 4, 5, 6].map((sunIdx) => {
+      const found = workout.days.find((d) => d.dayIndex === sunIdx);
+      return found ? !found.isRest : false;
+    });
+    const activeCount = Math.max(1, workout.days.filter((d) => !d.isRest).length);
+    setStore((prev) =>
+      prev.coachWorkoutRevision === revision
+        ? prev
+        : {
+            ...prev,
+            coachWorkoutRevision: revision,
+            workoutPlan: workout,
+            goals: {
+              ...prev.goals,
+              weeklyWorkoutDays: activeCount,
+              workoutMinutes: workout.sessionMinutes || prev.goals.workoutMinutes,
+              preferredSplit: workout.split,
+              trainingDays: trainingDaysSunSat,
+            },
+          }
+    );
+  }, [trainerConnected, workoutAssignment?.updated_at, workoutAssignment?.payload, userId]);
 
   const connectTrainer = async (inviteCode?: string) => {
     const code = inviteCode?.trim().toUpperCase();
@@ -2046,8 +2080,18 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       const { error } = await backend().from('calothrix_links').delete().eq('client_id', clientLink.client_id).eq('coach_id', clientLink.coach_id);
       if (error) throw error;
       assignmentApplied.current = '';
+      workoutAssignmentApplied.current = '';
       clearMediaCache();
       setPendingTrainerConsent(false);
+      setStore((prev) => ({
+        ...prev,
+        coachNutritionRevision: undefined,
+        coachWorkoutRevision: undefined,
+        workoutPlan:
+          prev.workoutPlan?.id && prev.workoutPlan.id === trainerWorkoutPlan.id
+            ? null
+            : prev.workoutPlan,
+      }));
       setNetworkVersion((v) => v + 1);
       showToast('Disconnected from trainer');
       return true;
@@ -2095,6 +2139,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       trainerConnected: true,
       trainerProfile: prev.trainerProfile ?? DEFAULT_TRAINER_PROFILE,
       trainerWorkoutPlan: plan,
+      workoutPlan: plan.days.length > 0 ? plan : prev.workoutPlan,
       trainerWorkoutNote:
         coachNote !== undefined ? coachNote : prev.trainerWorkoutNote ?? '',
     }));
@@ -2619,6 +2664,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         skipNextClientSaveRef.current = null;
         lastSyncedDisplayNameRef.current = '';
         assignmentApplied.current = '';
+        workoutAssignmentApplied.current = '';
         clearMediaCache();
         setPendingTrainerConsent(false);
         setUserId(null);
