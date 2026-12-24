@@ -124,6 +124,7 @@ export function TrainerOnboardingFlow() {
     userProfile,
     oauth,
     oauthPendingProvider,
+    sendPasswordReset,
     showToast,
   } = useCalothrix();
 
@@ -132,7 +133,9 @@ export function TrainerOnboardingFlow() {
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPw, setShowLoginPw] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [loginNotice, setLoginNotice] = useState('');
   const [loginSubmitting, setLoginSubmitting] = useState(false);
+  const [resetSending, setResetSending] = useState(false);
 
   // Trainer Create Account state
   const [enteredViaSocial, setEnteredViaSocial] = useState(false);
@@ -293,6 +296,7 @@ export function TrainerOnboardingFlow() {
 
   const finishTrainerLogin = (toastMsg: string, emailOverride?: string) => {
     if (loginSubmitting) return;
+    setLoginNotice('');
     setLoginSubmitting(true);
     void completeAuth({
       isNewAccount: false,
@@ -306,6 +310,28 @@ export function TrainerOnboardingFlow() {
     })
       .catch((error) => setLoginError(errorText(error)))
       .finally(() => setLoginSubmitting(false));
+  };
+
+  const handleTrainerForgotPassword = async () => {
+    if (resetSending) return;
+    const trimmedEmail = loginEmail.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setLoginNotice('');
+      setLoginError('Enter your email address above, then tap Forgot password.');
+      return;
+    }
+    setLoginError('');
+    setLoginNotice('');
+    setResetSending(true);
+    try {
+      await sendPasswordReset(trimmedEmail);
+      setLoginNotice('Password reset link sent. Check your inbox.');
+      showToast('Reset link sent');
+    } catch (error) {
+      setLoginError(errorText(error));
+    } finally {
+      setResetSending(false);
+    }
   };
 
   const finishTrainerSignup = (toastMsg: string) => {
@@ -539,12 +565,27 @@ export function TrainerOnboardingFlow() {
                 </p>
               )}
 
+              {loginNotice && (
+                <p role="status" className="font-label text-xs font-medium text-brand-green px-1">
+                  {loginNotice}
+                </p>
+              )}
+
               <button
                 type="submit"
                 disabled={loginSubmitting}
                 className="mt-0.5 w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all disabled:opacity-60"
               >
                 {loginSubmitting ? 'Logging in…' : 'Log In'}
+              </button>
+
+              <button
+                type="button"
+                disabled={resetSending}
+                onClick={() => void handleTrainerForgotPassword()}
+                className="self-center min-h-[36px] px-3 py-1 font-label text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors disabled:opacity-60"
+              >
+                {resetSending ? 'Sending reset link…' : 'Forgot password?'}
               </button>
             </form>
 

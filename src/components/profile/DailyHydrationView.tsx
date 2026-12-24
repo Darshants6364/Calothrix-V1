@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { useCalothrix } from '../../context/CalothrixContext';
 import type { CalothrixGoals } from '../../types/calothrix';
+import { flOzToMl, formatVolume, mlToFlOz } from '../../utils/units';
 
 interface DailyHydrationViewProps {
   onBack: () => void;
@@ -16,30 +17,38 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
 
   const cupSizeMl = goals.cupSizeMl ?? 250;
   const hydrationUnit: HydrationUnit = goals.hydrationUnit ?? 'Milliliters (ml)';
+  const savedIsOz = hydrationUnit === 'Fluid ounces (oz)';
   const workoutDayBoostMl = goals.workoutDayBoostMl ?? 500;
 
-  const formatBoost = (ml: number) => (ml <= 0 ? 'Off' : `+${ml} ml`);
+  const formatBoost = (ml: number, useOz: boolean) =>
+    ml <= 0 ? 'Off' : `+${formatVolume(ml, useOz)}`;
 
-  const [dailyGoalInput, setDailyGoalInput] = useState(`${goals.waterGoalMl.toLocaleString()} ml`);
-  const [cupSizeInput, setCupSizeInput] = useState(`${cupSizeMl} ml`);
+  const [dailyGoalInput, setDailyGoalInput] = useState(formatVolume(goals.waterGoalMl, savedIsOz));
+  const [cupSizeInput, setCupSizeInput] = useState(String(cupSizeMl));
   const [unitInput, setUnitInput] = useState<HydrationUnit>(hydrationUnit);
-  const [boostInput, setBoostInput] = useState(formatBoost(workoutDayBoostMl));
+  const [boostInput, setBoostInput] = useState(String(workoutDayBoostMl));
+
+  const editingIsOz = unitInput === 'Fluid ounces (oz)';
 
   useEffect(() => {
     if (!isEditing) {
-      setDailyGoalInput(`${goals.waterGoalMl.toLocaleString()} ml`);
-      setCupSizeInput(`${goals.cupSizeMl ?? 250} ml`);
+      setDailyGoalInput(formatVolume(goals.waterGoalMl, savedIsOz));
+      setCupSizeInput(String(goals.cupSizeMl ?? 250));
       setUnitInput(goals.hydrationUnit ?? 'Milliliters (ml)');
-      setBoostInput(formatBoost(goals.workoutDayBoostMl ?? 500));
+      setBoostInput(String(goals.workoutDayBoostMl ?? 500));
     }
-  }, [isEditing, goals]);
+  }, [isEditing, goals, savedIsOz]);
 
-  const parseNum = (val: string, fallback: number, min: number, max: number) => {
-    const match = val.replace(/,/g, '').match(/\d+/);
-    if (!match) return fallback;
-    const num = Number(match[0]);
-    if (!Number.isFinite(num)) return fallback;
-    return Math.min(max, Math.max(min, num));
+  const handleUnitChange = (nextUnit: HydrationUnit) => {
+    const prevIsOz = editingIsOz;
+    const nextIsOz = nextUnit === 'Fluid ounces (oz)';
+    setUnitInput(nextUnit);
+    if (prevIsOz === nextIsOz) return;
+    const numMatch = dailyGoalInput.replace(/,/g, '').match(/\d+/);
+    if (numMatch) {
+      const currentMl = prevIsOz ? flOzToMl(Number(numMatch[0])) : Number(numMatch[0]);
+      setDailyGoalInput(formatVolume(currentMl, nextIsOz));
+    }
   };
 
   const handleToggleEdit = () => {
@@ -48,9 +57,25 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
       return;
     }
 
-    const nextWaterGoal = parseNum(dailyGoalInput, goals.waterGoalMl, 500, 8000);
-    const nextCupSize = parseNum(cupSizeInput, cupSizeMl, 100, 1000);
-    const nextBoost = boostInput === 'Off' ? 0 : parseNum(boostInput, 500, 0, 2000);
+    const match = dailyGoalInput.replace(/,/g, '').match(/\d+/);
+    const rawNum = match ? Number(match[0]) : NaN;
+    const nextWaterGoal = Number.isFinite(rawNum)
+      ? editingIsOz
+        ? flOzToMl(rawNum)
+        : rawNum
+      : NaN;
+
+    if (!Number.isFinite(nextWaterGoal) || nextWaterGoal < 500 || nextWaterGoal > 8000) {
+      showToast(
+        editingIsOz
+          ? 'Enter a daily goal between 17 and 270 oz'
+          : 'Enter a daily goal between 500 and 8,000 ml'
+      );
+      return;
+    }
+
+    const nextCupSize = Number(cupSizeInput) || 250;
+    const nextBoost = Math.max(0, Number(boostInput) || 0);
 
     updateGoals({
       waterGoalMl: nextWaterGoal,
@@ -107,7 +132,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
               Daily target
             </p>
             <h2 className="font-display text-[32px] leading-[36px] tracking-[-0.5px] font-bold text-on-surface tabular-nums">
-              {`${goals.waterGoalMl.toLocaleString()} ml`}
+              {formatVolume(goals.waterGoalMl, savedIsOz)}
             </h2>
             <span className="mt-1 inline-flex items-center px-3.5 py-1.5 rounded-lg bg-surface border border-outline-variant font-title text-[15px] font-semibold text-brand-blue tabular-nums">
               {`${glassesCount} glasses / day`}
@@ -134,7 +159,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                    {`${goals.waterGoalMl.toLocaleString()} ml`}
+                    {formatVolume(goals.waterGoalMl, savedIsOz)}
                   </span>
                 )}
               </div>
@@ -151,10 +176,10 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                       aria-label="Default cup size"
                       className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
-                      <option value="200 ml">200 ml</option>
-                      <option value="250 ml">250 ml</option>
-                      <option value="350 ml">350 ml</option>
-                      <option value="500 ml">500 ml</option>
+                      <option value="200">{editingIsOz ? `${mlToFlOz(200)} oz` : '200 ml'}</option>
+                      <option value="250">{editingIsOz ? `${mlToFlOz(250)} oz` : '250 ml'}</option>
+                      <option value="350">{editingIsOz ? `${mlToFlOz(350)} oz` : '350 ml'}</option>
+                      <option value="500">{editingIsOz ? `${mlToFlOz(500)} oz` : '500 ml'}</option>
                     </select>
                     <ChevronDown
                       className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
@@ -163,7 +188,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                   </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                    {`${cupSizeMl} ml`}
+                    {formatVolume(cupSizeMl, savedIsOz)}
                   </span>
                 )}
               </div>
@@ -176,7 +201,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                   <div className="relative min-w-0 max-w-[58%]">
                     <select
                       value={unitInput}
-                      onChange={(e) => setUnitInput(e.target.value as HydrationUnit)}
+                      onChange={(e) => handleUnitChange(e.target.value as HydrationUnit)}
                       aria-label="Preferred unit"
                       className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
@@ -207,10 +232,10 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                       aria-label="Workout day boost"
                       className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
-                      <option value="Off">Off</option>
-                      <option value="+250 ml">+250 ml</option>
-                      <option value="+500 ml">+500 ml</option>
-                      <option value="+750 ml">+750 ml</option>
+                      <option value="0">Off</option>
+                      <option value="250">{editingIsOz ? `+${mlToFlOz(250)} oz` : '+250 ml'}</option>
+                      <option value="500">{editingIsOz ? `+${mlToFlOz(500)} oz` : '+500 ml'}</option>
+                      <option value="750">{editingIsOz ? `+${mlToFlOz(750)} oz` : '+750 ml'}</option>
                     </select>
                     <ChevronDown
                       className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
@@ -219,7 +244,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                   </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                    {formatBoost(workoutDayBoostMl)}
+                    {formatBoost(workoutDayBoostMl, savedIsOz)}
                   </span>
                 )}
               </div>

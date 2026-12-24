@@ -7,6 +7,7 @@ import {
   MoreHorizontal,
   X,
 } from 'lucide-react';
+import { saveImageToGallery } from '../utils/saveImage';
 
 export interface ShareFoodPayload {
   name: string;
@@ -250,17 +251,21 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
 
   const handleDownload = async () => {
     const blob = await renderStickerCanvasBlob(slideIdx);
-    if (blob) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `calothrix-${food.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (!blob) {
+      flashCaption('Could not create image right now');
+      return;
     }
-    flashCaption('Saved transparent PNG to Photos');
+    const filename = `calothrix-${food.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+    const result = await saveImageToGallery(blob, filename, `Calothrix — ${food.name}`);
+    if (result === 'shared') {
+      flashCaption('Share sheet opened — tap Save Image');
+    } else if (result === 'downloaded') {
+      flashCaption('Saved transparent PNG');
+    } else if (result === 'cancelled') {
+      setCaption(DEFAULT_CAPTION);
+    } else {
+      flashCaption('Could not save image — try More Share');
+    }
   };
 
   const handleCopy = async () => {

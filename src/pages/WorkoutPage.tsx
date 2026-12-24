@@ -19,6 +19,7 @@ import {
   parseSetsCount,
 } from '../components/workout/exerciseCatalog';
 import { parseISODate, useCalothrix } from '../context/CalothrixContext';
+import { formatWeight, getWeightUnit } from '../utils/units';
 import { WorkoutIllustrationSVG } from '../components/coach/CoachEmptyState';
 
 const MONTHS_SHORT = [
@@ -75,6 +76,8 @@ export function WorkoutPage() {
     trackedExercises,
     userProfile,
   } = useCalothrix();
+
+  const weightUnit = getWeightUnit(userProfile.units);
 
   const [selectedWeekdayIdx, setSelectedWeekdayIdx] = useState<number>(() =>
     todayDate.getDay()
@@ -383,7 +386,7 @@ export function WorkoutPage() {
                       </span>
                       <span className="font-label text-xs text-on-surface-variant font-normal tabular-nums">
                         {completedRecord.setsCount} sets ·{' '}
-                        {completedRecord.totalVolumeKg.toLocaleString()} kg
+                        {formatWeight(completedRecord.totalVolumeKg, weightUnit, 0)}
                       </span>
                     </div>
                   </div>
@@ -618,6 +621,7 @@ export function WorkoutPage() {
                 completedRecord.durationMinutes * 60
             )}
             totalVolumeKg={completedRecord.totalVolumeKg}
+            weightUnit={weightUnit}
             exercisesCount={completedRecord.exercisesCount}
             setsCount={completedRecord.setsCount}
             onClose={() => setShareCompletedOpen(false)}

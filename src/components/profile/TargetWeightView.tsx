@@ -2,6 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { useCalothrix } from '../../context/CalothrixContext';
 import type { CalothrixGoals } from '../../types/calothrix';
+import {
+  formatSignedWeightDelta,
+  formatWeight,
+  getWeightUnit,
+  kgToUnit,
+  unitToKg,
+  type WeightUnit,
+} from '../../utils/units';
 
 interface TargetWeightViewProps {
   onBack: () => void;
@@ -27,27 +35,58 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
 
   const currentGoalType: WeightGoalType = goals.weightGoalType ?? 'Lose weight';
   const currentPace: WeeklyPace = goals.weeklyPace ?? '0.5 kg / week';
+  const savedUnit: WeightUnit = getWeightUnit(userProfile.units);
   const currentUnitLabel: WeightUnitLabel =
-    userProfile.units === 'imperial' ? 'Pounds (lb)' : 'Kilograms (kg)';
+    savedUnit === 'lb' ? 'Pounds (lb)' : 'Kilograms (kg)';
 
-  const formatKgInput = (val: number | null) => (val !== null ? `${val.toFixed(1)} kg` : '');
-  const formatKgDisplay = (val: number | null) => (val !== null ? `${val.toFixed(1)} kg` : 'Not set');
+  const formatForUnit = (val: number | null, unit: WeightUnit) =>
+    val !== null ? formatWeight(val, unit) : '';
+  const formatWeightDisplay = (val: number | null) =>
+    val !== null ? formatWeight(val, savedUnit) : 'Not set';
+  const formatPaceDisplay = (pace: WeeklyPace) => {
+    if (savedUnit === 'lb') {
+      const kgPace = parseFloat(pace) || 0.5;
+      return `${kgToUnit(kgPace, 'lb').toFixed(1)} lb / week`;
+    }
+    return pace;
+  };
 
-  const [targetWeightInput, setTargetWeightInput] = useState(formatKgInput(goals.weightGoalKg));
-  const [currentWeightInput, setCurrentWeightInput] = useState(formatKgInput(latestWeight));
+  const [targetWeightInput, setTargetWeightInput] = useState(
+    formatForUnit(goals.weightGoalKg, savedUnit)
+  );
+  const [currentWeightInput, setCurrentWeightInput] = useState(
+    formatForUnit(latestWeight, savedUnit)
+  );
   const [goalTypeInput, setGoalTypeInput] = useState<WeightGoalType>(currentGoalType);
   const [paceInput, setPaceInput] = useState<WeeklyPace>(currentPace);
   const [unitInput, setUnitInput] = useState<WeightUnitLabel>(currentUnitLabel);
 
+  const editingUnit: WeightUnit = unitInput === 'Pounds (lb)' ? 'lb' : 'kg';
+
   useEffect(() => {
     if (!isEditing) {
-      setTargetWeightInput(goals.weightGoalKg !== null ? `${goals.weightGoalKg.toFixed(1)} kg` : '');
-      setCurrentWeightInput(latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : '');
+      setTargetWeightInput(formatForUnit(goals.weightGoalKg, savedUnit));
+      setCurrentWeightInput(formatForUnit(latestWeight, savedUnit));
       setGoalTypeInput(goals.weightGoalType ?? 'Lose weight');
       setPaceInput(goals.weeklyPace ?? '0.5 kg / week');
-      setUnitInput(userProfile.units === 'imperial' ? 'Pounds (lb)' : 'Kilograms (kg)');
+      setUnitInput(savedUnit === 'lb' ? 'Pounds (lb)' : 'Kilograms (kg)');
     }
-  }, [isEditing, goals, latestWeight, userProfile.units]);
+  }, [isEditing, goals, latestWeight, savedUnit]);
+
+  const handleUnitChange = (nextLabel: WeightUnitLabel) => {
+    const prevUnit = editingUnit;
+    const nextUnit: WeightUnit = nextLabel === 'Pounds (lb)' ? 'lb' : 'kg';
+    setUnitInput(nextLabel);
+    if (prevUnit === nextUnit) return;
+    const convertField = (raw: string) => {
+      const num = parseFloat(raw.replace(/[^\d.]/g, ''));
+      if (!Number.isFinite(num)) return '';
+      const kgVal = unitToKg(num, prevUnit);
+      return formatWeight(kgVal, nextUnit);
+    };
+    setTargetWeightInput((prev) => convertField(prev));
+    setCurrentWeightInput((prev) => convertField(prev));
+  };
 
   const weightDelta =
     latestWeight !== null && goals.weightStartKg !== null
@@ -55,7 +94,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
       : null;
   const formattedDelta =
     weightDelta !== null
-      ? `${weightDelta > 0 ? '+' : ''}${weightDelta.toFixed(1)} kg so far`
+      ? `${formatSignedWeightDelta(weightDelta, savedUnit)} so far`
       : 'Not set';
 
   const estimateGoalDate = () => {
@@ -83,23 +122,41 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
       return;
     }
 
-    const cleanedTarget = targetWeightInput.trim();
-    const parsedTarget = cleanedTarget ? parseFloat(cleanedTarget.replace(/[^\d.]/g, '')) : NaN;
-    const nextTargetKg =
-      cleanedTarget === ''
-        ? null
-        : Number.isFinite(parsedTarget) && parsedTarget >= 30 && parsedTarget <= 300
-        ? Number(parsedTarget.toFixed(1))
-        : goals.weightGoalKg;
+    const activeUnit: WeightUnit = unitInput === 'Pounds (lb)' ? 'lb' : 'kg';
+    const rangeHint =
+      activeUnit === 'lb'
+        ? 'Enter a weight between 44 and 770 lb'
+        : 'Enter a weight between 20 and 350 kg';
 
-    const parsedCurrent = parseFloat(currentWeightInput.replace(/[^\d.]/g, ''));
-    if (
-      Number.isFinite(parsedCurrent) &&
-      parsedCurrent >= 30 &&
-      parsedCurrent <= 300 &&
-      (latestWeight === null || Math.abs(parsedCurrent - latestWeight) >= 0.05)
-    ) {
-      addWeightEntry(Number(parsedCurrent.toFixed(1)), todayISO);
+    const cleanedTarget = targetWeightInput.trim();
+    let nextTargetKg: number | null = goals.weightGoalKg;
+    if (cleanedTarget === '') {
+      nextTargetKg = null;
+    } else {
+      const parsedTargetDisplay = parseFloat(cleanedTarget.replace(/[^\d.]/g, ''));
+      const parsedTargetKg = Number.isFinite(parsedTargetDisplay)
+        ? unitToKg(parsedTargetDisplay, activeUnit)
+        : NaN;
+      if (!Number.isFinite(parsedTargetKg) || parsedTargetKg < 20 || parsedTargetKg > 350) {
+        showToast(rangeHint);
+        return;
+      }
+      nextTargetKg = Number(parsedTargetKg.toFixed(1));
+    }
+
+    const cleanedCurrent = currentWeightInput.trim();
+    if (cleanedCurrent !== '') {
+      const parsedCurrentDisplay = parseFloat(cleanedCurrent.replace(/[^\d.]/g, ''));
+      const parsedCurrentKg = Number.isFinite(parsedCurrentDisplay)
+        ? unitToKg(parsedCurrentDisplay, activeUnit)
+        : NaN;
+      if (!Number.isFinite(parsedCurrentKg) || parsedCurrentKg < 20 || parsedCurrentKg > 350) {
+        showToast(rangeHint);
+        return;
+      }
+      if (latestWeight === null || Math.abs(parsedCurrentKg - latestWeight) >= 0.05) {
+        addWeightEntry(Number(parsedCurrentKg.toFixed(1)), todayISO);
+      }
     }
 
     updateGoals({
@@ -108,7 +165,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
       weeklyPace: paceInput,
     });
 
-    const nextUnits = unitInput === 'Pounds (lb)' ? 'imperial' : 'metric';
+    const nextUnits = activeUnit === 'lb' ? 'imperial' : 'metric';
     if (nextUnits !== userProfile.units) {
       updateUserProfile({ units: nextUnits });
     }
@@ -159,7 +216,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
               Target weight
             </p>
             <h2 className="font-display text-[32px] leading-[36px] tracking-[-0.5px] font-bold text-on-surface tabular-nums">
-              {formatKgDisplay(goals.weightGoalKg)}
+              {formatWeightDisplay(goals.weightGoalKg)}
             </h2>
             <span
               className={`mt-1 inline-flex items-center px-3.5 py-1.5 rounded-lg bg-surface border border-outline-variant font-title text-[15px] font-semibold tabular-nums ${
@@ -191,13 +248,13 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                     inputMode="decimal"
                     value={targetWeightInput}
                     onChange={(e) => setTargetWeightInput(e.target.value)}
-                    placeholder="Enter kg"
+                    placeholder={`Enter ${editingUnit}`}
                     aria-label="Target weight"
                     className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                    {formatKgDisplay(goals.weightGoalKg)}
+                    {formatWeightDisplay(goals.weightGoalKg)}
                   </span>
                 )}
               </div>
@@ -212,13 +269,13 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                     inputMode="decimal"
                     value={currentWeightInput}
                     onChange={(e) => setCurrentWeightInput(e.target.value)}
-                    placeholder="Enter kg"
+                    placeholder={`Enter ${editingUnit}`}
                     aria-label="Current weight"
                     className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                    {formatKgDisplay(latestWeight)}
+                    {formatWeightDisplay(latestWeight)}
                   </span>
                 )}
               </div>
@@ -228,7 +285,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                   Starting weight
                 </span>
                 <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                  {formatKgDisplay(goals.weightStartKg)}
+                  {formatWeightDisplay(goals.weightStartKg)}
                 </span>
               </div>
 
@@ -272,10 +329,18 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                       aria-label="Weekly pace"
                       className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
-                      <option value="0.25 kg / week">0.25 kg / week</option>
-                      <option value="0.5 kg / week">0.5 kg / week</option>
-                      <option value="0.75 kg / week">0.75 kg / week</option>
-                      <option value="1.0 kg / week">1.0 kg / week</option>
+                      <option value="0.25 kg / week">
+                        {editingUnit === 'lb' ? '0.6 lb / week' : '0.25 kg / week'}
+                      </option>
+                      <option value="0.5 kg / week">
+                        {editingUnit === 'lb' ? '1.1 lb / week' : '0.5 kg / week'}
+                      </option>
+                      <option value="0.75 kg / week">
+                        {editingUnit === 'lb' ? '1.7 lb / week' : '0.75 kg / week'}
+                      </option>
+                      <option value="1.0 kg / week">
+                        {editingUnit === 'lb' ? '2.2 lb / week' : '1.0 kg / week'}
+                      </option>
                     </select>
                     <ChevronDown
                       className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
@@ -284,7 +349,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                   </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                    {currentPace}
+                    {formatPaceDisplay(currentPace)}
                   </span>
                 )}
               </div>
@@ -304,7 +369,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                   <div className="relative min-w-0 max-w-[58%]">
                     <select
                       value={unitInput}
-                      onChange={(e) => setUnitInput(e.target.value as WeightUnitLabel)}
+                      onChange={(e) => handleUnitChange(e.target.value as WeightUnitLabel)}
                       aria-label="Preferred unit"
                       className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >

@@ -53,10 +53,12 @@ export function WaterPage() {
   const handleGoalSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const liters = parseFloat(goalLitersInput);
-    if (!Number.isNaN(liters) && liters > 0) {
-      updateGoals({ waterGoalMl: Math.round(liters * 1000) });
-      showToast(`Daily goal set to ${liters.toFixed(1)} L`);
+    if (!Number.isFinite(liters) || liters < 0.5 || liters > 8.0) {
+      showToast('Enter a daily goal between 0.5 and 8.0 L');
+      return;
     }
+    updateGoals({ waterGoalMl: Math.round(liters * 1000) });
+    showToast(`Daily goal set to ${liters.toFixed(1)} L`);
     setGoalModalOpen(false);
   };
 

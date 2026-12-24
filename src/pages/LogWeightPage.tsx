@@ -87,7 +87,11 @@ export function LogWeightPage() {
     }
     const kgValue = unit === 'lb' ? rawVal / 2.20462 : rawVal;
     if (kgValue < 20 || kgValue > 350) {
-      showToast('Weight must be between 20 and 350 kg');
+      showToast(
+        unit === 'lb'
+          ? 'Weight must be between 44 and 770 lb'
+          : 'Weight must be between 20 and 350 kg'
+      );
       return;
     }
     const resolvedDate = dateInput || todayISO;

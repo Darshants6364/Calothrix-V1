@@ -23,7 +23,7 @@ const PROTEIN_BARS = [
 ];
 
 export function WelcomeAuthFlow() {
-  const { authStep, setAuthStep, completeAuth, oauth, oauthPendingProvider } = useCalothrix();
+  const { authStep, setAuthStep, completeAuth, oauth, oauthPendingProvider, sendPasswordReset, showToast } = useCalothrix();
 
   const [activeSlide, setActiveSlide] = useState(0);
   const [privacyOpen, setPrivacyOpen] = useState(false);
@@ -33,7 +33,9 @@ export function WelcomeAuthFlow() {
   const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [loginNotice, setLoginNotice] = useState('');
   const [loginSubmitting, setLoginSubmitting] = useState(false);
+  const [resetSending, setResetSending] = useState(false);
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const scrollTimerRef = useRef<number | null>(null);
@@ -101,6 +103,7 @@ export function WelcomeAuthFlow() {
       return;
     }
     setLoginError('');
+    setLoginNotice('');
     setLoginSubmitting(true);
     try {
       await completeAuth({
@@ -115,6 +118,29 @@ export function WelcomeAuthFlow() {
       setLoginError(errorText(error));
     } finally {
       setLoginSubmitting(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (resetSending) return;
+    const trimmedEmail = loginEmail.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setLoginNotice('');
+      setLoginError('Enter your email address above, then tap Forgot password.');
+      return;
+    }
+    setLoginError('');
+    setLoginNotice('');
+    setResetSending(true);
+    try {
+      await sendPasswordReset(trimmedEmail);
+      const msg = 'Password reset link sent. Check your inbox.';
+      setLoginNotice(msg);
+      showToast('Reset link sent');
+    } catch (error) {
+      setLoginError(errorText(error));
+    } finally {
+      setResetSending(false);
     }
   };
 
@@ -223,7 +249,17 @@ export function WelcomeAuthFlow() {
           </main>
 
           {/* Bottom Legal Notice */}
-          <footer className="pb-4 px-2">
+          <footer className="pb-4 px-2 flex flex-col items-center gap-3">
+            <p className="font-body text-sm text-on-surface-variant text-center">
+              Already have an account?{' '}
+              <button
+                type="button"
+                onClick={() => setAuthStep('login')}
+                className="font-label font-semibold text-primary hover:underline"
+              >
+                Log In
+              </button>
+            </p>
             <p className="font-body text-sm leading-5 text-on-surface-variant text-center text-pretty">
               We will collect personal information from and about you and use it for various purposes, including to customise your Calothrix experience. Read more about the purposes, our practices, your choices, and your rights in our{' '}
               <button
@@ -358,12 +394,27 @@ export function WelcomeAuthFlow() {
                 </p>
               )}
 
+              {loginNotice && (
+                <p role="status" className="font-label text-xs font-medium text-brand-green px-1">
+                  {loginNotice}
+                </p>
+              )}
+
               <button
                 type="submit"
                 disabled={loginSubmitting}
                 className="w-full min-h-12 mt-1 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all disabled:opacity-60"
               >
                 {loginSubmitting ? 'Logging in…' : 'Log In'}
+              </button>
+
+              <button
+                type="button"
+                disabled={resetSending}
+                onClick={() => void handleForgotPassword()}
+                className="self-center min-h-[36px] px-3 py-1 font-label text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors disabled:opacity-60"
+              >
+                {resetSending ? 'Sending reset link…' : 'Forgot password?'}
               </button>
 
               <div className="flex items-center justify-center py-1">

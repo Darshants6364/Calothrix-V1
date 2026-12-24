@@ -28,6 +28,12 @@ import {
   toISODate,
   useCalothrix,
 } from '../context/CalothrixContext';
+import {
+  formatSignedWeightDelta,
+  formatWeight,
+  formatWeightValue,
+  getWeightUnit,
+} from '../utils/units';
 
 export function TodayPage() {
   const {
@@ -57,7 +63,10 @@ export function TodayPage() {
     connectTrainer,
     todayTrainerOpen,
     setTodayTrainerOpen,
+    userProfile,
   } = useCalothrix();
+
+  const weightUnit = getWeightUnit(userProfile.units);
 
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calViewMode, setCalViewMode] = useState<'days' | 'monthYear'>('days');
@@ -511,10 +520,12 @@ export function TodayPage() {
             </span>
             <div className="flex items-baseline gap-1 mt-1">
               <span className="font-display text-[32px] font-bold text-on-surface tabular-nums leading-none">
-                {latestWeight !== null ? latestWeight.toFixed(1) : 'Not set'}
+                {latestWeight !== null ? formatWeightValue(latestWeight, weightUnit) : 'Not set'}
               </span>
               {latestWeight !== null && (
-                <span className="font-title text-lg font-semibold text-on-surface-variant">kg</span>
+                <span className="font-title text-lg font-semibold text-on-surface-variant">
+                  {weightUnit}
+                </span>
               )}
             </div>
             {latestWeight !== null && weightStartKg !== null ? (
@@ -535,8 +546,7 @@ export function TodayPage() {
                   <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
                 <span className="font-label text-[11px] font-semibold tabular-nums">
-                  {latestWeight > weightStartKg ? '+' : ''}
-                  {(latestWeight - weightStartKg).toFixed(1)} kg from start
+                  {formatSignedWeightDelta(latestWeight - weightStartKg, weightUnit)} from start
                 </span>
               </div>
             ) : (
@@ -559,10 +569,10 @@ export function TodayPage() {
           </div>
           <div className="flex items-baseline gap-1">
             <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
-              {weightGoalKg !== null ? weightGoalKg.toFixed(1) : 'Not set'}
+              {weightGoalKg !== null ? formatWeightValue(weightGoalKg, weightUnit) : 'Not set'}
             </span>
             {weightGoalKg !== null && (
-              <span className="font-body text-sm text-on-surface-variant">kg</span>
+              <span className="font-body text-sm text-on-surface-variant">{weightUnit}</span>
             )}
           </div>
         </div>
@@ -575,10 +585,10 @@ export function TodayPage() {
           </div>
           <div className="flex items-baseline gap-1">
             <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
-              {weightStartKg !== null ? weightStartKg.toFixed(1) : 'Not set'}
+              {weightStartKg !== null ? formatWeightValue(weightStartKg, weightUnit) : 'Not set'}
             </span>
             {weightStartKg !== null && (
-              <span className="font-body text-sm text-on-surface-variant">kg</span>
+              <span className="font-body text-sm text-on-surface-variant">{weightUnit}</span>
             )}
           </div>
         </div>
@@ -896,8 +906,8 @@ export function TodayPage() {
                     Weight
                   </span>
                   <span className="font-body text-xs text-on-surface-variant truncate mt-0.5 tabular-nums">
-                    {latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set'} · Target{' '}
-                    {weightGoalKg !== null ? `${weightGoalKg.toFixed(1)} kg` : 'Not set'}
+                    {latestWeight !== null ? formatWeight(latestWeight, weightUnit) : 'Not set'} · Target{' '}
+                    {weightGoalKg !== null ? formatWeight(weightGoalKg, weightUnit) : 'Not set'}
                   </span>
                 </div>
               </div>
