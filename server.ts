@@ -19,44 +19,51 @@ const PREFERRED_CHAT_MODELS = [
   'llama-3.1-8b-instant',
   'openai/gpt-oss-120b',
   'openai/gpt-oss-20b',
-  'meta-llama/llama-4-scout-17b-16e-instruct',
-  'meta-llama/llama-4-maverick-17b-128e-instruct',
+  'qwen/qwen3.8-27b',
   'qwen/qwen3-32b',
-  'gemma2-9b-it',
 ];
 
 const PREFERRED_WHISPER_MODELS = [
   'whisper-large-v3-turbo',
   'whisper-large-v3',
-  'distil-whisper-large-v3-en',
 ];
 
 const PREFERRED_VISION_MODELS = [
-  'meta-llama/llama-4-scout-17b-16e-instruct',
-  'meta-llama/llama-4-maverick-17b-128e-instruct',
-  'llama-3.2-90b-vision-preview',
-  'llama-3.2-11b-vision-preview',
+  'qwen/qwen3.8-27b',
+  'meta-models/muse-spark-open',
 ];
 
 const NON_CHAT_MODEL_RE = /whisper|tts|playai|orpheus|guard|safeguard|moderation|embed/i;
-const VISION_MODEL_RE = /vision|llama-4|scout|maverick/i;
+const VISION_MODEL_RE = /qwen3\.8|qwen\/qwen3\.[689]|qwen.*vl|muse-spark|vision|multimodal|llama-4|scout|maverick/i;
+const REASONING_NONE_MODEL_RE = /qwen3\.[689]|muse-spark/i;
 
 let cachedModels: { apiKey: string; fetchedAt: number; ids: string[] } | null = null;
 const MODELS_CACHE_TTL_MS = 10 * 60 * 1000;
 
-function isModelUnavailableError(err: unknown): boolean {
+function isModelUnavailableError(err: unknown, isVision = false): boolean {
   if (err instanceof GroqApiError) {
     const code = (err.code || '').toLowerCase();
     const msg = err.message.toLowerCase();
-    return (
+    if (
       err.status === 404 ||
       code === 'model_not_found' ||
       code === 'model_decommissioned' ||
       msg.includes('model_not_found') ||
       msg.includes('model not found') ||
       msg.includes('does not exist') ||
-      msg.includes('decommissioned')
-    );
+      msg.includes('decommissioned') ||
+      msg.includes('no longer supported')
+    ) {
+      return true;
+    }
+    if (
+      isVision &&
+      err.status === 400 &&
+      (msg.includes('image') || msg.includes('vision') || msg.includes('multimodal')) &&
+      (msg.includes('not support') || msg.includes('unsupported') || msg.includes('expected type'))
+    ) {
+      return true;
+    }
   }
   return false;
 }
@@ -208,8 +215,8 @@ function handleGroqError(res: express.Response, err: unknown) {
 }
 
 function extractJsonObject(raw: string): Record<string, unknown> {
-  const trimmed = raw.trim();
-  const withoutFences = trimmed
+  const withoutThinking = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  const withoutFences = withoutThinking
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/i, '')
     .trim();
@@ -256,7 +263,13 @@ async function callGroqChat(params: {
   maxTokens?: number;
   modelSelector?: 'chat' | 'vision';
 }): Promise<string> {
-  const runRequest = async (modelId: string, useJsonFormat: boolean): Promise<string> => {
+  const isVision = params.modelSelector === 'vision';
+
+  const runRequest = async (
+    modelId: string,
+    useJsonFormat: boolean,
+    useReasoningNone: boolean
+  ): Promise<string> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 45_000);
     try {
@@ -272,12 +285,15 @@ async function callGroqChat(params: {
           temperature: params.temperature ?? 0.35,
           max_tokens: params.maxTokens ?? 4096,
           ...(useJsonFormat ? { response_format: { type: 'json_object' } } : {}),
+          ...(useReasoningNone && REASONING_NONE_MODEL_RE.test(modelId)
+            ? { reasoning_effort: 'none' }
+            : {}),
         }),
         signal: controller.signal,
       });
 
       const payload = (await response.json().catch(() => ({}))) as {
-        choices?: Array<{ message?: { content?: string } }>;
+        choices?: Array<{ message?: { content?: string | null; reasoning?: string | null } }>;
         error?: { message?: string; code?: string };
       };
 
@@ -287,7 +303,9 @@ async function callGroqChat(params: {
         throw new GroqApiError(msg, response.status, code);
       }
 
-      const content = payload?.choices?.[0]?.message?.content?.trim();
+      const content =
+        payload?.choices?.[0]?.message?.content?.trim() ||
+        payload?.choices?.[0]?.message?.reasoning?.trim();
       if (!content) {
         throw new GroqApiError('Groq returned an empty response. Please try again.', 502);
       }
@@ -302,8 +320,35 @@ async function callGroqChat(params: {
     }
   };
 
+  const executeWithModelFallback = async (modelId: string): Promise<string> => {
+    try {
+      return await runRequest(modelId, Boolean(params.jsonMode), true);
+    } catch (err) {
+      if (
+        err instanceof GroqApiError &&
+        err.status === 400 &&
+        !isModelUnavailableError(err, isVision)
+      ) {
+        const lowerMsg = err.message.toLowerCase();
+        const isReasoningParamErr = lowerMsg.includes('reasoning_effort');
+        const isJsonParamErr =
+          Boolean(params.jsonMode) &&
+          (err.code === 'json_validate_failed' || lowerMsg.includes('json') || lowerMsg.includes('response_format'));
+
+        if (isReasoningParamErr || isJsonParamErr) {
+          return await runRequest(
+            modelId,
+            Boolean(params.jsonMode) && !isJsonParamErr,
+            !isReasoningParamErr
+          );
+        }
+      }
+      throw err;
+    }
+  };
+
   const selectCandidates = (forceRefresh = false) =>
-    params.modelSelector === 'vision'
+    isVision
       ? getAutoVisionModels(params.apiKey, forceRefresh)
       : getAutoChatModels(params.apiKey, forceRefresh);
 
@@ -314,29 +359,10 @@ async function callGroqChat(params: {
   for (const modelId of candidates.slice(0, 5)) {
     tried.add(modelId);
     try {
-      return await runRequest(modelId, Boolean(params.jsonMode));
+      return await executeWithModelFallback(modelId);
     } catch (err) {
       lastError = err;
-      if (
-        params.jsonMode &&
-        err instanceof GroqApiError &&
-        err.status === 400 &&
-        !isModelUnavailableError(err) &&
-        (err.code === 'json_validate_failed' || err.message.toLowerCase().includes('json'))
-      ) {
-        try {
-          return await runRequest(modelId, false);
-        } catch (retryErr) {
-          lastError = retryErr;
-          if (isModelUnavailableError(retryErr)) {
-            cachedModels = null;
-            continue;
-          }
-          throw retryErr;
-        }
-      }
-
-      if (isModelUnavailableError(err)) {
+      if (isModelUnavailableError(err, isVision)) {
         cachedModels = null;
         continue;
       }
@@ -349,19 +375,10 @@ async function callGroqChat(params: {
   for (const modelId of refreshed) {
     if (tried.has(modelId)) continue;
     try {
-      return await runRequest(modelId, Boolean(params.jsonMode));
+      return await executeWithModelFallback(modelId);
     } catch (err) {
       lastError = err;
-      if (
-        params.jsonMode &&
-        err instanceof GroqApiError &&
-        err.status === 400 &&
-        !isModelUnavailableError(err) &&
-        (err.code === 'json_validate_failed' || err.message.toLowerCase().includes('json'))
-      ) {
-        return await runRequest(modelId, false);
-      }
-      if (!isModelUnavailableError(err)) {
+      if (!isModelUnavailableError(err, isVision)) {
         throw err;
       }
     }
