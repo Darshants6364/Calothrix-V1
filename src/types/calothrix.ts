@@ -26,6 +26,10 @@ export interface MealEntry {
   slot: MealSlot;
   title: string;
   itemsSummary: string;
+  serving?: string;
+  brand?: string;
+  imageUrl?: string;
+  ingredientsSummary?: string;
   kcal: number;
   protein: number;
   carbs: number;

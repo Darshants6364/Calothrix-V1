@@ -131,6 +131,19 @@ function buildServingOptions(baseServing: string): Array<{ label: string; multip
       { label: `${Math.max(25, Math.round(grams * 0.5))} g`, multiplier: 0.5 },
     ];
   }
+  const parenGramsMatch = trimmed.match(/\((\d+(?:\.\d+)?)\s*(g|ml)\)/i);
+  if (parenGramsMatch) {
+    const grams = parseFloat(parenGramsMatch[1]);
+    const unit = parenGramsMatch[2].toLowerCase();
+    if (Number.isFinite(grams) && grams > 0) {
+      return [
+        { label: trimmed, multiplier: 1 },
+        { label: `Large (${Math.round(grams * 1.4)} ${unit})`, multiplier: 1.4 },
+        { label: `Half (${Math.max(10, Math.round(grams * 0.5))} ${unit})`, multiplier: 0.5 },
+        ...(grams !== 100 ? [{ label: `100 ${unit}`, multiplier: 100 / grams }] : []),
+      ];
+    }
+  }
   return [
     { label: trimmed, multiplier: 1 },
     { label: `Large (${trimmed})`, multiplier: 1.4 },
@@ -143,30 +156,34 @@ function formatMacroGrams(val: number): string {
   return Number.isInteger(rounded) ? `${rounded} g` : `${rounded.toFixed(1)} g`;
 }
 
+export interface LoggedFoodDetailOutput {
+  id: string;
+  name: string;
+  serving: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+  imageUrl?: string;
+  brand?: string;
+  ingredientsSummary?: string;
+}
+
 interface FoodDetailViewProps {
   food: FoodDetailItem;
   initialSlot: MealSlot;
   targetMealName?: string;
+  isEditingExisting?: boolean;
   onBack: () => void;
-  onLogFoods: (
-    targetSlot: MealSlot,
-    items: Array<{
-      id: string;
-      name: string;
-      serving: string;
-      kcal: number;
-      protein: number;
-      carbs: number;
-      fat: number;
-      fibre: number;
-    }>
-  ) => void;
+  onLogFoods: (targetSlot: MealSlot, items: LoggedFoodDetailOutput[]) => void;
 }
 
 export function FoodDetailView({
   food,
   initialSlot,
   targetMealName,
+  isEditingExisting = false,
   onBack,
   onLogFoods,
 }: FoodDetailViewProps) {
@@ -252,7 +269,7 @@ export function FoodDetailView({
         ? activeServing.label
         : `${servingsCount} × ${activeServing.label}`;
 
-    const itemsToLog = [
+    const itemsToLog: LoggedFoodDetailOutput[] = [
       {
         id: food.id,
         name: food.name,
@@ -262,6 +279,9 @@ export function FoodDetailView({
         carbs: Math.round(scaledCarbs),
         fat: Math.round(scaledFat),
         fibre: scaledFibre,
+        imageUrl: food.imageUrl,
+        brand: food.brand,
+        ingredientsSummary: food.ingredientsSummary,
       },
       ...pairedFoods
         .filter((p) => selectedPairedIds.includes(p.id))
@@ -289,7 +309,12 @@ export function FoodDetailView({
     showToast(`Feedback submitted: ${selectedReason}`);
   };
 
-  const logActionLabel = targetMealName
+  const activeMealLabel =
+    MEAL_OPTIONS.find((m) => m.slot === mealSlot)?.label ?? 'Meal';
+
+  const logActionLabel = isEditingExisting
+    ? 'Save'
+    : targetMealName
     ? selectedPairedIds.length > 0
       ? `Add (${1 + selectedPairedIds.length})`
       : 'Add'
@@ -297,21 +322,31 @@ export function FoodDetailView({
     ? `Log (${1 + selectedPairedIds.length})`
     : 'Log';
 
+  const bottomCtaLabel = isEditingExisting
+    ? `Save to ${activeMealLabel}`
+    : targetMealName
+    ? selectedPairedIds.length > 0
+      ? `Add ${1 + selectedPairedIds.length} items to ${targetMealName}`
+      : `Add to ${targetMealName}`
+    : selectedPairedIds.length > 0
+    ? `Log ${1 + selectedPairedIds.length} items to ${activeMealLabel}`
+    : `Log to ${activeMealLabel}`;
+
   return (
     <div className="flex-1 flex flex-col bg-surface-page text-on-surface relative overflow-x-clip">
       {/* Top Header */}
-      <header className="sticky top-0 z-20 bg-surface border-b border-outline-variant px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2 lg:rounded-t-3xl">
+      <header className="sticky top-0 z-20 bg-surface border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 lg:rounded-t-3xl">
         <button
           type="button"
           onClick={onBack}
-          aria-label="Back to add food"
+          aria-label="Back"
           className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
         >
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
 
         <h1 className="font-title text-lg font-semibold text-on-surface truncate">
-          {targetMealName ? 'Add to meal' : 'Add food'}
+          {isEditingExisting ? 'Nutrition details' : targetMealName ? 'Add to meal' : 'Nutrition details'}
         </h1>
 
         <button
@@ -324,7 +359,7 @@ export function FoodDetailView({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col gap-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <main className="flex-1 flex flex-col gap-2 pb-24">
         {/* Food Title + Serving Controls + Calorie Ring Card */}
         <section
           aria-label="Food details and nutrition summary"
@@ -599,7 +634,7 @@ export function FoodDetailView({
               <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
                 <div
                   className="h-full rounded-full bg-macro-calories transition-all duration-100"
-                  style={{ width: `${Math.max(4, goalCalPct)}%` }}
+                  style={{ width: `${goalCalPct > 0 ? Math.max(4, goalCalPct) : 0}%` }}
                 />
               </div>
               <span className="font-mono text-xs font-medium text-on-surface tabular-nums">
@@ -614,7 +649,7 @@ export function FoodDetailView({
               <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
                 <div
                   className="h-full rounded-full bg-macro-carbs transition-all duration-100"
-                  style={{ width: `${Math.max(4, goalCarbsPct)}%` }}
+                  style={{ width: `${goalCarbsPct > 0 ? Math.max(4, goalCarbsPct) : 0}%` }}
                 />
               </div>
               <span className="font-mono text-xs font-medium text-on-surface tabular-nums">
@@ -629,7 +664,7 @@ export function FoodDetailView({
               <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
                 <div
                   className="h-full rounded-full bg-macro-fat transition-all duration-100"
-                  style={{ width: `${Math.max(4, goalFatPct)}%` }}
+                  style={{ width: `${goalFatPct > 0 ? Math.max(4, goalFatPct) : 0}%` }}
                 />
               </div>
               <span className="font-mono text-xs font-medium text-on-surface tabular-nums">
@@ -644,7 +679,7 @@ export function FoodDetailView({
               <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
                 <div
                   className="h-full rounded-full bg-macro-protein transition-all duration-100"
-                  style={{ width: `${Math.max(4, goalProteinPct)}%` }}
+                  style={{ width: `${goalProteinPct > 0 ? Math.max(4, goalProteinPct) : 0}%` }}
                 />
               </div>
               <span className="font-mono text-xs font-medium text-on-surface tabular-nums">
@@ -771,6 +806,24 @@ export function FoodDetailView({
         </footer>
       </main>
 
+      {/* Sticky Bottom Action Bar */}
+      <div className="sticky bottom-0 z-20 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-5 lg:px-8 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <button
+          type="button"
+          onClick={handleLog}
+          className="w-full min-h-12 px-5 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-between gap-3 hover:bg-secondary active:scale-[0.99] transition-all shadow-sm"
+        >
+          <span>{bottomCtaLabel}</span>
+          <span className="font-mono text-xs font-semibold text-brand-lime tabular-nums">
+            {scaledKcal +
+              pairedFoods
+                .filter((p) => selectedPairedIds.includes(p.id))
+                .reduce((s, p) => s + p.kcal, 0)}{' '}
+            kcal
+          </span>
+        </button>
+      </div>
+
       {/* Report Food Feedback Sheet */}
       {reportOpen && (
         <div
@@ -784,7 +837,7 @@ export function FoodDetailView({
         >
           <div className="w-full max-w-md h-full sm:h-auto sm:max-h-[88dvh] pb-[env(safe-area-inset-bottom)] bg-surface sm:rounded-3xl sm:border sm:border-outline-variant sm:shadow-xl flex flex-col overflow-hidden">
             {/* Header */}
-            <header className="bg-surface border-b border-outline-variant px-5 pt-4 pb-2.5 flex items-center justify-between gap-2 shrink-0">
+            <header className="bg-surface border-b border-outline-variant px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-4 pb-2.5 flex items-center justify-between gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setReportOpen(false)}

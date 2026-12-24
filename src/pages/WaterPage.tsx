@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Calculator, History, X } from 'lucide-react';
 import { TrackerHeader } from '../components/TrackerHeader';
 import { useCalothrix } from '../context/CalothrixContext';
@@ -37,6 +37,18 @@ export function WaterPage() {
     const goalDays = waterDays.filter((d) => d.ml >= goals.waterGoalMl).length;
     return { avg, goalDays };
   }, [waterDays, goals.waterGoalMl]);
+
+  useEffect(() => {
+    if (!goalModalOpen && !historyOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setGoalModalOpen(false);
+        setHistoryOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [goalModalOpen, historyOpen]);
 
   const handleGoalSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -381,6 +393,7 @@ export function WaterPage() {
                 </span>
                 <input
                   type="number"
+                  inputMode="decimal"
                   step="0.1"
                   min={0.5}
                   max={8.0}

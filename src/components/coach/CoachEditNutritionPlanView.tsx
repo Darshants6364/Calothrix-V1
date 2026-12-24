@@ -600,7 +600,7 @@ export function CoachEditNutritionPlanView({
     <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
         {/* Contextual Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b border-outline-variant/70">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b border-outline-variant/70">
           <button
             type="button"
             onClick={onBack}
@@ -733,6 +733,7 @@ export function CoachEditNutritionPlanView({
                     <div className="flex items-baseline gap-0.5 w-14 sm:w-16 justify-center">
                       <input
                         type="number"
+                        inputMode="numeric"
                         aria-label={`${row.label} grams`}
                         value={row.value}
                         min={row.min}
@@ -767,6 +768,7 @@ export function CoachEditNutritionPlanView({
                 <input
                   id="nut-fibre"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={80}
                   value={fibre}
@@ -781,6 +783,7 @@ export function CoachEditNutritionPlanView({
                 <input
                   id="nut-water"
                   type="number"
+                  inputMode="numeric"
                   step={100}
                   min={0}
                   max={6000}
@@ -905,7 +908,7 @@ export function CoachEditNutritionPlanView({
                                 type="button"
                                 onClick={() => handleRemoveOption(opt.id)}
                                 aria-label={`Remove ${opt.title}`}
-                                className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface transition-colors shrink-0"
+                                className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface transition-colors shrink-0"
                               >
                                 <X className="w-4 h-4" aria-hidden="true" />
                               </button>
@@ -1168,6 +1171,7 @@ export function CoachEditNutritionPlanView({
                   <input
                     id="opt-kcal"
                     type="number"
+                    inputMode="numeric"
                     min={0}
                     max={2000}
                     value={customKcal}
@@ -1183,6 +1187,7 @@ export function CoachEditNutritionPlanView({
                   <input
                     id="opt-pro"
                     type="number"
+                    inputMode="numeric"
                     min={0}
                     max={200}
                     value={customProtein}

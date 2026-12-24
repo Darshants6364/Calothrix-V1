@@ -249,7 +249,7 @@ export function CoachPersonalDetailsView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-4 pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
         <div className="justify-self-start">
           <button
             type="button"
@@ -456,7 +456,7 @@ export function CoachClientReviewsView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-4 pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
         <div className="justify-self-start">
           <button
             type="button"
@@ -637,7 +637,7 @@ export function CoachCertificationsView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-4 pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
         <div className="justify-self-start">
           <button
             type="button"
@@ -760,7 +760,7 @@ export function CoachCertificationsView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-[26px] bg-surface p-5 flex flex-col gap-4 border border-outline-variant shadow-[0_16px_40px_rgba(17,24,39,0.18)]"
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-[26px] bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4 border border-outline-variant shadow-[0_16px_40px_rgba(17,24,39,0.18)]"
           >
             <div className="flex items-center justify-between gap-2">
               <h2
@@ -773,7 +773,7 @@ export function CoachCertificationsView({
                 type="button"
                 aria-label="Close"
                 onClick={() => setViewingCert(null)}
-                className="w-8 h-8 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors"
+                className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors shrink-0"
               >
                 <X className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>
@@ -1016,7 +1016,7 @@ export function CoachSpecialtiesView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-4 pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
         <div className="justify-self-start">
           <button
             type="button"

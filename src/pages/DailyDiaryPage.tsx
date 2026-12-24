@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Copy,
   ExternalLink,
-  GripHorizontal,
   Pencil,
   Play,
   Plus,
@@ -130,6 +129,7 @@ export function DailyDiaryPage() {
     diaryFocusSlot,
     setDiaryFocusSlot,
     logMeal,
+    updateMeal,
     removeMeal,
     saveSelectedMeals,
     openMealLogger,
@@ -154,6 +154,10 @@ export function DailyDiaryPage() {
     dateISO: string;
     slot: MealSlot;
     slotLabel: string;
+  } | null>(null);
+  const [inspectedLoggedMeal, setInspectedLoggedMeal] = useState<{
+    entry: MealEntry;
+    dateISO: string;
   } | null>(null);
   const [brokenCoachImgs, setBrokenCoachImgs] = useState<Record<string, boolean>>({});
 
@@ -446,7 +450,7 @@ export function DailyDiaryPage() {
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-2xl mx-auto flex flex-col relative">
         {/* Top Header: View Mode vs Edit Mode */}
         {!isEditMode ? (
-          <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 pt-4 pb-2 flex items-center justify-between gap-2">
+          <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => navigateTo('today')}
@@ -594,7 +598,7 @@ export function DailyDiaryPage() {
             <div className="w-10 h-10 shrink-0" aria-hidden="true" />
           </header>
         ) : (
-          <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 pt-4 pb-2 flex items-center justify-between gap-2">
+          <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => {
@@ -666,7 +670,7 @@ export function DailyDiaryPage() {
                     key={slotDef.slot}
                     className="rounded-2xl bg-surface border border-outline-variant p-4 flex flex-col gap-2.5"
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <label className="flex items-start justify-between gap-2 cursor-pointer">
                       <div className="flex items-start gap-2.5">
                         <input
                           type="checkbox"
@@ -688,7 +692,7 @@ export function DailyDiaryPage() {
                       <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums shrink-0">
                         {mealTotals.kcal} kcal
                       </span>
-                    </div>
+                    </label>
 
                     <div className="border-t border-outline-variant" />
 
@@ -696,9 +700,9 @@ export function DailyDiaryPage() {
                       {items.map((item) => {
                         const checked = !!selectedIds[item.id];
                         return (
-                          <div
+                          <label
                             key={item.id}
-                            className="flex items-center justify-between gap-2 py-2"
+                            className="flex items-center justify-between gap-2 py-2.5 min-h-[44px] cursor-pointer active:bg-surface-container-low/60 transition-colors"
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <input
@@ -724,16 +728,10 @@ export function DailyDiaryPage() {
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
-                                {item.kcal}
-                              </span>
-                              <GripHorizontal
-                                className="w-4 h-4 text-on-surface-variant"
-                                aria-hidden="true"
-                              />
-                            </div>
-                          </div>
+                            <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums shrink-0">
+                              {item.kcal}
+                            </span>
+                          </label>
                         );
                       })}
                     </div>
@@ -1179,20 +1177,42 @@ export function DailyDiaryPage() {
                                 key={item.id}
                                 className="flex items-center justify-between gap-2 py-2"
                               >
-                                <div className="flex flex-col min-w-0">
-                                  <div className="flex items-center gap-1 min-w-0">
-                                    <span className="font-title text-[15px] font-semibold text-on-surface truncate">
-                                      {item.itemsSummary}
-                                    </span>
-                                    <BadgeCheck
-                                      className="w-4 h-4 text-brand-green shrink-0"
-                                      aria-label="Verified"
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setInspectedLoggedMeal({
+                                      entry: item,
+                                      dateISO: day.dateISO,
+                                    })
+                                  }
+                                  className="flex items-center gap-2.5 min-w-0 flex-1 text-left group rounded-xl hover:opacity-85 transition-opacity"
+                                >
+                                  {item.imageUrl && (
+                                    <img
+                                      src={item.imageUrl}
+                                      alt={item.itemsSummary}
+                                      referrerPolicy="no-referrer"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = 'none';
+                                      }}
+                                      className="w-11 h-11 rounded-xl object-cover border border-outline-variant/80 shrink-0"
                                     />
+                                  )}
+                                  <div className="flex flex-col min-w-0">
+                                    <div className="flex items-center gap-1 min-w-0">
+                                      <span className="font-title text-[15px] font-semibold text-on-surface truncate group-hover:text-primary transition-colors">
+                                        {item.itemsSummary}
+                                      </span>
+                                      <BadgeCheck
+                                        className="w-4 h-4 text-brand-green shrink-0"
+                                        aria-label="Verified"
+                                      />
+                                    </div>
+                                    <span className="font-body text-xs text-on-surface-variant tabular-nums truncate">
+                                      {item.serving ? `${item.serving} · ` : ''}P {item.protein}g · C {item.carbs}g · F {item.fat}g
+                                    </span>
                                   </div>
-                                  <span className="font-body text-xs text-on-surface-variant tabular-nums truncate">
-                                    P {item.protein}g · C {item.carbs}g · F {item.fat}g
-                                  </span>
-                                </div>
+                                </button>
 
                                 <div className="flex items-center gap-2 shrink-0">
                                   <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
@@ -1339,6 +1359,10 @@ export function DailyDiaryPage() {
                     slot: targetSlot,
                     title: targetSlot === 'snack' ? 'Snack' : targetSlot.charAt(0).toUpperCase() + targetSlot.slice(1),
                     itemsSummary: it.name,
+                    serving: it.serving,
+                    brand: it.brand,
+                    imageUrl: it.imageUrl,
+                    ingredientsSummary: it.ingredientsSummary,
                     kcal: it.kcal,
                     protein: it.protein,
                     carbs: it.carbs,
@@ -1349,6 +1373,73 @@ export function DailyDiaryPage() {
                 );
               });
               setInspectedCoachRecipe(null);
+            }}
+          />
+        </div>
+      )}
+
+      {inspectedLoggedMeal && (
+        <div className="fixed inset-0 z-50 bg-surface-page overflow-y-auto">
+          <FoodDetailView
+            food={{
+              id: inspectedLoggedMeal.entry.id,
+              name: inspectedLoggedMeal.entry.itemsSummary,
+              serving: inspectedLoggedMeal.entry.serving || '1 serving',
+              kcal: inspectedLoggedMeal.entry.kcal,
+              protein: inspectedLoggedMeal.entry.protein,
+              carbs: inspectedLoggedMeal.entry.carbs,
+              fat: inspectedLoggedMeal.entry.fat,
+              fibre: inspectedLoggedMeal.entry.fibre,
+              verified: true,
+              brand: inspectedLoggedMeal.entry.brand || inspectedLoggedMeal.entry.title,
+              imageUrl: inspectedLoggedMeal.entry.imageUrl,
+              ingredientsSummary: inspectedLoggedMeal.entry.ingredientsSummary,
+            }}
+            initialSlot={inspectedLoggedMeal.entry.slot}
+            isEditingExisting
+            onBack={() => setInspectedLoggedMeal(null)}
+            onLogFoods={(targetSlot, updatedItems) => {
+              const [primary, ...paired] = updatedItems;
+              if (primary) {
+                updateMeal(
+                  inspectedLoggedMeal.entry.id,
+                  {
+                    slot: targetSlot,
+                    title:
+                      targetSlot === 'snack'
+                        ? 'Snack'
+                        : targetSlot.charAt(0).toUpperCase() + targetSlot.slice(1),
+                    itemsSummary: primary.name,
+                    serving: primary.serving,
+                    kcal: primary.kcal,
+                    protein: primary.protein,
+                    carbs: primary.carbs,
+                    fat: primary.fat,
+                    fibre: primary.fibre,
+                  },
+                  { dateISO: inspectedLoggedMeal.dateISO }
+                );
+              }
+              paired.forEach((extra) => {
+                logMeal(
+                  {
+                    slot: targetSlot,
+                    title:
+                      targetSlot === 'snack'
+                        ? 'Snack'
+                        : targetSlot.charAt(0).toUpperCase() + targetSlot.slice(1),
+                    itemsSummary: extra.name,
+                    serving: extra.serving,
+                    kcal: extra.kcal,
+                    protein: extra.protein,
+                    carbs: extra.carbs,
+                    fat: extra.fat,
+                    fibre: extra.fibre,
+                  },
+                  { dateISO: inspectedLoggedMeal.dateISO }
+                );
+              });
+              setInspectedLoggedMeal(null);
             }}
           />
         </div>

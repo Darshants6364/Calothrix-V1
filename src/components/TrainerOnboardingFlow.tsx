@@ -171,6 +171,15 @@ export function TrainerOnboardingFlow() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [authStep]);
 
+  useEffect(() => {
+    if (!legalDialog) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLegalDialog(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [legalDialog]);
+
   const [generatedInviteCode] = useState(() => crypto.randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase());
   const activeInviteCode = isOAuthOnboarding && coachInfo.inviteCode ? coachInfo.inviteCode : generatedInviteCode;
 
@@ -226,7 +235,7 @@ export function TrainerOnboardingFlow() {
       onClick={() => setLegalDialog(null)}
     >
       <div
-        className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-3"
+        className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2">
@@ -364,7 +373,7 @@ export function TrainerOnboardingFlow() {
 
     return (
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
           {/* Top Header */}
           <header className="grid grid-cols-3 items-center">
             <div className="justify-self-start">
@@ -504,7 +513,7 @@ export function TrainerOnboardingFlow() {
   if (authStep === 'trainer-signup') {
     return (
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
           {/* Top Header */}
           <header className="grid grid-cols-3 items-center">
             <div className="justify-self-start">
@@ -643,7 +652,7 @@ export function TrainerOnboardingFlow() {
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
         <form
           onSubmit={handleCreateAccount}
-          className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-3.5 sm:py-5"
+          className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-5"
         >
           <div className="flex flex-col gap-3 sm:gap-4">
             <header className="grid grid-cols-3 items-center">
@@ -897,7 +906,7 @@ export function TrainerOnboardingFlow() {
 
     return (
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-3.5 sm:py-5">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-5">
           <div className="flex flex-col gap-3 sm:gap-4">
             <header className="grid grid-cols-3 items-center">
               <div className="justify-self-start">
@@ -996,7 +1005,7 @@ export function TrainerOnboardingFlow() {
   if (authStep === 'trainer-onboarding-clients') {
     return (
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-3.5 sm:py-5">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-5">
           <div className="flex flex-col gap-3 sm:gap-4">
             <header className="grid grid-cols-3 items-center">
               <div className="justify-self-start">
@@ -1105,7 +1114,7 @@ export function TrainerOnboardingFlow() {
 
     return (
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-3.5 sm:py-5">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-5">
           <div className="flex flex-col gap-3 sm:gap-4">
             <header className="grid grid-cols-3 items-center">
               <div className="justify-self-start">
@@ -1259,7 +1268,7 @@ export function TrainerOnboardingFlow() {
 
   return (
     <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-3.5 sm:py-5">
+      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-5">
         <div className="flex flex-col gap-3 sm:gap-4">
           <header className="grid grid-cols-3 items-center">
             <div className="justify-self-start">

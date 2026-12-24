@@ -284,7 +284,7 @@ export function CoachPlansTabView({
     const isWorkouts = subView === 'workout-plans';
     return (
       <div className="flex-1 flex flex-col overflow-x-clip">
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -339,7 +339,7 @@ export function CoachPlansTabView({
                 type="button"
                 onClick={() => setPlanSearch('')}
                 aria-label="Clear search"
-                className="absolute right-1.5 w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
+                className="absolute right-1.5 w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -413,7 +413,7 @@ export function CoachPlansTabView({
   if (subView === 'coach-recipes') {
     return (
       <div className="flex-1 flex flex-col overflow-x-clip">
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -468,7 +468,7 @@ export function CoachPlansTabView({
                 type="button"
                 onClick={() => setRecipeSearch('')}
                 aria-label="Clear recipe search"
-                className="absolute right-1.5 w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
+                className="absolute right-1.5 w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

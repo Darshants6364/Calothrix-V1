@@ -51,7 +51,7 @@ export function ProPaywallModal() {
       className="fixed inset-0 z-50 bg-[#16171B] text-white overflow-y-auto"
     >
       {step === 'intro' ? (
-        <div className="min-h-[100dvh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between px-4 sm:px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-[100dvh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {/* Top Headline */}
           <header className="pt-2 flex flex-col items-center text-center gap-2">
             <div className="inline-flex items-center gap-2">
@@ -132,14 +132,14 @@ export function ProPaywallModal() {
             <button
               type="button"
               onClick={() => setProModalOpen(false)}
-              className="py-1 font-label text-sm font-semibold text-white hover:text-[#A1A6B0] transition-colors duration-100"
+              className="min-h-[44px] px-4 py-2 font-label text-sm font-semibold text-white hover:text-[#A1A6B0] transition-colors duration-100"
             >
               No thanks
             </button>
           </footer>
         </div>
       ) : (
-        <div className="min-h-[100dvh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between px-4 sm:px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-[100dvh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {/* Top Bar */}
           <header className="flex items-center justify-between">
             <button

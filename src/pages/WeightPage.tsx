@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   Check,
@@ -36,6 +36,15 @@ export function WeightPage() {
   const [rangePickerOpen, setRangePickerOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const photoTargetIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!rangePickerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setRangePickerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [rangePickerOpen]);
 
   const sortedNewest = useMemo(
     () =>
@@ -316,7 +325,7 @@ export function WeightPage() {
           className="grid grid-cols-3 rounded-2xl border border-outline-variant bg-surface py-3.5 px-1 sm:px-2"
         >
           <div className="flex flex-col items-start px-2.5 sm:px-3 border-r border-outline-variant min-w-0">
-            <span className="font-title text-base sm:text-lg font-semibold text-on-surface tabular-nums">
+            <span className="font-title text-[15px] sm:text-lg font-semibold text-on-surface tabular-nums whitespace-nowrap">
               {startKg !== null ? `${startKg.toFixed(1)} kg` : 'Not set'}
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1">
@@ -325,7 +334,7 @@ export function WeightPage() {
           </div>
 
           <div className="flex flex-col items-start px-2.5 sm:px-3 border-r border-outline-variant min-w-0">
-            <span className="font-title text-base sm:text-lg font-semibold text-on-surface tabular-nums">
+            <span className="font-title text-[15px] sm:text-lg font-semibold text-on-surface tabular-nums whitespace-nowrap">
               {latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set'}
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1">
@@ -335,7 +344,7 @@ export function WeightPage() {
 
           <div className="flex flex-col items-start px-2.5 sm:px-3 min-w-0">
             <span
-              className={`font-title text-base sm:text-lg font-semibold tabular-nums ${
+              className={`font-title text-[15px] sm:text-lg font-semibold tabular-nums whitespace-nowrap ${
                 diffKg === null
                   ? 'text-on-surface-variant'
                   : diffKg <= 0
@@ -445,10 +454,29 @@ export function WeightPage() {
                 )}
 
                 {chartData.pts.map((p, i) => {
-                  const isLatest = i === chartData.pts.length - 1;
+                  const totalPts = chartData.pts.length;
+                  const isLatest = i === totalPts - 1;
                   const isSelected = p.entry.id === selectedPointId;
+                  const labelIndices =
+                    totalPts <= 4
+                      ? null
+                      : new Set([
+                          0,
+                          Math.round((totalPts - 1) / 3),
+                          Math.round((2 * (totalPts - 1)) / 3),
+                          totalPts - 1,
+                        ]);
+                  const showLabel = !labelIndices || labelIndices.has(i);
                   return (
                     <g key={p.entry.id}>
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={16}
+                        fill="transparent"
+                        className="cursor-pointer"
+                        onClick={() => setSelectedPointId(p.entry.id)}
+                      />
                       <circle
                         cx={p.x}
                         cy={p.y}
@@ -456,19 +484,20 @@ export function WeightPage() {
                         fill={isSelected ? '#C2E846' : '#FFFFFF'}
                         stroke="#1E2025"
                         strokeWidth="2"
-                        className="cursor-pointer"
-                        onClick={() => setSelectedPointId(p.entry.id)}
+                        className="pointer-events-none"
                       />
-                      <text
-                        x={p.x}
-                        y="152"
-                        textAnchor="middle"
-                        fill="#525660"
-                        fontSize="11"
-                        fontFamily="Source Code Pro, monospace"
-                      >
-                        {p.entry.shortDate}
-                      </text>
+                      {showLabel && (
+                        <text
+                          x={p.x}
+                          y="152"
+                          textAnchor="middle"
+                          fill="#525660"
+                          fontSize="11"
+                          fontFamily="Source Code Pro, monospace"
+                        >
+                          {p.entry.shortDate}
+                        </text>
+                      )}
                     </g>
                   );
                 })}

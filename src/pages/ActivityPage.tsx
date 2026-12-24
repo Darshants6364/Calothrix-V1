@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, Dumbbell, Flame, Plus, Timer, Trophy, X } from 'lucide-react';
 import { TrackerHeader } from '../components/TrackerHeader';
 import { WeekStreakStrip } from '../components/WeekStreakStrip';
@@ -30,6 +30,7 @@ const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 export function ActivityPage() {
   const {
     todayDate,
+    todayISO,
     days,
     selectedDateISO,
     setSelectedDateISO,
@@ -41,6 +42,7 @@ export function ActivityPage() {
     trackedExercises,
     addTrackedExercise,
     todayExercises,
+    completedWorkoutsByDate,
     logWorkoutSession,
     workoutMinutesByDate,
     caloriesBurnedByDate,
@@ -62,6 +64,19 @@ export function ActivityPage() {
   const [logBurn, setLogBurn] = useState('210');
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(3);
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(5);
+
+  useEffect(() => {
+    if (!calendarOpen && !trackModalOpen && !logModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setCalendarOpen(false);
+        setTrackModalOpen(false);
+        setLogModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [calendarOpen, trackModalOpen, logModalOpen]);
 
   const selectedDayMins = workoutMinutesByDate[selectedDateISO] ?? 0;
   const selectedDayBurn = caloriesBurnedByDate[selectedDateISO] ?? 0;
@@ -183,19 +198,40 @@ export function ActivityPage() {
   const liftingBurnSplit = Math.round(displayBurn * 0.76);
   const warmupBurnSplit = Math.max(0, displayBurn - liftingBurnSplit);
 
-  const prCount = todayExercises.filter((e) => e.isPr).length;
-  const totalSetsEst = todayExercises.length * 3 + (prCount > 0 ? 1 : 0);
+  const displayedExercises = useMemo(() => {
+    if (selectedDateISO === todayISO) {
+      if (todayExercises.length > 0) return todayExercises;
+    }
+    const completed = completedWorkoutsByDate[selectedDateISO];
+    if (completed && completed.muscleSummaries.length > 0) {
+      return completed.muscleSummaries.map((ms, idx) => ({
+        id: `completed-${selectedDateISO}-${idx}`,
+        name: ms.exerciseNames || ms.muscle,
+        muscleGroup: ms.muscle,
+        setsReps: `${ms.completedCount}/${ms.totalCount} exercises`,
+        volumeText: `${completed.durationMinutes} min`,
+        isPr: false,
+      }));
+    }
+    return [];
+  }, [completedWorkoutsByDate, selectedDateISO, todayExercises, todayISO]);
 
-  // Muscle recovery status dynamically reflects logged exercises
+  const prCount = displayedExercises.filter((e) => e.isPr).length;
+  const totalSetsEst =
+    selectedDateISO !== todayISO && completedWorkoutsByDate[selectedDateISO]
+      ? completedWorkoutsByDate[selectedDateISO].setsCount
+      : displayedExercises.length * 3 + (prCount > 0 ? 1 : 0);
+
+  // Muscle recovery status dynamically reflects logged exercises on selected date
   const muscleRecovery = useMemo(() => {
-    const trainedGroups = new Set(todayExercises.map((e) => e.muscleGroup.toLowerCase()));
+    const trainedGroups = new Set(displayedExercises.map((e) => e.muscleGroup.toLowerCase()));
     return [
       { muscle: 'Back', ready: !trainedGroups.has('back') },
       { muscle: 'Legs', ready: !trainedGroups.has('legs') },
       { muscle: 'Chest', ready: !trainedGroups.has('chest') },
       { muscle: 'Shoulders', ready: !trainedGroups.has('shoulders') },
     ];
-  }, [todayExercises]);
+  }, [displayedExercises]);
 
   const sectionHeading =
     timeframe === 'day'
@@ -227,6 +263,7 @@ export function ActivityPage() {
       setsReps: logSetsReps.trim() || '3 sets × 10',
       minutes: mins,
       caloriesBurned: kcal,
+      dateISO: selectedDateISO,
     });
     setLogName('');
     setLogModalOpen(false);
@@ -541,7 +578,7 @@ export function ActivityPage() {
                   {days.map((d) => {
                     const m = workoutMinutesByDate[d.dateISO] ?? 0;
                     const isSelected = d.dateISO === selectedDateISO;
-                    const pct = m === 0 ? 10 : Math.max(18, Math.min(100, Math.round((m / 52) * 100)));
+                    const pct = m === 0 ? 10 : Math.max(18, Math.min(100, Math.round((m / Math.max(1, goals.workoutMinutes)) * 100)));
                     return (
                       <button
                         key={d.dateISO}
@@ -656,7 +693,7 @@ export function ActivityPage() {
                 {days.map((d) => {
                   const c = caloriesBurnedByDate[d.dateISO] ?? 0;
                   const isSelected = d.dateISO === selectedDateISO;
-                  const pct = c === 0 ? 10 : Math.max(18, Math.min(100, Math.round((c / 410) * 100)));
+                  const pct = c === 0 ? 10 : Math.max(18, Math.min(100, Math.round((c / Math.max(1, goals.workoutBurnKcal)) * 100)));
                   return (
                     <button
                       key={d.dateISO}
@@ -700,7 +737,7 @@ export function ActivityPage() {
                   </span>
                   <div className="flex items-baseline gap-1.5 mt-1">
                     <span className="font-display text-[32px] font-bold text-on-surface tabular-nums leading-none">
-                      {todayExercises.length}
+                      {displayedExercises.length}
                     </span>
                     <span className="font-title text-[15px] font-semibold text-on-surface-variant tabular-nums">
                       exercises · {totalSetsEst} sets
@@ -720,7 +757,7 @@ export function ActivityPage() {
               <div className="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden">
                 <div
                   className="h-full rounded-full bg-brand-sky transition-all duration-300"
-                  style={{ width: `${Math.min(100, Math.round((todayExercises.length / 6) * 100))}%` }}
+                  style={{ width: `${Math.min(100, Math.round((displayedExercises.length / 6) * 100))}%` }}
                 />
               </div>
 
@@ -747,27 +784,42 @@ export function ActivityPage() {
             </article>
 
             {/* Exercise Breakdown List */}
-            <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col divide-y divide-outline-variant">
-              {todayExercises.map((item) => (
-                <div key={item.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-title text-[15px] font-semibold text-on-surface truncate">{item.name}</p>
-                    <p className="font-label text-xs text-on-surface-variant truncate">
-                      {item.muscleGroup} · {item.setsReps}
-                    </p>
+            {displayedExercises.length === 0 ? (
+              <article className="rounded-3xl bg-surface p-5 border border-dashed border-outline-variant flex items-center justify-between gap-3">
+                <p className="font-body text-sm text-on-surface-variant">
+                  No exercises logged on this day yet.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setLogModalOpen(true)}
+                  className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                >
+                  Log exercise
+                </button>
+              </article>
+            ) : (
+              <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col divide-y divide-outline-variant">
+                {displayedExercises.map((item) => (
+                  <div key={item.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-title text-[15px] font-semibold text-on-surface truncate">{item.name}</p>
+                      <p className="font-label text-xs text-on-surface-variant truncate">
+                        {item.muscleGroup} · {item.setsReps}
+                      </p>
+                    </div>
+                    {item.isPr ? (
+                      <span className="px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
+                        PR
+                      </span>
+                    ) : (
+                      <span className="font-mono text-xs text-on-surface-variant tabular-nums shrink-0">
+                        {item.volumeText}
+                      </span>
+                    )}
                   </div>
-                  {item.isPr ? (
-                    <span className="px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
-                      PR
-                    </span>
-                  ) : (
-                    <span className="font-mono text-xs text-on-surface-variant tabular-nums shrink-0">
-                      {item.volumeText}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </article>
+                ))}
+              </article>
+            )}
           </section>
         )}
       </main>
@@ -992,6 +1044,7 @@ export function ActivityPage() {
                   <span className="font-label text-xs font-semibold text-on-surface-variant">Duration (min)</span>
                   <input
                     type="number"
+                    inputMode="numeric"
                     min={5}
                     max={240}
                     value={logMinutes}
@@ -1005,6 +1058,7 @@ export function ActivityPage() {
                   <span className="font-label text-xs font-semibold text-on-surface-variant">Calories burned</span>
                   <input
                     type="number"
+                    inputMode="numeric"
                     min={10}
                     max={2000}
                     value={logBurn}

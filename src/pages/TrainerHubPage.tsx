@@ -141,6 +141,15 @@ export function TrainerHubPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!showDisconnectConfirm) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowDisconnectConfirm(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [showDisconnectConfirm]);
+
   const scheduledDays = useMemo(
     () =>
       trainerWorkoutPlan.days.filter(
@@ -343,6 +352,10 @@ export function TrainerHubPage() {
                 slot: targetSlot,
                 title: getSlotLabel(targetSlot),
                 itemsSummary: summary,
+                serving: items[0]?.serving,
+                brand: items[0]?.brand,
+                imageUrl: items[0]?.imageUrl,
+                ingredientsSummary: items[0]?.ingredientsSummary,
                 ...totals,
               });
               setDetailFood(null);
@@ -362,7 +375,7 @@ export function TrainerHubPage() {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
       <div className="min-h-[100dvh] lg:min-h-[calc(100dvh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative bg-surface lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -397,7 +410,7 @@ export function TrainerHubPage() {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-5">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
           {/* Highlighted Connected Coach Card */}
           <section
             aria-label="Connected trainer"
@@ -507,22 +520,24 @@ export function TrainerHubPage() {
             </div>
           </nav>
 
-          {/* Weekly Schedule Strip (Workout tab only) */}
+          {/* Weekly Schedule Strip Card (Workout tab only) */}
           {activeTab === 'workouts' && trainerWorkoutPlan.days.length > 0 && selectedPlanDay && (
-            <section aria-label="Weekly schedule" className="flex flex-col gap-2">
+            <section
+              aria-label="Weekly schedule"
+              className="bg-surface-container-low/70 rounded-[24px] p-4 border border-outline-variant flex flex-col gap-3"
+            >
               <div className="flex items-baseline justify-between gap-2">
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="font-label text-[11px] font-medium uppercase tracking-wider text-on-surface-variant">
                     Weekly Schedule
                   </span>
-                  <h3 className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
-                    {trainerWorkoutPlan.split}
-                  </h3>
+                  {trainerWorkoutPlan.split && (
+                    <h3 className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
+                      {trainerWorkoutPlan.split}
+                    </h3>
+                  )}
                 </div>
                 <div className="flex flex-col items-end gap-0.5 shrink-0">
-                  <span className="font-mono text-xs font-medium text-primary tabular-nums">
-                    Assigned plan
-                  </span>
                   <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
                     {scheduledDays.length} training · {restDaysCount} rest
                   </span>
@@ -544,12 +559,12 @@ export function TrainerHubPage() {
                       onClick={() => setSelectedDayIdx(day.dayIndex)}
                       aria-pressed={isActive}
                       aria-label={`${day.dayName}: ${isRestDay ? 'Rest day' : day.focus}`}
-                      className={`py-2 rounded-[16px] flex flex-col items-center gap-1 transition-colors duration-100 ${
+                      className={`py-2 min-h-[48px] rounded-[16px] flex flex-col items-center justify-center gap-1 transition-colors duration-100 ${
                         isActive
                           ? 'bg-primary text-on-primary'
                           : isRestDay
-                          ? 'text-on-surface-variant hover:bg-surface-container-low'
-                          : 'text-on-surface hover:bg-surface-container-low'
+                          ? 'text-on-surface-variant hover:bg-surface'
+                          : 'text-on-surface hover:bg-surface'
                       }`}
                     >
                       <span
@@ -578,7 +593,7 @@ export function TrainerHubPage() {
             aria-label="Plan details"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="pt-4 border-t border-outline-variant overflow-x-clip"
+            className="overflow-x-clip"
           >
             <AnimatePresence mode="wait" initial={false}>
               {activeTab === 'workouts' ? (
@@ -624,102 +639,102 @@ export function TrainerHubPage() {
                     </div>
                   </div>
                 ) : (
-                <>
-                <div className="flex items-start justify-between gap-2 pb-1">
-                  <div className="flex flex-col gap-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`w-2 h-2 rounded-full shrink-0 ${
-                          selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0
-                            ? 'bg-accent-emerald'
-                            : 'bg-accent-coral'
-                        }`}
+                <div className="bg-surface-container-low/70 rounded-[24px] p-4 border border-outline-variant flex flex-col">
+                  <div className="flex items-start justify-between gap-2 pb-1">
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0
+                              ? 'bg-accent-emerald'
+                              : 'bg-accent-coral'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span className="font-label text-[11px] font-medium uppercase tracking-wider text-primary truncate">
+                          {selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0
+                            ? `Rest Day · ${selectedPlanDay.dayName}`
+                            : `Workout Plan · ${selectedPlanDay.dayName}`}
+                        </span>
+                      </div>
+                      <h3 className="font-headline text-[20px] leading-[26px] tracking-[-0.15px] font-semibold text-on-surface">
+                        {selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0
+                          ? 'Rest & Recovery'
+                          : selectedPlanDay.focus}
+                      </h3>
+                      <p className="font-body text-sm text-on-surface-variant tabular-nums">
+                        {selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0
+                          ? selectedPlanDay.focus || 'Active recovery · 8–10k steps'
+                          : `${selectedPlanDay.exercises.length} ${
+                              selectedPlanDay.exercises.length === 1 ? 'exercise' : 'exercises'
+                            } · ${selectedDaySets} sets · ~${selectedDuration} min`}
+                      </p>
+                    </div>
+
+                    {!selectedPlanDay.isRest && selectedPlanDay.exercises.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleStartWorkout}
+                        className="px-4 py-2 min-h-[40px] rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                        <span>Start</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0 ? (
+                    <div className="mt-3 pt-3 border-t border-outline-variant flex items-start gap-3">
+                      <Sparkles
+                        className="w-[18px] h-[18px] text-accent-emerald pt-0.5 shrink-0"
                         aria-hidden="true"
                       />
-                      <span className="font-label text-[11px] font-medium uppercase tracking-wider text-primary truncate">
-                        {selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0
-                          ? `Rest Day · ${selectedPlanDay.dayName}`
-                          : `Workout Plan · ${selectedPlanDay.dayName}`}
-                      </span>
+                      <p className="font-body text-sm text-on-surface-variant">
+                        Rest day — focus on hydration, light stretching, and 8–10k steps.
+                      </p>
                     </div>
-                    <h3 className="font-headline text-[20px] leading-[26px] tracking-[-0.15px] font-semibold text-on-surface">
-                      {selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0
-                        ? 'Rest & Recovery'
-                        : selectedPlanDay.focus}
-                    </h3>
-                    <p className="font-body text-sm text-on-surface-variant tabular-nums">
-                      {selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0
-                        ? selectedPlanDay.focus || 'Active recovery · 8–10k steps'
-                        : `${selectedPlanDay.exercises.length} ${
-                            selectedPlanDay.exercises.length === 1 ? 'exercise' : 'exercises'
-                          } · ${selectedDaySets} sets · ~${selectedDuration} min`}
-                    </p>
-                  </div>
-
-                  {!selectedPlanDay.isRest && selectedPlanDay.exercises.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleStartWorkout}
-                      className="px-3.5 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                      <span>Start</span>
-                    </button>
-                  )}
-                </div>
-
-                {selectedPlanDay.isRest || selectedPlanDay.exercises.length === 0 ? (
-                  <div className="py-4 flex items-start gap-3">
-                    <Sparkles
-                      className="w-[18px] h-[18px] text-accent-emerald pt-0.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <p className="font-body text-sm text-on-surface-variant">
-                      Rest day — focus on hydration, light stretching, and 8–10k steps.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-outline-variant">
-                    {selectedPlanDay.exercises.map((ex, idx) => (
-                      <button
-                        key={ex.id}
-                        type="button"
-                        onClick={() =>
-                          setActiveExerciseGuide({
-                            exercise: ex,
-                            dayFocus: selectedPlanDay.focus,
-                            dayExercises: selectedPlanDay.exercises,
-                          })
-                        }
-                        className="w-full py-3 flex items-center justify-between gap-2 text-left hover:opacity-80 active:scale-[0.99] transition-all duration-100"
-                      >
-                        <div className="flex items-start gap-3 min-w-0">
-                          <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums pt-0.5 w-5 shrink-0">
-                            {String(idx + 1).padStart(2, '0')}
-                          </span>
-                          <div className="flex flex-col min-w-0">
-                            <span className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
-                              {ex.name}
+                  ) : (
+                    <div className="mt-3 border-t border-outline-variant divide-y divide-outline-variant">
+                      {selectedPlanDay.exercises.map((ex, idx) => (
+                        <button
+                          key={ex.id}
+                          type="button"
+                          onClick={() =>
+                            setActiveExerciseGuide({
+                              exercise: ex,
+                              dayFocus: selectedPlanDay.focus,
+                              dayExercises: selectedPlanDay.exercises,
+                            })
+                          }
+                          className="w-full py-3 last:pb-1 flex items-center justify-between gap-2 text-left hover:opacity-80 active:scale-[0.99] transition-all duration-100"
+                        >
+                          <div className="flex items-start gap-3 min-w-0">
+                            <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums pt-0.5 w-5 shrink-0">
+                              {String(idx + 1).padStart(2, '0')}
                             </span>
-                            <span className="font-body text-sm text-on-surface-variant truncate">
-                              {ex.muscleGroup}
+                            <div className="flex flex-col min-w-0">
+                              <span className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
+                                {ex.name}
+                              </span>
+                              <span className="font-body text-sm text-on-surface-variant truncate">
+                                {ex.muscleGroup}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col items-end gap-0.5 shrink-0">
+                            <span className="font-mono text-xs font-medium text-primary tabular-nums">
+                              {ex.setsReps}
+                            </span>
+                            <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
+                              {ex.weightKg ? `${ex.weightKg} kg` : 'BW'}
                             </span>
                           </div>
-                        </div>
-
-                        <div className="flex flex-col items-end gap-0.5 shrink-0">
-                          <span className="font-mono text-xs font-medium text-primary tabular-nums">
-                            {ex.setsReps}
-                          </span>
-                          <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
-                            {ex.weightKg ? `${ex.weightKg} kg` : 'BW'}
-                          </span>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                </>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 )}
               </motion.div>
               ) : (

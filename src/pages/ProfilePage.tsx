@@ -126,7 +126,7 @@ export function ProfilePage() {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => navigateTo('today')}
@@ -377,7 +377,7 @@ export function ProfilePage() {
             <button
               type="button"
               onClick={signOut}
-              className="px-6 py-1.5 rounded-full font-label text-sm font-semibold text-brand-coral hover:bg-surface active:scale-95 transition-all"
+              className="min-h-[44px] px-6 py-2 rounded-full font-label text-sm font-semibold text-brand-coral hover:bg-surface active:scale-95 transition-all"
             >
               Log out
             </button>

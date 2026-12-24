@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -252,6 +252,15 @@ export function ProgressPage() {
   const [selectedCheckInId, setSelectedCheckInId] = useState<string | null>(null);
   const [failedPhotoUrls, setFailedPhotoUrls] = useState<Record<string, true>>({});
 
+  useEffect(() => {
+    if (!selectedCheckInId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedCheckInId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedCheckInId]);
+
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const targetEntryIdForPhotoRef = useRef<string | null>(null);
@@ -439,7 +448,7 @@ export function ProgressPage() {
       {/* Sticky Header + Section Tabs */}
       <div className="sticky top-0 z-20 bg-surface border-b border-outline-variant">
         <div className="max-w-md lg:max-w-5xl mx-auto">
-          <header className="px-4 sm:px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between">
+          <header className="px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between">
             <h1 className="font-headline text-[24px] leading-[30px] tracking-[-0.25px] font-bold text-on-surface">
               Progress
             </h1>
@@ -762,10 +771,21 @@ export function ProgressPage() {
               <div className="flex items-baseline justify-between mb-4">
                 <h2 className="font-title text-lg font-semibold text-on-surface">Compare</h2>
                 <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                  Drag to compare
+                  {checkInEntries.length >= 2 ? 'Drag to compare' : 'Need 2 check-ins'}
                 </span>
               </div>
 
+              {checkInEntries.length < 2 ? (
+                <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/60 px-4 py-8 text-center flex flex-col items-center gap-2">
+                  <Camera className="w-7 h-7 text-on-surface-variant" aria-hidden="true" />
+                  <p className="font-title text-sm font-semibold text-on-surface">
+                    Add another check-in to compare
+                  </p>
+                  <p className="font-body text-xs text-on-surface-variant max-w-xs">
+                    Log a second weight entry or upload check-in photos to unlock the side-by-side comparison slider.
+                  </p>
+                </div>
+              ) : (
               <div className="relative aspect-[4/4.3] max-h-[42dvh] rounded-2xl overflow-hidden border border-outline-variant select-none">
                 <svg
                   viewBox="0 0 400 500"
@@ -878,6 +898,7 @@ export function ProgressPage() {
                   className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize"
                 />
               </div>
+              )}
             </article>
 
             <div className="flex items-baseline justify-between pt-2">

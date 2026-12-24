@@ -1233,6 +1233,11 @@ interface CalothrixContextValue {
     meal: Omit<MealEntry, 'id'>,
     options?: { silent?: boolean; dateISO?: string }
   ) => string;
+  updateMeal: (
+    mealId: string,
+    patch: Partial<Omit<MealEntry, 'id'>>,
+    options?: { dateISO?: string; silent?: boolean }
+  ) => void;
   removeMeal: (mealId: string) => void;
   repeatPreviousDaySlot: (slot: MealSlot) => void;
   clearMealSlot: (slot: MealSlot) => void;
@@ -1762,6 +1767,32 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       showToast(`Logged ${meal.itemsSummary} (+${meal.kcal} cal)`);
     }
     return newEntry.id;
+  };
+
+  const updateMeal = (
+    mealId: string,
+    patch: Partial<Omit<MealEntry, 'id'>>,
+    options?: { dateISO?: string; silent?: boolean }
+  ) => {
+    setStore((prev) => {
+      const targetISO = options?.dateISO ?? prev.selectedDateISO ?? todayISO;
+      const existing = prev.mealsByDate?.[targetISO] ?? [];
+      const updated = existing.map((m) => (m.id === mealId ? { ...m, ...patch } : m));
+      return {
+        ...prev,
+        mealsByDate: {
+          ...(prev.mealsByDate ?? {}),
+          [targetISO]: updated,
+        },
+        mealsByDay: {
+          ...prev.mealsByDay,
+          [parseISODate(targetISO).getDate()]: updated,
+        },
+      };
+    });
+    if (!options?.silent) {
+      showToast('Updated logged meal');
+    }
   };
 
   const removeMeal = (mealId: string) => {
@@ -2913,6 +2944,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     currentDayMeals,
     nutritionTotals,
     logMeal,
+    updateMeal,
     removeMeal,
     repeatPreviousDaySlot,
     clearMealSlot,

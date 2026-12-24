@@ -345,7 +345,7 @@ export function ExerciseGuideView({
     >
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col bg-surface lg:my-4 lg:rounded-3xl lg:border lg:border-outline-variant/70 lg:shadow-[0_4px_20px_rgba(20,22,25,0.05)] lg:overflow-hidden">
         {/* Contextual Header */}
-        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-4 pb-2.5 flex items-center gap-3 border-b border-outline-variant/60">
+        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center gap-3 border-b border-outline-variant/60">
           <button
             type="button"
             onClick={onBack}

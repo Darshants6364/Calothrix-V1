@@ -1170,7 +1170,7 @@ export function CoachPlanDetailView({
                     type="button"
                     onClick={() => setRecipeSearch('')}
                     aria-label="Clear recipe search"
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-1"
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-1"
                   >
                     <X className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -2027,7 +2027,7 @@ export function CoachPlanDetailView({
                   type="button"
                   onClick={() => setExerciseSearch('')}
                   aria-label="Clear exercise search"
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-1"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-1"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -2496,7 +2496,7 @@ function PlanShell({
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"

@@ -175,7 +175,7 @@ export function CoachInviteClientsView({
     <div className="min-h-[100dvh] bg-[#F4F6F9] lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-[#F4F6F9] lg:bg-transparent flex flex-col relative">
         {/* Contextual Header */}
-        <header className="sticky top-0 z-20 bg-[#F4F6F9]/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 pt-4 pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+        <header className="sticky top-0 z-20 bg-[#F4F6F9]/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
           <div className="justify-self-start">
             <button
               type="button"

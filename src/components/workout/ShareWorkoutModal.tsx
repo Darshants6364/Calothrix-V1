@@ -39,12 +39,20 @@ export function ShareWorkoutModal({
   const shareCaptionTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
     return () => {
+      window.removeEventListener('keydown', onKeyDown);
       if (shareCaptionTimerRef.current) {
         window.clearTimeout(shareCaptionTimerRef.current);
       }
     };
-  }, []);
+  }, [onClose]);
 
   const flashShareCaption = (msg: string) => {
     setShareCaption(msg);
@@ -262,7 +270,7 @@ export function ShareWorkoutModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-[#141619] text-white flex flex-col overflow-y-auto overflow-x-clip">
-      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {/* Top Header */}
         <header className="flex items-center justify-between">
           <button
@@ -485,7 +493,7 @@ export function ShareWorkoutModal({
                   onClick={() => setShareSlideIdx(idx)}
                   aria-label={`Sticker layout ${idx + 1}`}
                   aria-pressed={shareSlideIdx === idx}
-                  className="min-h-7 px-1 flex items-center justify-center"
+                  className="min-h-[38px] min-w-[28px] px-1 flex items-center justify-center"
                 >
                   <span
                     className={`h-1.5 rounded-full transition-all ${

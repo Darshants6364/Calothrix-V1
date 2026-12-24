@@ -67,7 +67,7 @@ export function TrackerHeader({
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-5 pt-4 pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/60 lg:border-b-0">
+    <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/60 lg:border-b-0">
       <div className="flex items-center gap-2 min-w-0">
         <button
           type="button"

@@ -44,6 +44,15 @@ export function WelcomeAuthFlow() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!privacyOpen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPrivacyOpen(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [privacyOpen]);
+
   const handleCarouselScroll = () => {
     if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
     scrollTimerRef.current = window.setTimeout(() => {
@@ -70,7 +79,11 @@ export function WelcomeAuthFlow() {
     if (!container) return;
     const target = container.querySelectorAll<HTMLElement>('[data-slide]')[idx];
     if (target) {
-      container.scrollTo({ left: target.offsetLeft - 32, behavior: 'smooth' });
+      const targetLeft = Math.max(
+        0,
+        target.offsetLeft - (container.clientWidth - target.clientWidth) / 2
+      );
+      container.scrollTo({ left: targetLeft, behavior: 'smooth' });
       setActiveSlide(idx);
     }
   };
@@ -109,9 +122,9 @@ export function WelcomeAuthFlow() {
   if (authStep === 'signup') {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-6">
           {/* Top Header */}
-          <header className="grid grid-cols-3 items-center pt-2">
+          <header className="grid grid-cols-3 items-center pt-1">
             <div className="justify-self-start">
               <button
                 type="button"
@@ -199,7 +212,7 @@ export function WelcomeAuthFlow() {
               <button
                 type="button"
                 onClick={() => setPrivacyOpen(true)}
-                className="text-brand-green font-semibold hover:underline"
+                className="inline-flex items-center min-h-[36px] text-brand-green font-semibold hover:underline"
               >
                 Privacy Policy
               </button>
@@ -218,7 +231,7 @@ export function WelcomeAuthFlow() {
             onClick={() => setPrivacyOpen(false)}
           >
             <div
-              className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-3"
+              className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between gap-2">
@@ -254,8 +267,8 @@ export function WelcomeAuthFlow() {
   if (authStep === 'login') {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
-          <header className="grid grid-cols-3 items-center pt-2">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-6">
+          <header className="grid grid-cols-3 items-center pt-1">
             <div className="justify-self-start">
               <button
                 type="button"
@@ -399,7 +412,7 @@ export function WelcomeAuthFlow() {
   // Default Starting View: Welcome (Calothrix — Welcome)
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between py-4 sm:py-7">
+      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-7">
         {/* Top Brand Header */}
         <header className="flex flex-col items-center gap-1 px-5 pt-1 pb-1">
           <span className="font-label text-sm font-semibold text-on-surface-variant">
@@ -569,7 +582,7 @@ export function WelcomeAuthFlow() {
                     onClick={() => scrollToSlide(idx)}
                     aria-label={`Slide ${idx + 1}`}
                     aria-selected={isSelected}
-                    className="w-7 h-7 flex items-center justify-center rounded-full"
+                    className="w-9 h-10 flex items-center justify-center rounded-full"
                   >
                     <span
                       className={`w-2.5 h-2.5 rounded-full transition-colors ${
@@ -596,7 +609,7 @@ export function WelcomeAuthFlow() {
           <button
             type="button"
             onClick={() => setAuthStep('login')}
-            className="py-1 font-label text-sm font-semibold text-primary hover:underline"
+            className="min-h-[40px] px-4 py-1.5 font-label text-sm font-semibold text-primary hover:underline"
           >
             Log In
           </button>

@@ -61,8 +61,15 @@ export function QuickAddView({
         setMealMenuOpen(false);
       }
     };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMealMenuOpen(false);
+    };
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
   }, [mealMenuOpen]);
 
   const kcalNum = parseInt(calories, 10) || 0;
@@ -118,7 +125,7 @@ export function QuickAddView({
   return (
     <div className="flex flex-col flex-1 bg-surface lg:rounded-3xl text-on-surface overflow-x-clip">
       {/* Top Header */}
-      <header className="sticky top-0 z-20 bg-surface lg:rounded-t-3xl px-5 pt-4 pb-2 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-20 bg-surface lg:rounded-t-3xl px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBack}

@@ -35,7 +35,7 @@ export function PlanReadyView({
 
   return (
     <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col px-4 sm:px-5 lg:px-8 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] justify-between gap-3">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] justify-between gap-3">
         <div className="flex flex-col gap-3">
           {/* Checkmark & Title */}
           <div className="flex flex-col items-center text-center gap-1">

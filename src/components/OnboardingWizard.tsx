@@ -1,6 +1,6 @@
 import { getInviteFromLocation } from '../services/invites';
 import { errorText } from '../services/supabase';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, Eye, EyeOff, User, X } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
 import type { CalothrixGoals } from '../types/calothrix';
@@ -143,6 +143,15 @@ export function OnboardingWizard() {
   const [accountError, setAccountError] = useState('');
   const [accountSubmitting, setAccountSubmitting] = useState(false);
   const [legalDialog, setLegalDialog] = useState<'terms' | 'privacy' | null>(null);
+
+  useEffect(() => {
+    if (!legalDialog) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLegalDialog(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [legalDialog]);
 
   const toggleGoal = (goal: GoalOption) => {
     setSelectedGoals((prev) => {
@@ -378,7 +387,7 @@ export function OnboardingWizard() {
   if (authStep === 'onboarding-name') {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div className="justify-self-start">
@@ -482,7 +491,7 @@ export function OnboardingWizard() {
     const displayName = name.trim() || 'there';
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -564,7 +573,7 @@ export function OnboardingWizard() {
   if (authStep === 'onboarding-activity') {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -650,7 +659,7 @@ export function OnboardingWizard() {
   if (authStep === 'onboarding-training') {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -789,7 +798,7 @@ export function OnboardingWizard() {
     const hasCode = trainerCode.trim().length > 0;
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -880,7 +889,7 @@ export function OnboardingWizard() {
   if (authStep === 'onboarding-about') {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -1005,7 +1014,7 @@ export function OnboardingWizard() {
   if (authStep === 'onboarding-metrics') {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -1212,7 +1221,7 @@ export function OnboardingWizard() {
     const trimmedName = name.trim();
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-[#0E1116] text-on-primary flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-[#0E1116] text-on-primary flex flex-col justify-between px-5 py-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-[#0E1116] text-on-primary flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -1376,7 +1385,7 @@ export function OnboardingWizard() {
 
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 py-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:py-6">
         <div className="flex flex-col gap-5">
           <header className="grid grid-cols-3 items-center pt-1">
             <div className="justify-self-start">
@@ -1567,7 +1576,7 @@ export function OnboardingWizard() {
           onClick={() => setLegalDialog(null)}
         >
           <div
-            className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-3"
+            className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
@@ -1578,7 +1587,7 @@ export function OnboardingWizard() {
                 type="button"
                 onClick={() => setLegalDialog(null)}
                 aria-label="Close"
-                className="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container"
+                className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

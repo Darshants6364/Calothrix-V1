@@ -29,6 +29,15 @@ export function ProfileGoalsModal() {
     setWaterGoalLiters((goals.waterGoalMl / 1000).toFixed(1));
   }, [goals, profileOpen]);
 
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileOpen(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [profileOpen, setProfileOpen]);
+
   if (!profileOpen) return null;
 
   const handleSave = (e: React.FormEvent) => {
@@ -74,7 +83,7 @@ export function ProfileGoalsModal() {
             type="button"
             onClick={() => setProfileOpen(false)}
             aria-label="Close"
-            className="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low"
+            className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -88,6 +97,7 @@ export function ProfileGoalsModal() {
               </span>
               <input
                 type="number"
+                inputMode="numeric"
                 value={kcal}
                 onChange={(e) => setKcal(e.target.value)}
                 className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"
@@ -99,6 +109,7 @@ export function ProfileGoalsModal() {
               </span>
               <input
                 type="number"
+                inputMode="numeric"
                 value={protein}
                 onChange={(e) => setProtein(e.target.value)}
                 className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"
@@ -110,6 +121,7 @@ export function ProfileGoalsModal() {
               </span>
               <input
                 type="number"
+                inputMode="numeric"
                 value={carbs}
                 onChange={(e) => setCarbs(e.target.value)}
                 className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"
@@ -121,6 +133,7 @@ export function ProfileGoalsModal() {
               </span>
               <input
                 type="number"
+                inputMode="numeric"
                 value={fat}
                 onChange={(e) => setFat(e.target.value)}
                 className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"
@@ -132,6 +145,7 @@ export function ProfileGoalsModal() {
               </span>
               <input
                 type="number"
+                inputMode="decimal"
                 step="0.1"
                 value={weightGoalKg}
                 placeholder="Not set"
@@ -145,6 +159,7 @@ export function ProfileGoalsModal() {
               </span>
               <input
                 type="number"
+                inputMode="decimal"
                 step="0.1"
                 value={waterGoalLiters}
                 onChange={(e) => setWaterGoalLiters(e.target.value)}

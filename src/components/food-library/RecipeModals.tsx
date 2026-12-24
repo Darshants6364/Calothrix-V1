@@ -259,6 +259,7 @@ export function CreateRecipeModal({
               <input
                 id="recipe-prep-input"
                 type="number"
+                inputMode="numeric"
                 min="1"
                 value={prepMinutes}
                 onChange={(e) => setPrepMinutes(e.target.value)}
@@ -347,6 +348,7 @@ export function CreateRecipeModal({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <input
                     type="number"
+                    inputMode="numeric"
                     min="0"
                     value={ingKcal}
                     onChange={(e) => setIngKcal(e.target.value)}
@@ -355,6 +357,7 @@ export function CreateRecipeModal({
                   />
                   <input
                     type="number"
+                    inputMode="numeric"
                     min="0"
                     value={ingP}
                     onChange={(e) => setIngP(e.target.value)}
@@ -363,6 +366,7 @@ export function CreateRecipeModal({
                   />
                   <input
                     type="number"
+                    inputMode="numeric"
                     min="0"
                     value={ingC}
                     onChange={(e) => setIngC(e.target.value)}
@@ -371,6 +375,7 @@ export function CreateRecipeModal({
                   />
                   <input
                     type="number"
+                    inputMode="numeric"
                     min="0"
                     value={ingF}
                     onChange={(e) => setIngF(e.target.value)}
@@ -588,7 +593,7 @@ export function DiscoverRecipesModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 pb-5 pt-1 flex flex-col gap-2.5">
+        <div className="flex-1 overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-1 flex flex-col gap-2.5">
           {filtered.length === 0 ? (
             <div className="rounded-3xl bg-surface border border-outline-variant/80 p-6 text-center flex flex-col items-center gap-2">
               <EmptyIllustration kind="recipe" compact />

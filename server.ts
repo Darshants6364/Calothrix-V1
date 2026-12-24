@@ -31,7 +31,15 @@ const PREFERRED_WHISPER_MODELS = [
   'distil-whisper-large-v3-en',
 ];
 
+const PREFERRED_VISION_MODELS = [
+  'meta-llama/llama-4-scout-17b-16e-instruct',
+  'meta-llama/llama-4-maverick-17b-128e-instruct',
+  'llama-3.2-90b-vision-preview',
+  'llama-3.2-11b-vision-preview',
+];
+
 const NON_CHAT_MODEL_RE = /whisper|tts|playai|orpheus|guard|safeguard|moderation|embed/i;
+const VISION_MODEL_RE = /vision|llama-4|scout|maverick/i;
 
 let cachedModels: { apiKey: string; fetchedAt: number; ids: string[] } | null = null;
 const MODELS_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -140,6 +148,15 @@ async function getAutoWhisperModels(apiKey: string, forceRefresh = false): Promi
   return rankModels(ids, PREFERRED_WHISPER_MODELS, (id) => /whisper/i.test(id));
 }
 
+async function getAutoVisionModels(apiKey: string, forceRefresh = false): Promise<string[]> {
+  const ids = await fetchActiveGroqModels(apiKey, forceRefresh);
+  return rankModels(
+    ids,
+    PREFERRED_VISION_MODELS,
+    (id) => !NON_CHAT_MODEL_RE.test(id) && VISION_MODEL_RE.test(id)
+  );
+}
+
 class GroqApiError extends Error {
   status: number;
   code?: string;
@@ -219,9 +236,16 @@ function extractJsonObject(raw: string): Record<string, unknown> {
   throw new Error('AI returned an unexpected response format. Please try again.');
 }
 
+type GroqMessageContent =
+  | string
+  | Array<
+      | { type: 'text'; text: string }
+      | { type: 'image_url'; image_url: { url: string } }
+    >;
+
 interface GroqMessage {
   role: 'system' | 'user' | 'assistant';
-  content: string;
+  content: GroqMessageContent;
 }
 
 async function callGroqChat(params: {
@@ -230,6 +254,7 @@ async function callGroqChat(params: {
   jsonMode?: boolean;
   temperature?: number;
   maxTokens?: number;
+  modelSelector?: 'chat' | 'vision';
 }): Promise<string> {
   const runRequest = async (modelId: string, useJsonFormat: boolean): Promise<string> => {
     const controller = new AbortController();
@@ -277,7 +302,12 @@ async function callGroqChat(params: {
     }
   };
 
-  const candidates = await getAutoChatModels(params.apiKey);
+  const selectCandidates = (forceRefresh = false) =>
+    params.modelSelector === 'vision'
+      ? getAutoVisionModels(params.apiKey, forceRefresh)
+      : getAutoChatModels(params.apiKey, forceRefresh);
+
+  const candidates = await selectCandidates(false);
   const tried = new Set<string>();
   let lastError: unknown;
 
@@ -315,7 +345,7 @@ async function callGroqChat(params: {
   }
 
   // Force refresh from Groq API once in case cache held stale model IDs
-  const refreshed = await getAutoChatModels(params.apiKey, true);
+  const refreshed = await selectCandidates(true);
   for (const modelId of refreshed) {
     if (tried.has(modelId)) continue;
     try {
@@ -421,6 +451,235 @@ const MIME_EXT_MAP: Record<string, string> = {
   'audio/aac': 'aac',
   'audio/flac': 'flac',
 };
+
+function normalizeImageDataUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 9_500_000) return null;
+  if (/^data:image\/(?:jpeg|jpg|png|webp|gif|heic|heif|avif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^[A-Za-z0-9+/=]{100,}$/.test(trimmed)) {
+    return `data:image/jpeg;base64,${trimmed}`;
+  }
+  return null;
+}
+
+function toFiniteNumber(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+}
+
+interface NormalizedFoodScanItem {
+  name: string;
+  serving: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+}
+
+interface NormalizedFoodScanMeal {
+  name: string;
+  brand: string;
+  serving: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+  ingredientsSummary: string;
+  items: NormalizedFoodScanItem[];
+}
+
+async function fetchOpenFoodFactsProduct(rawBarcode: string): Promise<{
+  barcode: string;
+  meal: NormalizedFoodScanMeal;
+  productImageUrl?: string;
+} | null> {
+  const digits = rawBarcode.replace(/[^\d]/g, '');
+  if (digits.length < 6 || digits.length > 18) return null;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7_500);
+  try {
+    const response = await fetch(
+      `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(digits)}.json`,
+      {
+        headers: {
+          'User-Agent': 'Calothrix/1.0 (Nutrition Scanner)',
+        },
+        signal: controller.signal,
+      }
+    );
+    if (!response.ok) return null;
+    const data = (await response.json().catch(() => null)) as {
+      status?: number;
+      product?: Record<string, unknown>;
+    } | null;
+    if (!data || data.status !== 1 || !data.product) return null;
+
+    const p = data.product;
+    const n = (p.nutriments && typeof p.nutriments === 'object'
+      ? (p.nutriments as Record<string, unknown>)
+      : {}) as Record<string, unknown>;
+
+    const name =
+      toStr(p.product_name_en) ||
+      toStr(p.product_name) ||
+      toStr(p.generic_name) ||
+      '';
+    if (!name) return null;
+
+    const brandRaw = toStr(p.brands, 'Packaged food');
+    const brand = brandRaw.split(',')[0]?.trim() || 'Packaged food';
+
+    const kcalServing =
+      toFiniteNumber(n['energy-kcal_serving']) ??
+      (toFiniteNumber(n['energy_serving']) !== null
+        ? Number(n['energy_serving']) / 4.184
+        : null);
+
+    let serving = toStr(p.serving_size, '');
+    let kcal: number | null = kcalServing;
+    let protein = toFiniteNumber(n['proteins_serving']);
+    let carbs = toFiniteNumber(n['carbohydrates_serving']);
+    let fat = toFiniteNumber(n['fat_serving']);
+    let fibre = toFiniteNumber(n['fiber_serving']);
+
+    if (kcal === null && protein === null && carbs === null && fat === null) {
+      const sq = toFiniteNumber(p.serving_quantity);
+      const scale = sq !== null && sq > 0 && sq <= 1000 ? sq / 100 : 1;
+      if (!serving) {
+        serving = scale !== 1 ? `${Math.round(sq!)} g` : '100 g';
+      }
+      const kcal100 =
+        toFiniteNumber(n['energy-kcal_100g']) ??
+        (toFiniteNumber(n['energy_100g']) !== null
+          ? Number(n['energy_100g']) / 4.184
+          : null);
+      kcal = kcal100 !== null ? kcal100 * scale : null;
+      protein = toFiniteNumber(n['proteins_100g']) !== null ? Number(n['proteins_100g']) * scale : null;
+      carbs = toFiniteNumber(n['carbohydrates_100g']) !== null ? Number(n['carbohydrates_100g']) * scale : null;
+      fat = toFiniteNumber(n['fat_100g']) !== null ? Number(n['fat_100g']) * scale : null;
+      fibre = toFiniteNumber(n['fiber_100g']) !== null ? Number(n['fiber_100g']) * scale : null;
+    }
+
+    const safeP = Math.max(0, Math.round(protein ?? 0));
+    const safeC = Math.max(0, Math.round(carbs ?? 0));
+    const safeF = Math.max(0, Math.round(fat ?? 0));
+    const safeFib = Math.max(0, Math.round(fibre ?? 0));
+    const computedKcal = safeP * 4 + safeC * 4 + safeF * 9;
+    const safeKcal = Math.max(0, Math.round(kcal ?? computedKcal));
+
+    if (safeKcal === 0 && safeP === 0 && safeC === 0 && safeF === 0) {
+      return null;
+    }
+
+    const safeServing = serving || '1 serving';
+    const ingredientsSummary = toStr(p.ingredients_text_en) || toStr(p.ingredients_text) || '';
+    const productImageUrl =
+      toStr(p.image_front_small_url) || toStr(p.image_front_url) || undefined;
+
+    return {
+      barcode: digits,
+      productImageUrl,
+      meal: {
+        name,
+        brand,
+        serving: safeServing,
+        kcal: safeKcal,
+        protein: safeP,
+        carbs: safeC,
+        fat: safeF,
+        fibre: safeFib,
+        ingredientsSummary,
+        items: [
+          {
+            name,
+            serving: safeServing,
+            kcal: safeKcal,
+            protein: safeP,
+            carbs: safeC,
+            fat: safeF,
+            fibre: safeFib,
+          },
+        ],
+      },
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function normalizeVisionMeal(parsed: Record<string, unknown>, fallbackBrand: string): NormalizedFoodScanMeal {
+  const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
+  const items: NormalizedFoodScanItem[] = rawItems
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item) => {
+      const p = toInt(item.protein, 0, 0, 300);
+      const c = toInt(item.carbs, 0, 0, 500);
+      const f = toInt(item.fat, 0, 0, 250);
+      const fib = toInt(item.fibre, 0, 0, 120);
+      const macroKcal = p * 4 + c * 4 + f * 9;
+      return {
+        name: toStr(item.name, 'Food item'),
+        serving: toStr(item.serving, '1 serving'),
+        kcal: toInt(item.kcal, macroKcal, 0, 5000),
+        protein: p,
+        carbs: c,
+        fat: f,
+        fibre: fib,
+      };
+    })
+    .filter((it) => it.name.length > 0);
+
+  const sumP = items.reduce((s, it) => s + it.protein, 0);
+  const sumC = items.reduce((s, it) => s + it.carbs, 0);
+  const sumF = items.reduce((s, it) => s + it.fat, 0);
+  const sumFib = items.reduce((s, it) => s + it.fibre, 0);
+  const sumKcal = items.reduce((s, it) => s + it.kcal, 0);
+
+  const protein = toInt(parsed.protein, sumP, 0, 400);
+  const carbs = toInt(parsed.carbs, sumC, 0, 700);
+  const fat = toInt(parsed.fat, sumF, 0, 300);
+  const fibre = toInt(parsed.fibre, sumFib, 0, 150);
+  const macroKcal = protein * 4 + carbs * 4 + fat * 9;
+  const kcal = toInt(parsed.kcal, sumKcal || macroKcal, 0, 6000);
+  const name = toStr(parsed.name, items[0]?.name || 'Scanned Meal');
+  const serving = toStr(parsed.serving, items[0]?.serving || '1 serving');
+  const brand = toStr(parsed.brand, fallbackBrand);
+  const ingredientsFromItems =
+    items.length > 1
+      ? items.map((it) => `${it.name} (${it.serving})`).join(', ')
+      : '';
+  const ingredientsSummary = toStr(parsed.ingredientsSummary, ingredientsFromItems);
+
+  const finalItems =
+    items.length > 0
+      ? items
+      : [{ name, serving, kcal, protein, carbs, fat, fibre }];
+
+  return {
+    name,
+    brand,
+    serving,
+    kcal,
+    protein,
+    carbs,
+    fat,
+    fibre,
+    ingredientsSummary,
+    items: finalItems,
+  };
+}
 
 async function startServer() {
   const app = express();
@@ -990,6 +1249,8 @@ async function startServer() {
           ? 'The speaker is listing recipe ingredients and food measurements.'
           : context === 'prep'
           ? 'The speaker is explaining cooking and recipe preparation steps.'
+          : context === 'meal'
+          ? 'The speaker is describing meals or foods they ate with quantities.'
           : 'The speaker is describing a nutrition recipe.';
 
       const runTranscribe = async (whisperModel: string): Promise<string> => {
@@ -1060,6 +1321,318 @@ async function startServer() {
       }
 
       return res.json({ transcript });
+    } catch (err) {
+      return handleGroqError(res, err);
+    }
+  });
+
+  app.post('/api/food/analyze-text', async (req, res) => {
+    const apiKey = getGroqApiKey();
+    if (!apiKey) {
+      return res.status(503).json({
+        error: 'GROQ_API_KEY is not configured in server secrets. Add it in Settings > Secrets to use AI Voice & Meal Analysis.',
+      });
+    }
+
+    try {
+      const { text } = req.body ?? {};
+      if (!text || typeof text !== 'string' || !text.trim()) {
+        return res.status(400).json({ error: 'Describe what you ate first.' });
+      }
+      const trimmed = text.trim();
+      if (trimmed.length > 2000) {
+        return res.status(400).json({ error: 'Description is too long (max 2,000 characters).' });
+      }
+
+      const systemPrompt = [
+        'You are a registered sports dietitian analyzing a user\'s spoken or typed meal description.',
+        'Break the description into individual food items with realistic portion sizes and accurate calories, protein, carbs, fat, and fibre.',
+        'Support Indian, Mediterranean, Western, Asian, and home-cooked dishes accurately.',
+        'Keep macro math consistent: protein * 4 + carbs * 4 + fat * 9 approx equals kcal.',
+        'Respond ONLY with a valid JSON object matching this exact schema:',
+        '{',
+        '  "summaryName": "Short meal title (2-6 words)",',
+        '  "serving": "Overall portion e.g. 1 meal",',
+        '  "ingredientsSummary": "Comma-separated summary of items with portions",',
+        '  "items": [',
+        '    {',
+        '      "name": "Specific food item",',
+        '      "serving": "2 large (100 g)",',
+        '      "kcal": 156,',
+        '      "protein": 13,',
+        '      "carbs": 1,',
+        '      "fat": 11,',
+        '      "fibre": 0',
+        '    }',
+        '  ]',
+        '}',
+      ].join('\n');
+
+      const raw = await callGroqChat({
+        apiKey,
+        jsonMode: true,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: `Analyze this meal and return JSON:\n${trimmed}` },
+        ],
+      });
+
+      const parsed = extractJsonObject(raw);
+      const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
+      const items: NormalizedFoodScanItem[] = rawItems
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => {
+          const protein = toInt(it.protein, 0, 0, 300);
+          const carbs = toInt(it.carbs, 0, 0, 500);
+          const fat = toInt(it.fat, 0, 0, 250);
+          const fibre = toInt(it.fibre, 0, 0, 120);
+          const computed = protein * 4 + carbs * 4 + fat * 9;
+          return {
+            name: toStr(it.name, 'Food item'),
+            serving: toStr(it.serving, '1 serving'),
+            kcal: toInt(it.kcal, computed, 0, 4000),
+            protein,
+            carbs,
+            fat,
+            fibre,
+          };
+        })
+        .filter((it) => it.name.length > 0);
+
+      if (items.length === 0) {
+        return res.status(422).json({
+          error: 'Could not identify specific food items from that description. Try adding portions or food names.',
+        });
+      }
+
+      const totals = items.reduce(
+        (acc, it) => ({
+          kcal: acc.kcal + it.kcal,
+          protein: acc.protein + it.protein,
+          carbs: acc.carbs + it.carbs,
+          fat: acc.fat + it.fat,
+          fibre: acc.fibre + it.fibre,
+        }),
+        { kcal: 0, protein: 0, carbs: 0, fat: 0, fibre: 0 }
+      );
+
+      const fallbackTitle = items.map((it) => it.name).join(' + ').slice(0, 80);
+      const fallbackSummary = items.map((it) => `${it.name} (${it.serving})`).join(', ');
+
+      return res.json({
+        summaryName: toStr(parsed.summaryName, fallbackTitle),
+        serving: toStr(parsed.serving, items.length === 1 ? items[0].serving : '1 meal'),
+        ingredientsSummary: toStr(parsed.ingredientsSummary, fallbackSummary),
+        totals,
+        items,
+      });
+    } catch (err) {
+      return handleGroqError(res, err);
+    }
+  });
+
+  app.post('/api/food/scan', async (req, res) => {
+    try {
+      const { mode = 'food', imageBase64, barcode } = req.body ?? {};
+      const safeMode = mode === 'label' || mode === 'barcode' ? mode : 'food';
+      const imageDataUrl = normalizeImageDataUrl(imageBase64);
+      const rawBarcode = typeof barcode === 'string' ? barcode.replace(/[^\d]/g, '') : '';
+
+      if (safeMode === 'barcode') {
+        if (!rawBarcode && !imageDataUrl) {
+          return res.status(400).json({
+            error: 'Capture a barcode photo or enter the barcode digits.',
+          });
+        }
+
+        let resolvedCode = rawBarcode;
+        let visionParsed: Record<string, unknown> | null = null;
+
+        if (!resolvedCode && imageDataUrl) {
+          const apiKey = getGroqApiKey();
+          if (apiKey) {
+            try {
+              const raw = await callGroqChat({
+                apiKey,
+                modelSelector: 'vision',
+                jsonMode: true,
+                messages: [
+                  {
+                    role: 'system',
+                    content: [
+                      'You are a nutrition & barcode scanner assistant.',
+                      'Look at the photo and extract any printed barcode digits (EAN-13, UPC-A, EAN-8, etc.) AND any visible product name or nutrition facts.',
+                      'If neither a readable barcode nor visible nutrition/product info is present, set unreadable: true.',
+                      'Respond ONLY with JSON:',
+                      '{',
+                      '  "unreadable": false,',
+                      '  "reason": "",',
+                      '  "barcode": "digits only or empty string",',
+                      '  "name": "Product name if visible",',
+                      '  "brand": "Brand name if visible",',
+                      '  "serving": "Serving size if visible e.g. 1 pack (200 ml)",',
+                      '  "kcal": 0,',
+                      '  "protein": 0,',
+                      '  "carbs": 0,',
+                      '  "fat": 0,',
+                      '  "fibre": 0,',
+                      '  "ingredientsSummary": "Visible ingredients if any"',
+                      '}',
+                    ].join('\n'),
+                  },
+                  {
+                    role: 'user',
+                    content: [
+                      { type: 'text', text: 'Read the barcode digits and any visible product or nutrition info from this image.' },
+                      { type: 'image_url', image_url: { url: imageDataUrl } },
+                    ],
+                  },
+                ],
+              });
+              visionParsed = extractJsonObject(raw);
+              const extractedCode = toStr(visionParsed.barcode, '').replace(/[^\d]/g, '');
+              if (extractedCode.length >= 6 && extractedCode.length <= 18) {
+                resolvedCode = extractedCode;
+              }
+            } catch {
+              // Proceed to Open Food Facts check or clear error below
+            }
+          }
+        }
+
+        if (resolvedCode.length >= 6 && resolvedCode.length <= 18) {
+          const offResult = await fetchOpenFoodFactsProduct(resolvedCode);
+          if (offResult) {
+            return res.json({
+              source: 'openfoodfacts',
+              barcode: offResult.barcode,
+              productImageUrl: offResult.productImageUrl,
+              meal: offResult.meal,
+            });
+          }
+        }
+
+        if (visionParsed && visionParsed.unreadable !== true) {
+          const normalized = normalizeVisionMeal(visionParsed, 'Barcode Scan');
+          if (
+            normalized.name !== 'Scanned Meal' &&
+            (normalized.kcal > 0 || normalized.protein > 0 || normalized.carbs > 0 || normalized.fat > 0)
+          ) {
+            return res.json({
+              source: 'groq-vision',
+              barcode: resolvedCode || undefined,
+              meal: normalized,
+            });
+          }
+        }
+
+        return res.status(422).json({
+          error: resolvedCode
+            ? `Product for barcode ${resolvedCode} was not found in Open Food Facts. Try scanning the nutrition facts label instead.`
+            : 'Could not read a barcode in this photo. Align the numbers clearly, type the barcode digits, or switch to Label mode.',
+        });
+      }
+
+      if (!imageDataUrl) {
+        return res.status(400).json({ error: 'A meal or label image is required to scan.' });
+      }
+
+      const apiKey = getGroqApiKey();
+      if (!apiKey) {
+        return res.status(503).json({
+          error: 'GROQ_API_KEY is not configured in server secrets. Add it in Settings > Secrets to enable AI Scanning.',
+        });
+      }
+
+      const systemPrompt =
+        safeMode === 'label'
+          ? [
+              'You are a precision nutrition facts label reader.',
+              'Read the nutrition facts panel in the image accurately per listed serving size.',
+              'If the image is blurry, blank, or does not show a nutrition label or food packaging, set unreadable: true with a brief reason.',
+              'Respond ONLY with a valid JSON object matching this exact schema:',
+              '{',
+              '  "unreadable": false,',
+              '  "reason": "",',
+              '  "name": "Product name (or Nutrition Label Item)",',
+              '  "brand": "Brand name if visible else Nutrition Label",',
+              '  "serving": "Listed serving size e.g. 1 cup (170 g)",',
+              '  "kcal": 140,',
+              '  "protein": 18,',
+              '  "carbs": 7,',
+              '  "fat": 4,',
+              '  "fibre": 0,',
+              '  "ingredientsSummary": "Comma-separated ingredients if visible else empty string",',
+              '  "items": [{ "name": "Item", "serving": "1 cup (170 g)", "kcal": 140, "protein": 18, "carbs": 7, "fat": 4, "fibre": 0 }]',
+              '}',
+            ].join('\n')
+          : [
+              'You are a sports dietitian analyzing a photo of a meal or food.',
+              'Identify the dish and each visible component, estimate realistic serving size and weight, and calculate accurate calories, protein, carbs, fat, and fibre.',
+              'Keep macro math consistent: protein * 4 + carbs * 4 + fat * 9 approx equals kcal.',
+              'If there is no identifiable food or beverage in the photo, set unreadable: true with a brief helpful reason.',
+              'Respond ONLY with a valid JSON object matching this exact schema:',
+              '{',
+              '  "unreadable": false,',
+              '  "reason": "",',
+              '  "name": "Concise appetizing meal title",',
+              '  "brand": "AI Food Scan",',
+              '  "serving": "1 bowl (380 g)",',
+              '  "kcal": 540,',
+              '  "protein": 42,',
+              '  "carbs": 52,',
+              '  "fat": 16,',
+              '  "fibre": 6,',
+              '  "ingredientsSummary": "Comma-separated visible foods with estimated weights",',
+              '  "items": [',
+              '    { "name": "Component food", "serving": "180 g", "kcal": 290, "protein": 36, "carbs": 0, "fat": 12, "fibre": 0 }',
+              '  ]',
+              '}',
+            ].join('\n');
+
+      const raw = await callGroqChat({
+        apiKey,
+        modelSelector: 'vision',
+        jsonMode: true,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text:
+                  safeMode === 'label'
+                    ? 'Read this nutrition label accurately and return JSON.'
+                    : 'Identify this meal, estimate portions and macros, and return JSON.',
+              },
+              { type: 'image_url', image_url: { url: imageDataUrl } },
+            ],
+          },
+        ],
+      });
+
+      const parsed = extractJsonObject(raw);
+      if (parsed.unreadable === true) {
+        return res.status(422).json({
+          error: toStr(
+            parsed.reason,
+            safeMode === 'label'
+              ? 'Could not read a nutrition facts label clearly. Hold the camera closer in good light.'
+              : 'No food or meal could be clearly identified in that photo. Please try again.'
+          ),
+        });
+      }
+
+      const meal = normalizeVisionMeal(
+        parsed,
+        safeMode === 'label' ? 'Nutrition Label' : 'AI Food Scan'
+      );
+
+      return res.json({
+        source: 'groq-vision',
+        meal,
+      });
     } catch (err) {
       return handleGroqError(res, err);
     }

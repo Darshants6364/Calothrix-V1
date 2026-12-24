@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   Camera,
   Check,
@@ -7,6 +8,7 @@ import {
   ChevronDown,
   ExternalLink,
   Heart,
+  Loader2,
   Mic,
   Play,
   Plus,
@@ -15,6 +17,7 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
+  Square,
   Trash2,
   UserMinus,
   UserPlus,
@@ -123,10 +126,19 @@ const EMPTY_LIBRARY_STATE: Record<
 
 interface AnalyzedItem {
   name: string;
+  serving?: string;
   kcal: number;
   p: number;
   c: number;
   f: number;
+  fibre?: number;
+}
+
+interface AnalyzedMealMeta {
+  summaryName: string;
+  serving: string;
+  ingredientsSummary?: string;
+  fibre: number;
 }
 
 interface NutritionHighlight {
@@ -139,6 +151,9 @@ interface PendingLogPayload {
   feedbackId: string;
   itemsSummary: string;
   serving?: string;
+  brand?: string;
+  imageUrl?: string;
+  ingredientsSummary?: string;
   kcal: number;
   protein: number;
   carbs: number;
@@ -229,32 +244,17 @@ function getNutritionHighlight(item: {
   };
 }
 
-function parseMealDescription(text: string): AnalyzedItem[] {
-  const lower = text.toLowerCase();
-  const items: AnalyzedItem[] = [];
-
-  if (lower.includes('egg')) {
-    items.push({ name: '2 boiled eggs', kcal: 156, p: 13, c: 1, f: 11 });
-  }
-  if (lower.includes('toast') || lower.includes('bread')) {
-    items.push({ name: '1 toast with butter', kcal: 165, p: 4, c: 15, f: 10 });
-  }
-  if (lower.includes('coffee')) {
-    items.push({ name: 'Black coffee', kcal: 5, p: 0, c: 1, f: 0 });
-  }
-  if (lower.includes('chicken') || lower.includes('rice')) {
-    items.push({ name: 'Chicken rice bowl', kcal: 520, p: 38, c: 56, f: 14 });
-  }
-  if (lower.includes('salad')) {
-    items.push({ name: 'Side garden salad', kcal: 65, p: 2, c: 8, f: 3 });
-  }
-  if (lower.includes('oats') || lower.includes('banana')) {
-    items.push({ name: 'Oats & banana bowl', kcal: 340, p: 12, c: 58, f: 6 });
-  }
-  if (items.length === 0) {
-    items.push({ name: text.trim(), kcal: 340, p: 18, c: 36, f: 12 });
-  }
-  return items;
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read audio recording.'));
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const commaIdx = result.indexOf(',');
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.readAsDataURL(blob);
+  });
 }
 
 export function AddFoodPage() {
@@ -302,6 +302,11 @@ export function AddFoodPage() {
   );
   const [describeText, setDescribeText] = useState('');
   const [analyzedItems, setAnalyzedItems] = useState<AnalyzedItem[] | null>(null);
+  const [analyzedMeta, setAnalyzedMeta] = useState<AnalyzedMealMeta | null>(null);
+  const [analyzingVoiceMeal, setAnalyzingVoiceMeal] = useState(false);
+  const [recordingVoice, setRecordingVoice] = useState(false);
+  const [transcribingVoice, setTranscribingVoice] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
 
   const [justLoggedId, setJustLoggedId] = useState<string | null>(null);
   const [foodLoggedVisible, setFoodLoggedVisible] = useState(false);
@@ -314,6 +319,9 @@ export function AddFoodPage() {
   const describeBoxRef = useRef<HTMLElement>(null);
   const describeInputRef = useRef<HTMLInputElement>(null);
   const voiceLogBtnRef = useRef<HTMLButtonElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const isMountedRef = useRef(true);
 
   useEffect(() => {
     setSlot(mealModalSlot ?? 'breakfast');
@@ -386,8 +394,21 @@ export function AddFoodPage() {
   }, [describeOpen]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (logFeedbackTimerRef.current) window.clearTimeout(logFeedbackTimerRef.current);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          // ignore cleanup stop errors
+        }
+      }
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+        mediaStreamRef.current = null;
+      }
     };
   }, []);
 
@@ -409,6 +430,10 @@ export function AddFoodPage() {
         slot: targetSlot,
         title: getSlotTitle(targetSlot),
         itemsSummary: payload.itemsSummary,
+        serving: payload.serving,
+        brand: payload.brand,
+        imageUrl: payload.imageUrl,
+        ingredientsSummary: payload.ingredientsSummary,
         kcal: payload.kcal,
         protein: payload.protein,
         carbs: payload.carbs,
@@ -421,6 +446,8 @@ export function AddFoodPage() {
     if (payload.clearDescribe) {
       setDescribeText('');
       setAnalyzedItems(null);
+      setAnalyzedMeta(null);
+      setVoiceError(null);
       setDescribeOpen(false);
     }
   };
@@ -453,8 +480,8 @@ export function AddFoodPage() {
     setSubView('add-food');
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     if (mode === 'barcode') {
-      showToast('Point your camera at a barcode or search below');
-      window.setTimeout(() => searchInputRef.current?.focus(), 60);
+      setScannerInitialMode('barcode');
+      setScannerOpen(true);
     }
   };
 
@@ -616,28 +643,240 @@ export function AddFoodPage() {
     );
   }, [analyzedItems]);
 
-  const handleAnalyzeMeal = () => {
-    const trimmed = describeText.trim();
+  const analyzeMealText = async (inputText: string) => {
+    const trimmed = inputText.trim();
     if (!trimmed) {
-      showToast('Describe what you ate first');
+      showToast('Speak or describe what you ate first');
       describeInputRef.current?.focus();
       return;
     }
-    setAnalyzedItems(parseMealDescription(trimmed));
+    setAnalyzingVoiceMeal(true);
+    setVoiceError(null);
+    try {
+      const res = await fetch('/api/food/analyze-text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: trimmed }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        summaryName?: string;
+        serving?: string;
+        ingredientsSummary?: string;
+        totals?: { kcal: number; protein: number; carbs: number; fat: number; fibre: number };
+        items?: Array<{
+          name: string;
+          serving?: string;
+          kcal: number;
+          protein: number;
+          carbs: number;
+          fat: number;
+          fibre?: number;
+        }>;
+      };
+      if (!isMountedRef.current) return;
+      if (!res.ok || !Array.isArray(payload.items) || payload.items.length === 0) {
+        setVoiceError(payload.error || 'Could not analyze that meal description. Try adding food names or portions.');
+        return;
+      }
+      setAnalyzedItems(
+        payload.items.map((it) => ({
+          name: it.name,
+          serving: it.serving,
+          kcal: it.kcal,
+          p: it.protein,
+          c: it.carbs,
+          f: it.fat,
+          fibre: it.fibre ?? 0,
+        }))
+      );
+      setAnalyzedMeta({
+        summaryName: payload.summaryName || payload.items.map((it) => it.name).join(' + '),
+        serving: payload.serving || '1 meal',
+        ingredientsSummary: payload.ingredientsSummary,
+        fibre: payload.totals?.fibre ?? 0,
+      });
+    } catch {
+      if (isMountedRef.current) {
+        setVoiceError('Unable to reach AI meal analyzer right now. Please try again.');
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setAnalyzingVoiceMeal(false);
+      }
+    }
   };
 
-  const handleLogAnalyzed = () => {
+  const handleAnalyzeMeal = () => {
+    void analyzeMealText(describeText);
+  };
+
+  const toggleVoiceRecording = async () => {
+    if (transcribingVoice || analyzingVoiceMeal) return;
+
+    if (recordingVoice) {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+        mediaRecorderRef.current.stop();
+      }
+      return;
+    }
+
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      setVoiceError('Voice recording is unavailable in this browser — type your meal below.');
+      return;
+    }
+
+    try {
+      setVoiceError(null);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+
+      const supportedMime =
+        ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((m) =>
+          MediaRecorder.isTypeSupported(m)
+        ) || '';
+
+      const recorder = supportedMime
+        ? new MediaRecorder(stream, { mimeType: supportedMime })
+        : new MediaRecorder(stream);
+
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          chunks.push(event.data);
+        }
+      };
+
+      recorder.onerror = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        if (isMountedRef.current) {
+          setRecordingVoice(false);
+          setVoiceError('Microphone recording failed. Please try again or type your meal.');
+        }
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        if (!isMountedRef.current) return;
+        setRecordingVoice(false);
+
+        const mimeType = recorder.mimeType || supportedMime || 'audio/webm';
+        const blob = new Blob(chunks, { type: mimeType });
+        if (blob.size < 128) {
+          setVoiceError('No audio captured. Tap the mic and speak clearly.');
+          return;
+        }
+
+        setTranscribingVoice(true);
+        try {
+          const audioBase64 = await blobToBase64(blob);
+          const res = await fetch('/api/coach/transcribe-audio', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              audioBase64,
+              mimeType,
+              context: 'meal',
+            }),
+          });
+          const data = (await res.json().catch(() => ({}))) as {
+            transcript?: string;
+            error?: string;
+          };
+          if (!isMountedRef.current) return;
+          if (!res.ok) {
+            setVoiceError(data.error || 'Could not transcribe voice note.');
+            return;
+          }
+          const transcript = (data.transcript || '').trim();
+          if (!transcript) {
+            setVoiceError('No speech detected. Try speaking again or type your meal.');
+            return;
+          }
+          setDescribeText(transcript);
+          setTranscribingVoice(false);
+          void analyzeMealText(transcript);
+          return;
+        } catch {
+          if (isMountedRef.current) {
+            setVoiceError('Voice transcription failed right now. Please try again.');
+          }
+        } finally {
+          if (isMountedRef.current) {
+            setTranscribingVoice(false);
+          }
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecordingVoice(true);
+    } catch {
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+      }
+      setRecordingVoice(false);
+      setVoiceError('Microphone permission denied. Allow mic access or type your meal below.');
+    }
+  };
+
+  const handleOpenAnalyzedDetail = (singleItem?: AnalyzedItem) => {
     if (!analyzedItems || !analyzedTotals) return;
-    const summary = analyzedItems.map((it) => it.name).join(' + ');
-    attemptLog({
-      feedbackId: 'analyzed-meal',
-      itemsSummary: summary,
-      serving: 'Meal estimate',
+    if (singleItem) {
+      openFoodDetail({
+        id: `voice-${Date.now()}`,
+        name: singleItem.name,
+        serving: singleItem.serving || '1 serving',
+        kcal: singleItem.kcal,
+        protein: singleItem.p,
+        carbs: singleItem.c,
+        fat: singleItem.f,
+        fibre: singleItem.fibre ?? 0,
+        verified: true,
+        brand: 'Voice AI',
+      });
+      return;
+    }
+    const summaryName =
+      analyzedMeta?.summaryName || analyzedItems.map((it) => it.name).join(' + ');
+    openFoodDetail({
+      id: `voice-${Date.now()}`,
+      name: summaryName,
+      serving: analyzedMeta?.serving || '1 meal',
       kcal: analyzedTotals.kcal,
       protein: analyzedTotals.p,
       carbs: analyzedTotals.c,
       fat: analyzedTotals.f,
-      fibre: 4,
+      fibre: analyzedMeta?.fibre ?? 0,
+      verified: true,
+      brand: 'Voice AI',
+      ingredientsSummary: analyzedMeta?.ingredientsSummary,
+    });
+  };
+
+  const handleLogAnalyzed = () => {
+    if (!analyzedItems || !analyzedTotals) return;
+    const summary = analyzedMeta?.summaryName || analyzedItems.map((it) => it.name).join(' + ');
+    attemptLog({
+      feedbackId: 'analyzed-meal',
+      itemsSummary: summary,
+      serving: analyzedMeta?.serving || '1 meal',
+      brand: 'Voice AI',
+      ingredientsSummary: analyzedMeta?.ingredientsSummary,
+      kcal: analyzedTotals.kcal,
+      protein: analyzedTotals.p,
+      carbs: analyzedTotals.c,
+      fat: analyzedTotals.f,
+      fibre: analyzedMeta?.fibre ?? 0,
       clearDescribe: true,
     });
   };
@@ -652,6 +891,7 @@ export function AddFoodPage() {
       commitLogToSlot(alsoLogToSlot, {
         feedbackId: created.id,
         itemsSummary: created.name,
+        imageUrl: created.photoDataUrl,
         kcal: created.kcal,
         protein: created.protein,
         carbs: created.carbs,
@@ -668,6 +908,7 @@ export function AddFoodPage() {
       feedbackId: meal.id,
       itemsSummary: meal.name,
       serving: 'My meal',
+      imageUrl: meal.photoDataUrl,
       kcal: meal.kcal,
       protein: meal.protein,
       carbs: meal.carbs,
@@ -681,6 +922,9 @@ export function AddFoodPage() {
       feedbackId: recipe.id,
       itemsSummary: recipe.name,
       serving: recipe.serving,
+      brand: 'Trainer recipe',
+      imageUrl: recipe.imageUrl,
+      ingredientsSummary: recipe.ingredientsSummary || recipe.coachNote,
       kcal: recipe.kcal,
       protein: recipe.protein,
       carbs: recipe.carbs,
@@ -880,6 +1124,7 @@ export function AddFoodPage() {
                 }));
                 setCreateMealDraft((prev) => ({
                   ...prev,
+                  photoDataUrl: prev.photoDataUrl || items[0]?.imageUrl,
                   items: [...prev.items, ...createdItems],
                 }));
                 setMealDraftTarget(null);
@@ -905,6 +1150,10 @@ export function AddFoodPage() {
                     slot: targetSlot,
                     title: getSlotTitle(targetSlot),
                     itemsSummary: it.name,
+                    serving: it.serving,
+                    brand: it.brand,
+                    imageUrl: it.imageUrl,
+                    ingredientsSummary: it.ingredientsSummary,
                     kcal: it.kcal,
                     protein: it.protein,
                     carbs: it.carbs,
@@ -925,7 +1174,7 @@ export function AddFoodPage() {
           <>
             {/* Top Header */}
             <header
-              className={`sticky top-0 z-20 lg:rounded-t-3xl px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2 ${
+              className={`sticky top-0 z-20 lg:rounded-t-3xl px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2 ${
                 isLibraryView ? 'bg-surface-page' : 'bg-surface'
               }`}
             >
@@ -1661,13 +1910,18 @@ export function AddFoodPage() {
                     ref={voiceLogBtnRef}
                     type="button"
                     onClick={() => {
-                      setDescribeOpen((prev) => !prev);
-                      if (!describeOpen) {
-                        showToast('Listening… speak or type your meal');
+                      const nextOpen = !describeOpen;
+                      setDescribeOpen(nextOpen);
+                      if (nextOpen) {
+                        setVoiceError(null);
                         window.setTimeout(() => describeInputRef.current?.focus(), 40);
                       }
                     }}
-                    className="h-[52px] rounded-xl bg-surface-container-low text-on-surface flex flex-col items-center justify-center gap-1 px-1.5 hover:bg-surface-container active:scale-95 transition-all duration-100"
+                    className={`h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 px-1.5 active:scale-95 transition-all duration-100 ${
+                      describeOpen
+                        ? 'bg-primary text-on-primary'
+                        : 'bg-surface-container-low text-on-surface hover:bg-surface-container'
+                    }`}
                   >
                     <Mic className="w-[18px] h-[18px]" aria-hidden="true" />
                     <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
@@ -1707,12 +1961,35 @@ export function AddFoodPage() {
                     className="rounded-2xl bg-surface border border-outline-variant overflow-hidden shrink-0 p-3.5 flex flex-col gap-2.5"
                   >
                     <div className="flex items-center gap-2">
-                      <Mic className="w-[18px] h-[18px] text-primary shrink-0" aria-hidden="true" />
+                      <button
+                        type="button"
+                        onClick={() => void toggleVoiceRecording()}
+                        disabled={transcribingVoice || analyzingVoiceMeal}
+                        aria-label={recordingVoice ? 'Stop voice recording' : 'Start voice recording'}
+                        aria-pressed={recordingVoice}
+                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all active:scale-95 ${
+                          recordingVoice
+                            ? 'bg-brand-coral text-white animate-pulse'
+                            : 'bg-surface-container-low text-primary hover:bg-surface-container'
+                        }`}
+                      >
+                        {transcribingVoice ? (
+                          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                        ) : recordingVoice ? (
+                          <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                        ) : (
+                          <Mic className="w-4 h-4" aria-hidden="true" />
+                        )}
+                      </button>
+
                       <input
                         ref={describeInputRef}
                         type="text"
                         value={describeText}
-                        onChange={(e) => setDescribeText(e.target.value)}
+                        onChange={(e) => {
+                          setDescribeText(e.target.value);
+                          setVoiceError(null);
+                        }}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
@@ -1720,7 +1997,13 @@ export function AddFoodPage() {
                           }
                         }}
                         aria-label="Speak or type your meal"
-                        placeholder="Speak or type your meal…"
+                        placeholder={
+                          recordingVoice
+                            ? 'Listening… tap mic to stop'
+                            : transcribingVoice
+                            ? 'Transcribing speech…'
+                            : 'Tap mic to speak or type your meal…'
+                        }
                         className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
                       />
                       <button
@@ -1733,19 +2016,42 @@ export function AddFoodPage() {
                       </button>
                     </div>
 
+                    {voiceError && (
+                      <div className="rounded-xl bg-brand-coral/10 border border-brand-coral/30 px-3 py-2 flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 text-brand-coral shrink-0 mt-0.5" aria-hidden="true" />
+                        <p className="font-body text-xs text-on-surface leading-snug">{voiceError}</p>
+                      </div>
+                    )}
+
                     <button
                       type="button"
                       onClick={handleAnalyzeMeal}
-                      className="w-full h-10 rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-[0.98] transition-all duration-100"
+                      disabled={analyzingVoiceMeal || transcribingVoice || recordingVoice}
+                      className="w-full h-10 rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-[0.98] transition-all duration-100 disabled:opacity-60"
                     >
-                      <span>Log spoken meal</span>
+                      {analyzingVoiceMeal ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                          <span>Analyzing with AI…</span>
+                        </>
+                      ) : transcribingVoice ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                          <span>Transcribing…</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-3.5 h-3.5 text-brand-lime" aria-hidden="true" />
+                          <span>Analyze meal with AI</span>
+                        </>
+                      )}
                     </button>
 
                     {analyzedItems && analyzedTotals && (
                       <div className="pt-2 border-t border-outline-variant flex flex-col gap-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-label text-xs font-semibold text-on-surface-variant">
-                            Estimated nutrition
+                            AI nutrition estimate
                           </span>
                           <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
                             {analyzedTotals.kcal} kcal
@@ -1753,20 +2059,27 @@ export function AddFoodPage() {
                         </div>
                         <div className="flex flex-col divide-y divide-outline-variant">
                           {analyzedItems.map((it, i) => (
-                            <div
+                            <button
                               key={`${it.name}-${i}`}
-                              className="py-2 flex items-center justify-between gap-2"
+                              type="button"
+                              onClick={() => handleOpenAnalyzedDetail(it)}
+                              className="py-2 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low/70 rounded-lg px-1 -mx-1 transition-colors"
                             >
-                              <span className="font-body text-sm text-on-surface truncate">
-                                {it.name}
-                              </span>
+                              <div className="flex flex-col min-w-0">
+                                <span className="font-body text-sm text-on-surface truncate">
+                                  {it.name}
+                                </span>
+                                <span className="font-label text-[11px] text-on-surface-variant tabular-nums">
+                                  {it.serving ? `${it.serving} · ` : ''}{it.p}g P · {it.c}g C · {it.f}g F
+                                </span>
+                              </div>
                               <span className="font-mono text-xs text-on-surface-variant tabular-nums shrink-0">
                                 {it.kcal} kcal
                               </span>
-                            </div>
+                            </button>
                           ))}
                         </div>
-                        <div className="flex items-center justify-between gap-2 pt-1">
+                        <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
                           <div className="flex items-center gap-2 font-label text-[11px] font-medium text-on-surface-variant tabular-nums">
                             <span className="inline-flex items-center gap-1">
                               <span className="w-2 h-2 rounded-full bg-macro-protein" />
@@ -1781,13 +2094,22 @@ export function AddFoodPage() {
                               {analyzedTotals.f}g F
                             </span>
                           </div>
-                          <button
-                            type="button"
-                            onClick={handleLogAnalyzed}
-                            className="h-9 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 hover:bg-secondary active:scale-95 transition-all duration-100"
-                          >
-                            {slot ? `Log to ${activeSlotLabel}` : 'Log meal'}
-                          </button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenAnalyzedDetail()}
+                              className="h-9 px-3.5 rounded-full border border-outline-variant bg-surface-container-low text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all duration-100"
+                            >
+                              Nutrition details
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleLogAnalyzed}
+                              className="h-9 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all duration-100"
+                            >
+                              {slot ? `Log to ${activeSlotLabel}` : 'Log meal'}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     )}
@@ -1834,6 +2156,10 @@ export function AddFoodPage() {
                                   fibre: recipe.fibre,
                                   verified: true,
                                   brand: `Coach · ${activeSlotLabel}`,
+                                  imageUrl: recipe.imageUrl,
+                                  ingredientsSummary: recipe.ingredientsSummary || recipe.coachNote,
+                                  prepSteps: recipe.prepSteps,
+                                  youtubeUrl: recipe.youtubeUrl,
                                 })
                               }
                               className="flex flex-col min-w-0 flex-1 text-left"
@@ -1853,6 +2179,9 @@ export function AddFoodPage() {
                                   feedbackId: `slot-opt-${recipe.id}`,
                                   itemsSummary: recipe.name,
                                   serving: recipe.serving,
+                                  brand: 'Trainer recipe',
+                                  imageUrl: recipe.imageUrl,
+                                  ingredientsSummary: recipe.ingredientsSummary || recipe.coachNote,
                                   kcal: recipe.kcal,
                                   protein: recipe.protein,
                                   carbs: recipe.carbs,
@@ -2118,50 +2447,23 @@ export function AddFoodPage() {
         slot={slot ?? 'lunch'}
         onSlotChange={(nextSlot) => setSlot(nextSlot)}
         onClose={() => setScannerOpen(false)}
-        onLogResult={(targetSlot, items) => {
+        onScanComplete={(result) => {
           setScannerOpen(false);
-          if (mealDraftTarget === 'create-meal') {
-            const added: MealComponentItem[] = items.map((it, idx) => ({
-              id: `scan-${Date.now()}-${idx}`,
-              name: it.name,
-              serving: it.serving,
-              kcal: it.kcal,
-              protein: it.protein,
-              carbs: it.carbs,
-              fat: it.fat,
-              fibre: it.fibre,
-            }));
-            setCreateMealDraft((prev) => ({
-              ...prev,
-              items: [...prev.items, ...added],
-            }));
-            setMealDraftTarget(null);
-            setActiveTab(1);
-            setSubView('create-meal');
-            showToast(`Added ${items[0]?.name ?? 'scanned item'} to meal`);
-            return;
-          }
-
-          setSlot(targetSlot);
-          let totalKcal = 0;
-          items.forEach((it) => {
-            totalKcal += it.kcal;
-            logMeal(
-              {
-                slot: targetSlot,
-                title: getSlotTitle(targetSlot),
-                itemsSummary: it.name,
-                kcal: it.kcal,
-                protein: it.protein,
-                carbs: it.carbs,
-                fat: it.fat,
-                fibre: it.fibre,
-              },
-              { silent: true }
-            );
+          setSlot(result.slot);
+          openFoodDetail({
+            id: `scan-${Date.now()}`,
+            name: result.name,
+            serving: result.serving,
+            kcal: result.kcal,
+            protein: result.protein,
+            carbs: result.carbs,
+            fat: result.fat,
+            fibre: result.fibre,
+            verified: result.verified,
+            brand: result.brand,
+            imageUrl: result.imageUrl,
+            ingredientsSummary: result.ingredientsSummary,
           });
-          triggerLoggedFeedback(`scan-${Date.now()}`);
-          showToast(`Logged ${totalKcal} kcal to ${getSlotLabel(targetSlot)}`);
         }}
       />
     </div>

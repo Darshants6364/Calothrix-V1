@@ -381,9 +381,9 @@ function buildExercisesForFocus(
     muscleGroup: ex.muscleGroup,
     setsReps:
       level === 'Beginner'
-        ? ex.setsReps.replace('4 sets', '3 sets')
+        ? ex.setsReps.replace(/^4\s*×/, '3 ×')
         : level === 'Advanced'
-        ? ex.setsReps.replace('3 sets', '4 sets')
+        ? ex.setsReps.replace(/^3\s*×/, '4 ×')
         : ex.setsReps,
   }));
 }
@@ -1498,7 +1498,7 @@ export function AskAIWorkoutView({
     <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col relative">
         {/* Header */}
-        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <button
               type="button"

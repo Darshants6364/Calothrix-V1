@@ -155,6 +155,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
                 <input
                   id="food-serving-qty"
                   type="text"
+                  inputMode="decimal"
                   value={servingQty}
                   onChange={(e) => setServingQty(e.target.value)}
                   className="w-16 h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface text-center focus:outline-none focus:border-primary"
@@ -197,6 +198,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
             <input
               id="food-kcal-input"
               type="number"
+              inputMode="numeric"
               min="0"
               value={kcal}
               onChange={(e) => {
@@ -216,6 +218,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
               <input
                 id="food-protein-input"
                 type="number"
+                inputMode="numeric"
                 min="0"
                 value={protein}
                 onChange={(e) => setProtein(e.target.value)}
@@ -230,6 +233,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
               <input
                 id="food-carbs-input"
                 type="number"
+                inputMode="numeric"
                 min="0"
                 value={carbs}
                 onChange={(e) => setCarbs(e.target.value)}
@@ -244,6 +248,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
               <input
                 id="food-fat-input"
                 type="number"
+                inputMode="numeric"
                 min="0"
                 value={fat}
                 onChange={(e) => setFat(e.target.value)}
@@ -258,6 +263,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
               <input
                 id="food-fibre-input"
                 type="number"
+                inputMode="numeric"
                 min="0"
                 value={fibre}
                 onChange={(e) => setFibre(e.target.value)}

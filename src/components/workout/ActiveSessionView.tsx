@@ -709,7 +709,7 @@ export function ActiveSessionView({
 
     return (
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 sm:px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] gap-4">
+        <div className="w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 sm:px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] gap-4">
           <div className="flex flex-col gap-3.5">
             {/* Checkmark & Title */}
             <section className="flex flex-col items-center text-center gap-1.5">
@@ -944,7 +944,7 @@ export function ActiveSessionView({
 
     return (
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100dvh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 sm:px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] gap-3.5 relative">
+        <div className="min-h-[100dvh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] gap-3.5 relative">
           {topSessionBar}
           {renderProgressSegments(`${currentGroup.muscle} complete`, true)}
 
@@ -1133,7 +1133,7 @@ export function ActiveSessionView({
 
   return (
     <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 sm:px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] gap-2.5">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 sm:px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] gap-2.5">
         {topSessionBar}
 
         {renderProgressSegments(

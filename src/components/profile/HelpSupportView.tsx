@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { useCalothrix } from '../../context/CalothrixContext';
 
@@ -34,6 +34,15 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [legalDialog, setLegalDialog] = useState<'terms' | 'privacy' | null>(null);
 
+  useEffect(() => {
+    if (!legalDialog) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLegalDialog(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [legalDialog]);
+
   const toggleTopic = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id));
   };
@@ -49,7 +58,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBack}
@@ -163,11 +172,11 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
           role="dialog"
           aria-modal="true"
           aria-label={legalDialog === 'terms' ? 'Terms of service' : 'Privacy policy'}
-          className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4"
           onClick={() => setLegalDialog(null)}
         >
           <div
-            className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-3"
+            className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
@@ -178,7 +187,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
                 type="button"
                 onClick={() => setLegalDialog(null)}
                 aria-label="Close"
-                className="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container shrink-0"
+                className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

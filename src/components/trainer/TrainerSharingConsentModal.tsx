@@ -58,7 +58,7 @@ export function TrainerSharingConsentModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-[28px] bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-4"
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-[28px] bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-4"
           >
             <div className="flex flex-col gap-2">
               <div className="w-11 h-11 rounded-full bg-brand-lime/25 border border-outline-variant flex items-center justify-center text-primary">

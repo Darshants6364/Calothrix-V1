@@ -162,7 +162,7 @@ export function ProfileDetailsView({
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBack}
@@ -220,7 +220,7 @@ export function ProfileDetailsView({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     aria-label="Change profile photo"
-                    className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary text-on-primary border-2 border-surface-page flex items-center justify-center active:scale-95 transition-transform"
+                    className="absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface-page flex items-center justify-center active:scale-95 transition-transform"
                   >
                     <Camera className="w-[15px] h-[15px]" aria-hidden="true" />
                   </button>
@@ -390,6 +390,7 @@ export function ProfileDetailsView({
                 {isEditing ? (
                   <input
                     type="text"
+                    inputMode="decimal"
                     value={weight}
                     onChange={(e) => setWeight(e.target.value)}
                     placeholder="Enter kg"

@@ -255,7 +255,7 @@ export function WorkoutPage() {
       <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
         <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
           {/* Header */}
-          <header className="sticky top-0 z-20 bg-surface/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2">
+          <header className="sticky top-0 z-20 bg-surface/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
             <h1 className="font-headline text-[28px] leading-[34px] tracking-[-0.25px] font-bold text-on-surface">
               Workout
             </h1>
@@ -266,7 +266,7 @@ export function WorkoutPage() {
                 setSelectedAiMode('customize');
                 setWorkoutSubView('ask-ai');
               }}
-              className="inline-flex items-center gap-1 px-3.5 py-1.5 min-h-[36px] rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold"
+              className="inline-flex items-center gap-1 px-3.5 py-2 min-h-[40px] rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold"
             >
               <span>My plan</span>
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -631,7 +631,7 @@ export function WorkoutPage() {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Header */}
-        <header className="sticky top-0 z-20 bg-surface/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-4 pb-2 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
           <h1 className="font-headline text-2xl leading-[30px] tracking-[-0.25px] font-bold text-on-surface">
             Workout
           </h1>
@@ -643,7 +643,7 @@ export function WorkoutPage() {
                 returnTo: 'workout',
               })
             }
-            className="inline-flex items-center gap-1 px-3.5 py-1.5 min-h-[36px] rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold"
+            className="inline-flex items-center gap-1 px-3.5 py-2 min-h-[40px] rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold"
           >
             <span>Active plan</span>
             <ChevronRight className="w-4 h-4" aria-hidden="true" />

@@ -89,7 +89,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBack}
@@ -150,6 +150,8 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     aria-label="Workouts per week"
                     className="min-w-0 max-w-[56%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
                   >
+                    <option value="1 days / week">1 day / week</option>
+                    <option value="2 days / week">2 days / week</option>
                     <option value="3 days / week">3 days / week</option>
                     <option value="4 days / week">4 days / week</option>
                     <option value="5 days / week">5 days / week</option>
@@ -170,6 +172,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                 {isEditing ? (
                   <input
                     type="text"
+                    inputMode="numeric"
                     value={durationInput}
                     onChange={(e) => setDurationInput(e.target.value)}
                     aria-label="Session duration"
@@ -189,6 +192,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                 {isEditing ? (
                   <input
                     type="text"
+                    inputMode="numeric"
                     value={burnInput}
                     onChange={(e) => setBurnInput(e.target.value)}
                     aria-label="Active burn goal"

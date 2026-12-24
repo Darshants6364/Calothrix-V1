@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Camera,
@@ -61,6 +61,25 @@ export function CreateMealView({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const slotMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!slotMenuOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (slotMenuRef.current && !slotMenuRef.current.contains(e.target as Node)) {
+        setSlotMenuOpen(false);
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSlotMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, [slotMenuOpen]);
 
   const { name, slot, alsoLogToday, photoDataUrl, directionsOpen, directions, items } = draft;
 
@@ -156,7 +175,7 @@ export function CreateMealView({
           </svg>
         )}
 
-        <header className="relative z-10 px-5 pt-4 pb-2 flex items-center justify-between gap-2">
+        <header className="relative z-10 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBack}
@@ -248,7 +267,10 @@ export function CreateMealView({
         </div>
 
         {/* Default Meal Slot Row */}
-        <div className="relative px-5 py-3.5 border-b border-outline-variant bg-surface flex items-center justify-between gap-2">
+        <div
+          ref={slotMenuRef}
+          className="relative px-5 py-3.5 border-b border-outline-variant bg-surface flex items-center justify-between gap-2"
+        >
           <span className="font-title text-[15px] font-medium text-on-surface">
             Default Meal
           </span>

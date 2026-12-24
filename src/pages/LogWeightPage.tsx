@@ -177,7 +177,7 @@ export function LogWeightPage() {
     <div className="min-h-[100dvh] overflow-x-clip pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-surface-page text-on-surface flex flex-col max-w-md mx-auto lg:my-6 lg:min-h-[680px] lg:rounded-3xl lg:border lg:border-outline-variant lg:overflow-hidden lg:shadow-sm">
       {/* Top Header + Form */}
       <div>
-        <header className="bg-surface px-5 py-3.5 flex items-center justify-between border-b border-outline-variant">
+        <header className="sticky top-0 z-20 bg-surface px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 flex items-center justify-between border-b border-outline-variant">
           <button
             type="button"
             onClick={handleCancel}

@@ -270,7 +270,7 @@ export function CoachMessagesView({
       <div className="min-h-[100dvh] lg:min-h-[calc(100dvh-3rem)] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative bg-surface lg:my-6 lg:rounded-3xl lg:border lg:border-outline-variant lg:shadow-sm lg:overflow-hidden">
         {/* Sticky Top Header + Filter Pills */}
         <div className="sticky top-0 z-20 bg-surface">
-          <header className="border-b border-outline-variant px-4 sm:px-5 pt-4 pb-2.5 flex items-center justify-between gap-2">
+          <header className="border-b border-outline-variant px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"

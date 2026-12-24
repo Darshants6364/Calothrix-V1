@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 import { CarbsIcon, FatIcon, FibreIcon, ProteinIcon } from '../components/Icons';
 import { TrackerHeader } from '../components/TrackerHeader';
@@ -105,6 +105,15 @@ export function NutritionPage() {
   const [draftDateISO, setDraftDateISO] = useState(selectedDateISO);
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(3); // 0=Wk 1 .. 3=This wk
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(5); // 0..5=current month
+
+  useEffect(() => {
+    if (!calendarOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCalendarOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [calendarOpen]);
 
   // Weekly & monthly daily averages computed strictly from logged meals
   const weeklyAvgTotals = useMemo(() => {
@@ -241,7 +250,6 @@ export function NutritionPage() {
         barClass: 'bg-macro-protein',
         iconBgClass: 'bg-macro-protein/15',
         sourcesTitle: 'Top protein sources',
-        baseWeekHeights: [58, 72, 84, 65, 90, 77, 16],
         icon: ProteinIcon,
       },
       carbs: {
@@ -253,7 +261,6 @@ export function NutritionPage() {
         barClass: 'bg-macro-carbs',
         iconBgClass: 'bg-macro-carbs/20',
         sourcesTitle: 'Top carb sources',
-        baseWeekHeights: [64, 70, 58, 78, 82, 67, 16],
         icon: CarbsIcon,
       },
       fat: {
@@ -265,7 +272,6 @@ export function NutritionPage() {
         barClass: 'bg-macro-fat',
         iconBgClass: 'bg-macro-fat/15',
         sourcesTitle: 'Top fat sources',
-        baseWeekHeights: [52, 61, 68, 54, 72, 63, 16],
         icon: FatIcon,
       },
       fibre: {
@@ -277,7 +283,6 @@ export function NutritionPage() {
         barClass: 'bg-brand-green',
         iconBgClass: 'bg-brand-green/15',
         sourcesTitle: 'Top fibre sources',
-        baseWeekHeights: [45, 52, 60, 48, 66, 58, 16],
         icon: FibreIcon,
       },
     } as const;
@@ -288,7 +293,12 @@ export function NutritionPage() {
       days.findIndex((d) => d.dateISO === selectedDateISO)
     );
     const livePct = Math.min(100, Math.round((cfg.current / Math.max(1, cfg.goal)) * 100));
-    const weekHeights = cfg.baseWeekHeights.map((h, i) => (i === selectedIdx ? Math.max(10, livePct) : h));
+    const weekHeights = days.map((d) => {
+      const dayMeals = mealsByDate[d.dateISO] ?? [];
+      const daySum = dayMeals.reduce((acc, m) => acc + (m[nutritionTab] ?? 0), 0);
+      if (daySum <= 0) return 0;
+      return Math.min(100, Math.round((daySum / Math.max(1, cfg.goal)) * 100));
+    });
 
     const sortedMeals = [...currentDayMeals]
       .filter((m) => m[nutritionTab] > 0)
@@ -313,6 +323,7 @@ export function NutritionPage() {
     todayCShare,
     todayFShare,
     days,
+    mealsByDate,
     selectedDateISO,
     currentDayMeals,
   ]);
@@ -799,7 +810,8 @@ export function NutritionPage() {
                       <div className="grid grid-cols-7 items-end gap-2 h-28 pt-1">
                         {days.map((d, idx) => {
                           const isSelected = idx === singleMacroConfig.selectedIdx;
-                          const h = singleMacroConfig.weekHeights[idx] ?? 12;
+                          const h = singleMacroConfig.weekHeights[idx] ?? 0;
+                          const barPct = h === 0 ? 8 : Math.max(12, h);
                           return (
                             <button
                               key={d.dateISO}
@@ -809,9 +821,15 @@ export function NutritionPage() {
                             >
                               <div
                                 className={`w-full rounded-md transition-all duration-200 ${
-                                  isSelected ? singleMacroConfig.barClass : 'bg-surface-container-high group-hover:bg-surface-container-highest'
+                                  h === 0
+                                    ? isSelected
+                                      ? 'bg-surface-container-high'
+                                      : 'bg-surface-container'
+                                    : isSelected
+                                    ? singleMacroConfig.barClass
+                                    : 'bg-surface-container-high group-hover:bg-surface-container-highest'
                                 }`}
-                                style={{ height: `${Math.max(10, h)}%` }}
+                                style={{ height: `${barPct}%` }}
                               />
                               <span
                                 className={`font-label text-[11px] ${

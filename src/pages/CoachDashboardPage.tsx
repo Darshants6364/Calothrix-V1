@@ -1671,7 +1671,7 @@ export function CoachDashboardPage() {
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
         {/* Sticky App Header (hidden when Plans or Profile sub-pages render their own contextual back header) */}
         {!hideChromeForSubPage && (
-          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
+          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
             <div className="flex items-center gap-2.5 min-w-0">
               <CalothrixLogo className="w-8 h-8 shrink-0 lg:hidden" />
               <div className="flex flex-col min-w-0">
@@ -1805,7 +1805,7 @@ export function CoachDashboardPage() {
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Clear client search"
-                      className="absolute right-1.5 w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+                      className="absolute right-1.5 w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>

@@ -117,6 +117,18 @@ export function TodayPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!calendarOpen && !todayTrainerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setCalendarOpen(false);
+        setTodayTrainerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [calendarOpen, todayTrainerOpen, setTodayTrainerOpen]);
+
   const safeKcalGoal = Math.max(1, goals.kcal);
   const safeProteinGoal = Math.max(1, goals.protein);
   const safeCarbsGoal = Math.max(1, goals.carbs);
@@ -630,7 +642,7 @@ export function TodayPage() {
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       {/* Top Header */}
-      <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-4 pb-2.5 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -743,7 +755,7 @@ export function TodayPage() {
                   aria-selected={isActive}
                   aria-label={label}
                   onClick={() => scrollToSlide(idx)}
-                  className="min-h-7 px-1.5 flex items-center justify-center"
+                  className="min-h-[38px] min-w-[28px] px-1.5 flex items-center justify-center"
                 >
                   <span
                     className={`h-2 rounded-full transition-all duration-150 ${
@@ -924,7 +936,7 @@ export function TodayPage() {
           onClick={() => setCalendarOpen(false)}
         >
           <div
-            className="relative w-full max-w-sm rounded-3xl bg-surface/90 backdrop-blur-xl p-4 flex flex-col gap-3 border border-outline-variant shadow-[0_16px_40px_rgba(20,22,25,0.12)]"
+            className="relative w-full max-w-sm max-h-[80dvh] overflow-y-auto rounded-3xl bg-surface/90 backdrop-blur-xl p-4 flex flex-col gap-3 border border-outline-variant shadow-[0_16px_40px_rgba(20,22,25,0.12)]"
             onClick={(e) => e.stopPropagation()}
           >
             <span
