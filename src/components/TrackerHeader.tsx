@@ -67,8 +67,8 @@ export function TrackerHeader({
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/60 lg:border-b-0">
-      <div className="flex items-center gap-2 min-w-0">
+    <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-outline-variant/60 lg:border-b-0">
+      <div className="flex items-center gap-2 min-w-0 justify-self-start">
         <button
           type="button"
           onClick={onBack ?? (() => navigateTo('today'))}
@@ -80,13 +80,13 @@ export function TrackerHeader({
         {leftExtra}
       </div>
 
-      <div ref={menuContainerRef} className="relative flex items-center justify-center">
+      <div ref={menuContainerRef} className="relative flex items-center justify-center justify-self-center">
         <button
           type="button"
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full hover:bg-surface-container-low active:scale-95 transition-all duration-100"
+          className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] rounded-full hover:bg-surface-container-low active:scale-95 transition-all duration-100"
         >
           <span className="font-headline text-[22px] leading-tight font-bold text-on-surface tracking-tight whitespace-nowrap">
             {title}
@@ -145,7 +145,7 @@ export function TrackerHeader({
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-1.5 shrink-0 min-w-[40px]">
+      <div className="flex items-center justify-end gap-1.5 shrink-0 min-w-[40px] justify-self-end">
         {rightSlot}
       </div>
     </header>

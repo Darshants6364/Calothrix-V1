@@ -125,17 +125,17 @@ export function QuickAddView({
   return (
     <div className="flex flex-col flex-1 bg-surface lg:rounded-3xl text-on-surface overflow-x-clip">
       {/* Top Header */}
-      <header className="sticky top-0 z-20 bg-surface lg:rounded-t-3xl px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-20 bg-surface lg:rounded-t-3xl px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to Add food"
-          className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+          className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
         >
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
 
-        <h2 className="font-title text-lg font-semibold text-on-surface text-center">
+        <h2 className="justify-self-center font-title text-lg font-semibold text-on-surface text-center">
           Quick add
         </h2>
 
@@ -143,7 +143,7 @@ export function QuickAddView({
           type="button"
           onClick={handleSave}
           aria-label="Save quick add"
-          className={`w-10 h-10 rounded-full border flex items-center justify-center active:scale-95 transition-colors duration-100 shrink-0 ${
+          className={`justify-self-end w-10 h-10 rounded-full border flex items-center justify-center active:scale-95 transition-colors duration-100 shrink-0 ${
             isValid
               ? 'bg-primary text-on-primary border-primary'
               : 'bg-surface-container-low text-on-surface-variant border-outline-variant'
@@ -178,7 +178,7 @@ export function QuickAddView({
                 onClick={() => setMealMenuOpen((prev) => !prev)}
                 aria-haspopup="listbox"
                 aria-expanded={mealMenuOpen}
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 -mr-2 hover:bg-surface-container-low text-on-surface active:scale-95 transition-all duration-100"
+                className="inline-flex items-center gap-1 rounded-full min-h-[40px] px-3 py-1 -mr-2 hover:bg-surface-container-low text-on-surface active:scale-95 transition-all duration-100"
               >
                 <span className="font-label text-sm font-semibold text-on-surface">
                   {activeSlotLabel}

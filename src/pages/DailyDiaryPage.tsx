@@ -450,17 +450,17 @@ export function DailyDiaryPage() {
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-2xl mx-auto flex flex-col relative">
         {/* Top Header: View Mode vs Edit Mode */}
         {!isEditMode ? (
-          <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
+          <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             <button
               type="button"
               onClick={() => navigateTo('today')}
               aria-label="Back to Today"
-              className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+              className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
 
-            <div ref={calRef} className="relative flex items-center gap-1">
+            <div ref={calRef} className="justify-self-center relative flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => slideToDayIndex(selectedDayIndex - 1)}
@@ -595,10 +595,10 @@ export function DailyDiaryPage() {
               )}
             </div>
 
-            <div className="w-10 h-10 shrink-0" aria-hidden="true" />
+            <div className="justify-self-end w-10 h-10 shrink-0" aria-hidden="true" />
           </header>
         ) : (
-          <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
+          <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             <button
               type="button"
               onClick={() => {
@@ -606,12 +606,12 @@ export function DailyDiaryPage() {
                 setSelectedIds({});
               }}
               aria-label="Cancel editing"
-              className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+              className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
 
-            <span className="font-title text-lg font-semibold text-on-surface">Edit diary</span>
+            <span className="justify-self-center font-title text-lg font-semibold text-on-surface">Edit diary</span>
 
             <button
               type="button"
@@ -619,7 +619,7 @@ export function DailyDiaryPage() {
                 setIsEditMode(false);
                 setSelectedIds({});
               }}
-              className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
+              className="justify-self-end min-h-[40px] px-4 py-2 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
             >
               Done
             </button>
@@ -1077,7 +1077,7 @@ export function DailyDiaryPage() {
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         aria-label={`Watch ${recipe.name} video on YouTube`}
-                                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-brand-coral hover:bg-surface-container transition-colors"
+                                        className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-brand-coral hover:bg-surface-container transition-colors"
                                       >
                                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                                       </a>
@@ -1230,7 +1230,7 @@ export function DailyDiaryPage() {
                                       })
                                     }
                                     aria-label={`Share ${item.itemsSummary}`}
-                                    className="w-9 h-9 rounded-full hover:bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-all duration-100"
+                                    className="w-10 h-10 rounded-full hover:bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-all duration-100"
                                   >
                                     <Share className="w-4 h-4" aria-hidden="true" />
                                   </button>

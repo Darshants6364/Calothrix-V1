@@ -260,9 +260,11 @@ export function ExerciseGuideView({
     });
   }, [initialExerciseName, setsRepsOverride, muscleGroupOverride]);
 
-  const { userId } = useCalothrix();
+  const { userId, userProfile } = useCalothrix();
   const savedStorageKey = getSavedExercisesStorageKey(userId);
-  const [gender, setGender] = useState<'male' | 'female'>('male');
+  const [gender, setGender] = useState<'male' | 'female'>(() =>
+    userProfile?.gender === 'Female' ? 'female' : 'male'
+  );
   const [phase, setPhase] = useState<0 | 1>(0);
   const [playing, setPlaying] = useState(true);
   const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
@@ -318,11 +320,17 @@ export function ExerciseGuideView({
     );
   };
 
-  const activeMedia = gender === 'female' ? guide.female ?? guide.male : guide.male;
-  const hasWorkingMedia =
-    Boolean(activeMedia?.start && activeMedia?.pull) &&
-    !failedUrls[activeMedia!.start] &&
-    !failedUrls[activeMedia!.pull];
+  const primaryMedia = gender === 'female' ? guide.female : guide.male;
+  const fallbackMedia = gender === 'female' ? guide.male : guide.female;
+  const isMediaValid = (m?: { start: string; pull: string }) =>
+    Boolean(m?.start && m?.pull) && !failedUrls[m!.start] && !failedUrls[m!.pull];
+
+  const activeMedia = isMediaValid(primaryMedia)
+    ? primaryMedia
+    : isMediaValid(fallbackMedia)
+    ? fallbackMedia
+    : undefined;
+  const hasWorkingMedia = Boolean(activeMedia);
 
   const isPull = phase === 1;
   const phase2ShortLabel =
@@ -439,7 +447,8 @@ export function ExerciseGuideView({
                       <img
                         src={activeMedia.start}
                         alt={`${guide.title} starting position (${gender})`}
-                        referrerPolicy="no-referrer"
+                        loading="eager"
+                        decoding="async"
                         onError={() =>
                           setFailedUrls((prev) => ({ ...prev, [activeMedia.start]: true }))
                         }
@@ -450,7 +459,8 @@ export function ExerciseGuideView({
                       <img
                         src={activeMedia.pull}
                         alt={`${guide.title} peak contraction (${gender})`}
-                        referrerPolicy="no-referrer"
+                        loading="eager"
+                        decoding="async"
                         onError={() =>
                           setFailedUrls((prev) => ({ ...prev, [activeMedia.pull]: true }))
                         }
@@ -600,9 +610,17 @@ export function ExerciseGuideView({
 
                 <div className="flex flex-col gap-2">
                   {alternatives.map((alt) => {
+                    const preferredThumb =
+                      gender === 'female' ? alt.thumbFemale : alt.thumbMale;
+                    const alternateThumb =
+                      gender === 'female' ? alt.thumbMale : alt.thumbFemale;
                     const thumb =
-                      gender === 'female' ? alt.thumbFemale ?? alt.thumbMale : alt.thumbMale;
-                    const showThumb = Boolean(thumb) && !failedUrls[thumb!];
+                      preferredThumb && !failedUrls[preferredThumb]
+                        ? preferredThumb
+                        : alternateThumb && !failedUrls[alternateThumb]
+                        ? alternateThumb
+                        : undefined;
+                    const showThumb = Boolean(thumb);
                     return (
                       <button
                         key={alt.key}
@@ -614,7 +632,8 @@ export function ExerciseGuideView({
                           <img
                             src={thumb}
                             alt={alt.title}
-                            referrerPolicy="no-referrer"
+                            loading="eager"
+                            decoding="async"
                             onError={() =>
                               setFailedUrls((prev) => ({ ...prev, [thumb]: true }))
                             }

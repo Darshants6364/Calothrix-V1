@@ -4,12 +4,15 @@ import { useCalothrix } from '../context/CalothrixContext';
 import { CalothrixLogo } from './Icons';
 
 import { errorText } from '../services/supabase';
+import { hasDualPortalAccess } from '../utils/authArchitecture';
 
 export function ProPaywallModal({ required = false }: { required?: boolean }) {
   const {
     proModalOpen,
     setProModalOpen,
     activateMemberTrial,
+    memberSubscription,
+    isMemberSubscribed,
     accountRoles,
     trainerStatus,
     switchPortal,
@@ -24,15 +27,18 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
   const [submitError, setSubmitError] = useState('');
 
   const isVisible = required || proModalOpen;
-  const hasApprovedCoachRole = accountRoles.includes('coach') && trainerStatus === 'approved';
+  const canSwitchToCoachPortal = hasDualPortalAccess({
+    accountRoles,
+    trainerStatus,
+  });
 
   useEffect(() => {
     if (!isVisible) return;
-    setStep('intro');
-    setSelectedPlan('annual');
+    setStep(isMemberSubscribed && !required ? 'plans' : 'intro');
+    setSelectedPlan(memberSubscription.planId === 'monthly' ? 'monthly' : 'annual');
     setLearnMoreOpen(false);
     setSubmitError('');
-  }, [isVisible]);
+  }, [isVisible, isMemberSubscribed, required, memberSubscription.planId]);
 
   useEffect(() => {
     if (!isVisible || required) return;
@@ -48,15 +54,35 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
 
   if (!isVisible) return null;
 
+  const isPaidActive = memberSubscription.status === 'active';
+  const isTrialActive = memberSubscription.status === 'trialing';
+  const currentPlanId: 'annual' | 'monthly' | null =
+    memberSubscription.planId === 'annual' || memberSubscription.planId === 'monthly'
+      ? memberSubscription.planId
+      : null;
+
   const handleStartTrial = async () => {
     if (submitting) return;
+    if (isPaidActive) {
+      setProModalOpen(false);
+      return;
+    }
+    if (isTrialActive && currentPlanId === selectedPlan) {
+      setProModalOpen(false);
+      showToast(`Keeping ${memberSubscription.planLabel}`);
+      return;
+    }
     setSubmitError('');
     setSubmitting(true);
     try {
       await activateMemberTrial(selectedPlan);
       setProModalOpen(false);
       showToast(
-        selectedPlan === 'annual'
+        isTrialActive
+          ? selectedPlan === 'annual'
+            ? 'Switched trial to Annual (₹999/yr)'
+            : 'Switched trial to Monthly (₹99/mo)'
+          : selectedPlan === 'annual'
           ? '7-day Pro trial started (Annual ₹999/yr)'
           : '7-day Pro trial started (Monthly ₹99/mo)'
       );
@@ -157,7 +183,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
 
             {required ? (
               <div className="flex items-center justify-center gap-4">
-                {hasApprovedCoachRole && (
+                {canSwitchToCoachPortal && (
                   <button
                     type="button"
                     onClick={() => void switchPortal('coach')}
@@ -210,10 +236,26 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
           <div className="flex flex-col gap-4 sm:gap-6 my-auto py-2 sm:py-4">
             <div className="flex flex-col items-center text-center gap-1.5 sm:gap-2">
               <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-white text-balance max-w-[260px]">
-                Your first <span className="text-brand-lime">week</span> is free
+                {isPaidActive ? (
+                  <>
+                    You have <span className="text-brand-lime">Calothrix Pro</span>
+                  </>
+                ) : isTrialActive ? (
+                  <>
+                    Your <span className="text-brand-lime">7-day trial</span> is active
+                  </>
+                ) : (
+                  <>
+                    Your first <span className="text-brand-lime">week</span> is free
+                  </>
+                )}
               </h1>
               <p className="font-title text-[15px] font-semibold text-[#A1A6B0]">
-                Choose your plan
+                {isPaidActive
+                  ? memberSubscription.planLabel
+                  : isTrialActive && memberSubscription.trialEndsAt
+                  ? `Trial ends ${new Date(memberSubscription.trialEndsAt).toLocaleDateString()}`
+                  : 'Choose your plan'}
               </p>
             </div>
 
@@ -315,7 +357,11 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
           {/* Trial Copy & CTA */}
           <footer className="flex flex-col items-center gap-3.5 pt-2 pb-2">
             <p className="font-body text-sm leading-5 text-[#A1A6B0] text-center text-pretty max-w-[290px]">
-              Try it free for 7 days. Trust the process. See the results for yourself.
+              {isPaidActive
+                ? 'All Pro tools — barcode scan, voice logging, and AI meal photo capture — are unlocked on your account.'
+                : isTrialActive
+                ? 'Switch between Annual and Monthly billing preferences anytime before your trial ends.'
+                : 'Try it free for 7 days. Trust the process. See the results for yourself.'}
             </p>
 
             {submitError && (
@@ -330,16 +376,45 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
               onClick={() => void handleStartTrial()}
               className="w-full min-h-12 px-6 py-2 rounded-full bg-brand-lime text-[#16171B] font-label text-sm font-semibold flex items-center justify-center hover:brightness-95 active:scale-95 transition-all duration-100 disabled:opacity-60"
             >
-              {submitting ? 'Activating trial…' : 'Try it free'}
+              {submitting
+                ? 'Updating plan…'
+                : isPaidActive
+                ? 'Done'
+                : isTrialActive
+                ? currentPlanId === selectedPlan
+                  ? 'Keep current plan'
+                  : 'Switch trial plan'
+                : 'Try it free'}
             </button>
 
             <button
               type="button"
               onClick={() => setLearnMoreOpen((prev) => !prev)}
-              className="py-1 font-label text-sm font-semibold text-white hover:text-[#A1A6B0] transition-colors duration-100"
+              className="min-h-[40px] px-4 py-2 rounded-full font-label text-sm font-semibold text-white hover:text-[#A1A6B0] transition-colors duration-100"
             >
               {learnMoreOpen ? 'Hide details' : 'Learn more'}
             </button>
+
+            {required && (
+              <div className="flex items-center justify-center gap-4">
+                {canSwitchToCoachPortal && (
+                  <button
+                    type="button"
+                    onClick={() => void switchPortal('coach')}
+                    className="min-h-[40px] px-3 py-1.5 font-label text-xs font-semibold text-brand-lime hover:brightness-95 transition-colors duration-100"
+                  >
+                    Open Trainer Portal
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="min-h-[40px] px-3 py-1.5 font-label text-xs font-semibold text-white/80 hover:text-white transition-colors duration-100"
+                >
+                  Sign out
+                </button>
+              </div>
+            )}
 
             <p className="font-label text-[11px] font-medium leading-[14px] tracking-[0.25px] text-[#A1A6B0] text-center text-pretty max-w-[320px]">
               Billing starts at the end of your 7-day free trial unless you cancel. Plans renew automatically. Cancel anytime.

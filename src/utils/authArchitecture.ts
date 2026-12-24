@@ -273,6 +273,17 @@ export function shouldAllowCoachWorkspaceSync(params: {
   );
 }
 
+export function hasDualPortalAccess(params: {
+  accountRoles: AccountRole[];
+  trainerStatus: TrainerStatus;
+}): boolean {
+  return (
+    params.accountRoles.includes('client') &&
+    params.accountRoles.includes('coach') &&
+    params.trainerStatus === 'approved'
+  );
+}
+
 export function deriveDisplayNameFromEmail(email: string, fallback = 'Member'): string {
   const localPart = email.split('@')[0] ?? '';
   const cleaned = localPart
@@ -281,6 +292,18 @@ export function deriveDisplayNameFromEmail(email: string, fallback = 'Member'): 
     .map((seg) => seg.charAt(0).toUpperCase() + seg.slice(1).toLowerCase())
     .join(' ');
   return cleaned || fallback;
+}
+
+export function isPlaceholderDisplayName(name: string | null | undefined): boolean {
+  if (typeof name !== 'string') return true;
+  const normalized = name.trim().toLowerCase();
+  return (
+    !normalized ||
+    normalized === 'new member' ||
+    normalized === 'new coach' ||
+    normalized === 'member' ||
+    normalized === 'coach'
+  );
 }
 
 const PORTAL_INTENT_KEY = 'calothrix_portal_intent_v1';
@@ -416,4 +439,94 @@ export function formatSupabaseApiError(err: unknown, fallback: string): string {
   }
   return fallback;
 }
+
+const BOOT_SPLASH_KEY = 'calothrix_boot_splash_v1';
+const OAUTH_REDIRECT_KEY = 'calothrix_oauth_redirect_v1';
+const OAUTH_REDIRECT_TTL_MS = 5 * 60 * 1000;
+
+export function hasOAuthCallbackParams(search: string, hash: string): boolean {
+  const s = search.startsWith('?') ? search.slice(1) : search;
+  const h = hash.startsWith('#') ? hash.slice(1) : hash;
+  const searchParams = new URLSearchParams(s);
+  const hashParams = new URLSearchParams(h);
+  return Boolean(
+    searchParams.has('code') ||
+      searchParams.has('error') ||
+      searchParams.has('error_description') ||
+      hashParams.has('access_token') ||
+      hashParams.has('refresh_token') ||
+      hashParams.has('error') ||
+      hashParams.has('error_description')
+  );
+}
+
+export function extractOAuthCallbackError(search: string, hash: string): string | null {
+  const s = search.startsWith('?') ? search.slice(1) : search;
+  const h = hash.startsWith('#') ? hash.slice(1) : hash;
+  const searchParams = new URLSearchParams(s);
+  const hashParams = new URLSearchParams(h);
+  const errCode = searchParams.get('error') || hashParams.get('error') || '';
+  const errDesc =
+    searchParams.get('error_description') || hashParams.get('error_description') || '';
+
+  if (!errCode && !errDesc) return null;
+  if (errCode === 'access_denied' || /denied|cancel/i.test(errDesc)) {
+    return 'Sign-in was canceled. You can try again anytime.';
+  }
+  return errDesc || 'Could not complete sign-in. Please try again.';
+}
+
+export function wasBootSplashShown(): boolean {
+  try {
+    return sessionStorage.getItem(BOOT_SPLASH_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markBootSplashShown() {
+  try {
+    sessionStorage.setItem(BOOT_SPLASH_KEY, '1');
+  } catch {
+    // Ignore storage restriction
+  }
+}
+
+export function markOAuthRedirectPending(provider: 'Google' | 'Apple') {
+  try {
+    sessionStorage.setItem(
+      OAUTH_REDIRECT_KEY,
+      JSON.stringify({ provider, createdAt: Date.now() })
+    );
+  } catch {
+    // Ignore storage restriction
+  }
+}
+
+export function readOAuthRedirectPending(): { provider: 'Google' | 'Apple'; createdAt: number } | null {
+  try {
+    const raw = sessionStorage.getItem(OAUTH_REDIRECT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { provider?: unknown; createdAt?: unknown };
+    if (
+      (parsed.provider === 'Google' || parsed.provider === 'Apple') &&
+      typeof parsed.createdAt === 'number' &&
+      Date.now() - parsed.createdAt <= OAUTH_REDIRECT_TTL_MS
+    ) {
+      return { provider: parsed.provider, createdAt: parsed.createdAt };
+    }
+  } catch {
+    // Ignore malformed storage
+  }
+  return null;
+}
+
+export function clearOAuthRedirectPending() {
+  try {
+    sessionStorage.removeItem(OAUTH_REDIRECT_KEY);
+  } catch {
+    // Ignore storage restriction
+  }
+}
+
 

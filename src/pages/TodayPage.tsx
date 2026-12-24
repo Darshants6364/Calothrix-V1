@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
+  ArrowUp,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -207,7 +208,7 @@ export function TodayPage() {
     kcalPct,
   ]);
 
-  const headerDayLabel = formatRelativeDateLabel(selectedDateISO, todayDate, 'long');
+  const headerDayLabel = formatRelativeDateLabel(selectedDateISO, todayDate, 'short');
 
   const handleScrollCarousel = () => {
     const el = carouselRef.current;
@@ -515,9 +516,24 @@ export function TodayPage() {
               )}
             </div>
             {latestWeight !== null && weightStartKg !== null ? (
-              <div className="inline-flex items-center gap-1 py-1 text-brand-green w-fit mt-1">
-                <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+              <div
+                className={`inline-flex items-center gap-1 py-1 w-fit mt-1 ${
+                  (weightIsGainGoal
+                    ? latestWeight >= weightStartKg
+                    : weightIsMaintainGoal
+                    ? Math.abs(latestWeight - weightStartKg) <= 0.5
+                    : latestWeight <= weightStartKg)
+                    ? 'text-brand-green'
+                    : 'text-on-surface-variant'
+                }`}
+              >
+                {latestWeight > weightStartKg ? (
+                  <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
                 <span className="font-label text-[11px] font-semibold tabular-nums">
+                  {latestWeight > weightStartKg ? '+' : ''}
                   {(latestWeight - weightStartKg).toFixed(1)} kg from start
                 </span>
               </div>
@@ -594,7 +610,7 @@ export function TodayPage() {
               fill="url(#waterWaveGrad)"
             />
           </svg>
-          <span className="relative z-10 font-headline text-xl min-[380px]:text-2xl font-bold text-on-surface tabular-nums">
+          <span className="relative z-10 px-2.5 py-0.5 rounded-full bg-surface/85 backdrop-blur-xs shadow-xs font-headline text-xl min-[380px]:text-2xl font-bold text-on-surface tabular-nums">
             {waterPct}%
           </span>
         </div>
@@ -643,19 +659,19 @@ export function TodayPage() {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       {/* Top Header */}
       <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
           <button
             type="button"
             onClick={() => setCalendarOpen((prev) => !prev)}
             aria-haspopup="dialog"
             aria-expanded={calendarOpen}
-            className="inline-flex items-center gap-1 text-on-surface active:scale-95 transition-transform duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-lg py-1"
+            className="inline-flex items-center gap-1 max-w-full min-w-0 text-on-surface active:scale-95 transition-transform duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-lg py-1"
           >
-            <h1 className="font-headline text-2xl font-bold text-on-surface tracking-tight">
+            <h1 className="font-headline text-[22px] sm:text-2xl leading-tight font-bold text-on-surface tracking-tight whitespace-nowrap truncate">
               {headerDayLabel}
             </h1>
             <ChevronDown
-              className={`w-5 h-5 text-on-surface transition-transform duration-200 ${
+              className={`w-5 h-5 shrink-0 text-on-surface transition-transform duration-200 ${
                 calendarOpen ? 'rotate-180' : ''
               }`}
               aria-hidden="true"
@@ -678,9 +694,9 @@ export function TodayPage() {
             type="button"
             onClick={() => navigateTo('profile')}
             aria-label="Open profile"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface text-on-surface border border-outline-variant hover:bg-surface-container-low active:scale-95 transition-all duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
-            <User className="w-5 h-5" aria-hidden="true" />
+            <User className="w-6 h-6" aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -932,7 +948,7 @@ export function TodayPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="calendar-modal-title"
-          className="fixed inset-0 z-30 bg-black/15 flex items-start justify-center lg:justify-start lg:pl-72 px-5 pt-16"
+          className="fixed inset-0 z-30 bg-black/15 flex items-start justify-center lg:justify-start lg:pl-72 px-5 pt-[max(4rem,env(safe-area-inset-top))]"
           onClick={() => setCalendarOpen(false)}
         >
           <div
@@ -958,7 +974,7 @@ export function TodayPage() {
                     setCalMonthDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))
                   }
                   aria-label="Previous month"
-                  className="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface hover:bg-surface-container-low"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-full text-on-surface hover:bg-surface-container-low"
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -968,7 +984,7 @@ export function TodayPage() {
                     setCalMonthDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))
                   }
                   aria-label="Next month"
-                  className="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface hover:bg-surface-container-low"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-full text-on-surface hover:bg-surface-container-low"
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </button>

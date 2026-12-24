@@ -207,16 +207,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Rear delts · Traps · Cable',
     category: 'Shoulders',
     male: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrC6dQDlxMF84F_F5N6YLqZHeX3gURWTANitdmNkG9ZO851-29Xh7lUsKIV5giiHo0ZN1ctlvYRzt0I0RbkvyWzHoLtRYlZT0D4S7a530AHm-ORJ70JH_zg7f2Y5aVIE1xFbSv7klSIB01g8mIh8isp_NL3sOuU4cRq3Z8t5NlEf4nE0dF7pSijCQJxPiZyG5jzziOgDTLRKIemTf2oqmh8EvnmsNZBP-cB24SHLL8_BP54a1nq0JM12vbA',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrAF0d4NT_3qvTcy8x5qDXm1RtjhsYJjw61NYtju-xHoXZsydxuNhSoBWLmeRmGhPF2SjMRkoShL4WfTCIytN0Ek3zTfCg8M4AteaJmFBCdY1Nh5AU7Cq0yGBWus6Qd_41umF5GuVRXOQGMEv8CSyaTHjBKcg3ZEKdRE1uYVNTK_KiJ7LVGaYzgvaM1faER57Ckb_UhkEeC9mpTPU4h9--yAUxBL6WrpSk2LABxJPUQLXoz2Oxa4Yixbgw',
+      start: '/assets/workouts/face_pulls_male_1.jpeg',
+      pull: '/assets/workouts/face_pulls_male_2.jpeg',
     },
     female: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrB4nJpPK8Ab8O709TcwWuXyseM1NArMomuBdXQn81TC7-F0TNmi-j-uTUqt4OtGvcpQj6qJhV8KRC8_9oMhbIF2bpEpPgcNKP1MdvFlHCCHVq1kCWE995WvXb9CmuNeF-eJZISjiw6EJfR6VSV9Aes1wbbuuIuYJ6GrbVMs2o__pYKIAB5LftnSoOJWChq7LN4gUxiYBHHddoRGm73COQjDs0lrK1pTv_2uOPKKKoO-fgvukoufz7m5U6BqzA',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrBAZtaxSgpq4dNkN0cpX3bNVg0TVvs2YKCqMX_9JhNv2AdIb_X5n-_dsAZk3c0fpd0qOOMk83gWE1sjS3S8G4YuamDKcq2ePwAFzfalGcVaNTq-lIiWvPnM3QH1zWX9uQ0Tid9P_fSGugAHTFULRv_wKQnKsDr188uvbvT1kA3nOi5unB_9PVQragKFW8WoY6XlR4dPshLUt-9g585WjmNA9OSa0hoNI2cYUGTgs777LUPjG1HS97MVAqY',
+      start: '/assets/workouts/face_pulls_female_1.jpeg',
+      pull: '/assets/workouts/face_pulls_female_2.jpeg',
     },
     phase1: 'Phase 1 · High Rope Grip',
     phase2: 'Phase 2 · Pull to Temples',
@@ -515,16 +511,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Upper chest · Dumbbell · Isolation',
     category: 'Chest',
     male: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrAn_FIKqhcN-AU9LHEaZQ-P96Yo0YvuyejXdPfMc9OvO2g98B2ryCiygNUF2FbhnWfEBbv4QWEOBNNgX2XKi8DcieZHbvD7lqvD2wcwz0WwRG-EmOHArmw68XUh60hNH8ojRq1YBL1r-XHPPQO1JhpwkZAwDkTkGtq3vh1YUb6qK129nPu4tjBFReLb1avsA9alpxAheLqfXJ_UJ_g9Gz_MmwPVRYRwQ8AbacVvtfFZeHKAd6t9mSW2m_MXDaM',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrCGRqn67PJ_VmBR4_O3gHAzeiqRs3gBHZBMx16YkbYP5mDTRRVpkAU8Zbg4cZ61dHbvHGTEWHVJlsfbaDkKoIbVRaZzaRRphrb9v3k_kiUaHHmj7To0zA9IstNp-_IlNmxASsrEMQ4MohtpVqhVJIqobqpN1cx7X37ShBco5BRB1_5ARcxW7o4GGdYJYJxT2Te-fMhHmQoijlr__labNwNpqUtWSTSRbR-pr23JMW9DN4mqgK66i2h2cgLzhbg',
+      start: '/assets/workouts/incline_dumbbell_fly_male_1.jpeg',
+      pull: '/assets/workouts/incline_dumbbell_fly_male_2.jpeg',
     },
     female: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrCzSFmyUQU6Qzh2V2_Y99eRdFsTp0WObt2gaO4Ny4qXlrGcmK3nipfdgZyCj04pNUdryujpmO3ZdPwn_pJFCS9NZfJTtcVO6mFgdzbnBJ0iraD4wEnz8qmmCpNPOyl3U9t2Nux7AwS4CsS5UmzPOSKCpFNJe8IqrP_Hl_GrfD7Ez-VQvoixs9Mcaqy0O4ltnoUV9-Kpgj5yY3arMKDhcd1fdo4MkwzVjJk9VVS9pYwgm05mDwajunk2BuK3C5oRO0E',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrCwtutZgyqrkJHoZwI9L6AHS0k-Eyqx_d0R9aJfKUrYwVQ6xrzcg8DUTlBeErgBh8ajmATcqEEU3TPl1m4Q35aaOGYplti5v-XmtjYryMwHkKbTezLY6EQ9yiSXQ3TmvXntr47Wle-Q2w-Vdj-5Ud8QbhDnKbyHtT8YJiaR4gfqh6wo64-CbZKULhIuXTj9xkYklM9IrksjX-tjmJw0zdDccI5M_twjYajmkTkkbRsj7bsHID1u80Tn8OtTnW_udQ',
+      start: '/assets/workouts/incline_dumbbell_fly_female_1.jpeg',
+      pull: '/assets/workouts/incline_dumbbell_fly_female_2.jpeg',
     },
     phase1: 'Phase 1 · Wide Arc Stretch',
     phase2: 'Phase 2 · Sweep & Squeeze',
@@ -557,16 +549,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Lower chest · Bodyweight · Compound',
     category: 'Chest',
     male: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrCEci60MXGY0SLFJ1okDbLcn2zNQ_IdI5Fgxy3amb6xz1Tcg3EzUTAuIHtLAA4rqQx5gAdyjnXRmwM_ijnvDCz-5DQYx8OdzFsiSu6lHpbNaL0ah0kxE-bVn-YlCHDK_YuGCbf1YLSLIWai4dW18WrpGrk5TOEdJnQRdnugcrHroR6jKjMuoVdtybo_HJnqx4Q52msOjrrRFxrh92UnbtOIeJ8TAT3Uze_fQbGKe_Fads45HOvxhFodfho',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrBEC2B0t5yBx7BoZXuvBo6Spd0riHaCgTkfyppqPBTgZp4bQn8aWUReMt9sBy_2mwQ9NZYZhMPYLGbPKAuJr_ogPmUvR5yxzfGF0-hDRiDLn9Phh3TSrINSEMjOTP2t18gnOVXAz0gRUgTXazTkCGUmgtsV_bkIrwIeuYR_cXJOJpQvxm-jgkTkEafroepd8bMZW_dNZp7UXc3UQjnpUgpVd0dBQlFYxBCHkwrlTVvxRxxpdokQ8b-PZQ',
+      start: '/assets/workouts/chest_dips_male_1.jpeg',
+      pull: '/assets/workouts/chest_dips_male_2.jpeg',
     },
     female: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrAOZ1FbJtDYMV8SX4DN0roQnjTvQaPg6KyDiFmQS2qN_GTJhDpc2XutcdIIaODNIJqkx37ovQpscHKW2dn3kNMgREBf--2O7R92IfoJCXu4xYUZL_IRe68fcO-Gv2CguHv6m2Unid8rd6iuvty2t2xX7prxY0VfBBYHpRq-mUXerkizAk6oMjyLiiwKqIIGPvpnq3_Fm6or5OAcsQ_KWSpH7Xf1jL0hU52IqsiuK482x5h6zkcRTE6tGtVnHg',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrBE8ighk9fm33kyKYuU3fyAeKpaTpujD3_xWSttEuItifqmt-TK-Lvf0rdqLfAOSumEPk6_1aHtp2jgOlvfnb86AO4yfsRNYwkc0A5ahSXFbWG04TTfRrWppJ64R9haH8fsGKy43JYdb8Xg9POJqoYwhH1SL2AqHR7yEgR-ebo_ms8R4_ExDVlQXuzvxztC1x-MAOfrSoOurFzdezg24-3qxm0cRqn-Us0aTMD4RT6XynbywMWch-76ZRzw',
+      start: '/assets/workouts/chest_dips_female_1.jpeg',
+      pull: '/assets/workouts/chest_dips_female_2.jpeg',
     },
     phase1: 'Phase 1 · Support & Lean',
     phase2: 'Phase 2 · Lower to 90°',
@@ -599,16 +587,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Chest · Bodyweight · Compound',
     category: 'Chest',
     male: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrDr1RAKV8cZCxZIsCu-Pb0gHQXnRUfl9awublaolqNGQkrqxIzbE4xO-G0u0sYtXG8wMBBjvWyf8n_52mtHwLbOCtmrOYFKYTXgdyxqGrqQt_8wtWi6uBl9doRvgXcJ6V_aPECfvz6sjmYZabsk7ozkMyAHQ2zELu_nyuoy88FbQljxOSAIoeH2ujV5niZd0mEaSgNvVLLdQxFb9mv33cVc7-LYy71ADLBeVt2tr7RY8nRSxz9Ham4',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrC0aSANeA3Ici8buHMvLpT5bAmYspmkoyGrd0UEA8P4CMzg20-GRlqM_fQxJOat3kwyrsph3yQBKE1ZwHIq4WILcvPqGJAoaqbFxzhNvB8Qc2mUfGyfTAwVWfsZcs8nbVPztudo_J-HwpfJQVSsUKwroBiK4-p6whfFoyt5hVCypTAVjPZdyxX9jU5_P8yrJYKgtcNXjQgQLQPCT09p_KYdwm4pzHQ5wjdLgO7VuMW22bgMzpY-',
+      start: '/assets/workouts/push_ups_male_1.jpeg',
+      pull: '/assets/workouts/push_ups_male_2.jpeg',
     },
     female: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrD0PGBVQSrASyEbY01L4rvcWgGfFBSNR9LKVMMvD_7F2wAuIjsyrw0fic7EQcvsGfftlhSjDW8d8YmmImSJ6olp784g7gIVHdoIe8NLIuSGSqBfjBM84RQR4YuuA0qxHekGImL5Zi1qTF7qpVQzU9NI-gl0_GgHUs4yHhmlTZsfDK_Qak2fdoA558DHz433ngyjJwNW6Wjlk3sHLu4Z3KdYKve7RMon0VgDbDZqoKs6awmynzjzJ1rO3d0',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrDpqOq-srxXNO-4bfoepKB9eHU6CdSmTAp9ztJrBpK9LQpS2QiKjhJy85Psp0hr5GBNcpNWjiHuAlFDvioHaPsJjCDp-BBSmb7lyvJSUI1vaDxfSrmQmRJZaLSnckbFZCC_Fr42RsW23aVzqhYxIKJ-qDozuop_PDbt2H4psj6Po-cPQKh1MOjNl-aRTwF0aR4O-T0FJmLIZJX5kdgC3eXLxSmUVadK5vvS1Up3J16l9hPU2RFGYds1jQ',
+      start: '/assets/workouts/push_ups_female_1.jpeg',
+      pull: '/assets/workouts/push_ups_female_2.jpeg',
     },
     phase1: 'Phase 1 · High Plank',
     phase2: 'Phase 2 · Lower Chest',
@@ -641,16 +625,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Upper chest · Bodyweight · Compound',
     category: 'Chest',
     male: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrCaIZd0BXAMoYb35RSzMGigTEoxGxW-Qp7hlDsbzeCoywfTFwxAOl2bfVHBfjOHQBlgxtcsraTXlwcAKQqTcnZ7g6XrW_0HdERKf1lN78WrptLDtAyouwn4J-V0H_VQ5R2efDZvhntGTKY7ZYy-IFkt6YQH0zOAZbD75iuoyLVzghi1Wn4lo4BuIpl2hhri9ixQtNhDjZmAz6ouwtkm1EO5S6iMAGZ_xxlSlDI1gZgK6MVEWVTf1KuSMjW3JzUgxek',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrAfb1IfJyeewYc-EdnXCN6T3uTamolyHL5bQc2buBDrsUxq44wcqEfbsUjubOj1oK2GfOr1r9ezS1LVL8qXaSmlFYysgYPhWGDnQlUVMW6OUeTmlWTyfl96FO80yJWtrqOEu72nf6hcI1dZ9qZdDsjf6ruHzd1Qior1OBvS-2rii_M-HuhawTdzRyUsEkdRGB-k2bJ0pAafqHrYIlJqHBBzOar57ebiYLZb895QZCdYiXvDSBQXjdEdaK0ZrqsU',
+      start: '/assets/workouts/decline_push_ups_male_1.jpeg',
+      pull: '/assets/workouts/decline_push_ups_male_2.jpeg',
     },
     female: {
-      start:
-        'https://lh3.googleusercontent.com/aida/ALJJyrB2_WEn4lCoAdiyWaJaHi3DsxMXhMfdsBq7wnOVGAONHTpDxsrk6eNfz4gIK2BPmhnbwMAQPwuIHlaDbI1Ae3bf336N6W9ck_Ab8gMcomU6NdQleopF-e6J60WrUrL1uTcGgjbyg7cusvxRD1AVcoNJmM6x85kqxS_YFPn8_gVVw_sQTmVyven3kPb2Ra_1IJUWJVVlgFwx5PG1dJpLR3t94M-NaOGU4l5LfAC7-fjS9NIbNv9_8Jvr5oQ3MyIixapK',
-      pull:
-        'https://lh3.googleusercontent.com/aida/ALJJyrAa_2KVkLFi0ydl9BZovpFUrafPYNCksRQ-uKM6eymrGxZHZQWlj1-2QQiVOM9-KsTIctyBana3LWWvTPz_6-RBC0gIuN7wywTjTCXsVAWltzYpjDAlJm1Tv6ntIkHrIVPCSyd26XZKCV83BUnODHXeBd9PmXOOUl7_E567dULoWZl6u_JZ475CrIKPVkXXqNQK76Zti_rTM-Kj-5ZgU1HWcYNZYfFkE21xZSaWUFvEPCHULpC0tMflALNyWLig9qQ',
+      start: '/assets/workouts/decline_push_ups_female_1.jpeg',
+      pull: '/assets/workouts/decline_push_ups_female_2.jpeg',
     },
     phase1: 'Phase 1 · Feet Elevated',
     phase2: 'Phase 2 · Lower to Floor',
@@ -680,9 +660,20 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
 
 const ALIAS_KEYS: Record<string, string> = {
   'bench press': 'barbell bench press',
+  'flat barbell bench press': 'barbell bench press',
   'barbell row': 'barbell bent-over row',
+  'bent-over row': 'barbell bent-over row',
+  'bent over row': 'barbell bent-over row',
+  'bent-over barbell row': 'barbell bent-over row',
+  'barbell bent over row': 'barbell bent-over row',
   'db bench': 'flat dumbbell press',
+  'db bench press': 'flat dumbbell press',
+  'dumbbell bench press': 'flat dumbbell press',
+  'flat db press': 'flat dumbbell press',
+  'flat dumbbell bench press': 'flat dumbbell press',
   'incline press': 'incline dumbbell press',
+  'incline db press': 'incline dumbbell press',
+  'incline dumbbell bench press': 'incline dumbbell press',
   'incline bench': 'incline barbell bench press',
   'incline barbell press': 'incline barbell bench press',
   'incline bench press': 'incline barbell bench press',
@@ -692,9 +683,38 @@ const ALIAS_KEYS: Record<string, string> = {
   'low-to-high cable fly': 'low cable fly',
   'pec deck machine fly': 'pec deck',
   'db fly': 'incline dumbbell fly',
+  'incline db fly': 'incline dumbbell fly',
+  'incline chest fly': 'incline dumbbell fly',
+  'dumbbell fly': 'incline dumbbell fly',
+  'flat dumbbell fly': 'incline dumbbell fly',
   'db row': 'single-arm dumbbell row',
+  'one-arm dumbbell row': 'single-arm dumbbell row',
+  '1-arm dumbbell row': 'single-arm dumbbell row',
+  'single arm dumbbell row': 'single-arm dumbbell row',
+  'one arm db row': 'single-arm dumbbell row',
   'machine row': 'chest-supported machine row',
+  'machine chest-supported row': 'chest-supported machine row',
+  'chest supported machine row': 'chest-supported machine row',
   'db chest row': 'chest-supported dumbbell row',
+  'chest supported dumbbell row': 'chest-supported dumbbell row',
+  'incline dumbbell row': 'chest-supported dumbbell row',
+  'face pull': 'face pulls',
+  'cable face pull': 'face pulls',
+  'cable face pulls': 'face pulls',
+  'rope face pull': 'face pulls',
+  'rope face pulls': 'face pulls',
+  dips: 'chest dips',
+  'parallel bar dips': 'chest dips',
+  'weighted dips': 'chest dips',
+  'chest dip': 'chest dips',
+  pushups: 'push-ups',
+  'push up': 'push-ups',
+  pushup: 'push-ups',
+  'push ups': 'push-ups',
+  'decline pushups': 'decline push-ups',
+  'decline push up': 'decline push-ups',
+  'decline pushup': 'decline push-ups',
+  'decline push ups': 'decline push-ups',
 };
 
 function inferMovementVisual(nameLower: string, category: MuscleCategory): ExerciseMovementVisual {

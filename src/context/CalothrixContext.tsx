@@ -12,7 +12,14 @@ import {
   submitTrainerApplication,
 } from '../services/accountService';
 import {
+  clearOAuthRedirectPending,
+  extractOAuthCallbackError,
   getDefaultSubscriptionSummary,
+  hasOAuthCallbackParams,
+  isPlaceholderDisplayName,
+  markBootSplashShown,
+  markOAuthRedirectPending,
+  readOAuthRedirectPending,
   resolvePortalAccess,
   shouldAllowClientStateAutoSave,
   type AccountRole,
@@ -24,8 +31,11 @@ import {
   type VerifiedSubscriptionSummary,
 } from '../utils/authArchitecture';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import { matchSeedRecipeImage, RECIPE_IMAGES, slotToRecipeCategory } from '../utils/recipeMedia';
-import { publicAppOrigin } from '../utils/apiUrl';
+import { oauthRedirectUrl, publicAppOrigin } from '../utils/apiUrl';
 import type {
   ActivityTab,
   AppPage,
@@ -561,7 +571,7 @@ export function formatDatedSectionTitle(
   if (dateISO === todayISO) return `Today's ${subject}`;
   if (dateISO === yesterdayISO) return `Yesterday's ${subject}`;
   const d = parseISODate(dateISO);
-  return `${d.getDate()} ${MONTHS_LONG[d.getMonth()]} ${subject}`;
+  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${subject}`;
 }
 
 export function formatRelativeDayLabel(dayNum: number, dateISO?: string): string {
@@ -1029,8 +1039,8 @@ function buildFreshClientState(today: Date = getLocalTodayDate()): CalothrixStor
     completedWorkoutsByDate: {},
     userProfile: {
       ...DEFAULT_USER_PROFILE,
-      name: 'New Member',
-      handle: '@member',
+      name: '',
+      handle: '',
       since: `${MONTHS_SHORT[today.getMonth()]} ${today.getFullYear()}`,
       memberSinceFull: today.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
       email: '',
@@ -1386,6 +1396,9 @@ interface CalothrixContextValue {
 
   // Onboarding & Auth gate
   authReady: boolean;
+  isOAuthReturning: boolean;
+  oauthReturningProvider: 'Google' | 'Apple' | null;
+  oauthPendingProvider: 'Google' | 'Apple' | null;
   isAuthenticated: boolean;
   isOAuthOnboarding: boolean;
   accountRole: 'client' | 'coach';
@@ -1448,6 +1461,17 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [store, setStore] = useState<CalothrixStoreState>(() => buildFreshClientState());
   const [userId, setUserId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(() => !supabase?.auth);
+  const [oauthPendingProvider, setOauthPendingProvider] = useState<'Google' | 'Apple' | null>(null);
+  const [isOAuthReturning, setIsOAuthReturning] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      hasOAuthCallbackParams(window.location.search, window.location.hash) ||
+      Boolean(readOAuthRedirectPending())
+    );
+  });
+  const [oauthReturningProvider] = useState<'Google' | 'Apple' | null>(() => {
+    return readOAuthRedirectPending()?.provider ?? null;
+  });
   const [networkVersion, setNetworkVersion] = useState(0);
   const authBusy = useRef(false);
   const currentId = useRef<string | null>(null);
@@ -1582,24 +1606,6 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener('pagehide', syncNow);
     };
   }, [store, userId, activePortal, accountRoles]);
-
-  useEffect(() => {
-    const nextName = store.userProfile?.name?.trim();
-    if (!userId || !nextName || accountRoles.length === 0) return;
-    const syncKey = `${userId}:${nextName}`;
-    if (lastSyncedDisplayNameRef.current === syncKey) return;
-    void backend()
-      .from('calothrix_accounts')
-      .update({ display_name: nextName })
-      .eq('user_id', userId)
-      .then(({ error }) => {
-        if (error) {
-          setToastMessage(errorText(error));
-          return;
-        }
-        lastSyncedDisplayNameRef.current = syncKey;
-      });
-  }, [userId, store.userProfile?.name, accountRoles.length]);
 
   // Automatically advance to the new day at midnight or when tab regains focus
   useEffect(() => {
@@ -2080,29 +2086,76 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const rawUserProfile = store.userProfile ?? DEFAULT_USER_PROFILE;
-  const userProfile: UserProfile = useMemo(
-    () => ({
+  const userProfile: UserProfile = useMemo(() => {
+    const rawName = rawUserProfile.name?.trim() ?? '';
+    const verifiedName = verifiedIdentity.displayName?.trim() ?? '';
+    const effectiveEmail = rawUserProfile.email || verifiedIdentity.email || '';
+    const realRawName = !isPlaceholderDisplayName(rawName) ? rawName : '';
+    const realVerifiedName = !isPlaceholderDisplayName(verifiedName) ? verifiedName : '';
+    const derivedName = effectiveEmail
+      ? deriveNameFromEmail(effectiveEmail, activePortal === 'coach' ? 'Coach' : 'Member')
+      : '';
+    const resolvedName =
+      activePortal === 'coach'
+        ? realVerifiedName || realRawName || derivedName
+        : realRawName || realVerifiedName || derivedName;
+
+    const rawHandle = rawUserProfile.handle?.trim() ?? '';
+    const isPlaceholderHandle =
+      !rawHandle || rawHandle === '@member' || rawHandle === '@new.member' || rawHandle === '@new.coach';
+    const resolvedHandle =
+      !isPlaceholderHandle
+        ? rawHandle
+        : resolvedName
+        ? `@${resolvedName.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`
+        : '';
+
+    return {
       ...rawUserProfile,
-      name: rawUserProfile.name || verifiedIdentity.displayName || '',
-      email: rawUserProfile.email || verifiedIdentity.email || '',
+      name: resolvedName,
+      handle: resolvedHandle,
+      email: effectiveEmail,
       avatarUrl: rawUserProfile.avatarUrl || verifiedIdentity.avatarUrl || '',
       plan: memberSubscription.isActive
         ? memberSubscription.planLabel
         : activePortal === 'coach'
         ? 'Calothrix Coach'
         : 'Calothrix Free',
-    }),
-    [rawUserProfile, verifiedIdentity, memberSubscription, activePortal]
-  );
+    };
+  }, [rawUserProfile, verifiedIdentity, memberSubscription, activePortal]);
 
   const updateUserProfile = (patch: Partial<UserProfile>) => {
     const { plan: _ignoredPlan, ...safePatch } = patch;
-    if (typeof safePatch.name === 'string' || typeof safePatch.avatarUrl === 'string') {
+    const trimmedPatchName =
+      typeof safePatch.name === 'string' ? safePatch.name.trim() : undefined;
+    if (
+      (typeof trimmedPatchName === 'string' && !isPlaceholderDisplayName(trimmedPatchName)) ||
+      typeof safePatch.avatarUrl === 'string'
+    ) {
       setVerifiedIdentity((prev) => ({
         ...prev,
-        displayName: typeof safePatch.name === 'string' ? safePatch.name : prev.displayName,
+        displayName:
+          typeof trimmedPatchName === 'string' && !isPlaceholderDisplayName(trimmedPatchName)
+            ? trimmedPatchName
+            : prev.displayName,
         avatarUrl: typeof safePatch.avatarUrl === 'string' ? safePatch.avatarUrl : prev.avatarUrl,
       }));
+    }
+    if (trimmedPatchName && !isPlaceholderDisplayName(trimmedPatchName) && userId && accountRoles.length > 0) {
+      const syncKey = `${userId}:${trimmedPatchName}`;
+      if (lastSyncedDisplayNameRef.current !== syncKey) {
+        void backend()
+          .from('calothrix_accounts')
+          .update({ display_name: trimmedPatchName })
+          .eq('user_id', userId)
+          .then(({ error }) => {
+            if (error) {
+              setToastMessage(errorText(error));
+              return;
+            }
+            lastSyncedDisplayNameRef.current = syncKey;
+          });
+      }
     }
     setStore((prev) => ({
       ...prev,
@@ -2744,7 +2797,9 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     const saved = await loadState<CalothrixStoreState>(user.id, 'client');
     const base = buildFreshClientState();
     const email = ctx.email || user.email || '';
-    const name = options.name?.trim() || ctx.displayName || deriveNameFromEmail(email, 'Member');
+    const optName = options.name?.trim() && !isPlaceholderDisplayName(options.name) ? options.name.trim() : '';
+    const ctxName = !isPlaceholderDisplayName(ctx.displayName) ? ctx.displayName.trim() : '';
+    const name = optName || ctxName || deriveNameFromEmail(email, 'Member');
     const oauthAvatar =
       typeof user.user_metadata?.avatar_url === 'string'
         ? user.user_metadata.avatar_url
@@ -2786,12 +2841,32 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     const hydratedBase = saved ? rollStoreToToday(saved, getLocalTodayDate()) : fresh;
     const isAlreadyOnboarded = Boolean(saved && saved.authCompleted !== false);
     const shouldRequireOnboarding = !options.onboardingCompleted && !isAlreadyOnboarded && !saved;
-    const next: CalothrixStoreState = {
+      const hydratedSavedName =
+        hydratedBase.userProfile?.name && !isPlaceholderDisplayName(hydratedBase.userProfile.name)
+          ? hydratedBase.userProfile.name.trim()
+          : '';
+      const resolvedHydratedName = optName || ctxName || hydratedSavedName || name;
+      const hydratedSavedHandle = hydratedBase.userProfile?.handle?.trim() ?? '';
+      const resolvedHydratedHandle =
+        hydratedSavedHandle &&
+        hydratedSavedHandle !== '@member' &&
+        hydratedSavedHandle !== '@new.member'
+          ? hydratedSavedHandle
+          : `@${resolvedHydratedName.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`;
+
+      const next: CalothrixStoreState = {
       ...hydratedBase,
       userProfile: {
         ...hydratedBase.userProfile!,
         email: hydratedBase.userProfile?.email || email,
-        name: hydratedBase.userProfile?.name || name,
+        name: resolvedHydratedName,
+        handle: resolvedHydratedHandle,
+        avatarUrl:
+          options.avatarUrl ||
+          hydratedBase.userProfile?.avatarUrl ||
+          ctx.avatarUrl ||
+          oauthAvatar ||
+          '',
         plan: ctx.subscription.isActive ? ctx.subscription.planLabel : 'Calothrix Free',
       },
       authCompleted: !shouldRequireOnboarding,
@@ -3002,15 +3077,90 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const stripOAuthParamsFromUrl = () => {
+    if (typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      const keysToRemove = ['code', 'state', 'error', 'error_code', 'error_description'];
+      let changed = false;
+      for (const k of keysToRemove) {
+        if (url.searchParams.has(k)) {
+          url.searchParams.delete(k);
+          changed = true;
+        }
+      }
+      if (
+        url.hash &&
+        /(^|[&#])(access_token|refresh_token|provider_token|expires_in|token_type|error|error_description)=/.test(
+          url.hash
+        )
+      ) {
+        url.hash = '';
+        changed = true;
+      }
+      if (changed) {
+        window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch {
+      // Ignore malformed URL edge cases
+    }
+  };
+
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && !hasOAuthCallbackParams(window.location.search, window.location.hash)) {
+        clearOAuthRedirectPending();
+        setOauthPendingProvider(null);
+        setIsOAuthReturning(false);
+      }
+    };
+    const onWindowFocus = () => {
+      if (!hasOAuthCallbackParams(window.location.search, window.location.hash)) {
+        setOauthPendingProvider(null);
+      }
+    };
+    window.addEventListener('pageshow', onPageShow);
+    window.addEventListener('focus', onWindowFocus);
+    return () => {
+      window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('focus', onWindowFocus);
+    };
+  }, []);
+
   useEffect(() => {
     const auth = supabase?.auth;
+    const oauthCallbackErr =
+      typeof window !== 'undefined'
+        ? extractOAuthCallbackError(window.location.search, window.location.hash)
+        : null;
+    if (oauthCallbackErr) {
+      showToast(oauthCallbackErr);
+      stripOAuthParamsFromUrl();
+      clearOAuthRedirectPending();
+      clearPortalIntent();
+      setIsOAuthReturning(false);
+      setOauthPendingProvider(null);
+    }
+
     if (!auth) {
       setAuthReady(true);
+      setIsOAuthReturning(false);
       return;
     }
+
     const safetyTimer = window.setTimeout(() => {
+      if (!authBusy.current) {
+        clearOAuthRedirectPending();
+        setIsOAuthReturning(false);
+        setAuthReady(true);
+      }
+    }, 3500);
+    const hardFailsafeTimer = window.setTimeout(() => {
+      clearOAuthRedirectPending();
+      setIsOAuthReturning(false);
       setAuthReady(true);
-    }, 3000);
+    }, 12000);
+
     const { data } = auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         signedOutGeneration.current++;
@@ -3020,6 +3170,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         assignmentApplied.current = '';
         workoutAssignmentApplied.current = '';
         clearMediaCache();
+        clearOAuthRedirectPending();
         setPendingTrainerConsent(false);
         setUserId(null);
         setAccountRoles([]);
@@ -3031,12 +3182,18 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         setPendingRoleOnboarding(null);
         setActivePortal('client');
         setStore(buildFreshClientState());
+        setOauthPendingProvider(null);
+        setIsOAuthReturning(false);
         setAuthReady(true);
         return;
       }
       if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session?.user) {
         setTimeout(async () => {
           if (authBusy.current || currentId.current === session.user.id) {
+            stripOAuthParamsFromUrl();
+            clearOAuthRedirectPending();
+            setIsOAuthReturning(false);
+            setOauthPendingProvider(null);
             setAuthReady(true);
             return;
           }
@@ -3046,6 +3203,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
             currentId.current === session.user.id ||
             data.session?.user.id !== session.user.id
           ) {
+            stripOAuthParamsFromUrl();
+            clearOAuthRedirectPending();
+            setIsOAuthReturning(false);
+            setOauthPendingProvider(null);
             setAuthReady(true);
             return;
           }
@@ -3058,16 +3219,113 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
             .catch((error) => showToast(errorText(error)))
             .finally(() => {
               authBusy.current = false;
+              stripOAuthParamsFromUrl();
+              clearOAuthRedirectPending();
+              setIsOAuthReturning(false);
+              setOauthPendingProvider(null);
               setAuthReady(true);
             });
         }, 0);
       } else if (event === 'INITIAL_SESSION') {
+        stripOAuthParamsFromUrl();
+        clearOAuthRedirectPending();
+        setIsOAuthReturning(false);
+        setOauthPendingProvider(null);
         setAuthReady(true);
       }
     });
+
+    const handledNativeUrls = new Set<string>();
+    let nativeAuthInFlight = false;
+
+    const handleNativeAuthUrl = async (incomingUrl: string) => {
+      if (!incomingUrl || !incomingUrl.startsWith('com.calothrix.app://auth')) return;
+      if (handledNativeUrls.has(incomingUrl)) return;
+      handledNativeUrls.add(incomingUrl);
+      nativeAuthInFlight = true;
+      try {
+        await Browser.close().catch(() => {});
+        setIsOAuthReturning(true);
+        const parsed = new URL(incomingUrl);
+        const callbackErr = extractOAuthCallbackError(parsed.search, parsed.hash);
+        if (callbackErr) {
+          clearOAuthRedirectPending();
+          clearPortalIntent();
+          setIsOAuthReturning(false);
+          setOauthPendingProvider(null);
+          setAuthReady(true);
+          showToast(callbackErr);
+          return;
+        }
+
+        const code = parsed.searchParams.get('code');
+        if (code) {
+          const { error: exchangeErr } = await auth.exchangeCodeForSession(code);
+          if (exchangeErr) throw exchangeErr;
+          return;
+        }
+
+        const hashParams = new URLSearchParams(
+          parsed.hash.startsWith('#') ? parsed.hash.slice(1) : parsed.hash
+        );
+        const accessToken = hashParams.get('access_token');
+        const refreshToken = hashParams.get('refresh_token');
+        if (accessToken && refreshToken) {
+          const { error: sessionErr } = await auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (sessionErr) throw sessionErr;
+          return;
+        }
+
+        clearOAuthRedirectPending();
+        setIsOAuthReturning(false);
+        setOauthPendingProvider(null);
+        setAuthReady(true);
+      } catch (err) {
+        clearOAuthRedirectPending();
+        clearPortalIntent();
+        setIsOAuthReturning(false);
+        setOauthPendingProvider(null);
+        setAuthReady(true);
+        showToast(errorText(err));
+      } finally {
+        nativeAuthInFlight = false;
+      }
+    };
+
+    const nativeUrlListener = Capacitor.isNativePlatform()
+      ? CapacitorApp.addListener('appUrlOpen', ({ url }) => {
+          void handleNativeAuthUrl(url);
+        })
+      : null;
+
+    const nativeBrowserFinishedListener = Capacitor.isNativePlatform()
+      ? Browser.addListener('browserFinished', () => {
+          window.setTimeout(() => {
+            if (!authBusy.current && !nativeAuthInFlight) {
+              clearOAuthRedirectPending();
+              setOauthPendingProvider(null);
+            }
+          }, 500);
+        })
+      : null;
+
+    if (Capacitor.isNativePlatform()) {
+      void CapacitorApp.getLaunchUrl()
+        .then((res) => {
+          if (res?.url) void handleNativeAuthUrl(res.url);
+        })
+        .catch(() => {});
+    }
+
     return () => {
       window.clearTimeout(safetyTimer);
+      window.clearTimeout(hardFailsafeTimer);
       data.subscription.unsubscribe();
+      void nativeUrlListener?.then((h) => h.remove()).catch(() => {});
+      void nativeBrowserFinishedListener?.then((h) => h.remove()).catch(() => {});
     };
   }, []);
 
@@ -3172,10 +3430,22 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     if (!accessToken) throw new Error('Your sign-in session expired. Please sign in again.');
 
     const current = latestClientStoreRef.current;
+    const cleanOptName =
+      options.name?.trim() && !isPlaceholderDisplayName(options.name) ? options.name.trim() : '';
+    const cleanVerifiedName =
+      verifiedIdentity.displayName && !isPlaceholderDisplayName(verifiedIdentity.displayName)
+        ? verifiedIdentity.displayName.trim()
+        : '';
+    const cleanStoredName =
+      current.userProfile?.name && !isPlaceholderDisplayName(current.userProfile.name)
+        ? current.userProfile.name.trim()
+        : '';
+    const fallbackEmail = options.email || verifiedIdentity.email || current.userProfile?.email || '';
     const resolvedName =
-      options.name?.trim() ||
-      verifiedIdentity.displayName ||
-      current.userProfile?.name?.trim() ||
+      cleanOptName ||
+      cleanVerifiedName ||
+      cleanStoredName ||
+      (fallbackEmail ? deriveNameFromEmail(fallbackEmail, portal === 'coach' ? 'Coach' : 'Member') : '') ||
       (portal === 'coach' ? 'Coach' : 'Member');
 
     if (portal === 'coach') {
@@ -3203,6 +3473,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       if (generation !== signedOutGeneration.current) return;
 
       applyVerifiedContext(ctx);
+      lastSyncedDisplayNameRef.current = `${userId}:${ctx.displayName || resolvedName}`;
       await clearOnboarding(userId).catch(() => {});
       try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage */ }
 
@@ -3270,11 +3541,13 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       isNewCoachWorkspace: false,
     };
 
-    const { error: accountError } = await db
-      .from('calothrix_accounts')
-      .update({ display_name: resolvedName })
-      .eq('user_id', userId);
-    if (accountError) throw accountError;
+    if (!isPlaceholderDisplayName(resolvedName)) {
+      const { error: accountError } = await db
+        .from('calothrix_accounts')
+        .update({ display_name: resolvedName })
+        .eq('user_id', userId);
+      if (accountError) throw accountError;
+    }
 
     await saveState(userId, 'client', next);
     if (options.trainerCode) {
@@ -3335,6 +3608,19 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const switchPortal = async (portal: PortalKind): Promise<boolean> => {
     if (!userId) return false;
     try {
+      if (
+        portal === 'coach' &&
+        shouldAllowClientStateAutoSave({
+          userId,
+          activePortal,
+          accountRoles,
+          authCompleted: latestClientStoreRef.current.authCompleted,
+        })
+      ) {
+        await saveState(userId, 'client', latestClientStoreRef.current).catch(() => {});
+        await flushState(userId).catch(() => {});
+      }
+
       const ctx = await fetchVerifiedAccountContext();
       applyVerifiedContext(ctx);
 
@@ -3351,23 +3637,29 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         if (ws?.coachInfo && typeof ws.coachInfo === 'object') {
           setCoachProfileState((prev) => ({ ...prev, ...ws.coachInfo }));
         }
+        setPortalMismatch(null);
+        setPendingRoleOnboarding(null);
         setActivePortal('coach');
         saveLastPortalPreference(userId, 'coach');
         return true;
       }
 
       // portal === 'client'
-      if (!ctx.roles.includes('client')) {
-        const activated = await activateMemberRole({
-          displayName: ctx.displayName,
-          avatarUrl: ctx.avatarUrl || undefined,
-        });
-        applyVerifiedContext(activated);
+      const targetCtx = !ctx.roles.includes('client')
+        ? await activateMemberRole({
+            displayName: ctx.displayName,
+            avatarUrl: ctx.avatarUrl || undefined,
+          })
+        : ctx;
+      if (targetCtx !== ctx) {
+        applyVerifiedContext(targetCtx);
       }
       const authUser = (await backend().auth.getUser()).data.user;
       if (authUser) {
-        await hydrateClientPortalState(authUser, ctx, { onboardingCompleted: true });
+        await hydrateClientPortalState(authUser, targetCtx, { onboardingCompleted: true });
       }
+      setPortalMismatch(null);
+      setPendingRoleOnboarding(null);
       setActivePortal('client');
       saveLastPortalPreference(userId, 'client');
       setActivePage('today');
@@ -3401,10 +3693,14 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     options?: AuthOptions,
     intent?: PortalIntentKind
   ) => {
+    if (oauthPendingProvider) return;
+    setOauthPendingProvider(provider);
     try {
       const resolvedIntent: PortalIntentKind =
         intent ?? options?.intent ?? (options?.isNewAccount ? 'signup' : 'login');
       savePortalIntent(role, resolvedIntent);
+      markBootSplashShown();
+      markOAuthRedirectPending(provider);
 
       const { password: _password, certificate: _certificate, ...safeOptions } = options ?? {};
       const storableOptions = {
@@ -3422,13 +3718,25 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       } catch {
         /* Ignore storage quota errors before OAuth redirect. */
       }
-      const { error } = await backend().auth.signInWithOAuth({
+      const isNative = Capacitor.isNativePlatform();
+      const { data, error } = await backend().auth.signInWithOAuth({
         provider: provider.toLowerCase() as 'google' | 'apple',
-        options: { redirectTo: publicAppOrigin() },
+        options: {
+          redirectTo: oauthRedirectUrl(),
+          skipBrowserRedirect: isNative,
+        },
       });
       if (error) throw error;
+      if (isNative) {
+        if (!data?.url) {
+          throw new Error(`Could not start ${provider} sign-in.`);
+        }
+        await Browser.open({ url: data.url, windowName: '_self' });
+      }
     } catch (error) {
+      clearOAuthRedirectPending();
       clearPortalIntent();
+      setOauthPendingProvider(null);
       showToast(errorText(error));
     }
   };
@@ -3577,6 +3885,9 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     showToast,
     resetDemoData,
     authReady,
+    isOAuthReturning,
+    oauthReturningProvider,
+    oauthPendingProvider,
     isAuthenticated,
     isOAuthOnboarding,
     accountRole,

@@ -349,7 +349,7 @@ export function WaterPage() {
                 <button
                   type="button"
                   onClick={() => undoWater(activeWaterDay.dayNum)}
-                  className="font-label text-sm font-semibold text-brand-blue hover:underline active:scale-95 transition-transform duration-100"
+                  className="min-h-[36px] px-2.5 rounded-full font-label text-sm font-semibold text-brand-blue hover:underline active:scale-95 transition-transform duration-100"
                 >
                   Undo
                 </button>
@@ -380,7 +380,7 @@ export function WaterPage() {
                 type="button"
                 onClick={() => setGoalModalOpen(false)}
                 aria-label="Close"
-                className="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
+                className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -441,7 +441,7 @@ export function WaterPage() {
                 type="button"
                 onClick={() => setHistoryOpen(false)}
                 aria-label="Close"
-                className="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center text-on-surface shrink-0"
+                className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

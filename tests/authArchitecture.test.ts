@@ -3,15 +3,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import {
+  clearOAuthRedirectPending,
   deriveDisplayNameFromEmail,
   evaluateSubscriptionEntitlement,
+  extractOAuthCallbackError,
   formatSupabaseApiError,
   getDefaultSubscriptionSummary,
+  hasDualPortalAccess,
+  hasOAuthCallbackParams,
+  isPlaceholderDisplayName,
+  markBootSplashShown,
+  markOAuthRedirectPending,
   normalizeRoles,
   normalizeTrainerStatus,
+  readOAuthRedirectPending,
   resolvePortalAccess,
   shouldAllowClientStateAutoSave,
   shouldAllowCoachWorkspaceSync,
+  wasBootSplashShown,
 } from '../src/utils/authArchitecture.ts';
 
 const ROOT = process.cwd();
@@ -446,4 +455,94 @@ test('16. Supabase PostgrestError plain objects surface real database errors ins
   );
 
   assert.equal(formatSupabaseApiError({}, 'Could not complete trainer verification.'), 'Could not complete trainer verification.');
+});
+
+test('17. OAuth callback detection suppresses launch splash replay and parses canceled sign-ins cleanly', () => {
+  assert.equal(hasOAuthCallbackParams('?code=abc-123&state=xyz', ''), true);
+  assert.equal(hasOAuthCallbackParams('', '#access_token=jwt&expires_in=3600'), true);
+  assert.equal(hasOAuthCallbackParams('', ''), false);
+
+  assert.equal(
+    extractOAuthCallbackError('?error=access_denied&error_description=User+denied+access', ''),
+    'Sign-in was canceled. You can try again anytime.'
+  );
+  assert.equal(extractOAuthCallbackError('', ''), null);
+
+  const memSession = new Map<string, string>();
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    configurable: true,
+    value: {
+      getItem: (k: string) => memSession.get(k) ?? null,
+      setItem: (k: string, v: string) => memSession.set(k, v),
+      removeItem: (k: string) => memSession.delete(k),
+    },
+  });
+
+  assert.equal(wasBootSplashShown(), false);
+  markBootSplashShown();
+  assert.equal(wasBootSplashShown(), true);
+
+  markOAuthRedirectPending('Google');
+  assert.equal(readOAuthRedirectPending()?.provider, 'Google');
+  clearOAuthRedirectPending();
+  assert.equal(readOAuthRedirectPending(), null);
+});
+
+test('18. Native APK and iOS OAuth use custom app deep link instead of stranded web browser redirect', () => {
+  const apiUrlCode = readProjectFile('src/utils/apiUrl.ts');
+  const manifestXml = readProjectFile('android/app/src/main/AndroidManifest.xml');
+  const infoPlist = readProjectFile('ios/App/App/Info.plist');
+  const contextCode = readProjectFile('src/context/CalothrixContext.tsx');
+
+  assert.match(apiUrlCode, /NATIVE_OAUTH_REDIRECT_URL\s*=\s*'com\.calothrix\.app:\/\/auth\/callback'/);
+  assert.match(apiUrlCode, /export function oauthRedirectUrl\(/);
+
+  assert.match(manifestXml, /android:scheme="com\.calothrix\.app"\s+android:host="auth"/);
+  assert.match(infoPlist, /<key>CFBundleURLSchemes<\/key>[\s\S]*?<string>com\.calothrix\.app<\/string>/);
+
+  assert.match(contextCode, /skipBrowserRedirect:\s*isNative/);
+  assert.match(contextCode, /Browser\.open\(/);
+  assert.match(contextCode, /CapacitorApp\.addListener\('appUrlOpen'/);
+  assert.match(contextCode, /exchangeCodeForSession\(code\)/);
+});
+
+test('19. Cross-portal switchers appear ONLY when user holds both Member and approved Trainer roles', () => {
+  assert.equal(hasDualPortalAccess({ accountRoles: ['client'], trainerStatus: 'none' }), false);
+  assert.equal(hasDualPortalAccess({ accountRoles: ['client'], trainerStatus: 'pending' }), false);
+  assert.equal(hasDualPortalAccess({ accountRoles: ['coach'], trainerStatus: 'approved' }), false);
+  assert.equal(hasDualPortalAccess({ accountRoles: ['client', 'coach'], trainerStatus: 'pending' }), false);
+  assert.equal(hasDualPortalAccess({ accountRoles: ['client', 'coach'], trainerStatus: 'rejected' }), false);
+  assert.equal(hasDualPortalAccess({ accountRoles: ['client', 'coach'], trainerStatus: 'approved' }), true);
+
+  const profilePageCode = readProjectFile('src/pages/ProfilePage.tsx');
+  const coachPageCode = readProjectFile('src/pages/CoachDashboardPage.tsx');
+  const paywallCode = readProjectFile('src/components/ProPaywallModal.tsx');
+
+  assert.match(profilePageCode, /hasDualPortalAccess/);
+  assert.ok(
+    !profilePageCode.includes('Apply as a Trainer') && !profilePageCode.includes('Trainer application'),
+    'Member ProfilePage must not upsell Trainer registration to single-role Members'
+  );
+  assert.match(coachPageCode, /hasDualPortalAccess/);
+  assert.match(coachPageCode, /flushCoachWorkspace/);
+  assert.match(paywallCode, /hasDualPortalAccess/);
+});
+
+test('20. Placeholder names like New Member never overwrite calothrix_accounts display_name and self-heal on load', () => {
+  assert.equal(isPlaceholderDisplayName('New Member'), true);
+  assert.equal(isPlaceholderDisplayName('New Coach'), true);
+  assert.equal(isPlaceholderDisplayName('Member'), true);
+  assert.equal(isPlaceholderDisplayName('Coach'), true);
+  assert.equal(isPlaceholderDisplayName('  '), true);
+  assert.equal(isPlaceholderDisplayName('Vishal Gowda'), false);
+
+  const contextCode = readProjectFile('src/context/CalothrixContext.tsx');
+  const serverCode = readProjectFile('server.ts');
+
+  assert.ok(
+    !contextCode.includes("name: 'New Member'"),
+    'buildFreshClientState must never initialize userProfile.name to New Member'
+  );
+  assert.match(contextCode, /isPlaceholderDisplayName/);
+  assert.match(serverCode, /isPlaceholderDisplayName/);
 });

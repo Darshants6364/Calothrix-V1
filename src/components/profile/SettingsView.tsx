@@ -16,19 +16,21 @@ export function SettingsView({ onBack }: SettingsViewProps) {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to Profile"
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="font-title text-lg font-semibold text-on-surface">Settings</h1>
+          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface">
+            Settings
+          </h1>
 
-          <div className="w-10 h-10 shrink-0" aria-hidden="true" />
+          <div className="justify-self-end w-10 h-10 shrink-0" aria-hidden="true" />
         </header>
 
         {/* Main Content */}
@@ -38,25 +40,55 @@ export function SettingsView({ onBack }: SettingsViewProps) {
             <h2 className="font-title text-lg font-semibold text-on-surface">Units</h2>
 
             <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface shrink-0">
-                  Measurement system
-                </span>
-                <select
-                  value={measurementSystem}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    updateUserProfile({
-                      units: value.startsWith('Imperial') ? 'imperial' : 'metric',
-                    });
-                    showToast(`Measurement system: ${value}`);
-                  }}
+              <div className="px-4 py-3 min-h-[56px] flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-title text-[15px] font-semibold text-on-surface">
+                    Measurement system
+                  </span>
+                  <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                    {measurementSystem}
+                  </span>
+                </div>
+                <div
+                  role="group"
                   aria-label="Measurement system"
-                  className="min-w-0 max-w-[55%] truncate font-title text-[15px] font-semibold text-on-surface-variant bg-transparent border-0 text-right pr-6 py-0 focus:ring-0 focus:outline-none cursor-pointer"
+                  className="inline-flex items-center p-1 rounded-full bg-surface-container-low border border-outline-variant shrink-0"
                 >
-                  <option value="Metric (kg, ml)">Metric (kg, ml)</option>
-                  <option value="Imperial (lb, oz)">Imperial (lb, oz)</option>
-                </select>
+                  <button
+                    type="button"
+                    aria-pressed={userProfile.units !== 'imperial'}
+                    onClick={() => {
+                      if (userProfile.units !== 'metric') {
+                        updateUserProfile({ units: 'metric' });
+                        showToast('Measurement system: Metric (kg, ml)');
+                      }
+                    }}
+                    className={`min-h-[36px] px-3.5 rounded-full font-label text-xs font-semibold transition-all duration-100 ${
+                      userProfile.units !== 'imperial'
+                        ? 'bg-primary text-on-primary shadow-xs'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    Metric
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={userProfile.units === 'imperial'}
+                    onClick={() => {
+                      if (userProfile.units !== 'imperial') {
+                        updateUserProfile({ units: 'imperial' });
+                        showToast('Measurement system: Imperial (lb, oz)');
+                      }
+                    }}
+                    className={`min-h-[36px] px-3.5 rounded-full font-label text-xs font-semibold transition-all duration-100 ${
+                      userProfile.units === 'imperial'
+                        ? 'bg-primary text-on-primary shadow-xs'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    Imperial
+                  </button>
+                </div>
               </div>
             </div>
             <p className="px-1 font-body text-xs text-on-surface-variant">

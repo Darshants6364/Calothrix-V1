@@ -600,38 +600,42 @@ export function CoachEditNutritionPlanView({
     <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
         {/* Contextual Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b border-outline-variant/70">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to client"
-            className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
-          >
-            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-          </button>
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-outline-variant/70">
+          <div className="justify-self-start">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to client"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+            >
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
 
-          <div className="flex flex-col items-center text-center min-w-0">
-            <h1 className="font-title text-[17px] font-semibold text-on-surface truncate">
+          <div className="justify-self-center flex flex-col items-center text-center min-w-0 max-w-full">
+            <h1 className="font-title text-[17px] font-semibold text-on-surface truncate max-w-full">
               Edit Nutrition Plan
             </h1>
-            <span className="font-label text-xs text-on-surface-variant truncate">
+            <span className="font-label text-xs text-on-surface-variant truncate max-w-full">
               {client.name}{client.weekLabel ? ` · ${client.weekLabel}` : ''}
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={handleAiAdjust}
-            disabled={aiLoading}
-            className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0 disabled:opacity-60"
-          >
-            {aiLoading ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-            )}
-            <span>{aiLoading ? 'Tuning' : 'AI Adjust'}</span>
-          </button>
+          <div className="justify-self-end">
+            <button
+              type="button"
+              onClick={handleAiAdjust}
+              disabled={aiLoading}
+              className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0 disabled:opacity-60"
+            >
+              {aiLoading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+              )}
+              <span>{aiLoading ? 'Tuning' : 'AI Adjust'}</span>
+            </button>
+          </div>
         </header>
 
         {/* Main Content */}
@@ -725,7 +729,7 @@ export function CoachEditNutritionPlanView({
                       type="button"
                       onClick={() => row.onChange(Math.max(row.min, row.value - 5))}
                       aria-label={`Decrease ${row.label} by 5g`}
-                      className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                      className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
                     >
                       <Minus className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -750,7 +754,7 @@ export function CoachEditNutritionPlanView({
                       type="button"
                       onClick={() => row.onChange(Math.min(row.max, row.value + 5))}
                       aria-label={`Increase ${row.label} by 5g`}
-                      className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                      className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
                     >
                       <Plus className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -908,7 +912,7 @@ export function CoachEditNutritionPlanView({
                                 type="button"
                                 onClick={() => handleRemoveOption(opt.id)}
                                 aria-label={`Remove ${opt.title}`}
-                                className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface transition-colors shrink-0"
+                                className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface transition-colors shrink-0"
                               >
                                 <X className="w-4 h-4" aria-hidden="true" />
                               </button>

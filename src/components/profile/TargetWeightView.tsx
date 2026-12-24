@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { useCalothrix } from '../../context/CalothrixContext';
 import type { CalothrixGoals } from '../../types/calothrix';
 
@@ -121,22 +121,24 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to Profile"
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="font-title text-lg font-semibold text-on-surface">Target weight</h1>
+          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface truncate">
+            Target weight
+          </h1>
 
           <button
             type="button"
             onClick={handleToggleEdit}
-            className={`px-4 h-10 rounded-full font-label text-sm font-semibold active:scale-95 transition-all duration-100 shrink-0 ${
+            className={`justify-self-end px-4 h-10 rounded-full font-label text-sm font-semibold active:scale-95 transition-all duration-100 shrink-0 ${
               isEditing
                 ? 'bg-primary text-on-primary hover:bg-secondary'
                 : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -163,7 +165,9 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
               className={`mt-1 inline-flex items-center px-3.5 py-1.5 rounded-lg bg-surface border border-outline-variant font-title text-[15px] font-semibold tabular-nums ${
                 weightDelta === null
                   ? 'text-on-surface-variant'
-                  : weightDelta <= 0
+                  : (currentGoalType === 'Gain weight'
+                      ? weightDelta >= 0
+                      : weightDelta <= 0)
                   ? 'text-brand-green'
                   : 'text-brand-coral'
               }`}
@@ -189,7 +193,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                     onChange={(e) => setTargetWeightInput(e.target.value)}
                     placeholder="Enter kg"
                     aria-label="Target weight"
-                    className="w-28 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                    className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
@@ -210,7 +214,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                     onChange={(e) => setCurrentWeightInput(e.target.value)}
                     placeholder="Enter kg"
                     aria-label="Current weight"
-                    className="w-28 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                    className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
@@ -233,16 +237,22 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                   Goal type
                 </span>
                 {isEditing ? (
-                  <select
-                    value={goalTypeInput}
-                    onChange={(e) => setGoalTypeInput(e.target.value as WeightGoalType)}
-                    aria-label="Goal type"
-                    className="min-w-0 max-w-[58%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
-                  >
-                    <option value="Lose weight">Lose weight</option>
-                    <option value="Maintain weight">Maintain weight</option>
-                    <option value="Gain weight">Gain weight</option>
-                  </select>
+                  <div className="relative min-w-0 max-w-[58%]">
+                    <select
+                      value={goalTypeInput}
+                      onChange={(e) => setGoalTypeInput(e.target.value as WeightGoalType)}
+                      aria-label="Goal type"
+                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                    >
+                      <option value="Lose weight">Lose weight</option>
+                      <option value="Maintain weight">Maintain weight</option>
+                      <option value="Gain weight">Gain weight</option>
+                    </select>
+                    <ChevronDown
+                      className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                  </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right">
                     {currentGoalType}
@@ -255,17 +265,23 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                   Weekly pace
                 </span>
                 {isEditing ? (
-                  <select
-                    value={paceInput}
-                    onChange={(e) => setPaceInput(e.target.value as WeeklyPace)}
-                    aria-label="Weekly pace"
-                    className="min-w-0 max-w-[58%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
-                  >
-                    <option value="0.25 kg / week">0.25 kg / week</option>
-                    <option value="0.5 kg / week">0.5 kg / week</option>
-                    <option value="0.75 kg / week">0.75 kg / week</option>
-                    <option value="1.0 kg / week">1.0 kg / week</option>
-                  </select>
+                  <div className="relative min-w-0 max-w-[58%]">
+                    <select
+                      value={paceInput}
+                      onChange={(e) => setPaceInput(e.target.value as WeeklyPace)}
+                      aria-label="Weekly pace"
+                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                    >
+                      <option value="0.25 kg / week">0.25 kg / week</option>
+                      <option value="0.5 kg / week">0.5 kg / week</option>
+                      <option value="0.75 kg / week">0.75 kg / week</option>
+                      <option value="1.0 kg / week">1.0 kg / week</option>
+                    </select>
+                    <ChevronDown
+                      className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                  </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
                     {currentPace}
@@ -285,15 +301,21 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                   Preferred unit
                 </span>
                 {isEditing ? (
-                  <select
-                    value={unitInput}
-                    onChange={(e) => setUnitInput(e.target.value as WeightUnitLabel)}
-                    aria-label="Preferred unit"
-                    className="min-w-0 max-w-[58%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
-                  >
-                    <option value="Kilograms (kg)">Kilograms (kg)</option>
-                    <option value="Pounds (lb)">Pounds (lb)</option>
-                  </select>
+                  <div className="relative min-w-0 max-w-[58%]">
+                    <select
+                      value={unitInput}
+                      onChange={(e) => setUnitInput(e.target.value as WeightUnitLabel)}
+                      aria-label="Preferred unit"
+                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                    >
+                      <option value="Kilograms (kg)">Kilograms (kg)</option>
+                      <option value="Pounds (lb)">Pounds (lb)</option>
+                    </select>
+                    <ChevronDown
+                      className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                  </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right">
                     {currentUnitLabel}

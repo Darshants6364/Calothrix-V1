@@ -886,17 +886,17 @@ export function ActiveSessionView({
 
   // Shared Top Session Bar
   const topSessionBar = (
-    <header className="flex items-center justify-between h-10">
+    <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 min-h-[44px]">
       <button
         type="button"
         onClick={onBack}
         aria-label="Minimise session"
-        className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+        className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
       >
         <ChevronDown className="w-5 h-5" aria-hidden="true" />
       </button>
 
-      <div className="h-10 px-4 rounded-full bg-primary text-on-primary flex items-center gap-2">
+      <div className="justify-self-center h-10 px-4 rounded-full bg-primary text-on-primary flex items-center gap-2">
         <span className="w-2 h-2 rounded-full bg-surface" aria-hidden="true" />
         <span className="font-mono text-[17px] leading-[22px] font-semibold tabular-nums">
           {formatTimerMMSS(elapsedSec)}
@@ -906,7 +906,7 @@ export function ActiveSessionView({
       <button
         type="button"
         onClick={() => setPhase('complete')}
-        className="h-10 px-4 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all"
+        className="justify-self-end h-10 px-4 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all"
       >
         Finish
       </button>
@@ -1001,7 +1001,7 @@ export function ActiveSessionView({
                   type="button"
                   onClick={() => setAddExerciseOpen(false)}
                   aria-label="Close exercise picker"
-                  className="w-8 h-8 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                  className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -1156,14 +1156,20 @@ export function ActiveSessionView({
 
         {/* Looping Exercise Preview Card (active set phase) */}
         {phase === 'active-set' && currentGuide && (() => {
-          const demoMedia =
-            userGender === 'Female'
-              ? currentGuide.female ?? currentGuide.male
-              : currentGuide.male ?? currentGuide.female;
-          const hasWorkingDemo =
-            Boolean(demoMedia?.start && demoMedia?.pull) &&
-            !failedDemoUrls[demoMedia!.start] &&
-            !failedDemoUrls[demoMedia!.pull];
+          const primaryDemo =
+            userGender === 'Female' ? currentGuide.female : currentGuide.male;
+          const secondaryDemo =
+            userGender === 'Female' ? currentGuide.male : currentGuide.female;
+          const isDemoValid = (m?: { start: string; pull: string }) =>
+            Boolean(m?.start && m?.pull) &&
+            !failedDemoUrls[m!.start] &&
+            !failedDemoUrls[m!.pull];
+          const demoMedia = isDemoValid(primaryDemo)
+            ? primaryDemo
+            : isDemoValid(secondaryDemo)
+            ? secondaryDemo
+            : undefined;
+          const hasWorkingDemo = Boolean(demoMedia);
           const isPull = demoPhase === 1;
 
           return (
@@ -1176,7 +1182,8 @@ export function ActiveSessionView({
                   <img
                     src={demoMedia.start}
                     alt={`${currentGuide.title} starting position`}
-                    referrerPolicy="no-referrer"
+                    loading="eager"
+                    decoding="async"
                     onError={() =>
                       setFailedDemoUrls((prev) => ({ ...prev, [demoMedia.start]: true }))
                     }
@@ -1187,7 +1194,8 @@ export function ActiveSessionView({
                   <img
                     src={demoMedia.pull}
                     alt={`${currentGuide.title} peak movement`}
-                    referrerPolicy="no-referrer"
+                    loading="eager"
+                    decoding="async"
                     onError={() =>
                       setFailedDemoUrls((prev) => ({ ...prev, [demoMedia.pull]: true }))
                     }
@@ -1397,7 +1405,7 @@ export function ActiveSessionView({
                           setWeightInput((prev) => Math.max(0, prev - 2.5))
                         }
                         aria-label="Decrease weight"
-                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-10 h-10 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
                         <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -1408,7 +1416,7 @@ export function ActiveSessionView({
                         type="button"
                         onClick={() => setWeightInput((prev) => prev + 2.5)}
                         aria-label="Increase weight"
-                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-10 h-10 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -1427,7 +1435,7 @@ export function ActiveSessionView({
                           setRepsInput((prev) => Math.max(1, prev - 1))
                         }
                         aria-label="Decrease reps"
-                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-10 h-10 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
                         <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -1438,7 +1446,7 @@ export function ActiveSessionView({
                         type="button"
                         onClick={() => setRepsInput((prev) => prev + 1)}
                         aria-label="Increase reps"
-                        className="w-9 h-9 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-10 h-10 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -1449,7 +1457,7 @@ export function ActiveSessionView({
                 <button
                   type="button"
                   onClick={handleLogActiveSet}
-                  className="h-10 rounded-full bg-primary text-on-primary font-title text-sm font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.98] transition-all"
+                  className="min-h-[44px] rounded-full bg-primary text-on-primary font-title text-sm font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.98] transition-all"
                 >
                   {editingSetId ? 'Save set' : 'Log set'}
                 </button>

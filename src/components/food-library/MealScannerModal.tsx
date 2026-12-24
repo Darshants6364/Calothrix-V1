@@ -771,7 +771,7 @@ export function MealScannerModal({
                 type="button"
                 onClick={() => setManualBarcodeOpen(false)}
                 aria-label="Close barcode input"
-                className="w-7 h-7 rounded-full flex items-center justify-center text-white/70 hover:text-white"
+                className="w-10 h-10 -mr-1.5 rounded-full flex items-center justify-center text-white/75 hover:text-white"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -805,7 +805,7 @@ export function MealScannerModal({
             <button
               type="button"
               onClick={handleResetScan}
-              className="font-label text-xs font-semibold text-brand-lime shrink-0 hover:underline"
+              className="min-h-[38px] px-2 -my-1 flex items-center font-label text-xs font-semibold text-brand-lime shrink-0 hover:underline"
             >
               Retry
             </button>
@@ -932,7 +932,7 @@ export function MealScannerModal({
             className="w-[68px] h-[68px] sm:w-[74px] sm:h-[74px] rounded-full border-[4px] border-white p-1 flex items-center justify-center active:scale-90 transition-transform disabled:opacity-60"
           >
             <span className="w-full h-full rounded-full bg-white flex items-center justify-center text-[#16171B]">
-              {analyzing && <Sparkles className="w-5 h-5 animate-pulse" aria-hidden="true" />}
+              {analyzing && <Sparkles className="w-5 h-5" aria-hidden="true" />}
             </span>
           </button>
 

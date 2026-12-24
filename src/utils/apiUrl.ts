@@ -16,9 +16,19 @@ export function apiUrl(path: string): string {
     : path;
 }
 
+export const NATIVE_OAUTH_REDIRECT_URL = 'com.calothrix.app://auth/callback';
+
 export function publicAppOrigin(): string {
   if (nativeApiBaseUrl && Capacitor.isNativePlatform()) {
     return nativeApiBaseUrl;
   }
   return typeof window !== 'undefined' ? window.location.origin : '';
 }
+
+export function oauthRedirectUrl(): string {
+  if (Capacitor.isNativePlatform()) {
+    return NATIVE_OAUTH_REDIRECT_URL;
+  }
+  return publicAppOrigin();
+}
+

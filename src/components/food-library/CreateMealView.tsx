@@ -390,7 +390,7 @@ export function CreateMealView({
                         }))
                       }
                       aria-label={`Remove ${item.name}`}
-                      className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface-container-low"
+                      className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface-container-low"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -461,7 +461,7 @@ export function CreateMealView({
           <button
             type="button"
             onClick={() => onOpenFoodPicker('default')}
-            className="w-full min-h-[48px] rounded-xl bg-primary text-on-primary font-label text-[15px] font-semibold hover:bg-secondary active:scale-[0.99] transition-all"
+            className="w-full min-h-[48px] rounded-full bg-primary text-on-primary font-label text-[15px] font-semibold hover:bg-secondary active:scale-[0.99] transition-all"
           >
             Add Food
           </button>
@@ -469,7 +469,7 @@ export function CreateMealView({
           <button
             type="button"
             onClick={handleSave}
-            className="w-full min-h-[48px] rounded-xl bg-primary text-on-primary font-label text-[15px] font-semibold hover:bg-secondary active:scale-[0.99] transition-all"
+            className="w-full min-h-[48px] rounded-full bg-primary text-on-primary font-label text-[15px] font-semibold hover:bg-secondary active:scale-[0.99] transition-all"
           >
             Save Meal
           </button>

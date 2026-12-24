@@ -12,6 +12,7 @@ import { TargetWeightView } from '../components/profile/TargetWeightView';
 import { WeeklyWorkoutGoalView } from '../components/profile/WeeklyWorkoutGoalView';
 import { useCalothrix } from '../context/CalothrixContext';
 import { flushState } from '../services/supabase';
+import { hasDualPortalAccess } from '../utils/authArchitecture';
 
 type ProfileSubView =
   | null
@@ -30,8 +31,9 @@ export function ProfilePage() {
     userId,
     accountRoles,
     trainerStatus,
+    memberSubscription,
+    isMemberSubscribed,
     switchPortal,
-    startUpgradeToTrainer,
     navigateTo,
     userProfile,
     trainerConnected,
@@ -41,6 +43,25 @@ export function ProfilePage() {
     showToast,
     signOut,
   } = useCalothrix();
+
+  const canSwitchToTrainerPortal = hasDualPortalAccess({
+    accountRoles,
+    trainerStatus,
+  });
+
+  const subscriptionSubtitle = (() => {
+    if (!isMemberSubscribed) {
+      return '7-day free trial · View Annual & Monthly plans';
+    }
+    if (memberSubscription.status === 'trialing') {
+      return memberSubscription.trialEndsAt
+        ? `Free trial active · Ends ${new Date(memberSubscription.trialEndsAt).toLocaleDateString()}`
+        : 'Free trial active · View plan details';
+    }
+    return memberSubscription.currentPeriodEnd
+      ? `Active membership · Renews ${new Date(memberSubscription.currentPeriodEnd).toLocaleDateString()}`
+      : 'Active membership · Manage plan';
+  })();
 
   const [activeSubView, setActiveSubView] = useState<ProfileSubView>(null);
   const [openDetailsInEditMode, setOpenDetailsInEditMode] = useState(false);
@@ -208,12 +229,12 @@ export function ProfilePage() {
                   {userProfile.plan || 'Free Plan'}
                 </span>
                 <span className="font-body text-xs text-[#A1A6B0] truncate">
-                  7-day free trial · View Annual &amp; Monthly plans
+                  {subscriptionSubtitle}
                 </span>
               </div>
             </div>
             <span className="px-3 py-1 rounded-full bg-brand-lime text-[#121316] font-label text-xs font-semibold shrink-0">
-              Plans
+              {isMemberSubscribed ? 'Active' : 'Plans'}
             </span>
           </button>
 
@@ -374,7 +395,7 @@ export function ProfilePage() {
                 </div>
               </button>
 
-              {accountRoles.includes('coach') && trainerStatus === 'approved' ? (
+              {canSwitchToTrainerPortal && (
                 <button
                   type="button"
                   onClick={() => void switchPortal('coach')}
@@ -386,33 +407,6 @@ export function ProfilePage() {
                     </span>
                     <span className="font-label text-[11px] font-medium text-on-surface-variant">
                       Switch to your Coach Dashboard
-                    </span>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
-                </button>
-              ) : trainerStatus === 'pending' ? (
-                <div className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left">
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-title text-[15px] font-semibold text-on-surface">
-                      Trainer application
-                    </span>
-                    <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                      Pending approval
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={startUpgradeToTrainer}
-                  className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
-                >
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-title text-[15px] font-semibold text-on-surface">
-                      Apply as a Trainer
-                    </span>
-                    <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                      Add free coaching tools to this account
                     </span>
                   </div>
                   <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />

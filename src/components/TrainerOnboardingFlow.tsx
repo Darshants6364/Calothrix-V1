@@ -11,6 +11,7 @@ import {
   EyeOff,
   FileUp,
   ImagePlus,
+  Loader2,
   Lock,
   Mail,
   ShieldCheck,
@@ -122,6 +123,7 @@ export function TrainerOnboardingFlow() {
     coachInfo,
     userProfile,
     oauth,
+    oauthPendingProvider,
     showToast,
   } = useCalothrix();
 
@@ -175,6 +177,17 @@ export function TrainerOnboardingFlow() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [authStep]);
+
+  useEffect(() => {
+    if (!isOAuthOnboarding) return;
+    const candidate = userProfile.name?.trim() ?? '';
+    if (!fullName && candidate && candidate !== 'Coach' && candidate !== 'New Coach') {
+      setFullName(candidate);
+    }
+    if (!photoPreviewUrl && userProfile.avatarUrl) {
+      setPhotoPreviewUrl(userProfile.avatarUrl);
+    }
+  }, [isOAuthOnboarding, userProfile.name, userProfile.avatarUrl, fullName, photoPreviewUrl]);
 
   useEffect(() => {
     if (!legalDialog) return;
@@ -542,20 +555,30 @@ export function TrainerOnboardingFlow() {
             <div className="w-full flex flex-col gap-2.5">
               <button
                 type="button"
+                disabled={Boolean(oauthPendingProvider)}
                 onClick={() => oauth('Google', 'coach', undefined, 'login')}
-                className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
+                className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all disabled:opacity-60"
               >
-                <GoogleIcon />
-                <span>Continue with Google</span>
+                {oauthPendingProvider === 'Google' ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" aria-hidden="true" />
+                ) : (
+                  <GoogleIcon />
+                )}
+                <span>{oauthPendingProvider === 'Google' ? 'Connecting to Google…' : 'Continue with Google'}</span>
               </button>
 
               <button
                 type="button"
+                disabled={Boolean(oauthPendingProvider)}
                 onClick={() => oauth('Apple', 'coach', undefined, 'login')}
-                className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
+                className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all disabled:opacity-60"
               >
-                <AppleIcon />
-                <span>Continue with Apple</span>
+                {oauthPendingProvider === 'Apple' ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" aria-hidden="true" />
+                ) : (
+                  <AppleIcon />
+                )}
+                <span>{oauthPendingProvider === 'Apple' ? 'Connecting to Apple…' : 'Continue with Apple'}</span>
               </button>
             </div>
           </main>
@@ -640,20 +663,30 @@ export function TrainerOnboardingFlow() {
             <div className="w-full flex flex-col gap-2.5">
               <button
                 type="button"
+                disabled={Boolean(oauthPendingProvider)}
                 onClick={() => oauth('Google', 'coach', undefined, 'signup')}
-                className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
+                className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all disabled:opacity-60"
               >
-                <GoogleIcon />
-                <span>Continue with Google</span>
+                {oauthPendingProvider === 'Google' ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" aria-hidden="true" />
+                ) : (
+                  <GoogleIcon />
+                )}
+                <span>{oauthPendingProvider === 'Google' ? 'Connecting to Google…' : 'Continue with Google'}</span>
               </button>
 
               <button
                 type="button"
+                disabled={Boolean(oauthPendingProvider)}
                 onClick={() => oauth('Apple', 'coach', undefined, 'signup')}
-                className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
+                className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all disabled:opacity-60"
               >
-                <AppleIcon />
-                <span>Continue with Apple</span>
+                {oauthPendingProvider === 'Apple' ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" aria-hidden="true" />
+                ) : (
+                  <AppleIcon />
+                )}
+                <span>{oauthPendingProvider === 'Apple' ? 'Connecting to Apple…' : 'Continue with Apple'}</span>
               </button>
             </div>
 
@@ -879,7 +912,7 @@ export function TrainerOnboardingFlow() {
                     type="button"
                     onClick={() => setShowCreatePw((prev) => !prev)}
                     aria-label={showCreatePw ? 'Hide password' : 'Show password'}
-                    className="absolute right-1 w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
+                    className="absolute right-1 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
                   >
                     {showCreatePw ? (
                       <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -890,7 +923,7 @@ export function TrainerOnboardingFlow() {
                 </div>
               </div>
 
-              <div className="flex items-start gap-2.5 pt-0.5">
+              <div className="flex items-start gap-2.5 pt-1">
                 <input
                   id="trainer-terms-checkbox"
                   type="checkbox"
@@ -899,7 +932,7 @@ export function TrainerOnboardingFlow() {
                     setTermsAccepted(e.target.checked);
                     if (createError) setCreateError('');
                   }}
-                  className="mt-0.5 w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary shrink-0 cursor-pointer"
+                  className="mt-0.5 w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary shrink-0 cursor-pointer"
                 />
                 <span className="font-body text-xs leading-4 text-on-surface-variant text-pretty">
                   <label htmlFor="trainer-terms-checkbox" className="cursor-pointer">
@@ -945,7 +978,7 @@ export function TrainerOnboardingFlow() {
               type="submit"
               className="w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all"
             >
-              Create Trainer Account
+              Continue
             </button>
             <p className="font-body text-xs text-on-surface-variant text-center">
               Already have a trainer account?{' '}
@@ -988,13 +1021,21 @@ export function TrainerOnboardingFlow() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (isOAuthOnboarding) {
+                    if (isOAuthOnboarding && accountRoles.includes('client')) {
+                      void switchPortal('client');
+                    } else if (isOAuthOnboarding) {
                       void cancelPendingOnboarding('trainer-signup');
                     } else {
                       setAuthStep(enteredViaSocial ? 'trainer-signup' : 'trainer-create-account');
                     }
                   }}
-                  aria-label={isOAuthOnboarding ? 'Back to trainer sign up' : 'Back to create account'}
+                  aria-label={
+                    isOAuthOnboarding && accountRoles.includes('client')
+                      ? 'Back to member portal'
+                      : isOAuthOnboarding
+                      ? 'Back to trainer sign up'
+                      : 'Back to create account'
+                  }
                   className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
                 >
                   <ArrowLeft className="w-5 h-5" aria-hidden="true" />
@@ -1006,7 +1047,7 @@ export function TrainerOnboardingFlow() {
               <button
                 type="button"
                 onClick={() => setAuthStep('trainer-onboarding-clients')}
-                className="justify-self-end font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors py-1 px-1"
+                className="justify-self-end min-h-[40px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
               >
                 Skip
               </button>
@@ -1099,7 +1140,7 @@ export function TrainerOnboardingFlow() {
               <button
                 type="button"
                 onClick={() => setAuthStep('trainer-onboarding-certification')}
-                className="justify-self-end font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors py-1 px-1"
+                className="justify-self-end min-h-[40px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
               >
                 Skip
               </button>
@@ -1208,7 +1249,7 @@ export function TrainerOnboardingFlow() {
               <button
                 type="button"
                 onClick={() => setAuthStep('trainer-onboarding-code')}
-                className="justify-self-end font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors py-1 px-1"
+                className="justify-self-end min-h-[40px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
               >
                 Skip
               </button>

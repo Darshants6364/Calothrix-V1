@@ -352,7 +352,7 @@ export function FoodDetailView({
         <button
           type="button"
           onClick={handleLog}
-          className="h-9 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
+          className="min-h-[40px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
         >
           <span>{logActionLabel}</span>
         </button>
@@ -395,7 +395,7 @@ export function FoodDetailView({
                 </span>
               )}
             </div>
-            <span className="font-label text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-full shrink-0">
+            <span className="max-w-[42%] truncate font-label text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-full shrink-0">
               {food.brand}
             </span>
           </div>
@@ -440,7 +440,7 @@ export function FoodDetailView({
                   id="serving-size-select"
                   value={selectedServingIdx}
                   onChange={(e) => setSelectedServingIdx(Number(e.target.value) || 0)}
-                  className="appearance-none w-full max-w-full truncate h-9 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
+                  className="appearance-none w-full max-w-full truncate h-10 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
                 >
                   {servingOptions.map((opt, idx) => (
                     <option key={`${opt.label}-${idx}`} value={idx}>
@@ -458,7 +458,7 @@ export function FoodDetailView({
             {/* Number of Servings */}
             <div className="py-3 flex items-center justify-between gap-4">
               <span className="font-body text-sm text-on-surface">Number of servings</span>
-              <div className="inline-flex items-center rounded-xl border border-outline-variant bg-surface-container-low h-9 overflow-hidden">
+              <div className="inline-flex items-center rounded-xl border border-outline-variant bg-surface-container-low h-10 overflow-hidden">
                 <button
                   type="button"
                   onClick={() =>
@@ -467,7 +467,7 @@ export function FoodDetailView({
                     )
                   }
                   aria-label="Decrease servings"
-                  className="w-9 h-full flex items-center justify-center text-on-surface-variant hover:text-on-surface active:bg-surface-container transition-colors"
+                  className="w-10 h-full flex items-center justify-center text-on-surface-variant hover:text-on-surface active:bg-surface-container transition-colors"
                 >
                   <Minus className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -482,7 +482,7 @@ export function FoodDetailView({
                     )
                   }
                   aria-label="Increase servings"
-                  className="w-9 h-full flex items-center justify-center text-on-surface-variant hover:text-on-surface active:bg-surface-container transition-colors"
+                  className="w-10 h-full flex items-center justify-center text-on-surface-variant hover:text-on-surface active:bg-surface-container transition-colors"
                 >
                   <Plus className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -499,7 +499,7 @@ export function FoodDetailView({
                   id="meal-type-select"
                   value={mealSlot}
                   onChange={(e) => setMealSlot(e.target.value as MealSlot)}
-                  className="appearance-none h-9 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
+                  className="appearance-none h-10 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
                 >
                   {MEAL_OPTIONS.map((opt) => (
                     <option key={opt.slot} value={opt.slot}>

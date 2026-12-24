@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, Dumbbell, Flame, Plus, Timer, Trophy, X } from 'lucide-react';
+import { Calendar, ChevronDown, Dumbbell, Flame, Plus, Timer, Trophy, X } from 'lucide-react';
 import { TrackerHeader } from '../components/TrackerHeader';
 import { WeekStreakStrip } from '../components/WeekStreakStrip';
 import { addDays, formatDatedSectionTitle, getSundayOfWeek, toISODate, useCalothrix } from '../context/CalothrixContext';
@@ -845,7 +845,7 @@ export function ActivityPage() {
                 type="button"
                 onClick={() => setCalendarOpen(false)}
                 aria-label="Close calendar"
-                className="w-9 h-9 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center"
+                className="w-10 h-10 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -914,7 +914,7 @@ export function ActivityPage() {
                 type="button"
                 onClick={() => setTrackModalOpen(false)}
                 aria-label="Close"
-                className="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
+                className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -992,7 +992,7 @@ export function ActivityPage() {
                 type="button"
                 onClick={() => setLogModalOpen(false)}
                 aria-label="Close"
-                className="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
+                className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1014,18 +1014,24 @@ export function ActivityPage() {
               <div className="grid grid-cols-2 gap-3">
                 <label className="flex flex-col gap-1">
                   <span className="font-label text-xs font-semibold text-on-surface-variant">Muscle group</span>
-                  <select
-                    value={logMuscle}
-                    onChange={(e) => setLogMuscle(e.target.value)}
-                    className="w-full rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
-                  >
-                    <option value="Chest">Chest</option>
-                    <option value="Back">Back</option>
-                    <option value="Shoulders">Shoulders</option>
-                    <option value="Legs">Legs</option>
-                    <option value="Triceps">Triceps</option>
-                    <option value="Cardio">Cardio</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={logMuscle}
+                      onChange={(e) => setLogMuscle(e.target.value)}
+                      className="appearance-none w-full rounded-xl border border-outline-variant bg-surface-container-low px-3 pr-9 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+                    >
+                      <option value="Chest">Chest</option>
+                      <option value="Back">Back</option>
+                      <option value="Shoulders">Shoulders</option>
+                      <option value="Legs">Legs</option>
+                      <option value="Triceps">Triceps</option>
+                      <option value="Cardio">Cardio</option>
+                    </select>
+                    <ChevronDown
+                      className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                  </div>
                 </label>
 
                 <label className="flex flex-col gap-1">

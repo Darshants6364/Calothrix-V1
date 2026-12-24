@@ -586,7 +586,7 @@ export function EditDayView({
                         type="button"
                         onClick={() => setRevealedDeleteId(ex.id)}
                         aria-label={`Remove ${ex.name}`}
-                        className="w-9 h-9 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low flex items-center justify-center shrink-0 transition-colors"
+                        className="w-10 h-10 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low flex items-center justify-center shrink-0 transition-colors"
                       >
                         <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -600,7 +600,7 @@ export function EditDayView({
                               key={preset}
                               type="button"
                               onClick={() => handleSaveSets(ex.id, preset)}
-                              className={`px-2.5 py-1 rounded-full font-mono text-xs font-semibold tabular-nums transition-colors ${
+                              className={`min-h-[36px] px-3 py-1.5 rounded-full font-mono text-xs font-semibold tabular-nums transition-colors ${
                                 formatCompactSets(ex.setsReps) === preset
                                   ? 'bg-primary text-on-primary'
                                   : 'bg-surface-container-low text-on-surface hover:bg-surface-container'
@@ -622,11 +622,11 @@ export function EditDayView({
                             value={customSetsDraft}
                             onChange={(e) => setCustomSetsDraft(e.target.value)}
                             placeholder="e.g. 4 × 8"
-                            className="flex-1 min-w-0 rounded-xl border border-outline-variant bg-surface-container-low px-3 py-1.5 font-mono text-xs text-on-surface focus:outline-none focus:border-primary"
+                            className="flex-1 min-w-0 min-h-[38px] rounded-xl border border-outline-variant bg-surface-container-low px-3 py-1.5 font-mono text-xs text-on-surface focus:outline-none focus:border-primary"
                           />
                           <button
                             type="submit"
-                            className="px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary"
+                            className="min-h-[38px] px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary"
                           >
                             Apply
                           </button>

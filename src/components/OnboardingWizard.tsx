@@ -1,7 +1,7 @@
 import { getInviteFromLocation } from '../services/invites';
 import { errorText } from '../services/supabase';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, Eye, EyeOff, User, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Eye, EyeOff, Loader2, User, X } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
 import type { CalothrixGoals } from '../types/calothrix';
 
@@ -106,6 +106,7 @@ export function OnboardingWizard() {
     isOAuthOnboarding,
     userProfile,
     oauth,
+    oauthPendingProvider,
   } = useCalothrix();
 
   // Collected Onboarding State
@@ -393,29 +394,14 @@ export function OnboardingWizard() {
         <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
-              <div className="justify-self-start">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isOAuthOnboarding) {
-                      void cancelPendingOnboarding('signup');
-                    } else {
-                      setAuthStep('signup');
-                    }
-                  }}
-                  aria-label="Back to sign up"
-                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
-                >
-                  <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-                </button>
-              </div>
+              <div aria-hidden="true" />
               <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface">
                 Welcome
               </h1>
               <button
                 type="button"
                 onClick={() => setAuthStep('onboarding-goals')}
-                className="justify-self-end font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface py-1 px-1"
+                className="justify-self-end min-h-[40px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
               >
                 Skip
               </button>
@@ -435,7 +421,7 @@ export function OnboardingWizard() {
                 <User className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
                 <input
                   type="text"
-                  autoFocus
+                  autoComplete="given-name"
                   value={name}
                   onChange={(e) => {
                     setName(e.target.value);
@@ -672,7 +658,7 @@ export function OnboardingWizard() {
               <div aria-hidden="true" />
             </header>
 
-            <ProgressSegments filled={5} />
+            <ProgressSegments filled={6} />
 
             <main className="flex flex-col gap-6 pt-2">
               <div className="flex flex-col gap-1.5">
@@ -814,13 +800,13 @@ export function OnboardingWizard() {
                   setTrainerCode('');
                   setAuthStep('onboarding-about');
                 }}
-                className="justify-self-end font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors py-1 px-1"
+                className="justify-self-end min-h-[40px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
               >
                 Skip
               </button>
             </header>
 
-            <ProgressSegments filled={2} />
+            <ProgressSegments filled={3} />
 
             <main className="flex flex-col gap-5 pt-2">
               <div className="flex flex-col gap-1.5">
@@ -902,7 +888,7 @@ export function OnboardingWizard() {
               <div aria-hidden="true" />
             </header>
 
-            <ProgressSegments filled={3} />
+            <ProgressSegments filled={4} />
 
             <main className="flex flex-col gap-5 pt-2">
               <h2 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
@@ -975,18 +961,24 @@ export function OnboardingWizard() {
                 >
                   Where do you live?
                 </label>
-                <select
-                  id="onboarding-country-select"
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="w-full min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
-                >
-                  {COUNTRIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative flex items-center">
+                  <select
+                    id="onboarding-country-select"
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className="w-full min-h-12 pl-4 pr-10 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm appearance-none focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  >
+                    {COUNTRIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-3.5"
+                    aria-hidden="true"
+                  />
+                </div>
               </div>
             </main>
           </div>
@@ -1027,7 +1019,7 @@ export function OnboardingWizard() {
               <div aria-hidden="true" />
             </header>
 
-            <ProgressSegments filled={4} />
+            <ProgressSegments filled={5} />
 
             <main className="flex flex-col gap-6 pt-2">
               <div className="flex items-center justify-between gap-3">
@@ -1043,7 +1035,7 @@ export function OnboardingWizard() {
                     type="button"
                     aria-pressed={isMetric}
                     onClick={() => switchUnitMode(true)}
-                    className={`min-h-8 px-3 rounded-full font-label text-xs font-semibold transition-colors ${
+                    className={`min-h-[38px] px-3.5 rounded-full font-label text-xs font-semibold transition-colors ${
                       isMetric
                         ? 'bg-surface text-on-surface shadow-sm'
                         : 'text-on-surface-variant'
@@ -1055,7 +1047,7 @@ export function OnboardingWizard() {
                     type="button"
                     aria-pressed={!isMetric}
                     onClick={() => switchUnitMode(false)}
-                    className={`min-h-8 px-3 rounded-full font-label text-xs font-semibold transition-colors ${
+                    className={`min-h-[38px] px-3.5 rounded-full font-label text-xs font-semibold transition-colors ${
                       !isMetric
                         ? 'bg-surface text-on-surface shadow-sm'
                         : 'text-on-surface-variant'
@@ -1234,7 +1226,7 @@ export function OnboardingWizard() {
               <div aria-hidden="true" />
             </header>
 
-            <ProgressSegments filled={6} dark />
+            <ProgressSegments filled={isOAuthOnboarding ? 7 : 6} dark />
 
             <main className="flex flex-col gap-5 pt-2">
               <div className="flex flex-col gap-1.5">
@@ -1496,39 +1488,49 @@ export function OnboardingWizard() {
             <div className="flex flex-col gap-3">
               <button
                 type="button"
+                disabled={Boolean(oauthPendingProvider)}
                 onClick={() => handleSocialCreate('Google')}
-                className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low transition-colors disabled:opacity-60"
               >
-                <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
-                  <path
-                    fill="#4285F4"
-                    d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97Z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-                  />
-                </svg>
-                <span>Continue with Google</span>
+                {oauthPendingProvider === 'Google' ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" aria-hidden="true" />
+                ) : (
+                  <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97Z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                    />
+                  </svg>
+                )}
+                <span>{oauthPendingProvider === 'Google' ? 'Connecting to Google…' : 'Continue with Google'}</span>
               </button>
 
               <button
                 type="button"
+                disabled={Boolean(oauthPendingProvider)}
                 onClick={() => handleSocialCreate('Apple')}
-                className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low transition-colors disabled:opacity-60"
               >
-                <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-current" aria-hidden="true">
-                  <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.08ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z" />
-                </svg>
-                <span>Continue with Apple</span>
+                {oauthPendingProvider === 'Apple' ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" aria-hidden="true" />
+                ) : (
+                  <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-current" aria-hidden="true">
+                    <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.08ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z" />
+                  </svg>
+                )}
+                <span>{oauthPendingProvider === 'Apple' ? 'Connecting to Apple…' : 'Continue with Apple'}</span>
               </button>
             </div>
 

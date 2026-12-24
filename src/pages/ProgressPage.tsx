@@ -736,7 +736,7 @@ export function ProgressPage() {
               <button
                 type="button"
                 onClick={() => setProfileOpen(true)}
-                className="py-3 font-label text-sm font-semibold text-[#0062CC] text-center hover:underline"
+                className="min-h-[44px] inline-flex items-center justify-center py-2.5 font-label text-sm font-semibold text-brand-blue-dark text-center hover:underline"
               >
                 Manage my goals
               </button>
@@ -996,7 +996,7 @@ export function ProgressPage() {
                 type="button"
                 onClick={() => setSelectedCheckInId(null)}
                 aria-label="Close"
-                className="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
+                className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

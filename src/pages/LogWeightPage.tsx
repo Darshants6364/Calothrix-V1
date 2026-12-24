@@ -177,21 +177,21 @@ export function LogWeightPage() {
     <div className="min-h-[100dvh] overflow-x-clip pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-surface-page text-on-surface flex flex-col max-w-md mx-auto lg:my-6 lg:min-h-[680px] lg:rounded-3xl lg:border lg:border-outline-variant lg:overflow-hidden lg:shadow-sm">
       {/* Top Header + Form */}
       <div>
-        <header className="sticky top-0 z-20 bg-surface px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 flex items-center justify-between border-b border-outline-variant">
+        <header className="sticky top-0 z-20 bg-surface px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-outline-variant">
           <button
             type="button"
             onClick={handleCancel}
             aria-label="Cancel and go back"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_1px_3px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+            className="justify-self-start inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_1px_3px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
-          <h1 className="font-title text-lg font-semibold text-on-surface">Add Weight</h1>
+          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface">Add Weight</h1>
           <button
             type="button"
             onClick={handleSave}
             aria-label="Save weight entry"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_1px_3px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+            className="justify-self-end inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_1px_3px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
           >
             <Check className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -235,7 +235,7 @@ export function LogWeightPage() {
                   handleToggleUnit();
                 }}
                 aria-label="Toggle weight unit"
-                className="font-body text-[17px] leading-none font-medium text-brand-blue hover:underline"
+                className="min-h-[40px] px-2 -mr-2 rounded-lg inline-flex items-center justify-center font-body text-[17px] leading-none font-medium text-brand-blue hover:underline"
               >
                 {unit}
               </button>
@@ -247,7 +247,7 @@ export function LogWeightPage() {
             <label htmlFor="log-weight-date" className="font-title text-[15px] font-medium text-on-surface">
               Date
             </label>
-            <div className="relative">
+            <div className="relative min-h-[40px] px-2 -mr-2 rounded-lg inline-flex items-center">
               <span className="font-body text-[17px] leading-none font-medium text-brand-blue">
                 {formattedDate}
               </span>
@@ -314,7 +314,7 @@ export function LogWeightPage() {
                 type="button"
                 onClick={handleRemovePhoto}
                 aria-label="Remove photo"
-                className="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

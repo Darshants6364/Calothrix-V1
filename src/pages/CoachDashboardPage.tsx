@@ -1,4 +1,4 @@
-import { backend, errorText, getNetwork, listMessages, loadState, packMedia, saveState, sendMessage, useRemoteList } from '../services/supabase';
+import { backend, errorText, flushState, getNetwork, listMessages, loadState, packMedia, saveState, sendMessage, useRemoteList } from '../services/supabase';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -44,7 +44,7 @@ import {
 } from '../utils/recipeMedia';
 import { CalothrixLogo } from '../components/Icons';
 import { useCalothrix } from '../context/CalothrixContext';
-import { shouldAllowCoachWorkspaceSync } from '../utils/authArchitecture';
+import { hasDualPortalAccess, shouldAllowCoachWorkspaceSync } from '../utils/authArchitecture';
 import {
   buildLiveUserClient,
   createClientFromRequest,
@@ -363,6 +363,21 @@ export function CoachDashboardPage() {
       window.removeEventListener('pagehide', syncNow);
     };
   }, [userId, canSyncCoachWorkspace, workspace, workspaceReady, coachInfo]);
+
+  const flushCoachWorkspace = async () => {
+    if (!canSyncCoachWorkspace || !userId || !workspaceReady) return;
+    const payload: StoredCoachWorkspace = {
+      ...latestWorkspaceRef.current,
+      coachInfo: coachInfo.inviteCode ? coachInfo : latestWorkspaceRef.current.coachInfo,
+    };
+    await saveState(userId, 'workspace', payload).catch(() => {});
+    await flushState(userId).catch(() => {});
+  };
+
+  const canSwitchToMemberPortal = hasDualPortalAccess({
+    accountRoles,
+    trainerStatus,
+  });
 
   const allClients: CoachClient[] = useMemo(() => cloudNetwork.filter((link) => link.coach_id === userId).map((link) => {
     const own = workspace.rosterClients.find((client) => client.id === link.client_id);
@@ -1823,7 +1838,7 @@ export function CoachDashboardPage() {
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Clear client search"
-                      className="absolute right-1.5 w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+                      className="absolute right-0.5 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -2167,7 +2182,7 @@ export function CoachDashboardPage() {
                             aria-selected={isActive}
                             aria-label={`View request ${idx + 1} of ${pendingRequests.length}: ${req.name}`}
                             onClick={() => handleScrollToRequest(idx)}
-                            className="p-1.5 inline-flex items-center justify-center"
+                            className="min-w-[32px] min-h-[36px] inline-flex items-center justify-center"
                           >
                             <span
                               className={`block h-1.5 rounded-full transition-all duration-200 ${
@@ -2425,9 +2440,15 @@ export function CoachDashboardPage() {
             onOpenInvite={handleOpenInvitePage}
             codeCopied={chipCopied}
             onSwitchToMember={
-              accountRoles.includes('client') ? () => void switchPortal('client') : undefined
+              canSwitchToMemberPortal
+                ? () => {
+                    void flushCoachWorkspace().then(() => switchPortal('client'));
+                  }
+                : undefined
             }
-            onSignOut={signOut}
+            onSignOut={() => {
+              void flushCoachWorkspace().then(() => signOut());
+            }}
             onShowToast={showToast}
           />
         )}

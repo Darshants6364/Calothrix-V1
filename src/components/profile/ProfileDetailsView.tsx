@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Camera } from 'lucide-react';
+import { ArrowLeft, Camera, ChevronDown } from 'lucide-react';
 import { useCalothrix } from '../../context/CalothrixContext';
 import type { UserProfile } from '../../types/calothrix';
 
@@ -162,22 +162,24 @@ export function ProfileDetailsView({
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to Profile"
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="font-title text-lg font-semibold text-on-surface">Personal details</h1>
+          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface truncate">
+            Personal details
+          </h1>
 
           <button
             type="button"
             onClick={handleToggleEdit}
-            className={`px-4 h-10 rounded-full font-label text-sm font-semibold active:scale-95 transition-all duration-100 shrink-0 ${
+            className={`justify-self-end px-4 h-10 rounded-full font-label text-sm font-semibold active:scale-95 transition-all duration-100 shrink-0 ${
               isEditing
                 ? 'bg-primary text-on-primary hover:bg-secondary'
                 : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -220,9 +222,9 @@ export function ProfileDetailsView({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     aria-label="Change profile photo"
-                    className="absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface-page flex items-center justify-center active:scale-95 transition-transform"
+                    className="absolute -bottom-1 -right-1 w-10 h-10 rounded-full bg-primary text-on-primary border-2 border-surface-page flex items-center justify-center active:scale-95 transition-transform"
                   >
-                    <Camera className="w-[15px] h-[15px]" aria-hidden="true" />
+                    <Camera className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </>
               )}
@@ -238,10 +240,12 @@ export function ProfileDetailsView({
               <button
                 type="button"
                 onClick={() => navigateTo('weight', { returnTo: 'today' })}
-                className={`mt-1 inline-flex items-center px-3.5 py-1.5 rounded-lg bg-surface border border-outline-variant font-title text-[15px] font-semibold tabular-nums hover:bg-surface-container-low transition-colors ${
+                className={`mt-1 inline-flex items-center min-h-[40px] px-3.5 py-1.5 rounded-lg bg-surface border border-outline-variant font-title text-[15px] font-semibold tabular-nums hover:bg-surface-container-low transition-colors ${
                   weightDelta === null
                     ? 'text-on-surface-variant'
-                    : weightDelta <= 0
+                    : (goals.weightGoalType === 'Gain weight'
+                        ? weightDelta >= 0
+                        : weightDelta <= 0)
                     ? 'text-brand-green'
                     : 'text-brand-coral'
                 }`}
@@ -266,7 +270,7 @@ export function ProfileDetailsView({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     aria-label="Name"
-                    className="min-w-0 flex-1 max-w-[58%] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                    className="min-w-0 flex-1 max-w-[58%] min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
@@ -285,7 +289,7 @@ export function ProfileDetailsView({
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     aria-label="Username"
-                    className="min-w-0 flex-1 max-w-[58%] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                    className="min-w-0 flex-1 max-w-[58%] min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
@@ -326,16 +330,22 @@ export function ProfileDetailsView({
                   Gender
                 </span>
                 {isEditing ? (
-                  <select
-                    value={gender}
-                    onChange={(e) => setGender(e.target.value as UserProfile['gender'])}
-                    aria-label="Gender"
-                    className="min-w-0 max-w-[58%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
-                  >
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                  </select>
+                  <div className="relative max-w-[58%]">
+                    <select
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value as UserProfile['gender'])}
+                      aria-label="Gender"
+                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                    <ChevronDown
+                      className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                  </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right">
                     {userProfile.gender}
@@ -354,7 +364,7 @@ export function ProfileDetailsView({
                     onChange={(e) => setDob(e.target.value)}
                     placeholder="e.g. 14 Aug 1996"
                     aria-label="Date of birth"
-                    className="w-36 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                    className="w-36 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
@@ -374,7 +384,7 @@ export function ProfileDetailsView({
                     onChange={(e) => setHeight(e.target.value)}
                     placeholder="e.g. 178 cm"
                     aria-label="Height"
-                    className="w-28 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                    className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
@@ -395,7 +405,7 @@ export function ProfileDetailsView({
                     onChange={(e) => setWeight(e.target.value)}
                     placeholder="Enter kg"
                     aria-label="Current weight"
-                    className="w-28 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                    className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
@@ -409,22 +419,28 @@ export function ProfileDetailsView({
                   Activity level
                 </span>
                 {isEditing ? (
-                  <select
-                    value={activityLevel}
-                    onChange={(e) => setActivityLevel(e.target.value)}
-                    aria-label="Activity level"
-                    className="min-w-0 max-w-[58%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
-                  >
-                    <option value="">Not set</option>
-                    {activityLevel && !ACTIVITY_OPTIONS.includes(activityLevel) && (
-                      <option value={activityLevel}>{activityLevel}</option>
-                    )}
-                    {ACTIVITY_OPTIONS.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative min-w-0 max-w-[58%]">
+                    <select
+                      value={activityLevel}
+                      onChange={(e) => setActivityLevel(e.target.value)}
+                      aria-label="Activity level"
+                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                    >
+                      <option value="">Not set</option>
+                      {activityLevel && !ACTIVITY_OPTIONS.includes(activityLevel) && (
+                        <option value={activityLevel}>{activityLevel}</option>
+                      )}
+                      {ACTIVITY_OPTIONS.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                  </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right">
                     {userProfile.activityLevel || 'Not set'}

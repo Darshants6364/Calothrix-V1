@@ -274,12 +274,12 @@ export function WeightPage() {
         onBack={() => navigateTo(weightReturnPage)}
         backLabel={backLabel}
         rightSlot={
-          <div className="flex items-center rounded-full border border-outline-variant bg-surface p-1 gap-1 shrink-0">
+          <div className="flex items-center rounded-full border border-outline-variant bg-surface p-0.5 gap-1 shrink-0">
             <button
               type="button"
               onClick={handleShare}
               aria-label="Share weight progress"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-100"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-100"
             >
               <Share className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -287,7 +287,7 @@ export function WeightPage() {
               type="button"
               onClick={handleOpenAddWeight}
               aria-label="Add weight"
-              className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100"
+              className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -541,7 +541,7 @@ export function WeightPage() {
                 type="button"
                 onClick={handleExportEntries}
                 aria-label="Export entries"
-                className="w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-100"
+                className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-100"
               >
                 <Upload className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -644,7 +644,7 @@ export function WeightPage() {
                 type="button"
                 onClick={() => setRangePickerOpen(false)}
                 aria-label="Close"
-                className="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
+                className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { useCalothrix } from '../../context/CalothrixContext';
 import type { CalothrixGoals } from '../../types/calothrix';
 
@@ -69,22 +69,24 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to Profile"
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="font-title text-lg font-semibold text-on-surface">Daily hydration</h1>
+          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface truncate">
+            Daily hydration
+          </h1>
 
           <button
             type="button"
             onClick={handleToggleEdit}
-            className={`px-4 h-10 rounded-full font-label text-sm font-semibold active:scale-95 transition-all duration-100 shrink-0 ${
+            className={`justify-self-end px-4 h-10 rounded-full font-label text-sm font-semibold active:scale-95 transition-all duration-100 shrink-0 ${
               isEditing
                 ? 'bg-primary text-on-primary hover:bg-secondary'
                 : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -128,7 +130,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                     value={dailyGoalInput}
                     onChange={(e) => setDailyGoalInput(e.target.value)}
                     aria-label="Daily goal"
-                    className="w-28 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                    className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
@@ -142,17 +144,23 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                   Default cup size
                 </span>
                 {isEditing ? (
-                  <select
-                    value={cupSizeInput}
-                    onChange={(e) => setCupSizeInput(e.target.value)}
-                    aria-label="Default cup size"
-                    className="min-w-0 max-w-[58%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
-                  >
-                    <option value="200 ml">200 ml</option>
-                    <option value="250 ml">250 ml</option>
-                    <option value="350 ml">350 ml</option>
-                    <option value="500 ml">500 ml</option>
-                  </select>
+                  <div className="relative min-w-0 max-w-[58%]">
+                    <select
+                      value={cupSizeInput}
+                      onChange={(e) => setCupSizeInput(e.target.value)}
+                      aria-label="Default cup size"
+                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                    >
+                      <option value="200 ml">200 ml</option>
+                      <option value="250 ml">250 ml</option>
+                      <option value="350 ml">350 ml</option>
+                      <option value="500 ml">500 ml</option>
+                    </select>
+                    <ChevronDown
+                      className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                  </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
                     {`${cupSizeMl} ml`}
@@ -165,15 +173,21 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                   Preferred unit
                 </span>
                 {isEditing ? (
-                  <select
-                    value={unitInput}
-                    onChange={(e) => setUnitInput(e.target.value as HydrationUnit)}
-                    aria-label="Preferred unit"
-                    className="min-w-0 max-w-[58%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
-                  >
-                    <option value="Milliliters (ml)">Milliliters (ml)</option>
-                    <option value="Fluid ounces (oz)">Fluid ounces (oz)</option>
-                  </select>
+                  <div className="relative min-w-0 max-w-[58%]">
+                    <select
+                      value={unitInput}
+                      onChange={(e) => setUnitInput(e.target.value as HydrationUnit)}
+                      aria-label="Preferred unit"
+                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                    >
+                      <option value="Milliliters (ml)">Milliliters (ml)</option>
+                      <option value="Fluid ounces (oz)">Fluid ounces (oz)</option>
+                    </select>
+                    <ChevronDown
+                      className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                  </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right">
                     {hydrationUnit}
@@ -186,17 +200,23 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                   Workout day boost
                 </span>
                 {isEditing ? (
-                  <select
-                    value={boostInput}
-                    onChange={(e) => setBoostInput(e.target.value)}
-                    aria-label="Workout day boost"
-                    className="min-w-0 max-w-[58%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
-                  >
-                    <option value="Off">Off</option>
-                    <option value="+250 ml">+250 ml</option>
-                    <option value="+500 ml">+500 ml</option>
-                    <option value="+750 ml">+750 ml</option>
-                  </select>
+                  <div className="relative min-w-0 max-w-[58%]">
+                    <select
+                      value={boostInput}
+                      onChange={(e) => setBoostInput(e.target.value)}
+                      aria-label="Workout day boost"
+                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                    >
+                      <option value="Off">Off</option>
+                      <option value="+250 ml">+250 ml</option>
+                      <option value="+500 ml">+500 ml</option>
+                      <option value="+750 ml">+750 ml</option>
+                    </select>
+                    <ChevronDown
+                      className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                  </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
                     {formatBoost(workoutDayBoostMl)}

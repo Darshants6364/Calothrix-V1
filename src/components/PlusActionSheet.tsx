@@ -65,7 +65,7 @@ export function PlusActionSheet() {
             type="button"
             onClick={() => setPlusSheetOpen(false)}
             aria-label="Close quick actions"
-            className="absolute right-0 top-0.5 inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
+            className="absolute right-0 top-0 inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -124,7 +124,7 @@ export function PlusActionSheet() {
               setPlusSheetOpen(false);
               navigateTo('water');
             }}
-            className="w-full flex items-center justify-between py-3.5 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
+            className="w-full min-h-[48px] flex items-center justify-between py-3.5 px-2 text-left hover:bg-surface-container-low rounded-lg transition-colors"
           >
             <span className="flex items-center gap-3">
               <Droplets className="w-5 h-5 text-brand-sky fill-brand-sky/30" aria-hidden="true" />
@@ -144,7 +144,7 @@ export function PlusActionSheet() {
                   : undefined
               );
             }}
-            className="w-full flex items-center justify-between py-3.5 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
+            className="w-full min-h-[48px] flex items-center justify-between py-3.5 px-2 text-left hover:bg-surface-container-low rounded-lg transition-colors"
           >
             <span className="flex items-center gap-3">
               <Scale className="w-5 h-5 text-brand-green" aria-hidden="true" />
@@ -159,7 +159,7 @@ export function PlusActionSheet() {
               setPlusSheetOpen(false);
               navigateTo('workout');
             }}
-            className="w-full flex items-center justify-between py-3.5 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
+            className="w-full min-h-[48px] flex items-center justify-between py-3.5 px-2 text-left hover:bg-surface-container-low rounded-lg transition-colors"
           >
             <span className="flex items-center gap-3">
               <Flame className="w-5 h-5 text-brand-coral fill-brand-coral/30" aria-hidden="true" />

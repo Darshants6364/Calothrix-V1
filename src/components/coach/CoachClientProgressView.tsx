@@ -178,27 +178,29 @@ export function CoachClientProgressView({
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
       <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
         {/* Contextual Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 grid grid-cols-[auto_1fr_auto] items-center gap-3 border-b border-outline-variant/70">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to client detail"
-            className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
-          >
-            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-          </button>
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-outline-variant/70">
+          <div className="justify-self-start">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to client detail"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+            >
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
 
-          <div className="flex flex-col items-center text-center min-w-0">
-            <h1 className="font-title text-[17px] font-semibold text-on-surface truncate leading-tight">
+          <div className="justify-self-center flex flex-col items-center text-center min-w-0 max-w-full">
+            <h1 className="font-title text-[17px] font-semibold text-on-surface truncate leading-tight max-w-full">
               Client Progress
             </h1>
-            <span className="font-label text-xs font-medium text-on-surface-variant truncate">
+            <span className="font-label text-xs font-medium text-on-surface-variant truncate max-w-full">
               {client.name}
             </span>
           </div>
 
           <span
-            className={`font-label text-xs font-semibold whitespace-nowrap ${
+            className={`justify-self-end text-right font-label text-xs font-semibold whitespace-nowrap ${
               client.status === 'review'
                 ? 'text-brand-coral'
                 : client.status === 'ontrack'
@@ -303,7 +305,9 @@ export function CoachClientProgressView({
                     {client.currentWeightKg > 0 && (
                       <span
                         className={`font-mono text-xs font-semibold tabular-nums ${
-                          weightChart.delta <= 0 ? 'text-brand-green' : 'text-brand-coral'
+                          (stats.isGain ? weightChart.delta >= 0 : weightChart.delta <= 0)
+                            ? 'text-brand-green'
+                            : 'text-brand-coral'
                         }`}
                       >
                         {weightChart.delta > 0 ? '+' : ''}

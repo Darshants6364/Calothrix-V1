@@ -10,6 +10,7 @@ import {
   evaluateSubscriptionEntitlement,
   formatSupabaseApiError,
   getDefaultSubscriptionSummary,
+  isPlaceholderDisplayName,
   normalizeRoles,
   normalizeTrainerStatus,
   type AccountRole,
@@ -826,11 +827,37 @@ async function fetchVerifiedAccountContext(
   }
 
   const metaName =
-    typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : '';
+    typeof user.user_metadata?.full_name === 'string'
+      ? user.user_metadata.full_name.trim()
+      : typeof user.user_metadata?.name === 'string'
+      ? user.user_metadata.name.trim()
+      : '';
+  const storedClientName =
+    typeof legacyClientPayload?.userProfile?.name === 'string'
+      ? legacyClientPayload.userProfile.name.trim()
+      : '';
+  const accountDisplayName =
+    typeof account?.display_name === 'string' ? account.display_name.trim() : '';
+
+  const nonPlaceholder = (candidate: string) =>
+    !isPlaceholderDisplayName(candidate) ? candidate : '';
+
   const displayName =
-    (typeof account?.display_name === 'string' && account.display_name.trim()) ||
-    metaName ||
-    deriveDisplayNameFromEmail(email, roles.includes('coach') && !roles.includes('client') ? 'Coach' : 'Member');
+    nonPlaceholder(accountDisplayName) ||
+    nonPlaceholder(metaName) ||
+    nonPlaceholder(storedClientName) ||
+    deriveDisplayNameFromEmail(
+      email,
+      roles.includes('coach') && !roles.includes('client') ? 'Coach' : 'Member'
+    );
+
+  // Self-heal accounts previously stamped with placeholder 'New Member'/'New Coach'
+  if (account && isPlaceholderDisplayName(accountDisplayName) && !isPlaceholderDisplayName(displayName)) {
+    await admin
+      .from('calothrix_accounts')
+      .update({ display_name: displayName, updated_at: new Date().toISOString() })
+      .eq('user_id', user.id);
+  }
 
   const oauthAvatar =
     typeof user.user_metadata?.avatar_url === 'string'
@@ -1021,11 +1048,22 @@ async function startServer() {
       if (existingAccRes.error) throw existingAccRes.error;
 
       const metaName =
-        typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : '';
+        typeof user.user_metadata?.full_name === 'string'
+          ? user.user_metadata.full_name.trim()
+          : typeof user.user_metadata?.name === 'string'
+          ? user.user_metadata.name.trim()
+          : '';
+      const cleanReqName =
+        requestedName && !isPlaceholderDisplayName(requestedName) ? requestedName : null;
+      const existingAccName =
+        typeof existingAccRes.data?.display_name === 'string' &&
+        !isPlaceholderDisplayName(existingAccRes.data.display_name)
+          ? existingAccRes.data.display_name.trim()
+          : '';
       const resolvedName =
-        requestedName ||
-        (existingAccRes.data?.display_name as string | undefined) ||
-        metaName ||
+        cleanReqName ||
+        existingAccName ||
+        (!isPlaceholderDisplayName(metaName) ? metaName : '') ||
         deriveDisplayNameFromEmail(email, 'Member');
 
       if (!existingAccRes.data) {
@@ -1041,8 +1079,11 @@ async function startServer() {
         if (insertAccErr) throw insertAccErr;
       } else {
         const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
-        if (requestedName && !existingAccRes.data.display_name) {
-          patch.display_name = requestedName;
+        if (
+          (cleanReqName && !existingAccName) ||
+          (isPlaceholderDisplayName(existingAccRes.data.display_name) && !isPlaceholderDisplayName(resolvedName))
+        ) {
+          patch.display_name = cleanReqName || resolvedName;
         }
         if (requestedAvatar && !existingAccRes.data.avatar_url) {
           patch.avatar_url = requestedAvatar;
@@ -1132,11 +1173,21 @@ async function startServer() {
         alreadyApproved || !requireManualApproval ? 'approved' : 'pending';
 
       const metaName =
-        typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : '';
+        typeof user.user_metadata?.full_name === 'string'
+          ? user.user_metadata.full_name.trim()
+          : typeof user.user_metadata?.name === 'string'
+          ? user.user_metadata.name.trim()
+          : '';
+      const existingCoachName =
+        typeof existingAcc?.display_name === 'string' && !isPlaceholderDisplayName(existingAcc.display_name)
+          ? existingAcc.display_name.trim()
+          : '';
+      const cleanRequestedName =
+        requestedName && !isPlaceholderDisplayName(requestedName) ? requestedName : '';
       const resolvedName =
-        (typeof existingAcc?.display_name === 'string' && existingAcc.display_name.trim()) ||
-        requestedName ||
-        metaName ||
+        existingCoachName ||
+        cleanRequestedName ||
+        (!isPlaceholderDisplayName(metaName) ? metaName : '') ||
         deriveDisplayNameFromEmail(email, 'Coach');
 
       let inviteCode =
@@ -1193,6 +1244,9 @@ async function startServer() {
           const { error: updateErr } = await admin
             .from('calothrix_accounts')
             .update({
+              display_name: !isPlaceholderDisplayName(currentExistingAcc.display_name)
+                ? currentExistingAcc.display_name
+                : resolvedName,
               invite_code: inviteCode,
               avatar_url: currentExistingAcc.avatar_url || requestedAvatar,
               trainer_status: nextTrainerStatus,

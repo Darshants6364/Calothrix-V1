@@ -563,7 +563,7 @@ export function CoachCreateRecipeView({
     <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
         {/* Clean Full-Page Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b border-outline-variant/70">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-outline-variant/70">
           <div className="justify-self-start">
             <button
               type="button"
@@ -618,7 +618,7 @@ export function CoachCreateRecipeView({
                   type="button"
                   onClick={() => setAiOpen(false)}
                   aria-label="Close AI recipe assistant"
-                  className="w-9 h-9 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center shrink-0"
+                  className="w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -929,7 +929,7 @@ export function CoachCreateRecipeView({
                         type="button"
                         onClick={() => setPrepMinutes((m) => Math.max(1, m - 5))}
                         aria-label="Decrease prep time"
-                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 shrink-0"
+                        className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 shrink-0"
                       >
                         <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -940,7 +940,7 @@ export function CoachCreateRecipeView({
                         type="button"
                         onClick={() => setPrepMinutes((m) => Math.min(180, m + 5))}
                         aria-label="Increase prep time"
-                        className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 shrink-0"
+                        className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>

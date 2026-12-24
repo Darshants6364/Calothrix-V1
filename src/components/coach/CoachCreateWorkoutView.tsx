@@ -949,7 +949,7 @@ export function CoachCreateWorkoutView({
                       type="button"
                       onClick={() => setBrowseQuery('')}
                       aria-label="Clear search"
-                      className="text-on-surface-variant hover:text-on-surface"
+                      className="w-10 h-10 -mr-1.5 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -1217,7 +1217,7 @@ export function CoachCreateWorkoutView({
                   type="button"
                   onClick={() => setAiPanelOpen(false)}
                   aria-label="Close AI panel"
-                  className="w-9 h-9 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center shrink-0"
+                  className="w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -1469,24 +1469,24 @@ export function CoachCreateWorkoutView({
                       className="rounded-2xl bg-surface-container-low px-3.5 py-2.5 flex flex-col gap-2"
                     >
                       <div className="flex items-center gap-2">
-                        <div className="flex flex-col shrink-0">
+                        <div className="flex flex-col gap-0.5 shrink-0">
                           <button
                             type="button"
                             disabled={idx === 0}
                             onClick={() => handleMoveExercise(idx, -1)}
                             aria-label={`Move ${ex.name} up`}
-                            className="w-6 h-4 flex items-center justify-center text-on-surface-variant hover:text-on-surface disabled:opacity-25"
+                            className="w-9 min-h-[28px] rounded-md flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface disabled:opacity-25 transition-colors"
                           >
-                            <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                            <ChevronUp className="w-4 h-4" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             disabled={idx === activeDay.exercises.length - 1}
                             onClick={() => handleMoveExercise(idx, 1)}
                             aria-label={`Move ${ex.name} down`}
-                            className="w-6 h-4 flex items-center justify-center text-on-surface-variant hover:text-on-surface disabled:opacity-25"
+                            className="w-9 min-h-[28px] rounded-md flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface disabled:opacity-25 transition-colors"
                           >
-                            <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                            <ChevronDown className="w-4 h-4" aria-hidden="true" />
                           </button>
                         </div>
 
@@ -1541,7 +1541,7 @@ export function CoachCreateWorkoutView({
                           type="button"
                           onClick={() => handleRemoveExercise(ex.id)}
                           aria-label={`Remove ${ex.name}`}
-                          className="w-9 h-9 rounded-lg text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center shrink-0 transition-colors"
+                          className="w-10 h-10 rounded-lg text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center shrink-0 transition-colors"
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -1577,11 +1577,11 @@ export function CoachCreateWorkoutView({
                               value={customSetsDraft}
                               onChange={(e) => setCustomSetsDraft(e.target.value)}
                               placeholder="e.g. 4 × 8"
-                              className="flex-1 min-w-0 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 font-mono text-xs text-on-surface focus:outline-none focus:border-primary"
+                              className="flex-1 min-w-0 min-h-[38px] rounded-xl border border-outline-variant bg-surface px-3 py-1.5 font-mono text-xs text-on-surface focus:outline-none focus:border-primary"
                             />
                             <button
                               type="submit"
-                              className="px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
+                              className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
                             >
                               Apply
                             </button>

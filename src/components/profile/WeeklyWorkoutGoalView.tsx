@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { useCalothrix } from '../../context/CalothrixContext';
 import type { CalothrixGoals } from '../../types/calothrix';
 
@@ -89,24 +89,24 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to Profile"
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="font-title text-lg font-semibold text-on-surface truncate">
+          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface truncate">
             Weekly workout goal
           </h1>
 
           <button
             type="button"
             onClick={handleToggleEdit}
-            className={`px-4 h-10 rounded-full font-label text-sm font-semibold active:scale-95 transition-all duration-100 shrink-0 ${
+            className={`justify-self-end px-4 h-10 rounded-full font-label text-sm font-semibold active:scale-95 transition-all duration-100 shrink-0 ${
               isEditing
                 ? 'bg-primary text-on-primary hover:bg-secondary'
                 : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -144,20 +144,26 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                   Workouts per week
                 </span>
                 {isEditing ? (
-                  <select
-                    value={daysPerWeekInput}
-                    onChange={(e) => setDaysPerWeekInput(e.target.value)}
-                    aria-label="Workouts per week"
-                    className="min-w-0 max-w-[56%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
-                  >
-                    <option value="1 days / week">1 day / week</option>
-                    <option value="2 days / week">2 days / week</option>
-                    <option value="3 days / week">3 days / week</option>
-                    <option value="4 days / week">4 days / week</option>
-                    <option value="5 days / week">5 days / week</option>
-                    <option value="6 days / week">6 days / week</option>
-                    <option value="7 days / week">7 days / week</option>
-                  </select>
+                  <div className="relative min-w-0 max-w-[56%]">
+                    <select
+                      value={daysPerWeekInput}
+                      onChange={(e) => setDaysPerWeekInput(e.target.value)}
+                      aria-label="Workouts per week"
+                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                    >
+                      <option value="1 days / week">1 day / week</option>
+                      <option value="2 days / week">2 days / week</option>
+                      <option value="3 days / week">3 days / week</option>
+                      <option value="4 days / week">4 days / week</option>
+                      <option value="5 days / week">5 days / week</option>
+                      <option value="6 days / week">6 days / week</option>
+                      <option value="7 days / week">7 days / week</option>
+                    </select>
+                    <ChevronDown
+                      className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                  </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
                     {`${goals.weeklyWorkoutDays} days / week`}
@@ -176,7 +182,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     value={durationInput}
                     onChange={(e) => setDurationInput(e.target.value)}
                     aria-label="Session duration"
-                    className="w-24 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                    className="w-24 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
@@ -196,7 +202,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     value={burnInput}
                     onChange={(e) => setBurnInput(e.target.value)}
                     aria-label="Active burn goal"
-                    className="w-28 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
+                    className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
@@ -210,18 +216,24 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                   Preferred split
                 </span>
                 {isEditing ? (
-                  <select
-                    value={splitInput}
-                    onChange={(e) => setSplitInput(e.target.value as SplitOption)}
-                    aria-label="Preferred split"
-                    className="min-w-0 max-w-[56%] truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 focus:outline-none focus:border-primary"
-                  >
-                    <option value="AI Hybrid Split">AI Hybrid Split</option>
-                    <option value="Push / Pull / Legs">Push / Pull / Legs</option>
-                    <option value="Upper / Lower">Upper / Lower</option>
-                    <option value="Full body">Full body</option>
-                    <option value="One muscle a day">One muscle a day</option>
-                  </select>
+                  <div className="relative min-w-0 max-w-[56%]">
+                    <select
+                      value={splitInput}
+                      onChange={(e) => setSplitInput(e.target.value as SplitOption)}
+                      aria-label="Preferred split"
+                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                    >
+                      <option value="AI Hybrid Split">AI Hybrid Split</option>
+                      <option value="Push / Pull / Legs">Push / Pull / Legs</option>
+                      <option value="Upper / Lower">Upper / Lower</option>
+                      <option value="Full body">Full body</option>
+                      <option value="One muscle a day">One muscle a day</option>
+                    </select>
+                    <ChevronDown
+                      className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                  </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right">
                     {currentSplit}
@@ -245,7 +257,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     onClick={() => handleToggleDay(idx)}
                     aria-label={`Toggle ${DAY_FULL_NAMES[idx]}`}
                     aria-pressed={active}
-                    className={`w-9 h-9 min-[380px]:w-10 min-[380px]:h-10 mx-auto rounded-full font-label text-xs font-semibold transition-colors ${
+                    className={`w-10 h-10 mx-auto rounded-full font-label text-xs font-semibold transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface-container-low text-on-surface-variant border border-outline-variant hover:text-on-surface'

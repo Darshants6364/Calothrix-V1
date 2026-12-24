@@ -58,21 +58,21 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to Profile"
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="font-title text-lg font-semibold text-on-surface">
+          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface">
             Help &amp; support
           </h1>
 
-          <div className="w-10 h-10 shrink-0" aria-hidden="true" />
+          <div className="justify-self-end w-10 h-10 shrink-0" aria-hidden="true" />
         </header>
 
         {/* Main Content */}
@@ -85,7 +85,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
               <button
                 type="button"
                 onClick={handleCopySupportEmail}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="font-title text-[15px] font-semibold text-on-surface">
@@ -113,7 +113,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
                       type="button"
                       aria-expanded={isExpanded}
                       onClick={() => toggleTopic(item.id)}
-                      className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                      className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
                     >
                       <span className="font-title text-[15px] font-semibold text-on-surface">
                         {item.question}
@@ -144,7 +144,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
               <button
                 type="button"
                 onClick={() => setLegalDialog('terms')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">
                   Terms of service
@@ -155,7 +155,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
               <button
                 type="button"
                 onClick={() => setLegalDialog('privacy')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">
                   Privacy policy

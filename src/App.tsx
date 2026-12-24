@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
+import { AuthTransitionScreen } from './components/AuthTransitionScreen';
 import { BottomNav } from './components/BottomNav';
 import { PlusActionSheet } from './components/PlusActionSheet';
 import { ProfileGoalsModal } from './components/ProfileGoalsModal';
@@ -13,6 +14,7 @@ import { ProPaywallModal } from './components/ProPaywallModal';
 import { SplashScreen } from './components/SplashScreen';
 import { TrainerSharingConsentModal } from './components/trainer/TrainerSharingConsentModal';
 import { CalothrixProvider, useCalothrix } from './context/CalothrixContext';
+import { markBootSplashShown, wasBootSplashShown } from './utils/authArchitecture';
 import { ActivityPage } from './pages/ActivityPage';
 import { AddFoodPage } from './pages/AddFoodPage';
 import { CoachDashboardPage } from './pages/CoachDashboardPage';
@@ -36,6 +38,8 @@ function AppShell() {
     progressTab,
     toastMessage,
     authReady,
+    isOAuthReturning,
+    oauthReturningProvider,
     isAuthenticated,
     accountRoles,
     activePortal,
@@ -44,21 +48,38 @@ function AppShell() {
     portalMismatch,
   } = useCalothrix();
 
-  const [minSplashDone, setMinSplashDone] = useState(false);
+  const [bootSplashEligible] = useState<boolean>(() => !isOAuthReturning && !wasBootSplashShown());
+  const [minSplashDone, setMinSplashDone] = useState<boolean>(() => !bootSplashEligible);
 
   useEffect(() => {
+    if (!bootSplashEligible) return;
     const timer = window.setTimeout(() => {
       setMinSplashDone(true);
-    }, 1000);
+    }, 420);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [bootSplashEligible]);
 
-  const showSplash = !(minSplashDone && authReady);
+  const showSplash = bootSplashEligible && !(minSplashDone && authReady);
+  const showAuthTransition = !showSplash && (!authReady || isOAuthReturning);
+
+  useEffect(() => {
+    if (!showSplash && bootSplashEligible) {
+      markBootSplashShown();
+    }
+  }, [showSplash, bootSplashEligible]);
 
   const splashOverlay = (
-    <AnimatePresence>
-      {showSplash && <SplashScreen key="calothrix-splash" />}
-    </AnimatePresence>
+    <>
+      <AnimatePresence>
+        {showSplash && <SplashScreen key="calothrix-splash" />}
+      </AnimatePresence>
+      {showAuthTransition && (
+        <AuthTransitionScreen
+          mode={isOAuthReturning ? 'oauth' : 'session'}
+          provider={oauthReturningProvider}
+        />
+      )}
+    </>
   );
 
   const isCoachActive =

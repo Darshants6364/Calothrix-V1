@@ -73,7 +73,8 @@ function MealSlotCard({
 
   const [swipeX, setSwipeX] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const dragStartX = useRef<number | null>(null);
+  const dragStartPos = useRef<{ x: number; y: number } | null>(null);
+  const capturedPointerId = useRef<number | null>(null);
   const didDrag = useRef(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -97,25 +98,52 @@ function MealSlotCard({
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!canSwipeYesterday) return;
-    dragStartX.current = e.clientX;
+    dragStartPos.current = { x: e.clientX, y: e.clientY };
+    capturedPointerId.current = null;
     didDrag.current = false;
-    setDragging(true);
-    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragging || dragStartX.current === null) return;
-    const delta = e.clientX - dragStartX.current;
-    if (delta > 6) {
-      didDrag.current = true;
+    if (!dragStartPos.current) return;
+    const dx = e.clientX - dragStartPos.current.x;
+    const dy = e.clientY - dragStartPos.current.y;
+
+    if (!dragging) {
+      if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) {
+        dragStartPos.current = null;
+        return;
+      }
+      if (dx > 8 && dx > Math.abs(dy)) {
+        setDragging(true);
+        didDrag.current = true;
+        capturedPointerId.current = e.pointerId;
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore pointer capture errors on synthetic events
+        }
+      } else {
+        return;
+      }
     }
-    setSwipeX(Math.max(0, Math.min(96, delta)));
+
+    setSwipeX(Math.max(0, Math.min(96, dx)));
   };
 
-  const handlePointerEnd = () => {
+  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (capturedPointerId.current !== null) {
+      try {
+        if (e.currentTarget.hasPointerCapture(capturedPointerId.current)) {
+          e.currentTarget.releasePointerCapture(capturedPointerId.current);
+        }
+      } catch {
+        // Ignore release errors
+      }
+    }
+    dragStartPos.current = null;
+    capturedPointerId.current = null;
     if (!dragging) return;
     setDragging(false);
-    dragStartX.current = null;
     if (swipeX >= 52) {
       onRepeatYesterday();
     }
@@ -154,7 +182,7 @@ function MealSlotCard({
               onClick={onToggleMenu}
               aria-label={`${slotDef.label} options`}
               aria-expanded={menuOpen}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant/60 hover:text-on-surface hover:bg-surface-container-low transition-colors"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-low transition-colors"
             >
               <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -239,7 +267,7 @@ function MealSlotCard({
           <button
             type="button"
             onClick={onLog}
-            className="px-4 py-1.5 min-h-[34px] rounded-full bg-[#E3E6EC] text-primary border border-[#CFD3DC] hover:bg-[#D7DBE3] active:scale-95 transition-all duration-100 font-label text-xs font-semibold shrink-0"
+            className="px-4 py-1.5 min-h-[38px] rounded-full bg-[#E3E6EC] text-primary border border-[#CFD3DC] hover:bg-[#D7DBE3] active:scale-95 transition-all duration-100 font-label text-xs font-semibold shrink-0"
           >
             Log
           </button>
@@ -322,7 +350,7 @@ export function MealsSection() {
         <button
           type="button"
           onClick={() => navigateTo('diary')}
-          className="font-label text-sm font-semibold text-primary/80 hover:text-primary active:scale-95 transition-all duration-100"
+          className="min-h-[38px] px-2 -mr-2 rounded-lg font-label text-sm font-semibold text-primary/80 hover:text-primary active:scale-95 transition-all duration-100"
         >
           View diary
         </button>

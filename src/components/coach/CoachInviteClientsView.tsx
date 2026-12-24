@@ -176,7 +176,7 @@ export function CoachInviteClientsView({
     <div className="min-h-[100dvh] bg-[#F4F6F9] lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-[#F4F6F9] lg:bg-transparent flex flex-col relative">
         {/* Contextual Header */}
-        <header className="sticky top-0 z-20 bg-[#F4F6F9]/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+        <header className="sticky top-0 z-20 bg-[#F4F6F9]/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <div className="justify-self-start">
             <button
               type="button"
@@ -190,16 +190,12 @@ export function CoachInviteClientsView({
           <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
             Invite Clients
           </h1>
-          <div className="justify-self-end min-w-10 flex justify-end">
-            <span
-              role="status"
-              aria-live="polite"
-              className={`px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium transition-opacity pointer-events-none whitespace-nowrap ${
-                toastText ? 'opacity-100' : 'opacity-0'
-              }`}
-            >
-              {toastText || 'Copied'}
-            </span>
+          <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
+            {toastText && (
+              <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
+                {toastText}
+              </span>
+            )}
           </div>
         </header>
 
@@ -339,7 +335,7 @@ export function CoachInviteClientsView({
                       disabled={!hasInviteCode}
                       onClick={handleCopyLink}
                       aria-label="Copy invite link"
-                      className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
+                      className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
                     >
                       {linkCopied ? (
                         <Check className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
@@ -368,7 +364,7 @@ export function CoachInviteClientsView({
                   type="button"
                   disabled={!hasInviteCode}
                   onClick={() => setIsEditingMessage((prev) => !prev)}
-                  className="min-h-8 px-2 font-label text-xs font-semibold text-[#2B8FD4] hover:underline disabled:opacity-50 disabled:pointer-events-none"
+                  className="min-h-[38px] px-2.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline disabled:opacity-50 disabled:pointer-events-none"
                 >
                   {isEditingMessage ? 'Done' : 'Edit'}
                 </button>

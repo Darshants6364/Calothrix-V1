@@ -250,7 +250,7 @@ export function CoachPersonalDetailsView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div className="justify-self-start">
           <button
             type="button"
@@ -264,15 +264,12 @@ export function CoachPersonalDetailsView({
         <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
           Personal Details
         </h1>
-        <div className="justify-self-end">
-          <span
-            aria-live="polite"
-            className={`px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium transition-opacity pointer-events-none ${
-              toastLabel ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            {toastLabel || 'Saved'}
-          </span>
+        <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
+          {toastLabel && (
+            <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
+              {toastLabel}
+            </span>
+          )}
         </div>
       </header>
 
@@ -457,7 +454,7 @@ export function CoachClientReviewsView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div className="justify-self-start">
           <button
             type="button"
@@ -638,7 +635,7 @@ export function CoachCertificationsView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div className="justify-self-start">
           <button
             type="button"
@@ -652,15 +649,12 @@ export function CoachCertificationsView({
         <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
           Certifications
         </h1>
-        <div className="justify-self-end">
-          <span
-            aria-live="polite"
-            className={`px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium transition-opacity pointer-events-none ${
-              toastLabel ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            {toastLabel || 'Uploaded'}
-          </span>
+        <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
+          {toastLabel && (
+            <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
+              {toastLabel}
+            </span>
+          )}
         </div>
       </header>
 
@@ -868,7 +862,7 @@ export function CoachCertificationsView({
                 type="button"
                 aria-label="Close"
                 onClick={() => setUploadOpen(false)}
-                className="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors"
+                className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -1017,7 +1011,7 @@ export function CoachSpecialtiesView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div className="justify-self-start">
           <button
             type="button"
@@ -1031,15 +1025,12 @@ export function CoachSpecialtiesView({
         <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
           Specialties
         </h1>
-        <div className="justify-self-end">
-          <span
-            aria-live="polite"
-            className={`px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium transition-opacity pointer-events-none ${
-              toastLabel ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            {toastLabel || 'Saved'}
-          </span>
+        <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
+          {toastLabel && (
+            <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
+              {toastLabel}
+            </span>
+          )}
         </div>
       </header>
 

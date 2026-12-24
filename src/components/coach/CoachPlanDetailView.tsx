@@ -899,7 +899,7 @@ export function CoachPlanDetailView({
                               type="button"
                               onClick={() => openMealForm(meal, undefined, 'meals')}
                               aria-label={`Edit ${meal.title}`}
-                              className="w-9 h-9 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
+                              className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
                             >
                               <Pencil className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -907,7 +907,7 @@ export function CoachPlanDetailView({
                               type="button"
                               onClick={() => handleRemoveMeal(meal.id)}
                               aria-label={`Remove ${meal.title}`}
-                              className="w-9 h-9 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
+                              className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
                             >
                               <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -2027,7 +2027,7 @@ export function CoachPlanDetailView({
                   type="button"
                   onClick={() => setExerciseSearch('')}
                   aria-label="Clear exercise search"
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-1"
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-0.5"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -2192,7 +2192,7 @@ export function CoachPlanDetailView({
                   type="button"
                   onClick={() => setClientSearch('')}
                   aria-label="Clear client search"
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-1"
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-0.5"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
