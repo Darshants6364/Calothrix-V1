@@ -1,0 +1,59 @@
+name: Build iOS App
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ios-build:
+    name: Build iOS App (Unsigned)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Verify required GitHub Secrets
+        run: |
+          if [ -z "${{ secrets.VITE_SUPABASE_URL }}" ] || [ -z "${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}" ]; then
+            echo "::error::Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY in GitHub Repository Secrets."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build web bundle and sync iOS
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || 'https://calothrix-v1.onrender.com' }}
+        run: |
+          npm run build
+          npx cap sync ios
+
+      - name: Build unsigned iOS app bundle
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            -derivedDataPath ios/build \
+            build
+
+      - name: Upload unsigned iOS App bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: calothrix-ios-unsigned-app
+          path: ios/build/Build/Products/Release-iphoneos/App.app
+          if-no-files-found: error
