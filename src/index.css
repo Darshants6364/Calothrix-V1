@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source not "../android";
+@source not "../ios";
 
 @theme {
   --color-brand-lime: #C2E846;

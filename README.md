@@ -1,15 +1,45 @@
 # Calothrix V1 — Supabase integration
 
-This is the existing mobile-first React/Vite app with its Express server. No native app or deployment is included.
+Calothrix is a mobile-first React/Vite app with an Express server. The Capacitor projects wrap the same web build for Android and iOS.
 
 ## Run locally
 
 1. Install dependencies with `bun install --frozen-lockfile`.
-2. Copy `.env.example` to `.env`. Leave `VITE_SUPABASE_URL` pointed at `https://rjooebcfttvdmxheuvqw.supabase.co` and set `VITE_SUPABASE_PUBLISHABLE_KEY` to the **publishable** key from the `calothrix-app` project's API Keys settings. Never put a secret or service-role key in a `VITE_` variable. `GEMINI_API_KEY` is optional and only used by the existing server-side AI features.
+2. Copy `.env.example` to `.env`. Set `VITE_SUPABASE_URL` to `https://rjooebcfttvdmxheuvqw.supabase.co` and set `VITE_SUPABASE_PUBLISHABLE_KEY` to the **publishable** key from the `calothrix-app` project's API Keys settings. Never put a secret or service-role key in a `VITE_` variable. `GROQ_API_KEY` is used by the existing server-side AI features; keep it on the Express server.
 3. Run `bun run dev` and open `http://localhost:3000`.
 4. In Supabase **Authentication → URL Configuration**, set **Site URL** to the deployed app origin and add the origins you use (e.g. `http://localhost:3000` for local testing) to **Redirect URLs**. Confirmation and OAuth callbacks return to the app origin. Email confirmation is enabled. Check production email delivery before inviting users. Google and Apple are disabled in Supabase until their providers are configured.
 
 To build and serve the web app: `bun run build`, then `bun run start`.
+
+## Run on Android or iOS
+
+1. Use Node.js 22.12+ and run `bun install --frozen-lockfile`. Follow the `.env` setup above for the Supabase URL and publishable key.
+2. For native AI calls, set `VITE_API_BASE_URL=https://calothrix-v1.onrender.com` in `.env` (or use your own hosted Express origin, without `/api`). Deploy this version of `server.ts` to that host so it accepts requests from the Capacitor WebViews. The URL is embedded by Vite at build time; the web app always uses same-origin `/api/...` calls.
+3. **Android:** Install Android Studio Otter (2025.2.1) or newer, Android SDK 36, and use JDK 21 for Gradle. Run `npm run cap:android` to build, sync, and open the checked-in `android/` project. Let Gradle sync, select an emulator or connected phone, and click **Run**.
+4. **iOS:** On a Mac with Xcode 26 or newer and its command-line tools, run `npm run cap:ios` to build, sync, and open the checked-in iOS project. Let Xcode resolve Swift packages, choose the **App** scheme and a simulator or iPhone, then click **Run**. Select a development team under **Signing & Capabilities** to run on a physical iPhone.
+
+Run `npm run cap:sync` to rebuild and sync both projects without opening an IDE. Test camera and microphone capture on physical devices. The existing Supabase web auth redirect flow is unchanged; native Google/Apple sign-in and email confirmation redirects need separate deep-link configuration and device testing.
+
+### Camera and microphone permissions
+
+These entries are already in the checked-in native projects. The app uses the existing WebView camera and audio capture flows; no new JS media plugin is required.
+
+In `android/app/src/main/AndroidManifest.xml`, under `<manifest>` (outside `<application>`):
+
+```xml
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+```
+
+In `ios/App/App/Info.plist`, inside the top-level `<dict>`:
+
+```xml
+<key>NSCameraUsageDescription</key>
+<string>Calothrix uses your camera to scan meals, nutrition labels, and barcodes.</string>
+<key>NSMicrophoneUsageDescription</key>
+<string>Calothrix uses your microphone to transcribe voice notes for meals and recipes.</string>
+```
 
 ## Data and permissions
 

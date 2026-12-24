@@ -23,6 +23,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { apiUrl } from '../utils/apiUrl';
 import { normalizeExternalHttpUrl } from '../utils/recipeMedia';
 import { QuickAddView } from '../components/QuickAddView';
 import { TrainerAvatar } from '../components/TrainerAvatar';
@@ -653,7 +654,7 @@ export function AddFoodPage() {
     setAnalyzingVoiceMeal(true);
     setVoiceError(null);
     try {
-      const res = await fetch('/api/food/analyze-text', {
+      const res = await fetch(apiUrl('/api/food/analyze-text'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: trimmed }),
@@ -778,7 +779,7 @@ export function AddFoodPage() {
         setTranscribingVoice(true);
         try {
           const audioBase64 = await blobToBase64(blob);
-          const res = await fetch('/api/coach/transcribe-audio', {
+          const res = await fetch(apiUrl('/api/coach/transcribe-audio'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

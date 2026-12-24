@@ -14,6 +14,7 @@ import {
   Zap,
   ZapOff,
 } from 'lucide-react';
+import { apiUrl } from '../../utils/apiUrl';
 import type { MealSlot } from '../../types/calothrix';
 
 export type ScannerMode = 'food' | 'label' | 'barcode';
@@ -373,7 +374,7 @@ export function MealScannerModal({
           }
         }
 
-        const res = await fetch('/api/food/scan', {
+        const res = await fetch(apiUrl('/api/food/scan'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

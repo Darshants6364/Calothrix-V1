@@ -698,8 +698,27 @@ function normalizeVisionMeal(parsed: Record<string, unknown>, fallbackBrand: str
   };
 }
 
+const NATIVE_API_ORIGINS = new Set([
+  'capacitor://localhost',
+  'http://localhost',
+  'https://localhost',
+]);
+
 async function startServer() {
   const app = express();
+  app.use('/api', (req, res, next) => {
+    res.vary('Origin');
+    const origin = req.get('Origin');
+    if (!origin || !NATIVE_API_ORIGINS.has(origin)) return next();
+
+    res.set('Access-Control-Allow-Origin', origin);
+    if (req.method === 'OPTIONS') {
+      res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.set('Access-Control-Allow-Headers', 'Content-Type');
+      return res.sendStatus(204);
+    }
+    next();
+  });
   app.use(express.json({ limit: '10mb' }));
 
   app.get('/api/health', (_req, res) => {
