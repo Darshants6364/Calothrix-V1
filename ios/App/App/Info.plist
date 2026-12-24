@@ -26,6 +26,8 @@
 	<string>Calothrix uses your camera to scan meals, nutrition labels, and barcodes.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Calothrix uses your microphone to transcribe voice notes for meals and recipes.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Calothrix uses your photo library to attach meal photos, progress photos, and coach certificates.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

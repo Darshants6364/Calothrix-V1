@@ -12,6 +12,7 @@ import {
   QrCode,
   Share,
 } from 'lucide-react';
+import { publicAppOrigin } from '../../utils/apiUrl';
 
 interface CoachInviteClientsViewProps {
   coachDisplayName: string;
@@ -37,7 +38,7 @@ export function CoachInviteClientsView({
   const cleanInviteCode = inviteCode.trim();
   const hasInviteCode = cleanInviteCode.length > 0;
   const inviteLink = hasInviteCode
-    ? new URL(`/join/${encodeURIComponent(cleanInviteCode)}`, window.location.origin).href
+    ? new URL(`/join/${encodeURIComponent(cleanInviteCode)}`, publicAppOrigin()).href
     : '';
   const shortLink = inviteLink ? inviteLink.replace(/^https?:\/\//, '') : 'Not ready yet';
 

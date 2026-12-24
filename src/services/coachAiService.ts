@@ -6,10 +6,13 @@ import type {
   CoachClient,
   CoachRecipeCategory,
 } from '../types/coach';
-import { apiUrl } from '../utils/apiUrl';
+import { apiUrl, isNativeApiMissing } from '../utils/apiUrl';
 import type { WorkoutPlanDay } from '../types/calothrix';
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
+  if (isNativeApiMissing()) {
+    throw new Error('Native API URL is missing. Rebuild the app with VITE_API_BASE_URL set to your hosted backend.');
+  }
   const res = await fetch(apiUrl(url), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

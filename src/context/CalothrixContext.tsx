@@ -2,6 +2,7 @@ import { rememberOnboarding, restoreOnboarding, clearOnboarding } from '../servi
 import { backend, clearMediaCache, supabase, errorText, flushState, getNetwork, loadState, saveState, unpackMedia, uploadPrivate, useRemoteList } from '../services/supabase';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { matchSeedRecipeImage, RECIPE_IMAGES, slotToRecipeCategory } from '../utils/recipeMedia';
+import { publicAppOrigin } from '../utils/apiUrl';
 import type {
   ActivityTab,
   AppPage,
@@ -2750,7 +2751,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       if (options.isNewAccount) {
         const { password, ...draft } = options;
         if (draft.certificate && draft.certificate.size > 10 * 1024 * 1024) throw new Error('Your certificate must be 10 MB or less.');
-        const { data, error } = await db.auth.signUp({ email, password: password!, options: { data: { calothrix_role: role, full_name: options.name }, emailRedirectTo: window.location.origin } });
+        const { data, error } = await db.auth.signUp({ email, password: password!, options: { data: { calothrix_role: role, full_name: options.name }, emailRedirectTo: publicAppOrigin() } });
         if (error) throw error;
         if (!data.session || !data.user) {
           let draftStored = false;
@@ -2884,7 +2885,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         avatarUrl: safeOptions.avatarUrl && safeOptions.avatarUrl.length < 100_000 ? safeOptions.avatarUrl : undefined,
       };
       try { sessionStorage.setItem(pendingKey, JSON.stringify(storableOptions)); } catch { /* Ignore storage quota errors before OAuth redirect. */ }
-      const { error } = await backend().auth.signInWithOAuth({ provider: provider.toLowerCase() as 'google' | 'apple', options: { redirectTo: window.location.origin } });
+      const { error } = await backend().auth.signInWithOAuth({ provider: provider.toLowerCase() as 'google' | 'apple', options: { redirectTo: publicAppOrigin() } });
       if (error) throw error;
     } catch (error) { showToast(errorText(error)); }
   };

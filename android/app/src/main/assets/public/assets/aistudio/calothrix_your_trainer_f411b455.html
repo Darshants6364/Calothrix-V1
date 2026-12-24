@@ -1,0 +1,726 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Your Trainer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'brand-coral': '#FC7059',
+            'accent-sky': '#1E2025',
+            'accent-coral': '#C2361F',
+            'accent-emerald': '#047857',
+            'emerald-tint': '#ECFDF5',
+            'surface-page': '#FFFFFF',
+            'primary': '#1E2025',
+            'on-primary': '#FFFFFF',
+            'primary-container': '#141619',
+            'on-primary-container': '#FFFFFF',
+            'secondary': '#2D3038',
+            'on-secondary': '#FFFFFF',
+            'surface': '#F6F7F9',
+            'surface-container-low': '#F6F7F9',
+            'surface-container': '#EDEEF2',
+            'surface-container-high': '#E2E4E9',
+            'surface-container-highest': '#D4D7DF',
+            'on-surface': '#141619',
+            'on-surface-variant': '#525660',
+            'outline': '#686D78',
+            'outline-variant': '#E2E4E9',
+            'scrim': '#000000',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '24px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section': '28px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'display': ['"Wix Madefor Display"', 'sans-serif'],
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+            'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '500' }],
+            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'state-change': '100ms',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-surface-page text-on-surface font-body antialiased">
+  <div class="min-h-[884px] bg-surface-page text-on-surface max-w-md mx-auto flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-surface-page px-page-margin pt-gutter-md pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <a href="Profile.html" aria-label="Back to Profile" class="w-10 h-10 rounded-full bg-surface flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">arrow_back</span>
+        </a>
+        <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface">Your Trainer</h1>
+      </div>
+      <a href="TrainerMessages.html" aria-label="Message Coach Maya Patel" class="relative w-10 h-10 rounded-full bg-surface flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-state-change shrink-0">
+        <span class="material-symbols-outlined text-headline-md" aria-hidden="true">chat_bubble_outline</span>
+        <span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-accent-coral"></span>
+      </a>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-xs pb-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Highlighted Trainer Sync Section -->
+      <section aria-label="Connected trainer" class="bg-surface rounded-xl p-gutter-md flex flex-col gap-gutter-md border border-outline-variant">
+        <div class="flex items-center gap-gutter-md">
+          <div class="relative shrink-0">
+            <div class="w-14 h-14 rounded-full bg-accent-sky text-on-primary font-headline text-headline-md flex items-center justify-center">MP</div>
+            <span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-surface-page flex items-center justify-center">
+              <span class="material-symbols-outlined text-[12px] text-accent-sky" aria-hidden="true">verified</span>
+            </span>
+          </div>
+          <div class="flex flex-col min-w-0 flex-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider text-accent-sky">Connected Coach</span>
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Maya Patel</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Lean Cut · 5 workout days · 5 recipes</p>
+          </div>
+          <a href="ConnectTrainer.html" aria-label="Manage trainer connection" class="w-10 h-10 rounded-full border border-outline-variant bg-surface-page flex items-center justify-center text-on-surface-variant shrink-0 active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person_remove</span>
+          </a>
+        </div>
+
+        <!-- Inline Program Metrics -->
+        <div class="grid grid-cols-3 divide-x divide-outline-variant pt-gutter-sm border-t border-outline-variant">
+          <div class="pr-gutter-sm flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Split</span>
+            <span class="font-mono text-mono-sm text-accent-sky tabular-nums">5 days/wk</span>
+          </div>
+          <div class="px-gutter-sm flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Session</span>
+            <span class="font-mono text-mono-sm text-accent-coral tabular-nums">~45 min</span>
+          </div>
+          <div class="pl-gutter-sm flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Goal</span>
+            <span class="font-mono text-mono-sm text-accent-emerald tabular-nums">Lose fat</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Plan View Switcher (below Connected Coach) -->
+      <nav aria-label="Plan view switcher" class="flex flex-col items-center gap-2">
+        <div class="w-full grid grid-cols-2 gap-1 bg-surface p-1 rounded-full border border-outline-variant">
+          <button type="button" id="nav-btn-0" onclick="goToPage(0)" aria-pressed="true" class="py-2 px-3 rounded-full bg-accent-sky text-on-primary font-label text-label-md flex items-center justify-center gap-1.5 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">fitness_center</span>
+            <span>Workout Plan</span>
+          </button>
+          <button type="button" id="nav-btn-1" onclick="goToPage(1)" aria-pressed="false" class="py-2 px-3 rounded-full text-on-surface-variant font-label text-label-md flex items-center justify-center gap-1.5 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">restaurant</span>
+            <span>Recipe Plan</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Static Weekly Schedule Strip -->
+      <section id="weekly-schedule-section" aria-label="Weekly schedule" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-baseline justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Weekly Schedule</span>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Push / Pull / Legs</h3>
+          </div>
+          <div class="flex flex-col items-end gap-0.5 shrink-0">
+            <span class="font-mono text-mono-sm text-accent-sky tabular-nums">Week 4</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">5 training · 2 rest</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1 text-center" role="group" aria-label="Select workout day">
+          <button type="button" onclick="selectDay(&#39;sun&#39;)" data-day="sun" aria-pressed="false" class="day-btn py-2 rounded-md flex flex-col items-center gap-1 text-on-surface-variant transition-colors duration-state-change">
+            <span data-design-text-token="label-sm" class="day-label font-label text-label-sm">Sun</span>
+            <span class="font-mono text-mono-sm tabular-nums">R</span>
+          </button>
+          <button type="button" onclick="selectDay(&#39;mon&#39;)" data-day="mon" aria-pressed="false" class="day-btn py-2 rounded-md flex flex-col items-center gap-1 text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="label-sm" class="day-label font-label text-label-sm text-on-surface-variant">Mon</span>
+            <span class="font-mono text-mono-sm tabular-nums">5</span>
+          </button>
+          <button type="button" onclick="selectDay(&#39;tue&#39;)" data-day="tue" aria-pressed="false" class="day-btn py-2 rounded-md flex flex-col items-center gap-1 text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="label-sm" class="day-label font-label text-label-sm text-on-surface-variant">Tue</span>
+            <span class="font-mono text-mono-sm tabular-nums">5</span>
+          </button>
+          <button type="button" onclick="selectDay(&#39;wed&#39;)" data-day="wed" aria-pressed="true" class="day-btn py-2 rounded-md bg-accent-sky text-on-primary flex flex-col items-center gap-1 transition-colors duration-state-change">
+            <span data-design-text-token="label-sm" class="day-label font-label text-label-sm text-on-primary">Wed</span>
+            <span class="font-mono text-mono-sm tabular-nums">5</span>
+          </button>
+          <button type="button" onclick="selectDay(&#39;thu&#39;)" data-day="thu" aria-pressed="false" class="day-btn py-2 rounded-md flex flex-col items-center gap-1 text-on-surface-variant transition-colors duration-state-change">
+            <span data-design-text-token="label-sm" class="day-label font-label text-label-sm">Thu</span>
+            <span class="font-mono text-mono-sm tabular-nums">R</span>
+          </button>
+          <button type="button" onclick="selectDay(&#39;fri&#39;)" data-day="fri" aria-pressed="false" class="day-btn py-2 rounded-md flex flex-col items-center gap-1 text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="label-sm" class="day-label font-label text-label-sm text-on-surface-variant">Fri</span>
+            <span class="font-mono text-mono-sm tabular-nums">5</span>
+          </button>
+          <button type="button" onclick="selectDay(&#39;sat&#39;)" data-day="sat" aria-pressed="false" class="day-btn py-2 rounded-md flex flex-col items-center gap-1 text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="label-sm" class="day-label font-label text-label-sm text-on-surface-variant">Sat</span>
+            <span class="font-mono text-mono-sm tabular-nums">4</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Swipeable Full-Width Pager: Workout Plan & Recipe Plan -->
+      <section aria-label="Plan details" class="pt-gutter-md border-t border-outline-variant">
+        <div id="plan-pager" class="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar">
+
+          <!-- Page 1: Full-Width Workout Plan -->
+          <div id="page-workout" class="w-full shrink-0 snap-start flex flex-col gap-gutter-sm">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center gap-2">
+                  <span id="workout-day-dot" class="w-2 h-2 rounded-full bg-accent-coral"></span>
+                  <span id="workout-day-label" data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider text-accent-sky">Workout Plan · Wednesday</span>
+                </div>
+                <h3 id="workout-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Legs &amp; Core</h3>
+                <p id="workout-meta" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">5 exercises · 17 sets · ~50 min</p>
+              </div>
+              <button id="workout-start-btn" type="button" onclick="showToast(&#39;Workout session started&#39;)" class="px-3.5 py-2 rounded-full bg-accent-sky text-on-primary font-label text-label-md flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                Start
+              </button>
+            </div>
+
+            <div id="workout-exercise-list" class="divide-y divide-outline-variant">
+              <div class="py-3 flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-start gap-3 min-w-0">
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums pt-0.5 w-5 shrink-0">01</span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-title text-title-md text-on-surface">Back Squat</span>
+                    <span class="font-body text-body-md text-on-surface-variant">3s eccentric · Below parallel</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-0.5 shrink-0">
+                  <span class="font-mono text-mono-sm text-accent-sky tabular-nums">4 × 8</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">80 kg</span>
+                </div>
+              </div>
+
+              <div class="py-3 flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-start gap-3 min-w-0">
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums pt-0.5 w-5 shrink-0">02</span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-title text-title-md text-on-surface">Romanian Deadlift</span>
+                    <span class="font-body text-body-md text-on-surface-variant">Hamstring stretch · Flat back</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-0.5 shrink-0">
+                  <span class="font-mono text-mono-sm text-accent-sky tabular-nums">3 × 10</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">70 kg</span>
+                </div>
+              </div>
+
+              <div class="py-3 flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-start gap-3 min-w-0">
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums pt-0.5 w-5 shrink-0">03</span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-title text-title-md text-on-surface">Walking Lunges</span>
+                    <span class="font-body text-body-md text-on-surface-variant">Each leg · Upright torso</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-0.5 shrink-0">
+                  <span class="font-mono text-mono-sm text-accent-sky tabular-nums">3 × 12</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">16 kg</span>
+                </div>
+              </div>
+
+              <div class="py-3 flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-start gap-3 min-w-0">
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums pt-0.5 w-5 shrink-0">04</span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-title text-title-md text-on-surface">Leg Curl</span>
+                    <span class="font-body text-body-md text-on-surface-variant">Controlled negative</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-0.5 shrink-0">
+                  <span class="font-mono text-mono-sm text-accent-sky tabular-nums">3 × 12</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">40 kg</span>
+                </div>
+              </div>
+
+              <div class="py-3 flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-start gap-3 min-w-0">
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums pt-0.5 w-5 shrink-0">05</span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-title text-title-md text-on-surface">Hanging Leg Raise</span>
+                    <span class="font-body text-body-md text-on-surface-variant">No swinging · Core brace</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-0.5 shrink-0">
+                  <span class="font-mono text-mono-sm text-accent-sky tabular-nums">4 × 12</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">BW</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 2: Full-Width Recipe Plan -->
+          <div id="page-recipes" class="w-full shrink-0 snap-start flex flex-col gap-gutter-md">
+            <!-- Category Filter Pills -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" role="group" aria-label="Recipe categories">
+              <button type="button" onclick="filterRecipes(&#39;all&#39;)" data-recipe-filter="all" class="recipe-filter-btn px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md shrink-0 transition-colors duration-state-change">All (5)</button>
+              <button type="button" onclick="filterRecipes(&#39;breakfast&#39;)" data-recipe-filter="breakfast" class="recipe-filter-btn px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-page text-on-surface font-label text-label-md shrink-0 transition-colors duration-state-change">Breakfast (1)</button>
+              <button type="button" onclick="filterRecipes(&#39;lunch&#39;)" data-recipe-filter="lunch" class="recipe-filter-btn px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-page text-on-surface font-label text-label-md shrink-0 transition-colors duration-state-change">Lunch (2)</button>
+              <button type="button" onclick="filterRecipes(&#39;snacks&#39;)" data-recipe-filter="snacks" class="recipe-filter-btn px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-page text-on-surface font-label text-label-md shrink-0 transition-colors duration-state-change">Snacks (1)</button>
+              <button type="button" onclick="filterRecipes(&#39;dinner&#39;)" data-recipe-filter="dinner" class="recipe-filter-btn px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-page text-on-surface font-label text-label-md shrink-0 transition-colors duration-state-change">Dinner (1)</button>
+            </div>
+
+            <!-- Section Header -->
+            <div class="flex items-baseline justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Suggested meals &amp; recipes</h3>
+              <span id="recipe-count-label" class="font-body text-body-md text-on-surface-variant tabular-nums shrink-0">5 recipes</span>
+            </div>
+
+            <!-- Recipe Cards -->
+            <div class="flex flex-col gap-gutter-sm">
+              <article data-recipe-cat="breakfast" class="bg-surface-page border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img src="images/image_1.png" alt="Oats meals" class="w-14 h-14 rounded-md object-cover shrink-0">
+                    <div class="flex flex-col min-w-0 gap-0.5">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">BREAKFAST · COACH RECIPE</span>
+                      <h4 class="font-title text-title-md text-on-surface">Oats meals</h4>
+                    </div>
+                  </div>
+                  <button type="button" onclick="showToast(&#39;Added Oats meals to today&#39;)" aria-label="Add Oats meals" class="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+                  </button>
+                </div>
+                <div class="pt-2.5 border-t border-outline-variant flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-mono-sm font-semibold text-on-surface tabular-nums">452 kcal</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">P 42g · C 44g · F 12g · Fibre 6g</span>
+                  </div>
+                  <div class="flex items-center justify-between text-on-surface-variant">
+                    <span class="font-body text-body-md">Tap card for steps</span>
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+                  </div>
+                </div>
+              </article>
+
+              <article data-recipe-cat="lunch" class="bg-surface-page border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img src="images/image_2.png" alt="Peri-Peri Chicken and Sweet Potato" class="w-14 h-14 rounded-md object-cover shrink-0">
+                    <div class="flex flex-col min-w-0 gap-0.5">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">LUNCH · POST-LIFT</span>
+                      <h4 class="font-title text-title-md text-on-surface">Peri-Peri Chicken &amp; Sweet Potato</h4>
+                    </div>
+                  </div>
+                  <button type="button" onclick="showToast(&#39;Added Peri-Peri Chicken to today&#39;)" aria-label="Add Peri-Peri Chicken and Sweet Potato" class="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+                  </button>
+                </div>
+                <div class="pt-2.5 border-t border-outline-variant flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-mono-sm font-semibold text-on-surface tabular-nums">540 kcal</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">P 48g · C 56g · F 12g · Fibre 7g</span>
+                  </div>
+                  <div class="flex items-center justify-between text-on-surface-variant">
+                    <span class="font-body text-body-md">Tap card for steps</span>
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+                  </div>
+                </div>
+              </article>
+
+              <article data-recipe-cat="dinner" class="bg-surface-page border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img src="images/image_3.png" alt="Miso Glazed Salmon and Greens" class="w-14 h-14 rounded-md object-cover shrink-0">
+                    <div class="flex flex-col min-w-0 gap-0.5">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">DINNER · OMEGA-3</span>
+                      <h4 class="font-title text-title-md text-on-surface">Miso Glazed Salmon &amp; Greens</h4>
+                    </div>
+                  </div>
+                  <button type="button" onclick="showToast(&#39;Added Miso Glazed Salmon to today&#39;)" aria-label="Add Miso Glazed Salmon and Greens" class="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+                  </button>
+                </div>
+                <div class="pt-2.5 border-t border-outline-variant flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-mono-sm font-semibold text-on-surface tabular-nums">490 kcal</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">P 42g · C 24g · F 22g · Fibre 6g</span>
+                  </div>
+                  <div class="flex items-center justify-between text-on-surface-variant">
+                    <span class="font-body text-body-md">Tap card for steps</span>
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+                  </div>
+                </div>
+              </article>
+
+              <article data-recipe-cat="lunch" class="bg-surface-page border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img src="images/image_4.png" alt="Turkey and Avocado Rice Cakes" class="w-14 h-14 rounded-md object-cover shrink-0">
+                    <div class="flex flex-col min-w-0 gap-0.5">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">LUNCH · PRE-WORKOUT</span>
+                      <h4 class="font-title text-title-md text-on-surface">Turkey &amp; Avocado Rice Cakes</h4>
+                    </div>
+                  </div>
+                  <button type="button" onclick="showToast(&#39;Added Turkey Rice Cakes to today&#39;)" aria-label="Add Turkey and Avocado Rice Cakes" class="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+                  </button>
+                </div>
+                <div class="pt-2.5 border-t border-outline-variant flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-mono-sm font-semibold text-on-surface tabular-nums">275 kcal</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">P 21g · C 24g · F 9g · Fibre 4g</span>
+                  </div>
+                  <div class="flex items-center justify-between text-on-surface-variant">
+                    <span class="font-body text-body-md">Tap card for steps</span>
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+                  </div>
+                </div>
+              </article>
+
+              <article data-recipe-cat="snacks" class="bg-surface-page border border-outline-variant rounded-xl p-gutter-md flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img src="images/image_1.png" alt="Greek Yogurt and Chia Crunch" class="w-14 h-14 rounded-md object-cover shrink-0">
+                    <div class="flex flex-col min-w-0 gap-0.5">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">SNACK · HIGH PROTEIN</span>
+                      <h4 class="font-title text-title-md text-on-surface">Greek Yogurt &amp; Chia</h4>
+                    </div>
+                  </div>
+                  <button type="button" onclick="showToast(&#39;Added Greek Yogurt Bowl to today&#39;)" aria-label="Add Greek Yogurt and Chia" class="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface shrink-0 active:scale-95 transition-transform duration-state-change">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+                  </button>
+                </div>
+                <div class="pt-2.5 border-t border-outline-variant flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-mono-sm font-semibold text-on-surface tabular-nums">230 kcal</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">P 24g · C 16g · F 6g · Fibre 5g</span>
+                  </div>
+                  <div class="flex items-center justify-between text-on-surface-variant">
+                    <span class="font-body text-body-md">Tap card for steps</span>
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Toast Feedback -->
+    <div id="toast" hidden role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 bg-primary text-on-primary px-4 py-2.5 rounded-full font-label text-label-md shadow-lg whitespace-nowrap">
+      Updated
+    </div>
+  </div>
+
+  <script>
+    const pager = document.getElementById('plan-pager');
+
+    function updateIndicator(index) {
+      const b0 = document.getElementById('nav-btn-0');
+      const b1 = document.getElementById('nav-btn-1');
+      const schedule = document.getElementById('weekly-schedule-section');
+
+      if (schedule) {
+        schedule.hidden = (index === 1);
+      }
+
+      b0.setAttribute('aria-pressed', String(index === 0));
+      b1.setAttribute('aria-pressed', String(index === 1));
+
+      b0.className = index === 0
+        ? 'py-2 px-3 rounded-full bg-accent-sky text-on-primary font-label text-label-md flex items-center justify-center gap-1.5 transition-colors duration-state-change'
+        : 'py-2 px-3 rounded-full text-on-surface-variant font-label text-label-md flex items-center justify-center gap-1.5 transition-colors duration-state-change';
+
+      b1.className = index === 1
+        ? 'py-2 px-3 rounded-full bg-accent-sky text-on-primary font-label text-label-md flex items-center justify-center gap-1.5 transition-colors duration-state-change'
+        : 'py-2 px-3 rounded-full text-on-surface-variant font-label text-label-md flex items-center justify-center gap-1.5 transition-colors duration-state-change';
+    }
+
+    function filterRecipes(category) {
+      const cards = document.querySelectorAll('[data-recipe-cat]');
+      let visibleCount = 0;
+      cards.forEach((card) => {
+        const match = category === 'all' || card.dataset.recipeCat === category;
+        card.hidden = !match;
+        if (match) visibleCount++;
+      });
+
+      const countLabel = document.getElementById('recipe-count-label');
+      if (countLabel) {
+        countLabel.textContent = visibleCount === 1 ? '1 recipe' : visibleCount + ' recipes';
+      }
+
+      document.querySelectorAll('.recipe-filter-btn').forEach((btn) => {
+        const isSelected = btn.dataset.recipeFilter === category;
+        btn.className = isSelected
+          ? 'recipe-filter-btn px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md shrink-0 transition-colors duration-state-change'
+          : 'recipe-filter-btn px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-page text-on-surface font-label text-label-md shrink-0 transition-colors duration-state-change';
+      });
+    }
+
+    function goToPage(index) {
+      const width = pager.clientWidth;
+      pager.scrollTo({ left: index * width, behavior: 'smooth' });
+      updateIndicator(index);
+    }
+
+    let scrollTimer;
+    pager.addEventListener('scroll', () => {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        const index = Math.round(pager.scrollLeft / Math.max(1, pager.clientWidth));
+        updateIndicator(index);
+      }, 60);
+    }, { passive: true });
+
+    const WORKOUT_DAYS = {
+      sun: {
+        dayName: 'Sunday',
+        title: 'Rest & Recovery',
+        meta: 'Active recovery · 8–10k steps',
+        isRest: true,
+        restNote: 'Rest day — focus on hydration, light stretching, and 8–10k steps.',
+        exercises: []
+      },
+      mon: {
+        dayName: 'Monday',
+        title: 'Push · Chest & Shoulders',
+        meta: '5 exercises · 18 sets · ~50 min',
+        isRest: false,
+        exercises: [
+          { num: '01', name: 'Barbell Bench Press', note: '2s pause at chest · Full lockout', sets: '4 × 8', load: '70 kg' },
+          { num: '02', name: 'Incline Dumbbell Press', note: '30° bench · Controlled descent', sets: '4 × 10', load: '24 kg' },
+          { num: '03', name: 'Overhead Press', note: 'Core braced · Strict press', sets: '3 × 10', load: '40 kg' },
+          { num: '04', name: 'Lateral Raise', note: 'Slight lean · Lead with elbows', sets: '3 × 15', load: '10 kg' },
+          { num: '05', name: 'Tricep Rope Pushdown', note: 'Split rope at bottom', sets: '4 × 12', load: '25 kg' }
+        ]
+      },
+      tue: {
+        dayName: 'Tuesday',
+        title: 'Pull · Back & Biceps',
+        meta: '5 exercises · 17 sets · ~45 min',
+        isRest: false,
+        exercises: [
+          { num: '01', name: 'Lat Pulldown', note: 'Wide grip · Pull to upper chest', sets: '4 × 10', load: '55 kg' },
+          { num: '02', name: 'Barbell Row', note: '45° torso · Squeeze lats', sets: '4 × 8', load: '65 kg' },
+          { num: '03', name: 'Seated Cable Row', note: 'Neutral grip · Pause 1s', sets: '3 × 12', load: '50 kg' },
+          { num: '04', name: 'Face Pulls', note: 'External rotation at top', sets: '3 × 15', load: '18 kg' },
+          { num: '05', name: 'Incline Dumbbell Curl', note: 'Full stretch · No swing', sets: '3 × 12', load: '12 kg' }
+        ]
+      },
+      wed: {
+        dayName: 'Wednesday',
+        title: 'Legs & Core',
+        meta: '5 exercises · 17 sets · ~50 min',
+        isRest: false,
+        exercises: [
+          { num: '01', name: 'Back Squat', note: '3s eccentric · Below parallel', sets: '4 × 8', load: '80 kg' },
+          { num: '02', name: 'Romanian Deadlift', note: 'Hamstring stretch · Flat back', sets: '3 × 10', load: '70 kg' },
+          { num: '03', name: 'Walking Lunges', note: 'Each leg · Upright torso', sets: '3 × 12', load: '16 kg' },
+          { num: '04', name: 'Leg Curl', note: 'Controlled negative', sets: '3 × 12', load: '40 kg' },
+          { num: '05', name: 'Hanging Leg Raise', note: 'No swinging · Core brace', sets: '4 × 12', load: 'BW' }
+        ]
+      },
+      thu: {
+        dayName: 'Thursday',
+        title: 'Rest & Recovery',
+        meta: 'Mobility & light cardio · ~25 min',
+        isRest: true,
+        restNote: 'Rest day — 20 min brisk walk plus hip and thoracic mobility work.',
+        exercises: []
+      },
+      fri: {
+        dayName: 'Friday',
+        title: 'Upper · Strength & Volume',
+        meta: '5 exercises · 17 sets · ~45 min',
+        isRest: false,
+        exercises: [
+          { num: '01', name: 'Incline Barbell Press', note: 'Controlled eccentric', sets: '4 × 8', load: '60 kg' },
+          { num: '02', name: 'Chest-Supported Row', note: 'Full protraction & squeeze', sets: '4 × 10', load: '50 kg' },
+          { num: '03', name: 'Dumbbell Shoulder Press', note: 'Seated · Neutral path', sets: '3 × 10', load: '18 kg' },
+          { num: '04', name: 'Cable Fly', note: 'Soft elbows · Slow stretch', sets: '3 × 15', load: '14 kg' },
+          { num: '05', name: 'Hammer Curl', note: 'Controlled tempo', sets: '3 × 12', load: '14 kg' }
+        ]
+      },
+      sat: {
+        dayName: 'Saturday',
+        title: 'Lower & Conditioning',
+        meta: '4 exercises · 14 sets · ~40 min',
+        isRest: false,
+        exercises: [
+          { num: '01', name: 'Goblet Squat', note: 'Deep stance · Pause 1s', sets: '4 × 12', load: '24 kg' },
+          { num: '02', name: 'Barbell Hip Thrust', note: '2s glute squeeze at top', sets: '4 × 10', load: '90 kg' },
+          { num: '03', name: 'Leg Extension', note: 'Controlled 2s lower', sets: '3 × 15', load: '45 kg' },
+          { num: '04', name: 'Cable Woodchop', note: 'Each side · Braced core', sets: '3 × 12', load: '15 kg' }
+        ]
+      }
+    };
+
+    function selectDay(dayKey) {
+      const data = WORKOUT_DAYS[dayKey];
+      if (!data) return;
+
+      document.querySelectorAll('.day-btn').forEach((btn) => {
+        const key = btn.dataset.day;
+        const isActive = key === dayKey;
+        const isRestDay = WORKOUT_DAYS[key] && WORKOUT_DAYS[key].isRest;
+        btn.setAttribute('aria-pressed', String(isActive));
+
+        if (isActive) {
+          btn.className = 'day-btn py-2 rounded-md bg-accent-sky text-on-primary flex flex-col items-center gap-1 transition-colors duration-state-change';
+        } else {
+          btn.className = 'day-btn py-2 rounded-md flex flex-col items-center gap-1 ' + (isRestDay ? 'text-on-surface-variant' : 'text-on-surface') + ' transition-colors duration-state-change';
+        }
+
+        const labelEl = btn.querySelector('.day-label');
+        if (labelEl) {
+          labelEl.className = 'day-label font-label text-label-sm' + (isActive ? ' text-on-primary' : (isRestDay ? '' : ' text-on-surface-variant'));
+        }
+      });
+
+      const dayLabel = document.getElementById('workout-day-label');
+      const titleEl = document.getElementById('workout-title');
+      const metaEl = document.getElementById('workout-meta');
+      const startBtn = document.getElementById('workout-start-btn');
+      const dotEl = document.getElementById('workout-day-dot');
+      const listEl = document.getElementById('workout-exercise-list');
+
+      if (dayLabel) dayLabel.textContent = (data.isRest ? 'Rest Day · ' : 'Workout Plan · ') + data.dayName;
+      if (titleEl) titleEl.textContent = data.title;
+      if (metaEl) metaEl.textContent = data.meta;
+      if (startBtn) startBtn.hidden = data.isRest;
+      if (dotEl) dotEl.className = 'w-2 h-2 rounded-full ' + (data.isRest ? 'bg-accent-emerald' : 'bg-accent-coral');
+
+      if (listEl) {
+        listEl.replaceChildren();
+        if (data.isRest) {
+          const restBox = document.createElement('div');
+          restBox.className = 'py-4 flex items-start gap-3';
+          const icon = document.createElement('span');
+          icon.className = 'material-symbols-outlined text-title-lg text-accent-emerald pt-0.5 shrink-0';
+          icon.setAttribute('aria-hidden', 'true');
+          icon.textContent = 'self_improvement';
+          const text = document.createElement('p');
+          text.className = 'font-body text-body-md text-on-surface-variant';
+          text.textContent = data.restNote;
+          restBox.appendChild(icon);
+          restBox.appendChild(text);
+          listEl.appendChild(restBox);
+        } else {
+          data.exercises.forEach((ex) => {
+            const row = document.createElement('div');
+            row.className = 'py-3 flex items-center justify-between gap-gutter-sm';
+
+            const left = document.createElement('div');
+            left.className = 'flex items-start gap-3 min-w-0';
+            const num = document.createElement('span');
+            num.className = 'font-mono text-mono-sm text-on-surface-variant tabular-nums pt-0.5 w-5 shrink-0';
+            num.textContent = ex.num;
+            const info = document.createElement('div');
+            info.className = 'flex flex-col min-w-0';
+            const name = document.createElement('span');
+            name.className = 'font-title text-title-md text-on-surface';
+            name.textContent = ex.name;
+            const note = document.createElement('span');
+            note.className = 'font-body text-body-md text-on-surface-variant';
+            note.textContent = ex.note;
+            info.appendChild(name);
+            info.appendChild(note);
+            left.appendChild(num);
+            left.appendChild(info);
+
+            const right = document.createElement('div');
+            right.className = 'flex flex-col items-end gap-0.5 shrink-0';
+            const sets = document.createElement('span');
+            sets.className = 'font-mono text-mono-sm text-accent-sky tabular-nums';
+            sets.textContent = ex.sets;
+            const load = document.createElement('span');
+            load.className = 'font-mono text-mono-sm text-on-surface-variant tabular-nums';
+            load.textContent = ex.load;
+            right.appendChild(sets);
+            right.appendChild(load);
+
+            row.appendChild(left);
+            row.appendChild(right);
+            listEl.appendChild(row);
+          });
+        }
+      }
+    }
+
+    function togglePlanActive() {
+      const label = document.getElementById('use-plan-label');
+      const icon = document.getElementById('use-plan-icon');
+      const isUsing = label.textContent.includes('Using');
+      if (isUsing) {
+        label.textContent = 'Use workout plan';
+        icon.textContent = 'check_circle';
+        showToast('Plan unselected');
+      } else {
+        label.textContent = 'Using this plan';
+        icon.textContent = 'done_all';
+        showToast('Push / Pull / Legs set as active plan');
+      }
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+    }
+  </script>
+
+
+</body></html>

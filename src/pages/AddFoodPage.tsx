@@ -23,7 +23,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { apiUrl } from '../utils/apiUrl';
+import { apiUrl, isNativeApiMissing } from '../utils/apiUrl';
 import { normalizeExternalHttpUrl } from '../utils/recipeMedia';
 import { QuickAddView } from '../components/QuickAddView';
 import { TrainerAvatar } from '../components/TrainerAvatar';
@@ -651,6 +651,10 @@ export function AddFoodPage() {
       describeInputRef.current?.focus();
       return;
     }
+    if (isNativeApiMissing()) {
+      setVoiceError('Native AI server URL is not configured. Rebuild with VITE_API_BASE_URL set.');
+      return;
+    }
     setAnalyzingVoiceMeal(true);
     setVoiceError(null);
     try {
@@ -776,6 +780,10 @@ export function AddFoodPage() {
           return;
         }
 
+        if (isNativeApiMissing()) {
+          setVoiceError('Native AI server URL is not configured. Rebuild with VITE_API_BASE_URL set.');
+          return;
+        }
         setTranscribingVoice(true);
         try {
           const audioBase64 = await blobToBase64(blob);

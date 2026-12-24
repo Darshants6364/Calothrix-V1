@@ -700,6 +700,7 @@ function normalizeVisionMeal(parsed: Record<string, unknown>, fallbackBrand: str
 
 const NATIVE_API_ORIGINS = new Set([
   'capacitor://localhost',
+  'ionic://localhost',
   'http://localhost',
   'https://localhost',
 ]);
@@ -714,7 +715,7 @@ async function startServer() {
     res.set('Access-Control-Allow-Origin', origin);
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.set('Access-Control-Allow-Headers', 'Content-Type');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       return res.sendStatus(204);
     }
     next();

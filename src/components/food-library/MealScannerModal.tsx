@@ -14,7 +14,7 @@ import {
   Zap,
   ZapOff,
 } from 'lucide-react';
-import { apiUrl } from '../../utils/apiUrl';
+import { apiUrl, isNativeApiMissing } from '../../utils/apiUrl';
 import type { MealSlot } from '../../types/calothrix';
 
 export type ScannerMode = 'food' | 'label' | 'barcode';
@@ -372,6 +372,11 @@ export function MealScannerModal({
           if (detected) {
             resolvedBarcode = detected;
           }
+        }
+
+        if (isNativeApiMissing()) {
+          setScanError('Native AI server URL is not configured. Rebuild with VITE_API_BASE_URL set.');
+          return;
         }
 
         const res = await fetch(apiUrl('/api/food/scan'), {

@@ -1,0 +1,6 @@
+{
+	"appId": "com.calothrix.app",
+	"appName": "Calothrix",
+	"webDir": "dist",
+	"packageClassList": []
+}
