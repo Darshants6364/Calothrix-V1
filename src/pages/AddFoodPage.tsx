@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import {
   AlertCircle,
   ArrowLeft,
@@ -1731,6 +1733,12 @@ export function AddFoodPage() {
                                       href={safeYoutubeUrl}
                                       target="_blank"
                                       rel="noopener noreferrer"
+                                      onClick={(e) => {
+                                        if (Capacitor.isNativePlatform()) {
+                                          e.preventDefault();
+                                          void Browser.open({ url: safeYoutubeUrl }).catch(() => {});
+                                        }
+                                      }}
                                       className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline w-fit"
                                     >
                                       <Play className="w-3.5 h-3.5 text-brand-coral fill-current" aria-hidden="true" />

@@ -492,28 +492,40 @@ export function markBootSplashShown() {
   }
 }
 
-export function markOAuthRedirectPending(provider: 'Google' | 'Apple') {
+export function markOAuthRedirectPending(provider: 'Google' | 'Apple', returnStep?: string) {
   try {
     sessionStorage.setItem(
       OAUTH_REDIRECT_KEY,
-      JSON.stringify({ provider, createdAt: Date.now() })
+      JSON.stringify({ provider, returnStep, createdAt: Date.now() })
     );
   } catch {
     // Ignore storage restriction
   }
 }
 
-export function readOAuthRedirectPending(): { provider: 'Google' | 'Apple'; createdAt: number } | null {
+export function readOAuthRedirectPending(): {
+  provider: 'Google' | 'Apple';
+  returnStep?: string;
+  createdAt: number;
+} | null {
   try {
     const raw = sessionStorage.getItem(OAUTH_REDIRECT_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { provider?: unknown; createdAt?: unknown };
+    const parsed = JSON.parse(raw) as {
+      provider?: unknown;
+      returnStep?: unknown;
+      createdAt?: unknown;
+    };
     if (
       (parsed.provider === 'Google' || parsed.provider === 'Apple') &&
       typeof parsed.createdAt === 'number' &&
       Date.now() - parsed.createdAt <= OAUTH_REDIRECT_TTL_MS
     ) {
-      return { provider: parsed.provider, createdAt: parsed.createdAt };
+      return {
+        provider: parsed.provider,
+        returnStep: typeof parsed.returnStep === 'string' ? parsed.returnStep : undefined,
+        createdAt: parsed.createdAt,
+      };
     }
   } catch {
     // Ignore malformed storage

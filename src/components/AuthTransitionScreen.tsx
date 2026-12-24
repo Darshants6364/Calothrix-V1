@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
 const CALOTHRIX_APP_ICON_SRC = '/assets/aistudio/calotrix-macro-c-app-icon_1x_1e4fec73.png';
@@ -5,26 +6,75 @@ const CALOTHRIX_APP_ICON_SRC = '/assets/aistudio/calotrix-macro-c-app-icon_1x_1e
 interface AuthTransitionScreenProps {
   mode: 'oauth' | 'session';
   provider?: 'Google' | 'Apple' | null;
+  phase?: 'contacting' | 'completing';
+  onCancel?: () => void;
 }
 
-export function AuthTransitionScreen({ mode, provider }: AuthTransitionScreenProps) {
-  const headline =
-    mode === 'oauth'
-      ? provider
-        ? `Signing in with ${provider}…`
-        : 'Completing sign-in…'
-      : 'Loading your account…';
+export function AuthTransitionScreen({
+  mode,
+  provider,
+  phase = 'completing',
+  onCancel,
+}: AuthTransitionScreenProps) {
+  const [showCancel, setShowCancel] = useState(false);
 
-  const subtitle =
-    mode === 'oauth'
-      ? 'Verifying your Calothrix profile and portal access.'
-      : 'Syncing your tracker and coaching workspace.';
+  useEffect(() => {
+    setShowCancel(false);
+    if (mode !== 'oauth' || !onCancel) return;
+    const delayMs = phase === 'contacting' ? 3500 : 5000;
+    const timer = window.setTimeout(() => {
+      setShowCancel(true);
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [mode, phase, onCancel]);
+
+  if (mode === 'oauth') {
+    const label =
+      phase === 'contacting'
+        ? provider
+          ? `Contacting ${provider}…`
+          : 'Contacting provider…'
+        : provider
+        ? `Signing in with ${provider}…`
+        : 'Completing sign-in…';
+
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-label={label}
+        className="fixed inset-0 z-50 bg-surface/85 backdrop-blur-[2px] text-on-surface flex flex-col items-center justify-center px-6 select-none"
+      >
+        <div className="w-full max-w-xs flex flex-col items-center text-center gap-3">
+          <Loader2
+            className="w-6 h-6 text-on-surface-variant animate-spin motion-reduce:animate-none shrink-0"
+            aria-hidden="true"
+          />
+          <p className="font-body text-sm font-medium text-on-surface-variant">{label}</p>
+          {phase === 'completing' && (
+            <p className="font-body text-xs text-on-surface-variant/80">
+              Loading your Calothrix account…
+            </p>
+          )}
+          {showCancel && onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="mt-3 px-4 py-1.5 rounded-full font-label text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-label={headline}
+      aria-label="Loading your account…"
       className="fixed inset-0 z-50 bg-surface text-on-surface flex flex-col items-center justify-center px-6 select-none"
     >
       <div className="w-full max-w-xs flex flex-col items-center text-center gap-4">
@@ -45,11 +95,11 @@ export function AuthTransitionScreen({ mode, provider }: AuthTransitionScreenPro
               aria-hidden="true"
             />
             <h2 className="font-title text-base font-semibold text-on-surface">
-              {headline}
+              Loading your account…
             </h2>
           </div>
           <p className="font-body text-xs leading-5 text-on-surface-variant text-balance">
-            {subtitle}
+            Syncing your tracker and coaching workspace.
           </p>
         </div>
       </div>

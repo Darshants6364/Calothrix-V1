@@ -8,6 +8,8 @@ import {
   MoreHorizontal,
   X,
 } from 'lucide-react';
+import { saveImageToGallery } from '../../utils/saveImage';
+import { formatWeight, type WeightUnit } from '../../utils/units';
 
 interface ShareWorkoutModalProps {
   focusHeadline: string;
@@ -15,6 +17,7 @@ interface ShareWorkoutModalProps {
   caloriesBurned: number;
   durationDisplay: string;
   totalVolumeKg: number;
+  weightUnit?: WeightUnit;
   exercisesCount: number;
   setsCount: number;
   onClose: () => void;
@@ -28,6 +31,7 @@ export function ShareWorkoutModal({
   caloriesBurned,
   durationDisplay,
   totalVolumeKg,
+  weightUnit = 'kg',
   exercisesCount,
   setsCount,
   onClose,
@@ -205,21 +209,26 @@ export function ShareWorkoutModal({
 
   const handleDownloadSticker = async () => {
     const blob = await renderStickerCanvasBlob(shareSlideIdx);
-    if (blob) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `calothrix-${focusHeadline.toLowerCase().replace(/\s+/g, '-')}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (!blob) {
+      flashShareCaption('Could not create image right now');
+      return;
     }
-    flashShareCaption('Saved transparent PNG to Photos');
+    const filename = `calothrix-${focusHeadline.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+    const result = await saveImageToGallery(blob, filename, `Calothrix — ${focusHeadline}`);
+    if (result === 'shared') {
+      flashShareCaption('Share sheet opened — tap Save Image');
+    } else if (result === 'downloaded') {
+      flashShareCaption('Saved transparent PNG');
+    } else if (result === 'cancelled') {
+      setShareCaption('Saves as a transparent PNG · drop it on any photo');
+    } else {
+      flashShareCaption('Could not save image — try More Share');
+    }
   };
 
   const handleCopySticker = async () => {
-    const summaryText = `Calothrix · ${focusHeadline} (${dateLabel}) — ${caloriesBurned} kcal · ${durationDisplay} · ${totalVolumeKg.toLocaleString()} kg volume`;
+    const volumeText = formatWeight(totalVolumeKg, weightUnit, 0);
+    const summaryText = `Calothrix · ${focusHeadline} (${dateLabel}) — ${caloriesBurned} kcal · ${durationDisplay} · ${volumeText} volume`;
     try {
       const blob = await renderStickerCanvasBlob(shareSlideIdx);
       if (blob && navigator.clipboard && 'ClipboardItem' in window) {
@@ -237,7 +246,8 @@ export function ShareWorkoutModal({
   };
 
   const handleMoreShare = async () => {
-    const summaryText = `Calothrix · ${focusHeadline} (${dateLabel}) — ${caloriesBurned} kcal · ${durationDisplay} · ${totalVolumeKg.toLocaleString()} kg volume`;
+    const volumeText = formatWeight(totalVolumeKg, weightUnit, 0);
+    const summaryText = `Calothrix · ${focusHeadline} (${dateLabel}) — ${caloriesBurned} kcal · ${durationDisplay} · ${volumeText} volume`;
     flashShareCaption('Opening share sheet…');
     try {
       const blob = await renderStickerCanvasBlob(shareSlideIdx);

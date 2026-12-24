@@ -28,6 +28,8 @@
 	<string>Calothrix uses your microphone to transcribe voice notes for meals and recipes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Calothrix uses your photo library to attach meal photos, progress photos, and coach certificates.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Calothrix saves progress photos and meal cards you choose to export to your photo library.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

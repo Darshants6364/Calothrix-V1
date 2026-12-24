@@ -2,6 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Camera, ChevronDown } from 'lucide-react';
 import { useCalothrix } from '../../context/CalothrixContext';
 import type { UserProfile } from '../../types/calothrix';
+import {
+  formatSignedWeightDelta,
+  formatWeight,
+  getWeightUnit,
+  unitToKg,
+} from '../../utils/units';
 
 interface ProfileDetailsViewProps {
   onBack: () => void;
@@ -34,12 +40,16 @@ export function ProfileDetailsView({
   const [avatarFailed, setAvatarFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const weightUnit = getWeightUnit(userProfile.units);
+
   const [name, setName] = useState(userProfile.name);
   const [username, setUsername] = useState(userProfile.handle);
   const [gender, setGender] = useState<UserProfile['gender']>(userProfile.gender);
   const [dob, setDob] = useState(userProfile.dob);
   const [height, setHeight] = useState(userProfile.height);
-  const [weight, setWeight] = useState(latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : '');
+  const [weight, setWeight] = useState(
+    latestWeight !== null ? formatWeight(latestWeight, weightUnit) : ''
+  );
   const [activityLevel, setActivityLevel] = useState(userProfile.activityLevel);
 
   useEffect(() => {
@@ -49,10 +59,10 @@ export function ProfileDetailsView({
       setGender(userProfile.gender);
       setDob(userProfile.dob);
       setHeight(userProfile.height);
-      setWeight(latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : '');
+      setWeight(latestWeight !== null ? formatWeight(latestWeight, weightUnit) : '');
       setActivityLevel(userProfile.activityLevel);
     }
-  }, [isEditing, userProfile, latestWeight]);
+  }, [isEditing, userProfile, latestWeight, weightUnit]);
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -70,11 +80,27 @@ export function ProfileDetailsView({
       ? latestWeight - goals.weightStartKg
       : null;
   const formattedWeightDelta =
-    weightDelta !== null ? `${weightDelta > 0 ? '+' : ''}${weightDelta.toFixed(1)} kg` : 'Not set';
+    weightDelta !== null ? formatSignedWeightDelta(weightDelta, weightUnit) : 'Not set';
 
   const handleToggleEdit = () => {
     if (!isEditing) {
       setIsEditing(true);
+      return;
+    }
+
+    const cleanedWeight = weight.trim();
+    const parsedDisplayWeight = cleanedWeight
+      ? parseFloat(cleanedWeight.replace(/[^\d.]/g, ''))
+      : NaN;
+    const parsedWeightKg = Number.isFinite(parsedDisplayWeight)
+      ? unitToKg(parsedDisplayWeight, weightUnit)
+      : NaN;
+    if (cleanedWeight !== '' && (!Number.isFinite(parsedWeightKg) || parsedWeightKg < 20 || parsedWeightKg > 350)) {
+      showToast(
+        weightUnit === 'lb'
+          ? 'Enter a weight between 44 and 770 lb'
+          : 'Enter a weight between 20 and 350 kg'
+      );
       return;
     }
 
@@ -93,24 +119,21 @@ export function ProfileDetailsView({
       activityLevel,
     });
 
-    const parsedWeight = parseFloat(weight.replace(/[^\d.]/g, ''));
     if (
-      Number.isFinite(parsedWeight) &&
-      parsedWeight >= 25 &&
-      parsedWeight <= 350 &&
-      (latestWeight === null || Math.abs(parsedWeight - latestWeight) >= 0.05)
+      Number.isFinite(parsedWeightKg) &&
+      (latestWeight === null || Math.abs(parsedWeightKg - latestWeight) >= 0.05)
     ) {
-      addWeightEntry(Number(parsedWeight.toFixed(1)), todayISO);
+      addWeightEntry(Number(parsedWeightKg.toFixed(1)), todayISO);
     }
 
     setName(trimmedName);
     setUsername(normalizedHandle);
     setDob(trimmedDob);
     setHeight(trimmedHeight);
-    if (Number.isFinite(parsedWeight) && parsedWeight >= 25 && parsedWeight <= 350) {
-      setWeight(`${parsedWeight.toFixed(1)} kg`);
+    if (Number.isFinite(parsedWeightKg)) {
+      setWeight(formatWeight(parsedWeightKg, weightUnit));
     } else {
-      setWeight(latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : '');
+      setWeight(latestWeight !== null ? formatWeight(latestWeight, weightUnit) : '');
     }
 
     setIsEditing(false);
@@ -403,13 +426,13 @@ export function ProfileDetailsView({
                     inputMode="decimal"
                     value={weight}
                     onChange={(e) => setWeight(e.target.value)}
-                    placeholder="Enter kg"
+                    placeholder={`Enter ${weightUnit}`}
                     aria-label="Current weight"
                     className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                    {latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set'}
+                    {latestWeight !== null ? formatWeight(latestWeight, weightUnit) : 'Not set'}
                   </span>
                 )}
               </div>

@@ -15,6 +15,14 @@ import {
 import { TrackerHeader } from '../components/TrackerHeader';
 import { addDays, toISODate, useCalothrix } from '../context/CalothrixContext';
 import type { WeightRange } from '../types/calothrix';
+import { isIosDevice, triggerBlobDownload } from '../utils/saveImage';
+import {
+  formatSignedWeightDelta,
+  formatWeight,
+  formatWeightValue,
+  getWeightUnit,
+  kgToUnit,
+} from '../utils/units';
 
 const RANGE_OPTIONS: WeightRange[] = ['1 Week', '1 Month', '3 Months', '1 Year', 'All'];
 
@@ -22,6 +30,7 @@ export function WeightPage() {
   const {
     todayDate,
     goals,
+    userProfile,
     weightEntries,
     latestWeight,
     attachWeightPhoto,
@@ -31,6 +40,8 @@ export function WeightPage() {
     navigateTo,
     showToast,
   } = useCalothrix();
+
+  const weightUnit = getWeightUnit(userProfile.units);
 
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
   const [rangePickerOpen, setRangePickerOpen] = useState(false);
@@ -109,12 +120,12 @@ export function WeightPage() {
         : Math.max(0, latestWeight - goalKg)
       : null;
 
-  // Chart geometry
+  // Chart geometry (computed in user's display unit so y-axis ticks match labels)
   const chartData = useMemo(() => {
-    const weights = chartOrdered.map((e) => e.weight);
+    const weights = chartOrdered.map((e) => kgToUnit(e.weight, weightUnit));
     const bounds = [...weights];
-    if (goalKg !== null) bounds.push(goalKg);
-    if (startKg !== null) bounds.push(startKg);
+    if (goalKg !== null) bounds.push(kgToUnit(goalKg, weightUnit));
+    if (startKg !== null) bounds.push(kgToUnit(startKg, weightUnit));
 
     const hasBounds = bounds.length > 0;
     const rawMin = hasBounds ? Math.min(...bounds) - 1 : 0;
@@ -144,7 +155,7 @@ export function WeightPage() {
         chartOrdered.length === 1
           ? (leftX + rightX) / 2
           : leftX + (idx / (chartOrdered.length - 1)) * (rightX - leftX);
-      const y = mapY(entry.weight);
+      const y = mapY(kgToUnit(entry.weight, weightUnit));
       return { x, y, entry };
     });
 
@@ -160,11 +171,11 @@ export function WeightPage() {
       pts,
       lineD,
       areaD,
-      goalY: goalKg !== null ? mapY(goalKg) : null,
+      goalY: goalKg !== null ? mapY(kgToUnit(goalKg, weightUnit)) : null,
       yTicks,
       hasBounds,
     };
-  }, [chartOrdered, goalKg, startKg]);
+  }, [chartOrdered, goalKg, startKg, weightUnit]);
 
   const activePoint = useMemo(() => {
     if (!selectedPointId) return null;
@@ -175,39 +186,64 @@ export function WeightPage() {
     navigateTo('log-weight', { returnTo: 'weight' });
   };
 
-  const handleShare = () => {
-    const currentText = latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set';
-    const goalText = goalKg !== null ? `${goalKg.toFixed(1)} kg goal` : 'no goal set';
-    const changeText = diffKg !== null ? ` (${sign}${diffKg.toFixed(1)} kg toward ${goalText})` : ` (${goalText})`;
+  const handleShare = async () => {
+    const currentText = latestWeight !== null ? formatWeight(latestWeight, weightUnit) : 'Not set';
+    const goalText = goalKg !== null ? `${formatWeight(goalKg, weightUnit)} goal` : 'no goal set';
+    const changeText =
+      diffKg !== null
+        ? ` (${formatSignedWeightDelta(diffKg, weightUnit)} toward ${goalText})`
+        : ` (${goalText})`;
     const summary = `Calothrix Weight: ${currentText}${changeText}`;
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      navigator.clipboard.writeText(summary).catch(() => {});
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: 'Calothrix Weight', text: summary });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+      }
     }
-    showToast('Weight summary copied');
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast('Weight summary copied');
+        return;
+      } catch {
+        // Clipboard permission denied
+      }
+    }
+    showToast('Could not share summary right now');
   };
 
-  const handleExportEntries = () => {
+  const handleExportEntries = async () => {
     if (sortedNewest.length === 0) {
       showToast('No weight entries to export yet');
       return;
     }
     try {
-      const header = 'date,weight_kg';
+      const header = weightUnit === 'lb' ? 'date,weight_lb' : 'date,weight_kg';
       const rows = sortedNewest.map(
-        (entry) => `${entry.dateISO},${entry.weight.toFixed(1)}`
+        (entry) => `${entry.dateISO},${formatWeightValue(entry.weight, weightUnit)}`
       );
       const blob = new Blob([[header, ...rows].join('\n')], {
         type: 'text/csv;charset=utf-8;',
       });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'calothrix-weight-entries.csv';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Weight entries exported');
+      const filename = 'calothrix-weight-entries.csv';
+      if (isIosDevice() && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        const file = new File([blob], filename, { type: 'text/csv' });
+        if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: 'Calothrix Weight Entries' });
+            return;
+          } catch (err) {
+            if (err instanceof DOMException && err.name === 'AbortError') return;
+          }
+        }
+      }
+      if (triggerBlobDownload(blob, filename)) {
+        showToast('Weight entries exported');
+      } else {
+        showToast('Could not export entries right now');
+      }
     } catch {
       showToast('Could not export entries right now');
     }
@@ -326,7 +362,7 @@ export function WeightPage() {
         >
           <div className="flex flex-col items-start px-2.5 sm:px-3 border-r border-outline-variant min-w-0">
             <span className="font-title text-[15px] sm:text-lg font-semibold text-on-surface tabular-nums whitespace-nowrap">
-              {startKg !== null ? `${startKg.toFixed(1)} kg` : 'Not set'}
+              {startKg !== null ? formatWeight(startKg, weightUnit) : 'Not set'}
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1">
               Start
@@ -335,7 +371,7 @@ export function WeightPage() {
 
           <div className="flex flex-col items-start px-2.5 sm:px-3 border-r border-outline-variant min-w-0">
             <span className="font-title text-[15px] sm:text-lg font-semibold text-on-surface tabular-nums whitespace-nowrap">
-              {latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set'}
+              {latestWeight !== null ? formatWeight(latestWeight, weightUnit) : 'Not set'}
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1">
               Current
@@ -352,7 +388,7 @@ export function WeightPage() {
                   : 'text-brand-coral'
               }`}
             >
-              {diffKg !== null ? `${sign}${diffKg.toFixed(1)} kg` : 'Not set'}
+              {diffKg !== null ? formatSignedWeightDelta(diffKg, weightUnit) : 'Not set'}
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1 truncate max-w-full">
               {diffPct !== null ? `Change (${sign}${diffPct}%)` : 'Change'}
@@ -371,15 +407,15 @@ export function WeightPage() {
                 <span className="font-title text-[15px] font-semibold text-on-surface">Progress trend</span>
                 <span className="font-label text-xs text-on-surface-variant tabular-nums">
                   {chartOrdered.length > 0
-                    ? `${chartOrdered[0].shortDate} – ${chartOrdered[chartOrdered.length - 1].shortDate} · Goal ${goalKg !== null ? `${goalKg.toFixed(1)} kg` : 'Not set'}`
-                    : `Goal ${goalKg !== null ? `${goalKg.toFixed(1)} kg` : 'Not set'}`}
+                    ? `${chartOrdered[0].shortDate} – ${chartOrdered[chartOrdered.length - 1].shortDate} · Goal ${goalKg !== null ? formatWeight(goalKg, weightUnit) : 'Not set'}`
+                    : `Goal ${goalKg !== null ? formatWeight(goalKg, weightUnit) : 'Not set'}`}
                 </span>
               </div>
               <span className="font-mono text-xs font-medium px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface tabular-nums">
                 {activePoint
-                  ? `${activePoint.weight.toFixed(1)} kg · ${activePoint.shortDate}`
+                  ? `${formatWeight(activePoint.weight, weightUnit)} · ${activePoint.shortDate}`
                   : latestWeight !== null
-                  ? `${latestWeight.toFixed(1)} kg`
+                  ? formatWeight(latestWeight, weightUnit)
                   : 'Not set'}
               </span>
             </div>
@@ -510,12 +546,12 @@ export function WeightPage() {
                 <div className="flex items-center gap-1.5">
                   <Flag className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
                   <span className="font-label text-xs font-semibold text-on-surface">
-                    Goal: {goalKg !== null ? `${goalKg.toFixed(1)} kg` : 'Not set'}
+                    Goal: {goalKg !== null ? formatWeight(goalKg, weightUnit) : 'Not set'}
                   </span>
                 </div>
                 <span className="font-label text-xs font-semibold text-on-surface-variant tabular-nums">
                   {remainingKg !== null
-                    ? `${remainingKg.toFixed(1)} kg to go · ${progressPct}%`
+                    ? `${formatWeight(remainingKg, weightUnit)} to go · ${progressPct}%`
                     : 'Not set'}
                 </span>
               </div>
@@ -561,7 +597,6 @@ export function WeightPage() {
                 sortedNewest.map((entry, idx) => {
                   const prev = sortedNewest[idx + 1];
                   const delta = prev ? entry.weight - prev.weight : null;
-                  const deltaSign = delta !== null && delta > 0 ? '+' : '';
                   const isLoss = delta !== null && delta <= 0;
 
                 return (
@@ -572,7 +607,7 @@ export function WeightPage() {
                     <div className="flex flex-col gap-0.5 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
-                          {entry.weight.toFixed(1)} kg
+                          {formatWeight(entry.weight, weightUnit)}
                         </span>
                         {delta !== null && (
                           <span
@@ -582,8 +617,7 @@ export function WeightPage() {
                                 : 'bg-surface-container text-on-surface-variant'
                             }`}
                           >
-                            {deltaSign}
-                            {delta.toFixed(1)} kg
+                            {formatSignedWeightDelta(delta, weightUnit)}
                           </span>
                         )}
                       </div>

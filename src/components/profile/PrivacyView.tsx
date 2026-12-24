@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { useCalothrix } from '../../context/CalothrixContext';
 import type { UserProfile } from '../../types/calothrix';
+import { isIosDevice, triggerBlobDownload } from '../../utils/saveImage';
 
 interface PrivacyViewProps {
   onBack: () => void;
@@ -24,7 +25,7 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
     showToast(`${label} ${next ? 'enabled' : 'disabled'}`);
   };
 
-  const handleExportData = () => {
+  const handleExportData = async () => {
     try {
       const payload = {
         exportedAt: new Date().toISOString(),
@@ -35,15 +36,28 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
       const blob = new Blob([JSON.stringify(payload, null, 2)], {
         type: 'application/json',
       });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'calothrix-data-export.json';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Data export downloaded');
+      const filename = 'calothrix-data-export.json';
+
+      if (isIosDevice() && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        const file = new File([blob], filename, { type: 'application/json' });
+        const canShareFile =
+          typeof navigator.canShare === 'function' ? navigator.canShare({ files: [file] }) : false;
+        if (canShareFile) {
+          try {
+            await navigator.share({ files: [file], title: 'Calothrix Data Export' });
+            showToast('Data export ready to save');
+            return;
+          } catch (err) {
+            if (err instanceof DOMException && err.name === 'AbortError') return;
+          }
+        }
+      }
+
+      if (triggerBlobDownload(blob, filename)) {
+        showToast('Data export downloaded');
+      } else {
+        showToast('Could not export data right now');
+      }
     } catch {
       showToast('Could not export data right now');
     }

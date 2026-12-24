@@ -16,6 +16,8 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import { FoodDetailView } from '../components/food-library/FoodDetailView';
 import { ShareFoodModal, type ShareFoodPayload } from '../components/ShareFoodModal';
 import {
@@ -1076,6 +1078,12 @@ export function DailyDiaryPage() {
                                         href={safeYoutubeUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
+                                        onClick={(e) => {
+                                          if (Capacitor.isNativePlatform()) {
+                                            e.preventDefault();
+                                            void Browser.open({ url: safeYoutubeUrl }).catch(() => {});
+                                          }
+                                        }}
                                         aria-label={`Watch ${recipe.name} video on YouTube`}
                                         className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-brand-coral hover:bg-surface-container transition-colors"
                                       >

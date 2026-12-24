@@ -235,6 +235,7 @@ export function ProgressPage() {
     todayDate,
     todayISO,
     goals,
+    userProfile,
     mealsByDate,
     workoutMinutesByDate,
     weightEntries,
@@ -247,6 +248,10 @@ export function ProgressPage() {
     setProfileOpen,
     showToast,
   } = useCalothrix();
+
+  const weightUnit = userProfile.units === 'imperial' ? 'lb' : 'kg';
+  const fmtWt = (kg: number) =>
+    `${(weightUnit === 'lb' ? kg * 2.20462 : kg).toFixed(1)} ${weightUnit}`;
 
   const [comparePos, setComparePos] = useState<number>(50);
   const [selectedCheckInId, setSelectedCheckInId] = useState<string | null>(null);
@@ -381,22 +386,28 @@ export function ProgressPage() {
   const compareAfter = checkInEntries[0];
 
   const handleShareProgress = async () => {
-    const weightText = latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set';
+    const weightText = latestWeight !== null ? fmtWt(latestWeight) : 'Not set';
     const summary = `Calothrix Progress · Weight: ${weightText} · 7-day avg: ${Math.round(
       sevenDaySeries.avgCal
     )} cal/day`;
-    try {
-      if (typeof navigator.share === 'function') {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
         await navigator.share({ title: 'Calothrix Progress', text: summary });
         return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
       }
-    } catch {
-      // Fall back to clipboard
     }
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      navigator.clipboard.writeText(summary).catch(() => {});
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast('Progress summary copied');
+        return;
+      } catch {
+        // Clipboard permission denied
+      }
     }
-    showToast('Progress summary copied');
+    showToast('Could not share progress right now');
   };
 
   const handleOpenPhotoPicker = (entryId?: string) => {
@@ -560,7 +571,7 @@ export function ProgressPage() {
                         Start
                       </div>
                       <div className="font-title text-[15px] font-semibold tabular-nums text-on-surface">
-                        {startWeightKg !== null ? `${startWeightKg.toFixed(1)} kg` : 'Not set'}
+                        {startWeightKg !== null ? fmtWt(startWeightKg) : 'Not set'}
                       </div>
                     </div>
                     <div>
@@ -568,7 +579,7 @@ export function ProgressPage() {
                         Current ({latestWeightDateText})
                       </div>
                       <div className="font-title text-[15px] font-semibold tabular-nums text-on-surface">
-                        {latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : 'Not set'}
+                        {latestWeight !== null ? fmtWt(latestWeight) : 'Not set'}
                       </div>
                     </div>
                     <div>
@@ -586,7 +597,7 @@ export function ProgressPage() {
                           ) : (
                             <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                           )}
-                          <span>{Math.abs(overviewDelta).toFixed(1)} kg</span>
+                          <span>{fmtWt(Math.abs(overviewDelta))}</span>
                         </div>
                       ) : (
                         <div className="font-title text-[15px] font-semibold text-on-surface-variant">
@@ -875,16 +886,16 @@ export function ProgressPage() {
 
                 <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-surface text-on-surface font-mono text-xs font-semibold shadow-sm pointer-events-none">
                   {compareBefore
-                    ? `${formatShortDayMonth(compareBefore.dateISO)} · ${compareBefore.weight.toFixed(1)} kg`
+                    ? `${formatShortDayMonth(compareBefore.dateISO)} · ${fmtWt(compareBefore.weight)}`
                     : startWeightKg !== null
-                    ? `${startWeightKg.toFixed(1)} kg`
+                    ? fmtWt(startWeightKg)
                     : 'Not set'}
                 </span>
                 <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-on-surface text-surface font-mono text-xs font-semibold shadow-sm pointer-events-none">
                   {compareAfter
-                    ? `${compareAfter.dateISO === todayISO ? 'Today' : formatShortDayMonth(compareAfter.dateISO)} · ${compareAfter.weight.toFixed(1)} kg`
+                    ? `${compareAfter.dateISO === todayISO ? 'Today' : formatShortDayMonth(compareAfter.dateISO)} · ${fmtWt(compareAfter.weight)}`
                     : latestWeight !== null
-                    ? `Today · ${latestWeight.toFixed(1)} kg`
+                    ? `Today · ${fmtWt(latestWeight)}`
                     : 'Not set'}
                 </span>
 
@@ -989,7 +1000,7 @@ export function ProgressPage() {
                   {formatShortDayMonth(selectedCheckIn.dateISO)} Check-in
                 </h2>
                 <p className="font-mono text-sm font-semibold text-on-surface-variant tabular-nums">
-                  {selectedCheckIn.weight.toFixed(1)} kg
+                  {fmtWt(selectedCheckIn.weight)}
                 </p>
               </div>
               <button

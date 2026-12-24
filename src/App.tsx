@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { AuthTransitionScreen } from './components/AuthTransitionScreen';
 import { BottomNav } from './components/BottomNav';
+import { PasswordRecoveryModal } from './components/PasswordRecoveryModal';
 import { PlusActionSheet } from './components/PlusActionSheet';
 import { ProfileGoalsModal } from './components/ProfileGoalsModal';
 import { ProPaywallModal } from './components/ProPaywallModal';
@@ -40,6 +41,8 @@ function AppShell() {
     authReady,
     isOAuthReturning,
     oauthReturningProvider,
+    oauthPendingProvider,
+    cancelOAuthPending,
     isAuthenticated,
     accountRoles,
     activePortal,
@@ -50,6 +53,20 @@ function AppShell() {
 
   const [bootSplashEligible] = useState<boolean>(() => !isOAuthReturning && !wasBootSplashShown());
   const [minSplashDone, setMinSplashDone] = useState<boolean>(() => !bootSplashEligible);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   useEffect(() => {
     if (!bootSplashEligible) return;
@@ -60,7 +77,11 @@ function AppShell() {
   }, [bootSplashEligible]);
 
   const showSplash = bootSplashEligible && !(minSplashDone && authReady);
-  const showAuthTransition = !showSplash && (!authReady || isOAuthReturning);
+  const showOAuthOverlay =
+    !showSplash &&
+    (!isAuthenticated || Boolean(portalMismatch)) &&
+    Boolean(isOAuthReturning || oauthPendingProvider);
+  const showAuthTransition = !showSplash && (!authReady || showOAuthOverlay);
 
   useEffect(() => {
     if (!showSplash && bootSplashEligible) {
@@ -70,13 +91,25 @@ function AppShell() {
 
   const splashOverlay = (
     <>
+      {!isOnline && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-[max(0.5rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[85] max-w-[calc(100vw-2rem)] rounded-full bg-primary text-on-primary px-4 py-1.5 font-label text-xs font-medium shadow-md text-center"
+        >
+          You&apos;re offline — changes will sync when reconnected
+        </div>
+      )}
+      <PasswordRecoveryModal />
       <AnimatePresence>
         {showSplash && <SplashScreen key="calothrix-splash" />}
       </AnimatePresence>
       {showAuthTransition && (
         <AuthTransitionScreen
-          mode={isOAuthReturning ? 'oauth' : 'session'}
-          provider={oauthReturningProvider}
+          mode={isOAuthReturning || oauthPendingProvider ? 'oauth' : 'session'}
+          phase={isOAuthReturning ? 'completing' : 'contacting'}
+          provider={oauthPendingProvider ?? oauthReturningProvider}
+          onCancel={isOAuthReturning || oauthPendingProvider ? cancelOAuthPending : undefined}
         />
       )}
     </>

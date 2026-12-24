@@ -19,10 +19,10 @@ const RANGE_OPTIONS: Array<{ id: TimeframeRange; label: string }> = [
 ];
 
 const QUICK_TRACK_LIFTS = [
-  { name: 'Barbell row', best: '80 kg × 8 reps', rm: '98 kg 1RM' },
-  { name: 'Overhead press', best: '52.5 kg × 6 reps', rm: '61 kg 1RM' },
-  { name: 'Romanian deadlift', best: '115 kg × 8 reps', rm: '142 kg 1RM' },
-  { name: 'Weighted pull-up', best: '+15 kg × 8 reps', rm: '96 kg total' },
+  'Barbell row',
+  'Overhead press',
+  'Romanian deadlift',
+  'Weighted pull-up',
 ];
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -59,7 +59,7 @@ export function ActivityPage() {
   const [logModalOpen, setLogModalOpen] = useState(false);
   const [logName, setLogName] = useState('');
   const [logMuscle, setLogMuscle] = useState('Chest');
-  const [logSetsReps, setLogSetsReps] = useState('3 sets × 10 · 60 kg');
+  const [logSetsReps, setLogSetsReps] = useState('');
   const [logMinutes, setLogMinutes] = useState('25');
   const [logBurn, setLogBurn] = useState('210');
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(3);
@@ -922,22 +922,19 @@ export function ActivityPage() {
 
             <div className="flex flex-col gap-2">
               <span className="font-label text-xs font-semibold text-on-surface-variant">Quick lifts</span>
-              <div className="grid grid-cols-1 gap-2">
-                {QUICK_TRACK_LIFTS.map((lift) => (
+              <div className="grid grid-cols-2 gap-2">
+                {QUICK_TRACK_LIFTS.map((liftName) => (
                   <button
-                    key={lift.name}
+                    key={liftName}
                     type="button"
-                    onClick={() => {
-                      addTrackedExercise(lift.name, lift.best, lift.rm);
-                      setTrackModalOpen(false);
-                    }}
-                    className="rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container transition-colors"
+                    onClick={() => setCustomExName(liftName)}
+                    className={`rounded-2xl border px-3.5 py-3 text-left transition-colors ${
+                      customExName === liftName
+                        ? 'border-primary bg-primary text-on-primary'
+                        : 'border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
+                    }`}
                   >
-                    <div>
-                      <p className="font-title text-sm font-semibold text-on-surface">{lift.name}</p>
-                      <p className="font-label text-xs text-on-surface-variant">{lift.best}</p>
-                    </div>
-                    <span className="font-mono text-xs font-semibold text-on-surface">{lift.rm}</span>
+                    <p className="font-title text-sm font-semibold truncate">{liftName}</p>
                   </button>
                 ))}
               </div>
@@ -1038,6 +1035,7 @@ export function ActivityPage() {
                   <span className="font-label text-xs font-semibold text-on-surface-variant">Sets & load</span>
                   <input
                     type="text"
+                    placeholder="e.g. 3 sets × 10"
                     value={logSetsReps}
                     onChange={(e) => setLogSetsReps(e.target.value)}
                     className="w-full rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
