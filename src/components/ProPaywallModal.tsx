@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Camera, Check, Mic, QrCode, X } from 'lucide-react';
+import { ArrowLeft, Camera, Check, Mic, QrCode, X } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
 import { CalothrixLogo } from './Icons';
 
@@ -22,7 +22,6 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
 
   const [step, setStep] = useState<'intro' | 'plans'>('intro');
   const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly'>('annual');
-  const [learnMoreOpen, setLearnMoreOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
@@ -34,11 +33,10 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
 
   useEffect(() => {
     if (!isVisible) return;
-    setStep(isMemberSubscribed && !required ? 'plans' : 'intro');
+    setStep('intro');
     setSelectedPlan(memberSubscription.planId === 'monthly' ? 'monthly' : 'annual');
-    setLearnMoreOpen(false);
     setSubmitError('');
-  }, [isVisible, isMemberSubscribed, required, memberSubscription.planId]);
+  }, [isVisible, memberSubscription.planId]);
 
   useEffect(() => {
     if (!isVisible || required) return;
@@ -100,30 +98,48 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
       role="dialog"
       aria-modal="true"
       aria-label={step === 'intro' ? 'Calothrix Pro Tools' : 'Choose Pro Plan'}
-      className="fixed inset-0 z-50 bg-[#16171B] text-white overflow-y-auto"
+      className="fixed inset-0 z-50 bg-[#16171B] text-white overflow-y-auto overscroll-y-contain"
     >
       {step === 'intro' ? (
-        <div className="min-h-[100dvh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          {/* Top Headline */}
-          <header className="pt-2 flex flex-col items-center text-center gap-2">
-            <div className="inline-flex items-center gap-2">
-              <CalothrixLogo className="w-7 h-7 rounded-lg" />
-              <span className="font-headline text-sm font-bold tracking-tight text-white">
-                Calothrix <span className="text-brand-lime">Pro</span>
-              </span>
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between gap-4 px-4 sm:px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          {/* Top Bar & Headline */}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <span className="w-10 shrink-0" aria-hidden="true" />
+              <div className="inline-flex items-center gap-2">
+                <CalothrixLogo className="w-7 h-7 rounded-lg" />
+                <span className="font-headline text-sm font-bold tracking-tight text-white">
+                  Calothrix <span className="text-brand-lime">Pro</span>
+                </span>
+              </div>
+              {!required ? (
+                <button
+                  type="button"
+                  onClick={() => setProModalOpen(false)}
+                  aria-label="Close Pro overview"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#2A2D34] text-white hover:bg-[#343841] active:scale-95 transition-all duration-100 shrink-0"
+                >
+                  <X className="w-[18px] h-[18px]" aria-hidden="true" />
+                </button>
+              ) : (
+                <span className="w-10 shrink-0" aria-hidden="true" />
+              )}
             </div>
-            <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-white text-balance max-w-[300px]">
-              Stay on it with tools that turn{' '}
-              <span className="text-brand-lime">habits into results</span>
-            </h1>
-          </header>
+
+            <header className="flex flex-col items-center text-center">
+              <h1 className="font-headline text-[22px] sm:text-2xl font-bold leading-[28px] sm:leading-[30px] tracking-[-0.25px] text-white text-balance max-w-[300px]">
+                Stay on it with tools that turn{' '}
+                <span className="text-brand-lime">habits into results</span>
+              </h1>
+            </header>
+          </div>
 
           {/* Hero Illustration & Feature List */}
-          <main className="flex flex-col items-center justify-center gap-4 sm:gap-5 my-auto py-2 sm:py-3 w-full">
+          <main className="flex flex-col items-center justify-center gap-4 sm:gap-5 my-auto py-1 w-full">
             <img
               src="/assets/aistudio/paywall_rocket_illustration-Photoroom_31805624.png"
               alt="Calothrix nutrition rocket illustration"
-              className="w-full max-w-[200px] sm:max-w-[240px] aspect-[4/3] object-contain mx-auto"
+              className="w-full max-w-[170px] min-[380px]:max-w-[205px] sm:max-w-[240px] aspect-[4/3] object-contain mx-auto"
             />
 
             <ul className="w-fit max-w-full mx-auto flex flex-col gap-3 sm:gap-4" aria-label="Pro tracking tools">
@@ -172,17 +188,21 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
           </main>
 
           {/* Bottom Actions */}
-          <footer className="flex flex-col items-center gap-3.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <footer className="flex flex-col items-center gap-2.5 sm:gap-3 pt-1">
             <button
               type="button"
               onClick={() => setStep('plans')}
-              className="w-full min-h-12 px-6 py-2 rounded-full bg-brand-lime text-[#16171B] font-label text-sm font-semibold flex items-center justify-center hover:brightness-95 active:scale-95 transition-all duration-100"
+              className="w-full min-h-12 px-6 py-2.5 rounded-full bg-brand-lime text-[#16171B] font-label text-sm font-semibold flex items-center justify-center hover:brightness-95 active:scale-95 transition-all duration-100"
             >
-              Try them for free
+              {isPaidActive
+                ? 'View your plan'
+                : isTrialActive
+                ? 'Manage your plan'
+                : 'Try them for free'}
             </button>
 
             {required ? (
-              <div className="flex items-center justify-center gap-4">
+              <div className="flex flex-wrap items-center justify-center gap-3">
                 {canSwitchToCoachPortal && (
                   <button
                     type="button"
@@ -206,22 +226,22 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                 onClick={() => setProModalOpen(false)}
                 className="min-h-[44px] px-4 py-2 font-label text-sm font-semibold text-white hover:text-[#A1A6B0] transition-colors duration-100"
               >
-                No thanks
+                {isMemberSubscribed ? 'Close' : 'No thanks'}
               </button>
             )}
           </footer>
         </div>
       ) : (
-        <div className="min-h-[100dvh] max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-[#16171B] text-white flex flex-col justify-between gap-4 px-4 sm:px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {/* Top Bar */}
           <header className="flex items-center justify-between">
             <button
               type="button"
-              onClick={() => (required ? setStep('intro') : setProModalOpen(false))}
-              aria-label={required ? 'Back to overview' : 'Close plans'}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#2A2D34] text-white hover:bg-[#343841] active:scale-95 transition-all duration-100"
+              onClick={() => setStep('intro')}
+              aria-label="Back to Pro tools"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#2A2D34] text-white hover:bg-[#343841] active:scale-95 transition-all duration-100 shrink-0"
             >
-              <X className="w-[18px] h-[18px]" aria-hidden="true" />
+              <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
             </button>
             <div className="inline-flex items-center gap-2">
               <CalothrixLogo className="w-7 h-7 rounded-lg" />
@@ -229,13 +249,24 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                 Calothrix <span className="text-brand-lime">Pro</span>
               </span>
             </div>
-            <span className="w-10" aria-hidden="true" />
+            {!required ? (
+              <button
+                type="button"
+                onClick={() => setProModalOpen(false)}
+                aria-label="Close plans"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#2A2D34] text-white hover:bg-[#343841] active:scale-95 transition-all duration-100 shrink-0"
+              >
+                <X className="w-[18px] h-[18px]" aria-hidden="true" />
+              </button>
+            ) : (
+              <span className="w-10 shrink-0" aria-hidden="true" />
+            )}
           </header>
 
           {/* Headline & Plan Radio Cards */}
-          <div className="flex flex-col gap-4 sm:gap-6 my-auto py-2 sm:py-4">
-            <div className="flex flex-col items-center text-center gap-1.5 sm:gap-2">
-              <h1 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-white text-balance max-w-[260px]">
+          <div className="flex flex-col gap-4 sm:gap-5 my-auto py-1">
+            <div className="flex flex-col items-center text-center gap-1.5">
+              <h1 className="font-headline text-[22px] sm:text-2xl font-bold leading-[28px] sm:leading-[30px] tracking-[-0.25px] text-white text-balance max-w-[270px]">
                 {isPaidActive ? (
                   <>
                     You have <span className="text-brand-lime">Calothrix Pro</span>
@@ -259,24 +290,24 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
               </p>
             </div>
 
-            <main className="flex flex-col gap-3 sm:gap-4" role="radiogroup" aria-label="Subscription plans">
+            <main className="flex flex-col gap-3" role="radiogroup" aria-label="Subscription plans">
               {/* Annual Plan (₹999 / year) */}
               <button
                 type="button"
                 role="radio"
                 aria-checked={selectedPlan === 'annual'}
                 onClick={() => setSelectedPlan('annual')}
-                className={`w-full rounded-[20px] bg-[#1E2025] px-4 py-4 flex items-center justify-between gap-2 text-left transition-colors duration-100 ${
+                className={`w-full rounded-[20px] bg-[#1E2025] px-4 py-3.5 sm:py-4 flex items-center justify-between gap-3 text-left transition-all duration-100 active:scale-[0.99] ${
                   selectedPlan === 'annual'
                     ? 'border-2 border-brand-lime'
                     : 'border border-[#2C3038] hover:bg-[#24272E]'
                 }`}
               >
-                <div className="flex flex-col items-start gap-1 min-w-0">
+                <div className="flex flex-col items-start gap-0.5 min-w-0">
                   <span className="px-2.5 py-0.5 rounded-full bg-brand-lime text-[#16171B] font-label text-[11px] font-semibold leading-[14px] tracking-[0.25px]">
                     Save 16%
                   </span>
-                  <span className="font-title text-base sm:text-lg font-semibold leading-6 text-white mt-0.5">
+                  <span className="font-title text-[15px] min-[380px]:text-base sm:text-lg font-semibold leading-6 text-white mt-0.5">
                     Annual Plan
                   </span>
                   <span className="font-body text-xs sm:text-sm leading-5 text-[#A1A6B0] tabular-nums">
@@ -285,7 +316,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-title text-sm sm:text-[15px] font-semibold text-white tabular-nums">
+                  <span className="font-title text-[13px] min-[380px]:text-sm sm:text-[15px] font-semibold text-white tabular-nums whitespace-nowrap">
                     ₹83.25 / month
                   </span>
                   <span
@@ -308,14 +339,14 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                 role="radio"
                 aria-checked={selectedPlan === 'monthly'}
                 onClick={() => setSelectedPlan('monthly')}
-                className={`w-full rounded-[20px] bg-[#1E2025] px-4 py-4 flex items-center justify-between gap-2 text-left transition-colors duration-100 ${
+                className={`w-full rounded-[20px] bg-[#1E2025] px-4 py-3.5 sm:py-4 flex items-center justify-between gap-3 text-left transition-all duration-100 active:scale-[0.99] ${
                   selectedPlan === 'monthly'
                     ? 'border-2 border-brand-lime'
                     : 'border border-[#2C3038] hover:bg-[#24272E]'
                 }`}
               >
-                <div className="flex flex-col items-start gap-1 min-w-0">
-                  <span className="font-title text-base sm:text-lg font-semibold leading-6 text-white">
+                <div className="flex flex-col items-start gap-0.5 min-w-0">
+                  <span className="font-title text-[15px] min-[380px]:text-base sm:text-lg font-semibold leading-6 text-white">
                     Monthly Plan
                   </span>
                   <span className="font-body text-xs sm:text-sm leading-5 text-[#A1A6B0]">
@@ -324,7 +355,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-title text-sm sm:text-[15px] font-semibold text-white tabular-nums">
+                  <span className="font-title text-[13px] min-[380px]:text-sm sm:text-[15px] font-semibold text-white tabular-nums whitespace-nowrap">
                     ₹99 / month
                   </span>
                   <span
@@ -340,22 +371,11 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                   </span>
                 </div>
               </button>
-
-              {learnMoreOpen && (
-                <div className="rounded-[20px] bg-[#1E2025] border border-[#2C3038] p-4 flex flex-col gap-1.5 text-left">
-                  <p className="font-title text-sm font-semibold text-white">
-                    What&apos;s included in Calothrix Pro
-                  </p>
-                  <p className="font-body text-xs leading-5 text-[#A1A6B0]">
-                    Unlimited barcode scanning, voice food logging, AI meal photo capture, and advanced macro &amp; workout insights. Cancel anytime before day 7 with zero charge.
-                  </p>
-                </div>
-              )}
             </main>
           </div>
 
           {/* Trial Copy & CTA */}
-          <footer className="flex flex-col items-center gap-3.5 pt-2 pb-2">
+          <footer className="flex flex-col items-center gap-2.5 sm:gap-3 pt-1">
             <p className="font-body text-sm leading-5 text-[#A1A6B0] text-center text-pretty max-w-[290px]">
               {isPaidActive
                 ? 'All Pro tools — barcode scan, voice logging, and AI meal photo capture — are unlocked on your account.'
@@ -374,7 +394,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
               type="button"
               disabled={submitting}
               onClick={() => void handleStartTrial()}
-              className="w-full min-h-12 px-6 py-2 rounded-full bg-brand-lime text-[#16171B] font-label text-sm font-semibold flex items-center justify-center hover:brightness-95 active:scale-95 transition-all duration-100 disabled:opacity-60"
+              className="w-full min-h-12 px-6 py-2.5 rounded-full bg-brand-lime text-[#16171B] font-label text-sm font-semibold flex items-center justify-center hover:brightness-95 active:scale-95 transition-all duration-100 disabled:opacity-60"
             >
               {submitting
                 ? 'Updating plan…'
@@ -389,14 +409,14 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
 
             <button
               type="button"
-              onClick={() => setLearnMoreOpen((prev) => !prev)}
+              onClick={() => setStep('intro')}
               className="min-h-[40px] px-4 py-2 rounded-full font-label text-sm font-semibold text-white hover:text-[#A1A6B0] transition-colors duration-100"
             >
-              {learnMoreOpen ? 'Hide details' : 'Learn more'}
+              Learn more
             </button>
 
             {required && (
-              <div className="flex items-center justify-center gap-4">
+              <div className="flex flex-wrap items-center justify-center gap-3">
                 {canSwitchToCoachPortal && (
                   <button
                     type="button"

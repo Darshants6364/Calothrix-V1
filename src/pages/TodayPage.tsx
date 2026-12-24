@@ -60,6 +60,8 @@ export function TodayPage() {
   } = useCalothrix();
 
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calViewMode, setCalViewMode] = useState<'days' | 'monthYear'>('days');
+  const [calYearPageEnd, setCalYearPageEnd] = useState(() => todayDate.getFullYear());
   const [calMonthDate, setCalMonthDate] = useState(
     () => new Date(todayDate.getFullYear(), todayDate.getMonth(), 1)
   );
@@ -662,7 +664,19 @@ export function TodayPage() {
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <button
             type="button"
-            onClick={() => setCalendarOpen((prev) => !prev)}
+            onClick={() => {
+              if (!calendarOpen) {
+                const baseDate = parseISODate(selectedDateISO);
+                setCalMonthDate(new Date(baseDate.getFullYear(), baseDate.getMonth(), 1));
+                setCalViewMode('days');
+                setCalYearPageEnd(
+                  Math.max(todayDate.getFullYear(), baseDate.getFullYear())
+                );
+                setCalendarOpen(true);
+              } else {
+                setCalendarOpen(false);
+              }
+            }}
             aria-haspopup="dialog"
             aria-expanded={calendarOpen}
             className="inline-flex items-center gap-1 max-w-full min-w-0 text-on-surface active:scale-95 transition-transform duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-lg py-1"
@@ -943,118 +957,316 @@ export function TodayPage() {
       </main>
 
       {/* Frosted Glass Monthly Calendar Popover */}
-      {calendarOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="calendar-modal-title"
-          className="fixed inset-0 z-30 bg-black/15 flex items-start justify-center lg:justify-start lg:pl-72 px-5 pt-[max(4rem,env(safe-area-inset-top))]"
-          onClick={() => setCalendarOpen(false)}
-        >
+      {calendarOpen && (() => {
+        const isAtCurrentMonth =
+          calMonthDate.getFullYear() > todayDate.getFullYear() ||
+          (calMonthDate.getFullYear() === todayDate.getFullYear() &&
+            calMonthDate.getMonth() >= todayDate.getMonth());
+        const showTodayJump =
+          selectedDateISO !== todayISO ||
+          calMonthDate.getFullYear() !== todayDate.getFullYear() ||
+          calMonthDate.getMonth() !== todayDate.getMonth();
+        const yearChoices = Array.from({ length: 8 }, (_, idx) => calYearPageEnd - 7 + idx);
+        const monthShortNames = [
+          'Jan',
+          'Feb',
+          'Mar',
+          'Apr',
+          'May',
+          'Jun',
+          'Jul',
+          'Aug',
+          'Sep',
+          'Oct',
+          'Nov',
+          'Dec',
+        ];
+
+        return (
           <div
-            className="relative w-full max-w-sm max-h-[80dvh] overflow-y-auto rounded-3xl bg-surface/90 backdrop-blur-xl p-4 flex flex-col gap-3 border border-outline-variant shadow-[0_16px_40px_rgba(20,22,25,0.12)]"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calendar-modal-title"
+            className="fixed inset-0 z-30 bg-black/15 flex items-start justify-center lg:justify-start lg:pl-72 px-5 pt-[max(4rem,env(safe-area-inset-top))]"
+            onClick={() => setCalendarOpen(false)}
           >
-            <span
-              aria-hidden="true"
-              className="absolute -top-2 left-8 w-4 h-4 rotate-45 bg-surface/90 border-l border-t border-outline-variant"
-            />
+            <div
+              className="relative w-full max-w-sm max-h-[80dvh] overflow-y-auto rounded-3xl bg-surface/95 backdrop-blur-xl p-4 flex flex-col gap-3 border border-outline-variant shadow-[0_16px_40px_rgba(20,22,25,0.12)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span
+                aria-hidden="true"
+                className="absolute -top-2 left-8 w-4 h-4 rotate-45 bg-surface/95 border-l border-t border-outline-variant"
+              />
 
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <div className="inline-flex items-center gap-1">
-                <h2 id="calendar-modal-title" className="font-title text-lg font-semibold text-on-surface">
-                  {calMonthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                </h2>
-                <ChevronRight className="w-4 h-4 text-brand-blue" aria-hidden="true" />
-              </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() =>
-                    setCalMonthDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))
+                  onClick={() => {
+                    setCalViewMode((prev) => {
+                      const next = prev === 'days' ? 'monthYear' : 'days';
+                      if (next === 'monthYear') {
+                        const viewedYear = calMonthDate.getFullYear();
+                        const maxYr = todayDate.getFullYear();
+                        if (viewedYear > calYearPageEnd || viewedYear < calYearPageEnd - 7) {
+                          setCalYearPageEnd(Math.min(maxYr, Math.max(viewedYear + 3, 1977)));
+                        }
+                      }
+                      return next;
+                    });
+                  }}
+                  aria-expanded={calViewMode === 'monthYear'}
+                  aria-label={
+                    calViewMode === 'monthYear'
+                      ? 'Back to calendar days'
+                      : 'Choose month and year'
                   }
-                  aria-label="Previous month"
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-full text-on-surface hover:bg-surface-container-low"
+                  className="inline-flex items-center gap-1.5 rounded-xl px-2 py-1 -ml-2 hover:bg-surface-container-low active:scale-95 transition-all"
                 >
-                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCalMonthDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))
-                  }
-                  aria-label="Next month"
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-full text-on-surface hover:bg-surface-container-low"
-                >
-                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-7 gap-y-1 text-center py-1">
-              {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((wd) => (
-                <span
-                  key={wd}
-                  className="font-label text-[11px] font-medium text-on-surface-variant py-1"
-                >
-                  {wd}
-                </span>
-              ))}
-              {Array.from({
-                length: new Date(calMonthDate.getFullYear(), calMonthDate.getMonth(), 1).getDay(),
-              }).map((_, i) => (
-                <span key={`empty-${i}`} />
-              ))}
-              {Array.from(
-                {
-                  length: new Date(
-                    calMonthDate.getFullYear(),
-                    calMonthDate.getMonth() + 1,
-                    0
-                  ).getDate(),
-                },
-                (_, i) => i + 1
-              ).map((dayNum) => {
-                const cellISO = toISODate(
-                  new Date(calMonthDate.getFullYear(), calMonthDate.getMonth(), dayNum)
-                );
-                const isFutureCell = cellISO > todayISO;
-                const isTodayCell = cellISO === todayISO;
-                const isSelected = cellISO === selectedDateISO;
-                const inWeekRange =
-                  !isFutureCell &&
-                  (weekPages.some((wk) => wk.some((d) => d.dateISO === cellISO)) ||
-                    diaryDays.some((d) => d.dateISO === cellISO));
-                return (
-                  <button
-                    key={dayNum}
-                    type="button"
-                    disabled={isFutureCell}
-                    onClick={() => {
-                      if (isFutureCell) return;
-                      setSelectedDateISO(cellISO);
-                      setCalendarOpen(false);
-                    }}
-                    className={`w-9 h-9 mx-auto rounded-full flex items-center justify-center text-sm tabular-nums transition-colors ${
-                      isSelected
-                        ? 'bg-brand-blue text-on-primary font-semibold'
-                        : isFutureCell
-                        ? 'text-on-surface-variant/35 cursor-default'
-                        : isTodayCell
-                        ? 'border border-brand-blue text-brand-blue font-semibold'
-                        : inWeekRange
-                        ? 'text-on-surface hover:bg-surface-container-low font-medium'
-                        : 'text-on-surface-variant/65 hover:bg-surface-container-low'
+                  <h2 id="calendar-modal-title" className="font-title text-lg font-semibold text-on-surface">
+                    {calMonthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                  </h2>
+                  <ChevronRight
+                    className={`w-4 h-4 text-brand-blue transition-transform duration-200 ${
+                      calViewMode === 'monthYear' ? 'rotate-90' : ''
                     }`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {calViewMode === 'days' ? (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCalMonthDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))
+                      }
+                      aria-label="Previous month"
+                      className="inline-flex items-center justify-center w-10 h-10 rounded-full text-on-surface hover:bg-surface-container-low"
+                    >
+                      <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isAtCurrentMonth}
+                      onClick={() => {
+                        if (isAtCurrentMonth) return;
+                        setCalMonthDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
+                      }}
+                      aria-label="Next month"
+                      className={`inline-flex items-center justify-center w-10 h-10 rounded-full transition-colors ${
+                        isAtCurrentMonth
+                          ? 'text-on-surface-variant/30 cursor-default'
+                          : 'text-on-surface hover:bg-surface-container-low'
+                      }`}
+                    >
+                      <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setCalViewMode('days')}
+                    className="px-3 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container font-label text-xs font-semibold text-brand-blue active:scale-95 transition-all"
                   >
-                    {dayNum}
+                    Done
                   </button>
-                );
-              })}
+                )}
+              </div>
+
+              {calViewMode === 'monthYear' ? (
+                <div className="flex flex-col gap-3.5 py-1">
+                  {/* Year Selector */}
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                        Year
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setCalYearPageEnd((y) => Math.max(1977, y - 8))}
+                          aria-label="Earlier years"
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface hover:bg-surface-container-low"
+                        >
+                          <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={calYearPageEnd >= todayDate.getFullYear()}
+                          onClick={() =>
+                            setCalYearPageEnd((y) => Math.min(todayDate.getFullYear(), y + 8))
+                          }
+                          aria-label="Later years"
+                          className={`inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors ${
+                            calYearPageEnd >= todayDate.getFullYear()
+                              ? 'text-on-surface-variant/30 cursor-default'
+                              : 'text-on-surface hover:bg-surface-container-low'
+                          }`}
+                        >
+                          <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {yearChoices.map((yr) => {
+                        const isFutureYear = yr > todayDate.getFullYear();
+                        const isSelectedYear = yr === calMonthDate.getFullYear();
+                        const isCurrentYear = yr === todayDate.getFullYear();
+                        return (
+                          <button
+                            key={yr}
+                            type="button"
+                            disabled={isFutureYear}
+                            onClick={() => {
+                              if (isFutureYear) return;
+                              const maxMonth =
+                                yr === todayDate.getFullYear() ? todayDate.getMonth() : 11;
+                              const clampedMonth = Math.min(calMonthDate.getMonth(), maxMonth);
+                              setCalMonthDate(new Date(yr, clampedMonth, 1));
+                            }}
+                            className={`h-9 rounded-xl text-sm tabular-nums transition-all ${
+                              isSelectedYear
+                                ? 'bg-brand-blue text-on-primary font-semibold'
+                                : isFutureYear
+                                ? 'text-on-surface-variant/35 cursor-default'
+                                : isCurrentYear
+                                ? 'border border-brand-blue text-brand-blue font-semibold hover:bg-surface-container-low'
+                                : 'bg-surface-container-low/70 text-on-surface hover:bg-surface-container font-medium'
+                            }`}
+                          >
+                            {yr}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Month Selector */}
+                  <div className="flex flex-col gap-2">
+                    <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                      Month · {calMonthDate.getFullYear()}
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {monthShortNames.map((mLabel, mIdx) => {
+                        const isFutureMonth =
+                          calMonthDate.getFullYear() > todayDate.getFullYear() ||
+                          (calMonthDate.getFullYear() === todayDate.getFullYear() &&
+                            mIdx > todayDate.getMonth());
+                        const isSelectedMonth = mIdx === calMonthDate.getMonth();
+                        const isCurrentRealMonth =
+                          calMonthDate.getFullYear() === todayDate.getFullYear() &&
+                          mIdx === todayDate.getMonth();
+                        return (
+                          <button
+                            key={mLabel}
+                            type="button"
+                            disabled={isFutureMonth}
+                            onClick={() => {
+                              if (isFutureMonth) return;
+                              setCalMonthDate(new Date(calMonthDate.getFullYear(), mIdx, 1));
+                              setCalViewMode('days');
+                            }}
+                            className={`h-10 rounded-xl text-sm transition-all ${
+                              isSelectedMonth
+                                ? 'bg-brand-blue text-on-primary font-semibold'
+                                : isFutureMonth
+                                ? 'text-on-surface-variant/35 cursor-default'
+                                : isCurrentRealMonth
+                                ? 'border border-brand-blue text-brand-blue font-semibold hover:bg-surface-container-low'
+                                : 'bg-surface-container-low/70 text-on-surface hover:bg-surface-container font-medium'
+                            }`}
+                          >
+                            {mLabel}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-7 gap-y-1 text-center py-1">
+                  {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((wd) => (
+                    <span
+                      key={wd}
+                      className="font-label text-[11px] font-medium text-on-surface-variant py-1"
+                    >
+                      {wd}
+                    </span>
+                  ))}
+                  {Array.from({
+                    length: new Date(calMonthDate.getFullYear(), calMonthDate.getMonth(), 1).getDay(),
+                  }).map((_, i) => (
+                    <span key={`empty-${i}`} />
+                  ))}
+                  {Array.from(
+                    {
+                      length: new Date(
+                        calMonthDate.getFullYear(),
+                        calMonthDate.getMonth() + 1,
+                        0
+                      ).getDate(),
+                    },
+                    (_, i) => i + 1
+                  ).map((dayNum) => {
+                    const cellISO = toISODate(
+                      new Date(calMonthDate.getFullYear(), calMonthDate.getMonth(), dayNum)
+                    );
+                    const isFutureCell = cellISO > todayISO;
+                    const isTodayCell = cellISO === todayISO;
+                    const isSelected = cellISO === selectedDateISO;
+                    const inWeekRange =
+                      !isFutureCell &&
+                      (weekPages.some((wk) => wk.some((d) => d.dateISO === cellISO)) ||
+                        diaryDays.some((d) => d.dateISO === cellISO));
+                    return (
+                      <button
+                        key={dayNum}
+                        type="button"
+                        disabled={isFutureCell}
+                        onClick={() => {
+                          if (isFutureCell) return;
+                          setSelectedDateISO(cellISO);
+                          setCalendarOpen(false);
+                        }}
+                        className={`w-9 h-9 mx-auto rounded-full flex items-center justify-center text-sm tabular-nums transition-colors ${
+                          isSelected
+                            ? 'bg-brand-blue text-on-primary font-semibold'
+                            : isFutureCell
+                            ? 'text-on-surface-variant/35 cursor-default'
+                            : isTodayCell
+                            ? 'border border-brand-blue text-brand-blue font-semibold'
+                            : inWeekRange
+                            ? 'text-on-surface hover:bg-surface-container-low font-medium'
+                            : 'text-on-surface-variant/65 hover:bg-surface-container-low'
+                        }`}
+                      >
+                        {dayNum}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {showTodayJump && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedDateISO(todayISO);
+                    setCalMonthDate(new Date(todayDate.getFullYear(), todayDate.getMonth(), 1));
+                    setCalViewMode('days');
+                    setCalendarOpen(false);
+                  }}
+                  className="w-full h-9 rounded-xl bg-surface-container-low hover:bg-surface-container text-brand-blue font-label text-xs font-semibold active:scale-[0.98] transition-all"
+                >
+                  Jump to Today
+                </button>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
