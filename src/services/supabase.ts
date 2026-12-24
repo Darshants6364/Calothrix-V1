@@ -1,9 +1,21 @@
+import { Capacitor } from '@capacitor/core';
 import { createClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-export const supabase = url && key ? createClient(url, key) : null;
+const isNativePlatform = Capacitor.isNativePlatform();
+export const supabase =
+  url && key
+    ? createClient(url, key, {
+        auth: {
+          flowType: 'pkce',
+          autoRefreshToken: true,
+          persistSession: true,
+          detectSessionInUrl: !isNativePlatform,
+        },
+      })
+    : null;
 export function backend() {
   if (!supabase) throw new Error('Supabase is not configured. Set the project URL and publishable key.');
   return supabase;
