@@ -6,10 +6,11 @@ import type {
   CoachClient,
   CoachRecipeCategory,
 } from '../types/coach';
+import { apiUrl } from '../utils/apiUrl';
 import type { WorkoutPlanDay } from '../types/calothrix';
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
