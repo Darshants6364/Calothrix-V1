@@ -379,3 +379,41 @@ export function readLastPortalPreference(userId: string): PortalKind | null {
     return null;
   }
 }
+
+export function formatSupabaseApiError(err: unknown, fallback: string): string {
+  if (err instanceof Error) {
+    const msg = err.message.trim();
+    if (msg) return msg;
+  }
+  if (err && typeof err === 'object') {
+    const record = err as {
+      code?: unknown;
+      message?: unknown;
+      details?: unknown;
+      hint?: unknown;
+    };
+    const code = typeof record.code === 'string' ? record.code.trim() : '';
+    const msg = typeof record.message === 'string' ? record.message.trim() : '';
+    const hint = typeof record.hint === 'string' ? record.hint.trim() : '';
+    const details = typeof record.details === 'string' ? record.details.trim() : '';
+
+    if (
+      code === '42703' ||
+      code === '42P01' ||
+      code === 'PGRST204' ||
+      code === 'PGRST205' ||
+      /schema cache|column .* does not exist|relation .* does not exist/i.test(msg)
+    ) {
+      return `Database schema update required (${msg || code}). Run supabase/migrations/20261224000000_calothrix_multi_role.sql in the Supabase SQL Editor.`;
+    }
+
+    if (msg) {
+      const base = code ? `[${code}] ${msg}` : msg;
+      if (hint) return `${base} — ${hint}`;
+      if (details) return `${base} — ${details}`;
+      return base;
+    }
+  }
+  return fallback;
+}
+

@@ -5,6 +5,7 @@ import test from 'node:test';
 import {
   deriveDisplayNameFromEmail,
   evaluateSubscriptionEntitlement,
+  formatSupabaseApiError,
   getDefaultSubscriptionSummary,
   normalizeRoles,
   normalizeTrainerStatus,
@@ -411,4 +412,38 @@ test('15. UI entry points wire verified account state, Member paywall gate, and 
   assert.equal(normalizeTrainerStatus('approved'), 'approved');
   assert.equal(normalizeTrainerStatus('bogus'), 'none');
   assert.equal(deriveDisplayNameFromEmail('alex.morgan+pro@example.com'), 'Alex Morgan Pro');
+});
+
+test('16. Supabase PostgrestError plain objects surface real database errors instead of opaque fallback text', () => {
+  assert.equal(
+    formatSupabaseApiError(new Error('Explicit error message'), 'Fallback'),
+    'Explicit error message'
+  );
+
+  assert.match(
+    formatSupabaseApiError(
+      {
+        code: 'PGRST204',
+        message: "Could not find the 'trainer_approved_at' column of 'calothrix_accounts' in the schema cache",
+        details: null,
+        hint: null,
+      },
+      'Could not complete trainer verification.'
+    ),
+    /Database schema update required.*20261224000000_calothrix_multi_role\.sql/
+  );
+
+  assert.equal(
+    formatSupabaseApiError(
+      {
+        code: '23514',
+        message: 'new row violates check constraint',
+        hint: 'Check invite_code length',
+      },
+      'Could not complete trainer verification.'
+    ),
+    '[23514] new row violates check constraint — Check invite_code length'
+  );
+
+  assert.equal(formatSupabaseApiError({}, 'Could not complete trainer verification.'), 'Could not complete trainer verification.');
 });

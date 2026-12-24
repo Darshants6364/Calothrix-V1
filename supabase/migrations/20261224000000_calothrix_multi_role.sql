@@ -19,6 +19,7 @@ alter table public.calothrix_accounts
 -- Adjust invite_code constraint so a dual-role user (whose legacy accounts.role may be 'client' or 'coach')
 -- can hold a valid coach invite_code when trainer_status is approved/pending.
 alter table public.calothrix_accounts drop constraint if exists calothrix_accounts_invite_code_check;
+alter table public.calothrix_accounts drop constraint if exists calothrix_accounts_check;
 alter table public.calothrix_accounts
   add constraint calothrix_accounts_invite_code_check
   check (
@@ -127,6 +128,7 @@ on conflict (user_id, role) do nothing;
 alter table public.calothrix_user_roles enable row level security;
 revoke all on public.calothrix_user_roles from public, anon, authenticated;
 grant select on public.calothrix_user_roles to authenticated;
+grant all on public.calothrix_user_roles to service_role;
 
 drop policy if exists user_roles_self_read on public.calothrix_user_roles;
 create policy user_roles_self_read
@@ -169,6 +171,7 @@ on conflict (user_id) do nothing;
 alter table public.calothrix_subscriptions enable row level security;
 revoke all on public.calothrix_subscriptions from public, anon, authenticated;
 grant select on public.calothrix_subscriptions to authenticated;
+grant all on public.calothrix_subscriptions to service_role;
 
 drop policy if exists subscriptions_self_read on public.calothrix_subscriptions;
 create policy subscriptions_self_read
@@ -183,6 +186,7 @@ create policy subscriptions_self_read
 revoke all on public.calothrix_accounts from anon, authenticated;
 grant select on public.calothrix_accounts to authenticated;
 grant update(display_name) on public.calothrix_accounts to authenticated;
+grant all on public.calothrix_accounts to service_role;
 
 drop policy if exists account_self on public.calothrix_accounts;
 drop policy if exists account_self_select on public.calothrix_accounts;
@@ -420,3 +424,5 @@ $$;
 
 revoke all on function public.calothrix_connect(text), public.calothrix_network(), public.calothrix_can_read_peer_avatar(text) from public, anon;
 grant execute on function public.calothrix_connect(text), public.calothrix_network(), public.calothrix_can_read_peer_avatar(text) to authenticated;
+
+notify pgrst, 'reload schema';

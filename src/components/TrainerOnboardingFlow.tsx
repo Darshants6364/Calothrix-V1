@@ -566,7 +566,13 @@ export function TrainerOnboardingFlow() {
               New to Calothrix?{' '}
               <button
                 type="button"
-                onClick={() => setAuthStep('trainer-signup')}
+                onClick={() => {
+                  if (portalMismatch?.reason === 'missing-coach') {
+                    startUpgradeToTrainer();
+                  } else {
+                    setAuthStep('trainer-signup');
+                  }
+                }}
                 className="text-primary font-semibold hover:underline py-1"
               >
                 Sign Up as Trainer

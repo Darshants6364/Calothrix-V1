@@ -8,6 +8,7 @@ import { createClient, type SupabaseClient, type User } from '@supabase/supabase
 import {
   deriveDisplayNameFromEmail,
   evaluateSubscriptionEntitlement,
+  formatSupabaseApiError,
   getDefaultSubscriptionSummary,
   normalizeRoles,
   normalizeTrainerStatus,
@@ -940,7 +941,8 @@ async function requireBackendAccess(
     }
     return true;
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to verify account permissions.' });
+    console.error('[requireBackendAccess]', err);
+    res.status(500).json({ error: formatSupabaseApiError(err, 'Unable to verify account permissions.') });
     return false;
   }
 }
@@ -987,8 +989,9 @@ async function startServer() {
       const ctx = await fetchVerifiedAccountContext(admin, user);
       return res.json(ctx);
     } catch (err) {
+      console.error('[/api/account/context]', err);
       return res.status(500).json({
-        error: err instanceof Error ? err.message : 'Could not load account context.',
+        error: formatSupabaseApiError(err, 'Could not load account context.'),
       });
     }
   });
@@ -1080,8 +1083,9 @@ async function startServer() {
       const ctx = await fetchVerifiedAccountContext(admin, user);
       return res.json(ctx);
     } catch (err) {
+      console.error('[/api/account/activate-member]', err);
       return res.status(500).json({
-        error: err instanceof Error ? err.message : 'Could not activate Member access.',
+        error: formatSupabaseApiError(err, 'Could not activate Member access.'),
       });
     }
   });
@@ -1140,9 +1144,13 @@ async function startServer() {
           ? existingAcc.invite_code.trim().toUpperCase()
           : makeCandidateInviteCode(preferredInviteCode);
 
+      let currentExistingAcc = existingAcc;
+      let lastConflictError: unknown = null;
+      let accountSaved = false;
+
       for (let attempt = 0; attempt < 5; attempt++) {
         const nowISO = new Date().toISOString();
-        if (!existingAcc) {
+        if (!currentExistingAcc) {
           const { error: insertErr } = await admin.from('calothrix_accounts').insert({
             user_id: user.id,
             role: 'coach',
@@ -1159,8 +1167,24 @@ async function startServer() {
             trainer_approved_at: nextTrainerStatus === 'approved' ? nowISO : null,
             updated_at: nowISO,
           });
-          if (!insertErr) break;
+          if (!insertErr) {
+            accountSaved = true;
+            break;
+          }
           if (insertErr.code === '23505') {
+            lastConflictError = insertErr;
+            const conflictDetail = `${insertErr.message || ''} ${insertErr.details || ''}`.toLowerCase();
+            if (conflictDetail.includes('user_id') || conflictDetail.includes('pkey')) {
+              const refetch = await admin
+                .from('calothrix_accounts')
+                .select('*')
+                .eq('user_id', user.id)
+                .maybeSingle();
+              if (refetch.data) {
+                currentExistingAcc = refetch.data as Record<string, any>;
+                continue;
+              }
+            }
             inviteCode = makeCandidateInviteCode();
             continue;
           }
@@ -1170,28 +1194,36 @@ async function startServer() {
             .from('calothrix_accounts')
             .update({
               invite_code: inviteCode,
-              avatar_url: existingAcc.avatar_url || requestedAvatar,
+              avatar_url: currentExistingAcc.avatar_url || requestedAvatar,
               trainer_status: nextTrainerStatus,
-              trainer_specialties: specialties.length > 0 ? specialties : existingAcc.trainer_specialties ?? [],
+              trainer_specialties: specialties.length > 0 ? specialties : currentExistingAcc.trainer_specialties ?? [],
               trainer_client_volume: clientVolume,
-              trainer_cert_issuer: certIssuer ?? existingAcc.trainer_cert_issuer ?? null,
-              trainer_cert_license: certLicense ?? existingAcc.trainer_cert_license ?? null,
-              trainer_cert_file_name: certFileName ?? existingAcc.trainer_cert_file_name ?? null,
-              trainer_cert_path: certificatePath ?? existingAcc.trainer_cert_path ?? null,
+              trainer_cert_issuer: certIssuer ?? currentExistingAcc.trainer_cert_issuer ?? null,
+              trainer_cert_license: certLicense ?? currentExistingAcc.trainer_cert_license ?? null,
+              trainer_cert_file_name: certFileName ?? currentExistingAcc.trainer_cert_file_name ?? null,
+              trainer_cert_path: certificatePath ?? currentExistingAcc.trainer_cert_path ?? null,
               trainer_approved_at:
                 nextTrainerStatus === 'approved'
-                  ? existingAcc.trainer_approved_at || nowISO
-                  : existingAcc.trainer_approved_at || null,
+                  ? currentExistingAcc.trainer_approved_at || nowISO
+                  : currentExistingAcc.trainer_approved_at || null,
               updated_at: nowISO,
             })
             .eq('user_id', user.id);
-          if (!updateErr) break;
+          if (!updateErr) {
+            accountSaved = true;
+            break;
+          }
           if (updateErr.code === '23505') {
+            lastConflictError = updateErr;
             inviteCode = makeCandidateInviteCode();
             continue;
           }
           throw updateErr;
         }
+      }
+
+      if (!accountSaved && lastConflictError) {
+        throw lastConflictError;
       }
 
       if (nextTrainerStatus === 'approved') {
@@ -1204,8 +1236,9 @@ async function startServer() {
       const ctx = await fetchVerifiedAccountContext(admin, user);
       return res.json(ctx);
     } catch (err) {
+      console.error('[/api/account/trainer-apply]', err);
       return res.status(500).json({
-        error: err instanceof Error ? err.message : 'Could not complete trainer verification.',
+        error: formatSupabaseApiError(err, 'Could not complete trainer verification.'),
       });
     }
   });
@@ -1269,8 +1302,9 @@ async function startServer() {
       const ctxAfter = await fetchVerifiedAccountContext(admin, user);
       return res.json(ctxAfter);
     } catch (err) {
+      console.error('[/api/account/subscription/start-trial]', err);
       return res.status(500).json({
-        error: err instanceof Error ? err.message : 'Could not verify subscription trial.',
+        error: formatSupabaseApiError(err, 'Could not verify subscription trial.'),
       });
     }
   });
@@ -1332,8 +1366,9 @@ async function startServer() {
 
       return res.json({ ok: true, userId, decision });
     } catch (err) {
+      console.error('[/api/account/admin/trainer-decision]', err);
       return res.status(500).json({
-        error: err instanceof Error ? err.message : 'Could not update trainer decision.',
+        error: formatSupabaseApiError(err, 'Could not update trainer decision.'),
       });
     }
   });
