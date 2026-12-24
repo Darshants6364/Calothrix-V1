@@ -229,6 +229,7 @@ export function CoachPersonalDetailsView({
       avatarUrl: previewAvatar,
     });
     onUpdateCoachInfo({
+      avatarUrl: previewAvatar,
       title: title.trim() || undefined,
       experience: experience.trim() || undefined,
       location: location.trim() || undefined,

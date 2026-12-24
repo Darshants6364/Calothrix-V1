@@ -29,7 +29,20 @@ import { WelcomeAuthFlow } from './pages/WelcomeAuthFlow';
 import { WorkoutPage } from './pages/WorkoutPage';
 
 function AppShell() {
-  const { activePage, workoutSubView, todayTrainerOpen, progressTab, toastMessage, authReady, isAuthenticated, accountRole } = useCalothrix();
+  const {
+    activePage,
+    workoutSubView,
+    todayTrainerOpen,
+    progressTab,
+    toastMessage,
+    authReady,
+    isAuthenticated,
+    accountRoles,
+    activePortal,
+    trainerStatus,
+    isMemberSubscribed,
+    portalMismatch,
+  } = useCalothrix();
 
   const [minSplashDone, setMinSplashDone] = useState(false);
 
@@ -48,12 +61,25 @@ function AppShell() {
     </AnimatePresence>
   );
 
+  const isCoachActive =
+    isAuthenticated &&
+    activePortal === 'coach' &&
+    accountRoles.includes('coach') &&
+    trainerStatus === 'approved';
+
+  const isMemberActive =
+    isAuthenticated &&
+    activePortal === 'client' &&
+    accountRoles.includes('client') &&
+    isMemberSubscribed;
+
   const mobileNavVisible =
     isAuthenticated &&
-    (accountRole === 'coach' ||
-      (activePage === 'today' && !todayTrainerOpen) ||
-      (activePage === 'progress' && progressTab !== 'photos') ||
-      (activePage === 'workout' && workoutSubView === 'setup'));
+    (isCoachActive ||
+      (isMemberActive &&
+        ((activePage === 'today' && !todayTrainerOpen) ||
+          (activePage === 'progress' && progressTab !== 'photos') ||
+          (activePage === 'workout' && workoutSubView === 'setup'))));
 
   const toastOverlay = (
     <AnimatePresence>
@@ -71,7 +97,7 @@ function AppShell() {
               ? 'bottom-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))]'
               : 'bottom-[max(1.5rem,env(safe-area-inset-bottom))]'
           } lg:bottom-8 left-1/2 ${
-            !isAuthenticated ||
+            !isMemberActive ||
             (activePage === 'workout' && workoutSubView === 'active-session') ||
             activePage === 'log-weight'
               ? ''
@@ -84,7 +110,7 @@ function AppShell() {
     </AnimatePresence>
   );
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || portalMismatch) {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface">
         <WelcomeAuthFlow />
@@ -94,10 +120,20 @@ function AppShell() {
     );
   }
 
-  if (accountRole === 'coach') {
+  if (isCoachActive) {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface">
         <CoachDashboardPage />
+        {toastOverlay}
+        {splashOverlay}
+      </div>
+    );
+  }
+
+  if (!isMemberSubscribed) {
+    return (
+      <div className="min-h-[100dvh] overflow-x-clip bg-[#16171B] text-white">
+        <ProPaywallModal required />
         {toastOverlay}
         {splashOverlay}
       </div>

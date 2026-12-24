@@ -103,7 +103,14 @@ export function WelcomeAuthFlow() {
     setLoginError('');
     setLoginSubmitting(true);
     try {
-      await completeAuth({ email: trimmedEmail, password: loginPassword, toast: 'Welcome back to Calothrix' });
+      await completeAuth({
+        email: trimmedEmail,
+        password: loginPassword,
+        portal: 'client',
+        role: 'client',
+        intent: 'login',
+        toast: 'Welcome back to Calothrix',
+      });
     } catch (error) {
       setLoginError(errorText(error));
     } finally {
@@ -165,7 +172,7 @@ export function WelcomeAuthFlow() {
               <button
                 type="button"
                 onClick={() =>
-                  oauth('Google')
+                  oauth('Google', 'client', undefined, 'signup')
                 }
                 className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
@@ -193,7 +200,7 @@ export function WelcomeAuthFlow() {
               <button
                 type="button"
                 onClick={() =>
-                  oauth('Apple')
+                  oauth('Apple', 'client', undefined, 'signup')
                 }
                 className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
@@ -355,7 +362,7 @@ export function WelcomeAuthFlow() {
 
               <button
                 type="button"
-                onClick={() => oauth('Google')}
+                onClick={() => oauth('Google', 'client', undefined, 'login')}
                 className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
@@ -381,7 +388,7 @@ export function WelcomeAuthFlow() {
 
               <button
                 type="button"
-                onClick={() => oauth('Apple')}
+                onClick={() => oauth('Apple', 'client', undefined, 'login')}
                 className="w-full min-h-12 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-current" aria-hidden="true">

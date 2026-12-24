@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 const DEFAULT_NATIVE_API_BASE_URL = 'https://calothrix-v1.onrender.com';
 
 const nativeApiBaseUrl = (
-  import.meta.env.VITE_API_BASE_URL?.trim() || DEFAULT_NATIVE_API_BASE_URL
+  import.meta.env?.VITE_API_BASE_URL?.trim() || DEFAULT_NATIVE_API_BASE_URL
 ).replace(/\/+$/, '');
 
 export function isNativeApiMissing(): boolean {

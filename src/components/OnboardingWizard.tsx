@@ -334,6 +334,9 @@ export function OnboardingWizard() {
     const options = {
       isNewAccount: true,
       onboardingCompleted: true,
+      portal: 'client' as const,
+      role: 'client' as const,
+      intent: 'signup' as const,
       name: name.trim() || undefined,
       email: opts.email,
       password: opts.provider ? undefined : password,
@@ -373,7 +376,7 @@ export function OnboardingWizard() {
       return;
     }
     if (opts.provider) {
-      void oauth(opts.provider, 'client', options);
+      void oauth(opts.provider, 'client', options, 'signup');
     } else {
       if (accountSubmitting) return;
       setAccountSubmitting(true);

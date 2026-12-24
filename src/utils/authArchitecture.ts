@@ -1,0 +1,381 @@
+export type AccountRole = 'client' | 'coach';
+export type PortalKind = 'client' | 'coach';
+export type PortalIntentKind = 'login' | 'signup';
+export type TrainerStatus = 'none' | 'pending' | 'approved' | 'rejected';
+export type MemberSubscriptionStatus =
+  | 'inactive'
+  | 'trialing'
+  | 'active'
+  | 'past_due'
+  | 'canceled';
+
+export interface VerifiedSubscriptionSummary {
+  status: MemberSubscriptionStatus;
+  isActive: boolean;
+  planId: string;
+  planLabel: string;
+  provider: string;
+  trialEndsAt: string | null;
+  currentPeriodEnd: string | null;
+}
+
+export interface VerifiedCoachProfileSummary {
+  inviteCode: string;
+  specialties: string[];
+  clientVolume: string;
+  certIssuer?: string;
+  certLicense?: string;
+  certFileName?: string;
+  certificatePath?: string;
+}
+
+export interface VerifiedAccountContext {
+  userId: string;
+  email: string;
+  displayName: string;
+  avatarUrl: string;
+  roles: AccountRole[];
+  trainerStatus: TrainerStatus;
+  coachProfile: VerifiedCoachProfileSummary | null;
+  subscription: VerifiedSubscriptionSummary;
+}
+
+export interface SubscriptionRowLike {
+  status?: string | null;
+  plan_id?: string | null;
+  plan_label?: string | null;
+  provider?: string | null;
+  trial_ends_at?: string | null;
+  current_period_end?: string | null;
+}
+
+export function normalizeRoles(raw: unknown): AccountRole[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<AccountRole>();
+  for (const item of raw) {
+    if (item === 'client' || item === 'coach') {
+      seen.add(item);
+    }
+  }
+  return Array.from(seen);
+}
+
+export function normalizeTrainerStatus(raw: unknown): TrainerStatus {
+  if (raw === 'pending' || raw === 'approved' || raw === 'rejected') return raw;
+  return 'none';
+}
+
+export function getDefaultSubscriptionSummary(): VerifiedSubscriptionSummary {
+  return {
+    status: 'inactive',
+    isActive: false,
+    planId: 'free',
+    planLabel: 'Calothrix Free',
+    provider: 'none',
+    trialEndsAt: null,
+    currentPeriodEnd: null,
+  };
+}
+
+export function evaluateSubscriptionEntitlement(
+  row: SubscriptionRowLike | null | undefined,
+  nowMs = Date.now()
+): VerifiedSubscriptionSummary {
+  if (!row) {
+    return getDefaultSubscriptionSummary();
+  }
+
+  const rawStatus =
+    row.status === 'trialing' ||
+    row.status === 'active' ||
+    row.status === 'past_due' ||
+    row.status === 'canceled'
+      ? row.status
+      : 'inactive';
+
+  const trialEndsAt = typeof row.trial_ends_at === 'string' && row.trial_ends_at ? row.trial_ends_at : null;
+  const currentPeriodEnd =
+    typeof row.current_period_end === 'string' && row.current_period_end ? row.current_period_end : null;
+
+  let effectiveStatus: MemberSubscriptionStatus = rawStatus;
+
+  if (rawStatus === 'trialing' && trialEndsAt) {
+    const endMs = Date.parse(trialEndsAt);
+    if (Number.isFinite(endMs) && endMs <= nowMs) {
+      effectiveStatus = 'inactive';
+    }
+  }
+
+  if (rawStatus === 'active' && currentPeriodEnd) {
+    const endMs = Date.parse(currentPeriodEnd);
+    if (Number.isFinite(endMs) && endMs <= nowMs) {
+      effectiveStatus = 'inactive';
+    }
+  }
+
+  const isActive = effectiveStatus === 'active' || effectiveStatus === 'trialing';
+  const planId = typeof row.plan_id === 'string' && row.plan_id.trim() ? row.plan_id.trim() : 'free';
+  const planLabel =
+    typeof row.plan_label === 'string' && row.plan_label.trim()
+      ? row.plan_label.trim()
+      : isActive
+      ? 'Calothrix Pro'
+      : 'Calothrix Free';
+  const provider =
+    typeof row.provider === 'string' && row.provider.trim() ? row.provider.trim() : 'none';
+
+  return {
+    status: effectiveStatus,
+    isActive,
+    planId,
+    planLabel,
+    provider,
+    trialEndsAt,
+    currentPeriodEnd,
+  };
+}
+
+export type PortalAccessAction =
+  | 'allow-coach'
+  | 'coach-pending'
+  | 'coach-rejected'
+  | 'start-trainer-onboarding'
+  | 'mismatch-missing-coach'
+  | 'allow-member-tracker'
+  | 'require-member-subscription'
+  | 'activate-member-for-coach'
+  | 'start-member-onboarding'
+  | 'activate-member-and-check-sub';
+
+export interface PortalAccessDecision {
+  action: PortalAccessAction;
+  portal: PortalKind;
+  hasClientRole: boolean;
+  hasCoachRole: boolean;
+}
+
+export function resolvePortalAccess(params: {
+  requestedPortal: PortalKind;
+  intent: PortalIntentKind;
+  roles: AccountRole[];
+  trainerStatus: TrainerStatus;
+  subscription: VerifiedSubscriptionSummary;
+}): PortalAccessDecision {
+  const hasClientRole = params.roles.includes('client');
+  const hasCoachRole = params.roles.includes('coach');
+
+  if (params.requestedPortal === 'coach') {
+    if (hasCoachRole && params.trainerStatus === 'approved') {
+      return {
+        action: 'allow-coach',
+        portal: 'coach',
+        hasClientRole,
+        hasCoachRole,
+      };
+    }
+
+    if (params.trainerStatus === 'pending') {
+      return {
+        action: 'coach-pending',
+        portal: 'coach',
+        hasClientRole,
+        hasCoachRole,
+      };
+    }
+
+    if (params.trainerStatus === 'rejected') {
+      return {
+        action: 'coach-rejected',
+        portal: 'coach',
+        hasClientRole,
+        hasCoachRole,
+      };
+    }
+
+    if (params.intent === 'signup') {
+      return {
+        action: 'start-trainer-onboarding',
+        portal: 'coach',
+        hasClientRole,
+        hasCoachRole,
+      };
+    }
+
+    return {
+      action: 'mismatch-missing-coach',
+      portal: 'coach',
+      hasClientRole,
+      hasCoachRole,
+    };
+  }
+
+  // requestedPortal === 'client'
+  if (hasClientRole) {
+    return {
+      action: params.subscription.isActive ? 'allow-member-tracker' : 'require-member-subscription',
+      portal: 'client',
+      hasClientRole,
+      hasCoachRole,
+    };
+  }
+
+  if (params.intent === 'login' && hasCoachRole) {
+    return {
+      action: 'activate-member-for-coach',
+      portal: 'client',
+      hasClientRole,
+      hasCoachRole,
+    };
+  }
+
+  if (params.intent === 'signup') {
+    return {
+      action: 'start-member-onboarding',
+      portal: 'client',
+      hasClientRole,
+      hasCoachRole,
+    };
+  }
+
+  return {
+    action: 'activate-member-and-check-sub',
+    portal: 'client',
+    hasClientRole,
+    hasCoachRole,
+  };
+}
+
+export function shouldAllowClientStateAutoSave(params: {
+  userId: string | null;
+  activePortal: PortalKind;
+  accountRoles: AccountRole[];
+  authCompleted?: boolean;
+}): boolean {
+  return Boolean(
+    params.userId &&
+      params.authCompleted &&
+      params.activePortal === 'client' &&
+      params.accountRoles.includes('client')
+  );
+}
+
+export function shouldAllowCoachWorkspaceSync(params: {
+  userId: string | null;
+  activePortal: PortalKind;
+  accountRoles: AccountRole[];
+  trainerStatus: TrainerStatus;
+}): boolean {
+  return Boolean(
+    params.userId &&
+      params.activePortal === 'coach' &&
+      params.accountRoles.includes('coach') &&
+      params.trainerStatus === 'approved'
+  );
+}
+
+export function deriveDisplayNameFromEmail(email: string, fallback = 'Member'): string {
+  const localPart = email.split('@')[0] ?? '';
+  const cleaned = localPart
+    .split(/[._+-]+/)
+    .filter(Boolean)
+    .map((seg) => seg.charAt(0).toUpperCase() + seg.slice(1).toLowerCase())
+    .join(' ');
+  return cleaned || fallback;
+}
+
+const PORTAL_INTENT_KEY = 'calothrix_portal_intent_v1';
+const LAST_PORTAL_PREFIX = 'calothrix_last_portal_v1_';
+const PORTAL_INTENT_TTL_MS = 10 * 60 * 1000;
+
+export interface StoredPortalIntent {
+  portal: PortalKind;
+  flow: PortalIntentKind;
+  createdAt: number;
+}
+
+export function savePortalIntent(portal: PortalKind, flow: PortalIntentKind) {
+  const payload: StoredPortalIntent = {
+    portal,
+    flow,
+    createdAt: Date.now(),
+  };
+  const serialized = JSON.stringify(payload);
+  try {
+    sessionStorage.setItem(PORTAL_INTENT_KEY, serialized);
+  } catch {
+    // Ignore storage restriction
+  }
+  try {
+    localStorage.setItem(PORTAL_INTENT_KEY, serialized);
+  } catch {
+    // Ignore storage restriction
+  }
+}
+
+export function readPortalIntent(): StoredPortalIntent | null {
+  const parse = (raw: string | null): StoredPortalIntent | null => {
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as Partial<StoredPortalIntent>;
+      if (
+        (parsed.portal === 'client' || parsed.portal === 'coach') &&
+        (parsed.flow === 'login' || parsed.flow === 'signup') &&
+        typeof parsed.createdAt === 'number' &&
+        Date.now() - parsed.createdAt <= PORTAL_INTENT_TTL_MS
+      ) {
+        return {
+          portal: parsed.portal,
+          flow: parsed.flow,
+          createdAt: parsed.createdAt,
+        };
+      }
+    } catch {
+      // Ignore malformed storage
+    }
+    return null;
+  };
+
+  try {
+    const fromSession = parse(sessionStorage.getItem(PORTAL_INTENT_KEY));
+    if (fromSession) return fromSession;
+  } catch {
+    // Ignore
+  }
+  try {
+    const fromLocal = parse(localStorage.getItem(PORTAL_INTENT_KEY));
+    if (fromLocal) return fromLocal;
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
+export function clearPortalIntent() {
+  try {
+    sessionStorage.removeItem(PORTAL_INTENT_KEY);
+  } catch {
+    // Ignore
+  }
+  try {
+    localStorage.removeItem(PORTAL_INTENT_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function saveLastPortalPreference(userId: string, portal: PortalKind) {
+  try {
+    localStorage.setItem(`${LAST_PORTAL_PREFIX}${userId}`, portal);
+  } catch {
+    // Ignore
+  }
+}
+
+export function readLastPortalPreference(userId: string): PortalKind | null {
+  try {
+    const raw = localStorage.getItem(`${LAST_PORTAL_PREFIX}${userId}`);
+    return raw === 'coach' || raw === 'client' ? raw : null;
+  } catch {
+    return null;
+  }
+}

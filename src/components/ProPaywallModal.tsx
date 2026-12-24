@@ -3,22 +3,39 @@ import { Camera, Check, Mic, QrCode, X } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
 import { CalothrixLogo } from './Icons';
 
-export function ProPaywallModal() {
-  const { proModalOpen, setProModalOpen, updateUserProfile, showToast } = useCalothrix();
+import { errorText } from '../services/supabase';
+
+export function ProPaywallModal({ required = false }: { required?: boolean }) {
+  const {
+    proModalOpen,
+    setProModalOpen,
+    activateMemberTrial,
+    accountRoles,
+    trainerStatus,
+    switchPortal,
+    signOut,
+    showToast,
+  } = useCalothrix();
 
   const [step, setStep] = useState<'intro' | 'plans'>('intro');
   const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly'>('annual');
   const [learnMoreOpen, setLearnMoreOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+
+  const isVisible = required || proModalOpen;
+  const hasApprovedCoachRole = accountRoles.includes('coach') && trainerStatus === 'approved';
 
   useEffect(() => {
-    if (!proModalOpen) return;
+    if (!isVisible) return;
     setStep('intro');
     setSelectedPlan('annual');
     setLearnMoreOpen(false);
-  }, [proModalOpen]);
+    setSubmitError('');
+  }, [isVisible]);
 
   useEffect(() => {
-    if (!proModalOpen) return;
+    if (!isVisible || required) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -27,20 +44,29 @@ export function ProPaywallModal() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [proModalOpen, setProModalOpen]);
+  }, [isVisible, required, setProModalOpen]);
 
-  if (!proModalOpen) return null;
+  if (!isVisible) return null;
 
-  const handleStartTrial = () => {
-    updateUserProfile({
-      plan: selectedPlan === 'annual' ? 'Calothrix Pro · Annual' : 'Calothrix Pro · Monthly',
-    });
-    setProModalOpen(false);
-    showToast(
-      selectedPlan === 'annual'
-        ? '7-day Pro trial started (Annual ₹999/yr)'
-        : '7-day Pro trial started (Monthly ₹99/mo)'
-    );
+  const handleStartTrial = async () => {
+    if (submitting) return;
+    setSubmitError('');
+    setSubmitting(true);
+    try {
+      await activateMemberTrial(selectedPlan);
+      setProModalOpen(false);
+      showToast(
+        selectedPlan === 'annual'
+          ? '7-day Pro trial started (Annual ₹999/yr)'
+          : '7-day Pro trial started (Monthly ₹99/mo)'
+      );
+    } catch (error) {
+      const msg = errorText(error);
+      setSubmitError(msg);
+      showToast(msg);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -129,13 +155,34 @@ export function ProPaywallModal() {
               Try them for free
             </button>
 
-            <button
-              type="button"
-              onClick={() => setProModalOpen(false)}
-              className="min-h-[44px] px-4 py-2 font-label text-sm font-semibold text-white hover:text-[#A1A6B0] transition-colors duration-100"
-            >
-              No thanks
-            </button>
+            {required ? (
+              <div className="flex items-center justify-center gap-4">
+                {hasApprovedCoachRole && (
+                  <button
+                    type="button"
+                    onClick={() => void switchPortal('coach')}
+                    className="min-h-[44px] px-4 py-2 font-label text-sm font-semibold text-brand-lime hover:brightness-95 transition-colors duration-100"
+                  >
+                    Open Trainer Portal
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="min-h-[44px] px-4 py-2 font-label text-sm font-semibold text-white hover:text-[#A1A6B0] transition-colors duration-100"
+                >
+                  Sign out
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setProModalOpen(false)}
+                className="min-h-[44px] px-4 py-2 font-label text-sm font-semibold text-white hover:text-[#A1A6B0] transition-colors duration-100"
+              >
+                No thanks
+              </button>
+            )}
           </footer>
         </div>
       ) : (
@@ -144,8 +191,8 @@ export function ProPaywallModal() {
           <header className="flex items-center justify-between">
             <button
               type="button"
-              onClick={() => setProModalOpen(false)}
-              aria-label="Close plans"
+              onClick={() => (required ? setStep('intro') : setProModalOpen(false))}
+              aria-label={required ? 'Back to overview' : 'Close plans'}
               className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#2A2D34] text-white hover:bg-[#343841] active:scale-95 transition-all duration-100"
             >
               <X className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -271,12 +318,19 @@ export function ProPaywallModal() {
               Try it free for 7 days. Trust the process. See the results for yourself.
             </p>
 
+            {submitError && (
+              <p role="alert" className="font-label text-xs font-medium text-brand-coral text-center px-2">
+                {submitError}
+              </p>
+            )}
+
             <button
               type="button"
-              onClick={handleStartTrial}
-              className="w-full min-h-12 px-6 py-2 rounded-full bg-brand-lime text-[#16171B] font-label text-sm font-semibold flex items-center justify-center hover:brightness-95 active:scale-95 transition-all duration-100"
+              disabled={submitting}
+              onClick={() => void handleStartTrial()}
+              className="w-full min-h-12 px-6 py-2 rounded-full bg-brand-lime text-[#16171B] font-label text-sm font-semibold flex items-center justify-center hover:brightness-95 active:scale-95 transition-all duration-100 disabled:opacity-60"
             >
-              Try it free
+              {submitting ? 'Activating trial…' : 'Try it free'}
             </button>
 
             <button

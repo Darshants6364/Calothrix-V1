@@ -114,6 +114,11 @@ export function TrainerOnboardingFlow() {
     finishPendingOnboarding,
     cancelPendingOnboarding,
     isOAuthOnboarding,
+    accountRoles,
+    portalMismatch,
+    startUpgradeToTrainer,
+    clearPortalMismatch,
+    switchPortal,
     coachInfo,
     userProfile,
     oauth,
@@ -280,7 +285,9 @@ export function TrainerOnboardingFlow() {
       isNewAccount: false,
       password: loginPassword,
       email: emailOverride ?? '',
+      portal: 'coach',
       role: 'coach',
+      intent: 'login',
       plan: 'Calothrix Coach',
       toast: toastMsg,
     })
@@ -309,7 +316,9 @@ export function TrainerOnboardingFlow() {
         name: resolvedName,
         avatarUrl: photoPreviewUrl || undefined,
         plan: 'Calothrix Coach',
+        portal: 'coach',
         role: 'coach',
+        intent: 'signup',
         coachInfo: {
           inviteCode: activeInviteCode,
           specialties,
@@ -334,7 +343,9 @@ export function TrainerOnboardingFlow() {
       email: emailCandidate,
       avatarUrl: photoPreviewUrl || '',
       plan: 'Calothrix Coach',
+      portal: 'coach',
       role: 'coach',
+      intent: 'signup',
       coachInfo: {
         inviteCode: activeInviteCode,
         specialties,
@@ -379,7 +390,13 @@ export function TrainerOnboardingFlow() {
             <div className="justify-self-start">
               <button
                 type="button"
-                onClick={() => setAuthStep('welcome')}
+                onClick={() => {
+                  if (portalMismatch) {
+                    void clearPortalMismatch('welcome');
+                  } else {
+                    setAuthStep('welcome');
+                  }
+                }}
                 aria-label="Back to welcome"
                 className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
               >
@@ -394,6 +411,58 @@ export function TrainerOnboardingFlow() {
 
           {/* Main Centered Trainer Login Stack */}
           <main className="my-auto flex flex-col items-center gap-4 py-3 w-full">
+            {portalMismatch?.requestedPortal === 'coach' && (
+              <section
+                role="status"
+                aria-label="Trainer access notice"
+                className="w-full rounded-2xl bg-surface-container-low border border-outline-variant p-4 flex flex-col gap-3"
+              >
+                <div className="flex flex-col gap-1">
+                  <h3 className="font-title text-sm font-semibold text-on-surface">
+                    {portalMismatch.reason === 'missing-coach'
+                      ? 'Trainer role not active yet'
+                      : portalMismatch.reason === 'coach-pending'
+                      ? 'Trainer application under review'
+                      : 'Trainer application not approved'}
+                  </h3>
+                  <p className="font-body text-xs leading-5 text-on-surface-variant">
+                    {portalMismatch.reason === 'missing-coach'
+                      ? `${portalMismatch.email || 'This email'} is registered as a Member. Register as a Trainer using this same account without affecting your personal fitness data or subscription.`
+                      : portalMismatch.reason === 'coach-pending'
+                      ? `${portalMismatch.email || 'Your account'} is pending trainer approval. Your Coach Dashboard will unlock once verified.`
+                      : `${portalMismatch.email || 'Your account'} does not have active Trainer portal access.`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {portalMismatch.reason === 'missing-coach' && (
+                    <button
+                      type="button"
+                      onClick={startUpgradeToTrainer}
+                      className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors"
+                    >
+                      Register as Trainer
+                    </button>
+                  )}
+                  {accountRoles.includes('client') && (
+                    <button
+                      type="button"
+                      onClick={() => void switchPortal('client')}
+                      className="min-h-10 px-4 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container transition-colors"
+                    >
+                      Open Member Portal
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void clearPortalMismatch('trainer-login')}
+                    className="min-h-10 px-3 py-2 rounded-full text-on-surface-variant font-label text-xs font-semibold hover:text-on-surface transition-colors"
+                  >
+                    Use another account
+                  </button>
+                </div>
+              </section>
+            )}
+
             <h2 className="font-headline text-[22px] sm:text-2xl font-bold leading-[28px] sm:leading-[30px] tracking-[-0.25px] text-on-surface text-center text-balance max-w-xs">
               Welcome back, Coach! Sign in to continue.
             </h2>
@@ -473,7 +542,7 @@ export function TrainerOnboardingFlow() {
             <div className="w-full flex flex-col gap-2.5">
               <button
                 type="button"
-                onClick={() => oauth('Google', 'coach')}
+                onClick={() => oauth('Google', 'coach', undefined, 'login')}
                 className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <GoogleIcon />
@@ -482,7 +551,7 @@ export function TrainerOnboardingFlow() {
 
               <button
                 type="button"
-                onClick={() => oauth('Apple', 'coach')}
+                onClick={() => oauth('Apple', 'coach', undefined, 'login')}
                 className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <AppleIcon />
@@ -565,7 +634,7 @@ export function TrainerOnboardingFlow() {
             <div className="w-full flex flex-col gap-2.5">
               <button
                 type="button"
-                onClick={() => oauth('Google', 'coach')}
+                onClick={() => oauth('Google', 'coach', undefined, 'signup')}
                 className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <GoogleIcon />
@@ -574,7 +643,7 @@ export function TrainerOnboardingFlow() {
 
               <button
                 type="button"
-                onClick={() => oauth('Apple', 'coach')}
+                onClick={() => oauth('Apple', 'coach', undefined, 'signup')}
                 className="w-full min-h-11 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-[0_2px_10px_rgba(20,22,25,0.05)] hover:bg-surface-container-low active:scale-[0.99] transition-all"
               >
                 <AppleIcon />

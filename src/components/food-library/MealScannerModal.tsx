@@ -15,6 +15,7 @@ import {
   ZapOff,
 } from 'lucide-react';
 import { apiUrl, isNativeApiMissing } from '../../utils/apiUrl';
+import { getAuthHeaders } from '../../services/accountService';
 import type { MealSlot } from '../../types/calothrix';
 
 export type ScannerMode = 'food' | 'label' | 'barcode';
@@ -379,9 +380,10 @@ export function MealScannerModal({
           return;
         }
 
+        const headers = await getAuthHeaders();
         const res = await fetch(apiUrl('/api/food/scan'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({
             mode: opts.scanMode,
             imageBase64: uploadImage,

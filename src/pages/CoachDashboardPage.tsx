@@ -44,6 +44,7 @@ import {
 } from '../utils/recipeMedia';
 import { CalothrixLogo } from '../components/Icons';
 import { useCalothrix } from '../context/CalothrixContext';
+import { shouldAllowCoachWorkspaceSync } from '../utils/authArchitecture';
 import {
   buildLiveUserClient,
   createClientFromRequest,
@@ -144,6 +145,7 @@ interface StoredCoachWorkspace {
   liveClientPhotoRequested?: boolean;
   liveClientMessages?: CoachClient['messages'];
   liveClientReviewedDateISO?: string;
+  coachInfo?: ReturnType<typeof useCalothrix>['coachInfo'];
 }
 
 function replaceHypertrophyTerm(text?: string): string {
@@ -206,6 +208,10 @@ function ClientAvatar({
 export function CoachDashboardPage() {
   const {
     userId,
+    activePortal,
+    accountRoles,
+    trainerStatus,
+    switchPortal,
     userProfile,
     updateUserProfile,
     coachInfo,
@@ -280,12 +286,19 @@ export function CoachDashboardPage() {
   const skipNextWorkspaceSaveRef = useRef(false);
   const latestWorkspaceRef = useRef(workspace);
   latestWorkspaceRef.current = workspace;
+  const canSyncCoachWorkspace = shouldAllowCoachWorkspaceSync({
+    userId,
+    activePortal,
+    accountRoles,
+    trainerStatus,
+  });
+  const coachRemoteUserId = canSyncCoachWorkspace ? userId : null;
   const [remoteVersion, setRemoteVersion] = useState(0);
-  const cloudNetwork = useRemoteList(userId, getNetwork, remoteVersion);
-  const cloudMessages = useRemoteList(userId, () => listMessages(userId!, 'coach'), remoteVersion);
+  const cloudNetwork = useRemoteList(coachRemoteUserId, getNetwork, remoteVersion);
+  const cloudMessages = useRemoteList(coachRemoteUserId, () => listMessages(coachRemoteUserId!, 'coach'), remoteVersion);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!canSyncCoachWorkspace || !userId) return;
     let cancelled = false;
     let loaded = false;
     let loading = false;
@@ -324,19 +337,23 @@ export function CoachDashboardPage() {
     hydrate();
     window.addEventListener('online', hydrate);
     return () => { cancelled = true; window.removeEventListener('online', hydrate); };
-  }, [userId]);
+  }, [userId, canSyncCoachWorkspace]);
   useEffect(() => {
-    if (!userId || !workspaceReady) return;
+    if (!canSyncCoachWorkspace || !userId || !workspaceReady) return;
     if (skipNextWorkspaceSaveRef.current) {
       skipNextWorkspaceSaveRef.current = false;
       return;
     }
+    const buildWorkspacePayload = (): StoredCoachWorkspace => ({
+      ...latestWorkspaceRef.current,
+      coachInfo: coachInfo.inviteCode ? coachInfo : latestWorkspaceRef.current.coachInfo,
+    });
     const timer = window.setTimeout(() => {
-      void saveState(userId, 'workspace', latestWorkspaceRef.current).catch((error) => showToast(errorText(error)));
+      void saveState(userId, 'workspace', buildWorkspacePayload()).catch((error) => showToast(errorText(error)));
     }, 450);
     const syncNow = () => {
       window.clearTimeout(timer);
-      void saveState(userId, 'workspace', latestWorkspaceRef.current).catch((error) => showToast(errorText(error)));
+      void saveState(userId, 'workspace', buildWorkspacePayload()).catch((error) => showToast(errorText(error)));
     };
     window.addEventListener('online', syncNow);
     window.addEventListener('pagehide', syncNow);
@@ -345,7 +362,7 @@ export function CoachDashboardPage() {
       window.removeEventListener('online', syncNow);
       window.removeEventListener('pagehide', syncNow);
     };
-  }, [userId, workspace, workspaceReady]);
+  }, [userId, canSyncCoachWorkspace, workspace, workspaceReady, coachInfo]);
 
   const allClients: CoachClient[] = useMemo(() => cloudNetwork.filter((link) => link.coach_id === userId).map((link) => {
     const own = workspace.rosterClients.find((client) => client.id === link.client_id);
@@ -484,6 +501,7 @@ export function CoachDashboardPage() {
   const toTrainerMeals = (meals: CoachPrescribedMeal[]) => meals.map((meal) => ({ ...meal, name: meal.title, tag: meal.slot, serving: meal.serving ?? '1 serving', ingredientsSummary: meal.itemsSummary, coachNote: meal.coachTip ?? '' }));
 
   const inviteCode = coachInfo.inviteCode || '';
+  const coachAvatarUrl = coachInfo.avatarUrl || userProfile.avatarUrl;
   const coachDisplayName = (userProfile.name || '').trim() || 'Coach';
   const greeting = getCoachGreeting();
 
@@ -1415,7 +1433,7 @@ export function CoachDashboardPage() {
           coachDisplayName={coachDisplayName}
           coachInitials={coachInitials}
           specialty={coachInfo.specialties[0] ?? 'Strength & Nutrition Coach'}
-          avatarUrl={userProfile.avatarUrl}
+          avatarUrl={coachAvatarUrl}
           inviteCode={inviteCode}
           initialShowQr={inviteStartInQr}
           onBack={() => {
@@ -1560,7 +1578,7 @@ export function CoachDashboardPage() {
           key={`${selectedClient.id}-${selectedClientInitialScreen}`}
           client={selectedClient}
           coachName={coachDisplayName}
-          coachAvatarUrl={userProfile.avatarUrl}
+          coachAvatarUrl={coachAvatarUrl}
           coachRecipes={workspace.recipes ?? []}
           initialScreen={selectedClientInitialScreen}
           onBack={() => {
@@ -2390,7 +2408,7 @@ export function CoachDashboardPage() {
           <CoachProfileTabView
             coachDisplayName={coachDisplayName}
             coachInitials={coachInitials}
-            avatarUrl={userProfile.avatarUrl}
+            avatarUrl={coachAvatarUrl}
             email={userProfile.email}
             inviteCode={inviteCode}
             clientCount={allClients.length}
@@ -2406,6 +2424,9 @@ export function CoachDashboardPage() {
             onCopyCode={handleCopyCode}
             onOpenInvite={handleOpenInvitePage}
             codeCopied={chipCopied}
+            onSwitchToMember={
+              accountRoles.includes('client') ? () => void switchPortal('client') : undefined
+            }
             onSignOut={signOut}
             onShowToast={showToast}
           />

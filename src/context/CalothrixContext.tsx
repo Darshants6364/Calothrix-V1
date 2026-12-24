@@ -1,5 +1,28 @@
 import { rememberOnboarding, restoreOnboarding, clearOnboarding } from '../services/pendingOnboarding';
 import { backend, clearMediaCache, supabase, errorText, flushState, getNetwork, loadState, saveState, unpackMedia, uploadPrivate, useRemoteList } from '../services/supabase';
+import {
+  activateMemberRole,
+  clearPortalIntent,
+  fetchVerifiedAccountContext,
+  readLastPortalPreference,
+  readPortalIntent,
+  saveLastPortalPreference,
+  savePortalIntent,
+  startMemberSubscriptionTrial,
+  submitTrainerApplication,
+} from '../services/accountService';
+import {
+  getDefaultSubscriptionSummary,
+  resolvePortalAccess,
+  shouldAllowClientStateAutoSave,
+  type AccountRole,
+  type MemberSubscriptionStatus,
+  type PortalIntentKind,
+  type PortalKind,
+  type TrainerStatus,
+  type VerifiedAccountContext,
+  type VerifiedSubscriptionSummary,
+} from '../utils/authArchitecture';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { matchSeedRecipeImage, RECIPE_IMAGES, slotToRecipeCategory } from '../utils/recipeMedia';
 import { publicAppOrigin } from '../utils/apiUrl';
@@ -54,6 +77,7 @@ export interface CoachProfileInfo {
   inviteCode: string;
   specialties: string[];
   clientVolume: string;
+  avatarUrl?: string;
   certIssuer?: string;
   certLicense?: string;
   certFileName?: string;
@@ -1365,6 +1389,17 @@ interface CalothrixContextValue {
   isAuthenticated: boolean;
   isOAuthOnboarding: boolean;
   accountRole: 'client' | 'coach';
+  accountRoles: AccountRole[];
+  activePortal: PortalKind;
+  trainerStatus: TrainerStatus;
+  memberSubscriptionStatus: MemberSubscriptionStatus;
+  memberSubscription: VerifiedSubscriptionSummary;
+  isMemberSubscribed: boolean;
+  portalMismatch: {
+    requestedPortal: PortalKind;
+    reason: 'missing-coach' | 'coach-pending' | 'coach-rejected';
+    email: string;
+  } | null;
   coachInfo: CoachProfileInfo;
   isNewCoachWorkspace: boolean;
   clearNewCoachWorkspaceFlag: () => void;
@@ -1375,26 +1410,33 @@ interface CalothrixContextValue {
   completeAuth: (options: AuthOptions) => Promise<void>;
   finishPendingOnboarding: (options: AuthOptions) => Promise<void>;
   cancelPendingOnboarding: (nextStep?: AuthFlowStep) => Promise<void>;
-  oauth: (provider: 'Google' | 'Apple', role?: 'coach' | 'client', options?: AuthOptions) => Promise<void>;
+  oauth: (provider: 'Google' | 'Apple', role?: 'coach' | 'client', options?: AuthOptions, intent?: PortalIntentKind) => Promise<void>;
+  switchPortal: (portal: PortalKind) => Promise<boolean>;
+  startUpgradeToTrainer: () => void;
+  clearPortalMismatch: (nextStep?: AuthFlowStep) => Promise<void>;
+  activateMemberTrial: (planId: 'annual' | 'monthly') => Promise<void>;
+  refreshAccountContext: () => Promise<void>;
   signOut: () => void;
 }
 
 type AuthOptions = {
-    isNewAccount?: boolean;
-    name?: string;
-    email?: string;
-    avatarUrl?: string;
-    plan?: string;
-    role?: 'client' | 'coach';
-    coachInfo?: Partial<CoachProfileInfo>;
-    gender?: UserProfile['gender'];
-    height?: string;
-    units?: UserProfile['units'];
-    activityLevel?: string;
-    weightKg?: number;
-    trainerCode?: string;
-    goalsPatch?: Partial<CalothrixGoals>;
-    toast?: string;
+  isNewAccount?: boolean;
+  name?: string;
+  email?: string;
+  avatarUrl?: string;
+  plan?: string;
+  role?: 'client' | 'coach';
+  portal?: PortalKind;
+  intent?: PortalIntentKind;
+  coachInfo?: Partial<CoachProfileInfo>;
+  gender?: UserProfile['gender'];
+  height?: string;
+  units?: UserProfile['units'];
+  activityLevel?: string;
+  weightKg?: number;
+  trainerCode?: string;
+  goalsPatch?: Partial<CalothrixGoals>;
+  toast?: string;
   password?: string;
   certificate?: File | null;
   onboardingCompleted?: boolean;
@@ -1440,6 +1482,28 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [proModalOpen, setProModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [authStep, setAuthStep] = useState<AuthFlowStep>('welcome');
+  const [accountRoles, setAccountRoles] = useState<AccountRole[]>([]);
+  const [activePortal, setActivePortal] = useState<PortalKind>('client');
+  const [trainerStatus, setTrainerStatus] = useState<TrainerStatus>('none');
+  const [memberSubscription, setMemberSubscription] = useState<VerifiedSubscriptionSummary>(() =>
+    getDefaultSubscriptionSummary()
+  );
+  const [verifiedIdentity, setVerifiedIdentity] = useState<{
+    email: string;
+    displayName: string;
+    avatarUrl: string;
+  }>({ email: '', displayName: '', avatarUrl: '' });
+  const [coachProfileState, setCoachProfileState] = useState<CoachProfileInfo>({
+    inviteCode: '',
+    specialties: [],
+    clientVolume: '',
+  });
+  const [portalMismatch, setPortalMismatch] = useState<{
+    requestedPortal: PortalKind;
+    reason: 'missing-coach' | 'coach-pending' | 'coach-rejected';
+    email: string;
+  } | null>(null);
+  const [pendingRoleOnboarding, setPendingRoleOnboarding] = useState<PortalKind | null>(null);
 
   const todayDate = useMemo(() => {
     const iso = store.lastTodayISO;
@@ -1488,17 +1552,27 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   }, [todayDate, todayISO, selectedDateISO, activeWeekDays]);
 
   useEffect(() => {
-    if (!userId) return;
+    if (
+      !shouldAllowClientStateAutoSave({
+        userId,
+        activePortal,
+        accountRoles,
+        authCompleted: store.authCompleted,
+      })
+    ) {
+      return;
+    }
     if (skipNextClientSaveRef.current === userId) {
       skipNextClientSaveRef.current = null;
       return;
     }
+    const savingUserId = userId!;
     const timer = window.setTimeout(() => {
-      void saveState(userId, 'client', latestClientStoreRef.current).catch((error) => setToastMessage(errorText(error)));
+      void saveState(savingUserId, 'client', latestClientStoreRef.current).catch((error) => setToastMessage(errorText(error)));
     }, 450);
     const syncNow = () => {
       window.clearTimeout(timer);
-      void saveState(userId, 'client', latestClientStoreRef.current).catch((error) => setToastMessage(errorText(error)));
+      void saveState(savingUserId, 'client', latestClientStoreRef.current).catch((error) => setToastMessage(errorText(error)));
     };
     window.addEventListener('online', syncNow);
     window.addEventListener('pagehide', syncNow);
@@ -1507,11 +1581,11 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener('online', syncNow);
       window.removeEventListener('pagehide', syncNow);
     };
-  }, [store, userId]);
+  }, [store, userId, activePortal, accountRoles]);
 
   useEffect(() => {
     const nextName = store.userProfile?.name?.trim();
-    if (!userId || !nextName) return;
+    if (!userId || !nextName || accountRoles.length === 0) return;
     const syncKey = `${userId}:${nextName}`;
     if (lastSyncedDisplayNameRef.current === syncKey) return;
     void backend()
@@ -1525,7 +1599,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         }
         lastSyncedDisplayNameRef.current = syncKey;
       });
-  }, [userId, store.userProfile?.name]);
+  }, [userId, store.userProfile?.name, accountRoles.length]);
 
   // Automatically advance to the new day at midnight or when tab regains focus
   useEffect(() => {
@@ -2005,19 +2079,43 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     showToast('Removed from My foods');
   };
 
-  const userProfile = store.userProfile ?? DEFAULT_USER_PROFILE;
+  const rawUserProfile = store.userProfile ?? DEFAULT_USER_PROFILE;
+  const userProfile: UserProfile = useMemo(
+    () => ({
+      ...rawUserProfile,
+      name: rawUserProfile.name || verifiedIdentity.displayName || '',
+      email: rawUserProfile.email || verifiedIdentity.email || '',
+      avatarUrl: rawUserProfile.avatarUrl || verifiedIdentity.avatarUrl || '',
+      plan: memberSubscription.isActive
+        ? memberSubscription.planLabel
+        : activePortal === 'coach'
+        ? 'Calothrix Coach'
+        : 'Calothrix Free',
+    }),
+    [rawUserProfile, verifiedIdentity, memberSubscription, activePortal]
+  );
 
   const updateUserProfile = (patch: Partial<UserProfile>) => {
+    const { plan: _ignoredPlan, ...safePatch } = patch;
+    if (typeof safePatch.name === 'string' || typeof safePatch.avatarUrl === 'string') {
+      setVerifiedIdentity((prev) => ({
+        ...prev,
+        displayName: typeof safePatch.name === 'string' ? safePatch.name : prev.displayName,
+        avatarUrl: typeof safePatch.avatarUrl === 'string' ? safePatch.avatarUrl : prev.avatarUrl,
+      }));
+    }
     setStore((prev) => ({
       ...prev,
       userProfile: {
         ...(prev.userProfile ?? DEFAULT_USER_PROFILE),
-        ...patch,
+        ...safePatch,
       },
     }));
   };
 
-  const network = useRemoteList(userId, getNetwork, networkVersion);
+  const clientRemoteIdentity =
+    userId && activePortal === 'client' && accountRoles.includes('client') ? userId : null;
+  const network = useRemoteList(clientRemoteIdentity, getNetwork, networkVersion);
   const clientLink = network.find((link) => link.client_id === userId);
   const trainerConnected = Boolean(clientLink);
   const trainerProfile: TrainerProfile = clientLink ? {
@@ -2027,11 +2125,14 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     avatarUrl: clientLink.coach_avatar || undefined,
   } : DEFAULT_TRAINER_PROFILE;
   const favoriteFoods = store.favoriteFoods ?? [];
-  const assignments = useRemoteList(clientLink?.coach_id && userId ? `${userId}/${clientLink.coach_id}` : null, async () => {
-    const { data, error } = await backend().from('calothrix_assignments').select('*').eq('client_id', userId!);
-    if (error) throw error;
-    return unpackMedia(data ?? []);
-  });
+  const assignments = useRemoteList(
+    clientRemoteIdentity && clientLink?.coach_id ? `${userId}/${clientLink.coach_id}` : null,
+    async () => {
+      const { data, error } = await backend().from('calothrix_assignments').select('*').eq('client_id', userId!);
+      if (error) throw error;
+      return unpackMedia(data ?? []);
+    }
+  );
   const nutritionAssignment = assignments.find((row) => row.kind === 'nutrition');
   const workoutAssignment = assignments.find((row) => row.kind === 'workout');
   const trainerRecipes: TrainerRecipe[] = useMemo(() => {
@@ -2568,32 +2669,45 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resetDemoData = () => showToast('Sample data is not available in a synced account');
-  const isAuthenticated = Boolean(userId && store.authCompleted);
-  const isOAuthOnboarding = Boolean(userId && !store.authCompleted);
-  const accountRole: 'client' | 'coach' = store.accountRole ?? 'client';
+  const isAuthenticated = Boolean(
+    userId &&
+      !portalMismatch &&
+      pendingRoleOnboarding === null &&
+      ((activePortal === 'coach' && accountRoles.includes('coach') && trainerStatus === 'approved') ||
+        (activePortal === 'client' && accountRoles.includes('client') && store.authCompleted))
+  );
+  const isOAuthOnboarding = Boolean(userId && pendingRoleOnboarding !== null);
+  const accountRole: 'client' | 'coach' = activePortal;
+  const memberSubscriptionStatus: MemberSubscriptionStatus = memberSubscription.status;
+  const isMemberSubscribed = memberSubscription.isActive;
   const isNewCoachWorkspace = Boolean(store.isNewCoachWorkspace);
-  const coachInfo: CoachProfileInfo = store.coachInfo ?? {
-    inviteCode: '',
-    specialties: [],
-    clientVolume: '',
-  };
+  const coachInfo: CoachProfileInfo = coachProfileState.inviteCode
+    ? coachProfileState
+    : store.coachInfo ?? coachProfileState;
 
   const clearNewCoachWorkspaceFlag = () => {
     setStore((prev) => (prev.isNewCoachWorkspace ? { ...prev, isNewCoachWorkspace: false } : prev));
   };
 
   const updateCoachInfo = (patch: Partial<CoachProfileInfo>) => {
-    setStore((prev) => ({
-      ...prev,
-      coachInfo: {
-        ...(prev.coachInfo ?? {
-          inviteCode: '',
-          specialties: [],
-          clientVolume: '',
-        }),
+    setCoachProfileState((prev) => {
+      const next: CoachProfileInfo = {
+        ...prev,
         ...patch,
-      },
-    }));
+      };
+      if (userId) {
+        void loadState<Record<string, any>>(userId, 'workspace')
+          .then((existingWs) => {
+            const wsPayload = {
+              ...(existingWs && typeof existingWs === 'object' ? existingWs : {}),
+              coachInfo: next,
+            };
+            return saveState(userId, 'workspace', wsPayload);
+          })
+          .catch(() => {});
+      }
+      return next;
+    });
   };
 
   const pendingKey = 'calothrix_pending_onboarding_v2';
@@ -2604,90 +2718,290 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       return pending && (!pending.email || String(pending.email).trim().toLowerCase() === normalized) ? pending : {};
     } catch { return {}; }
   };
-  const activateAccount = async (user: { id: string; email?: string; user_metadata?: Record<string, any> }, options: AuthOptions, expectedRole?: string) => {
-    const generation = signedOutGeneration.current;
-    const email = user.email ?? '';
-    const cached = await restoreOnboarding<AuthOptions>(user.id).catch(() => undefined);
-    options = { ...cached, ...options };
-    if (generation !== signedOutGeneration.current) return;
-    const db = backend();
-    const lookup = await db.from('calothrix_accounts').select('*').eq('user_id', user.id).maybeSingle();
-    if (lookup.error) throw lookup.error;
-    const role = lookup.data?.role ?? (user.user_metadata?.calothrix_role === 'coach' || options.role === 'coach' ? 'coach' : 'client');
-    if (expectedRole && role !== expectedRole) throw new Error(role === 'coach' ? 'Use the Coach login for this account.' : 'Use the member login for this account.');
-    const name = options.name?.trim() || lookup.data?.display_name || user.user_metadata?.full_name || deriveNameFromEmail(email, role === 'coach' ? 'Coach' : 'Member');
-    const fallbackCode = user.id.replaceAll('-', '').slice(0, 8).toUpperCase();
-    let code = role === 'coach' ? lookup.data?.invite_code ?? options.coachInfo?.inviteCode ?? fallbackCode : null;
-    if (!lookup.data) {
-      let insertResult = await db.from('calothrix_accounts').insert({ user_id: user.id, role, display_name: name, invite_code: code });
-      if (insertResult.error && role === 'coach' && insertResult.error.code === '23505') {
-        code = fallbackCode;
-        insertResult = await db.from('calothrix_accounts').insert({ user_id: user.id, role, display_name: name, invite_code: code });
-      }
-      if (insertResult.error) throw insertResult.error;
+
+  const applyVerifiedContext = (ctx: VerifiedAccountContext) => {
+    setAccountRoles(ctx.roles);
+    setTrainerStatus(ctx.trainerStatus);
+    setMemberSubscription(ctx.subscription);
+    setVerifiedIdentity({
+      email: ctx.email,
+      displayName: ctx.displayName,
+      avatarUrl: ctx.avatarUrl,
+    });
+    if (ctx.coachProfile) {
+      setCoachProfileState((prev) => ({
+        ...prev,
+        ...ctx.coachProfile,
+      }));
     }
+  };
+
+  const hydrateClientPortalState = async (
+    user: { id: string; email?: string; user_metadata?: Record<string, any> },
+    ctx: VerifiedAccountContext,
+    options: AuthOptions
+  ) => {
     const saved = await loadState<CalothrixStoreState>(user.id, 'client');
     const base = buildFreshClientState();
-    let certificatePath: string | undefined;
-    if (!saved && options.certificate) certificatePath = await uploadPrivate(options.certificate, user.id);
+    const email = ctx.email || user.email || '';
+    const name = options.name?.trim() || ctx.displayName || deriveNameFromEmail(email, 'Member');
     const oauthAvatar =
       typeof user.user_metadata?.avatar_url === 'string'
         ? user.user_metadata.avatar_url
         : typeof user.user_metadata?.picture === 'string'
         ? user.user_metadata.picture
         : '';
+
     const fresh: CalothrixStoreState = {
       ...base,
       goals: { ...base.goals, ...options.goalsPatch },
-      weightEntries: typeof options.weightKg === 'number' && Number.isFinite(options.weightKg) && options.weightKg > 0 ? [{ id: crypto.randomUUID(), dateISO: base.lastTodayISO!, dateLabel: new Date().toLocaleDateString(), shortDate: new Date().toLocaleDateString(), weight: options.weightKg, hasPhoto: false }] : [],
-      userProfile: { ...base.userProfile!, email, name, handle: `@${name.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`, ...(options.gender ? { gender: options.gender } : {}), ...(options.units ? { units: options.units } : {}), ...(options.height ? { height: options.height } : {}), ...(options.activityLevel ? { activityLevel: options.activityLevel } : {}), plan: options.plan ?? (role === 'coach' ? 'Calothrix Coach' : 'Calothrix Free'), avatarUrl: options.avatarUrl || oauthAvatar || '' },
-      ...(role === 'coach' ? { coachInfo: { specialties: [], clientVolume: 'Just getting started', ...options.coachInfo, inviteCode: code!, ...(certificatePath ? { certificatePath } : {}) } } : {}),
+      weightEntries:
+        typeof options.weightKg === 'number' && Number.isFinite(options.weightKg) && options.weightKg > 0
+          ? [
+              {
+                id: crypto.randomUUID(),
+                dateISO: base.lastTodayISO!,
+                dateLabel: new Date().toLocaleDateString(),
+                shortDate: new Date().toLocaleDateString(),
+                weight: options.weightKg,
+                hasPhoto: false,
+              },
+            ]
+          : [],
+      userProfile: {
+        ...base.userProfile!,
+        email,
+        name,
+        handle: `@${name.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`,
+        ...(options.gender ? { gender: options.gender } : {}),
+        ...(options.units ? { units: options.units } : {}),
+        ...(options.height ? { height: options.height } : {}),
+        ...(options.activityLevel ? { activityLevel: options.activityLevel } : {}),
+        plan: ctx.subscription.isActive ? ctx.subscription.planLabel : 'Calothrix Free',
+        avatarUrl: options.avatarUrl || ctx.avatarUrl || oauthAvatar || '',
+      },
+      authCompleted: true,
     };
+
     const hydratedBase = saved ? rollStoreToToday(saved, getLocalTodayDate()) : fresh;
-    const syncedCoachInfo = role === 'coach'
-      ? {
-          specialties: hydratedBase.coachInfo?.specialties ?? [],
-          clientVolume: hydratedBase.coachInfo?.clientVolume ?? 'Just getting started',
-          ...hydratedBase.coachInfo,
-          inviteCode: code!,
-        }
-      : hydratedBase.coachInfo;
     const isAlreadyOnboarded = Boolean(saved && saved.authCompleted !== false);
-    const shouldRequireOnboarding = !options.onboardingCompleted && !isAlreadyOnboarded;
-    const next = {
+    const shouldRequireOnboarding = !options.onboardingCompleted && !isAlreadyOnboarded && !saved;
+    const next: CalothrixStoreState = {
       ...hydratedBase,
-      ...(role === 'coach' ? { coachInfo: syncedCoachInfo } : {}),
+      userProfile: {
+        ...hydratedBase.userProfile!,
+        email: hydratedBase.userProfile?.email || email,
+        name: hydratedBase.userProfile?.name || name,
+        plan: ctx.subscription.isActive ? ctx.subscription.planLabel : 'Calothrix Free',
+      },
       authCompleted: !shouldRequireOnboarding,
-      accountRole: role,
+      accountRole: 'client',
       isNewCoachWorkspace: false,
     };
-    if (generation !== signedOutGeneration.current) return;
-    if (!saved) await saveState(user.id, 'client', next);
-    if (!saved && !shouldRequireOnboarding && options.trainerCode && role === 'client') {
-      const { error } = await db.rpc('calothrix_connect', { code: options.trainerCode });
+
+    if (!saved) {
+      await saveState(user.id, 'client', next);
+    }
+    if (!saved && !shouldRequireOnboarding && options.trainerCode) {
+      const { error } = await backend().rpc('calothrix_connect', { code: options.trainerCode });
       if (error) {
         showToast(errorText(error));
       } else {
         setPendingTrainerConsent(true);
       }
     }
-    await clearOnboarding(user.id).catch(() => {});
-    if (generation !== signedOutGeneration.current) return;
-    try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage. */ }
-    currentId.current = user.id;
+
     skipNextClientSaveRef.current = user.id;
     latestClientStoreRef.current = next;
-    lastSyncedDisplayNameRef.current = lookup.data?.display_name ? `${user.id}:${lookup.data.display_name}` : `${user.id}:${name}`;
+    lastSyncedDisplayNameRef.current = `${user.id}:${next.userProfile?.name || name}`;
     setStore(next);
+    return { shouldRequireOnboarding };
+  };
+
+  const activateAccount = async (
+    user: { id: string; email?: string; user_metadata?: Record<string, any> },
+    options: AuthOptions,
+    accessToken?: string
+  ) => {
+    const generation = signedOutGeneration.current;
+    const email = (user.email ?? '').trim().toLowerCase();
+    const cached = await restoreOnboarding<AuthOptions>(user.id).catch(() => undefined);
+    options = { ...cached, ...options };
+    if (generation !== signedOutGeneration.current) return;
+
+    const storedIntent = readPortalIntent();
+    const savedPortalPref = readLastPortalPreference(user.id);
+    let ctx = await fetchVerifiedAccountContext(accessToken);
+    if (generation !== signedOutGeneration.current) return;
+
+    // Upload onboarding coach certificate only if a pending File exists and isn't uploaded yet
+    let uploadedCertPath: string | undefined;
+    if (options.certificate) {
+      uploadedCertPath = await uploadPrivate(options.certificate, user.id);
+      if (generation !== signedOutGeneration.current) return;
+    }
+
+    const requestedPortal: PortalKind =
+      options.portal ??
+      options.role ??
+      storedIntent?.portal ??
+      (savedPortalPref && ctx.roles.includes(savedPortalPref)
+        ? savedPortalPref
+        : ctx.roles.includes('coach') && !ctx.roles.includes('client')
+        ? 'coach'
+        : 'client');
+
+    const intent: PortalIntentKind =
+      options.intent ??
+      (options.isNewAccount ? 'signup' : storedIntent?.flow) ??
+      'login';
+
+    // If user just completed trainer onboarding steps with email/password or OAuth, submit application now
+    if (
+      requestedPortal === 'coach' &&
+      options.onboardingCompleted &&
+      (!ctx.roles.includes('coach') || ctx.trainerStatus !== 'approved')
+    ) {
+      ctx = await submitTrainerApplication({
+        displayName: options.name || ctx.displayName,
+        avatarUrl: options.avatarUrl || ctx.avatarUrl || undefined,
+        specialties: options.coachInfo?.specialties,
+        clientVolume: options.coachInfo?.clientVolume,
+        certIssuer: options.coachInfo?.certIssuer,
+        certLicense: options.coachInfo?.certLicense,
+        certFileName: options.coachInfo?.certFileName,
+        certificatePath: uploadedCertPath ?? options.coachInfo?.certificatePath,
+        preferredInviteCode: options.coachInfo?.inviteCode,
+        accessToken,
+      });
+    }
+
+    // If user just completed Member onboarding steps with email/password, activate client role now
+    if (
+      requestedPortal === 'client' &&
+      options.onboardingCompleted &&
+      !ctx.roles.includes('client')
+    ) {
+      ctx = await activateMemberRole({
+        displayName: options.name || ctx.displayName,
+        avatarUrl: options.avatarUrl || ctx.avatarUrl || undefined,
+        accessToken,
+      });
+    }
+
+    let decision = resolvePortalAccess({
+      requestedPortal,
+      intent,
+      roles: ctx.roles,
+      trainerStatus: ctx.trainerStatus,
+      subscription: ctx.subscription,
+    });
+
+    // Execute trusted role-activation transitions when approved by RBAC policy
+    if (
+      decision.action === 'activate-member-for-coach' ||
+      decision.action === 'activate-member-and-check-sub'
+    ) {
+      ctx = await activateMemberRole({
+        displayName: options.name || ctx.displayName,
+        avatarUrl: options.avatarUrl || ctx.avatarUrl || undefined,
+        accessToken,
+      });
+      decision = resolvePortalAccess({
+        requestedPortal: 'client',
+        intent,
+        roles: ctx.roles,
+        trainerStatus: ctx.trainerStatus,
+        subscription: ctx.subscription,
+      });
+    }
+
+    if (generation !== signedOutGeneration.current) return;
+
+    applyVerifiedContext(ctx);
+    currentId.current = user.id;
     setUserId(user.id);
+    clearPortalIntent();
+
+    // Handle Coach Portal outcomes
+    if (decision.action === 'allow-coach') {
+      setPortalMismatch(null);
+      setPendingRoleOnboarding(null);
+      setActivePortal('coach');
+      saveLastPortalPreference(user.id, 'coach');
+
+      // Hydrate coachInfo from workspace if available (completely independent from client section)
+      const ws = await loadState<Record<string, any>>(user.id, 'workspace').catch(() => null);
+      if (ws?.coachInfo && typeof ws.coachInfo === 'object') {
+        setCoachProfileState((prev) => ({ ...prev, ...ws.coachInfo }));
+      }
+      await clearOnboarding(user.id).catch(() => {});
+      try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted storage */ }
+      setAuthStep('welcome');
+      if (options.toast) showToast(options.toast);
+      return;
+    }
+
+    if (decision.action === 'coach-pending' || decision.action === 'coach-rejected' || decision.action === 'mismatch-missing-coach') {
+      setActivePortal('coach');
+      setPendingRoleOnboarding(null);
+      setPortalMismatch({
+        requestedPortal: 'coach',
+        reason:
+          decision.action === 'coach-pending'
+            ? 'coach-pending'
+            : decision.action === 'coach-rejected'
+            ? 'coach-rejected'
+            : 'missing-coach',
+        email,
+      });
+      setAuthStep('trainer-login');
+      return;
+    }
+
+    if (decision.action === 'start-trainer-onboarding') {
+      setActivePortal('coach');
+      setPortalMismatch(null);
+      setPendingRoleOnboarding('coach');
+      setAuthStep('trainer-onboarding-specialty');
+      return;
+    }
+
+    // Handle Member Portal outcomes
+    if (decision.action === 'start-member-onboarding') {
+      setActivePortal('client');
+      setPortalMismatch(null);
+      setPendingRoleOnboarding('client');
+      setAuthStep('onboarding-name');
+      return;
+    }
+
+    // allow-member-tracker or require-member-subscription
+    setPortalMismatch(null);
+    setActivePortal('client');
+    saveLastPortalPreference(user.id, 'client');
+
+    const { shouldRequireOnboarding } = await hydrateClientPortalState(
+      user,
+      ctx,
+      options.onboardingCompleted ? options : { ...options, onboardingCompleted: true }
+    );
+    if (generation !== signedOutGeneration.current) return;
+
+    await clearOnboarding(user.id).catch(() => {});
+    try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted storage */ }
+
     if (shouldRequireOnboarding) {
-      setAuthStep(role === 'coach' ? 'trainer-onboarding-specialty' : 'onboarding-name');
+      setPendingRoleOnboarding('client');
+      setAuthStep('onboarding-name');
     } else {
+      setPendingRoleOnboarding(null);
       setAuthStep('welcome');
       setActivePage('today');
       if (options.toast) showToast(options.toast);
     }
   };
+
   useEffect(() => {
     const auth = supabase?.auth;
     if (!auth) {
@@ -2708,6 +3022,14 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         clearMediaCache();
         setPendingTrainerConsent(false);
         setUserId(null);
+        setAccountRoles([]);
+        setTrainerStatus('none');
+        setMemberSubscription(getDefaultSubscriptionSummary());
+        setVerifiedIdentity({ email: '', displayName: '', avatarUrl: '' });
+        setCoachProfileState({ inviteCode: '', specialties: [], clientVolume: '' });
+        setPortalMismatch(null);
+        setPendingRoleOnboarding(null);
+        setActivePortal('client');
         setStore(buildFreshClientState());
         setAuthReady(true);
         return;
@@ -2719,12 +3041,20 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
             return;
           }
           const { data } = await auth.getSession();
-          if (authBusy.current || currentId.current === session.user.id || data.session?.user.id !== session.user.id) {
+          if (
+            authBusy.current ||
+            currentId.current === session.user.id ||
+            data.session?.user.id !== session.user.id
+          ) {
             setAuthReady(true);
             return;
           }
           authBusy.current = true;
-          void activateAccount(data.session.user, readPending(data.session.user.email ?? ''))
+          void activateAccount(
+            data.session.user,
+            readPending(data.session.user.email ?? ''),
+            data.session.access_token
+          )
             .catch((error) => showToast(errorText(error)))
             .finally(() => {
               authBusy.current = false;
@@ -2740,6 +3070,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       data.subscription.unsubscribe();
     };
   }, []);
+
   const completeAuth = async (options: AuthOptions) => {
     if (authBusy.current) return;
     if (!options.email || !options.password) throw new Error('Email and password are required.');
@@ -2747,51 +3078,163 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     authBusy.current = true;
     try {
       const email = options.email.trim().toLowerCase();
-      const role = options.role ?? 'client';
+      const portal: PortalKind = options.portal ?? options.role ?? 'client';
+      const intent: PortalIntentKind = options.intent ?? (options.isNewAccount ? 'signup' : 'login');
+      savePortalIntent(portal, intent);
+
       if (options.isNewAccount) {
         const { password, ...draft } = options;
-        if (draft.certificate && draft.certificate.size > 10 * 1024 * 1024) throw new Error('Your certificate must be 10 MB or less.');
-        const { data, error } = await db.auth.signUp({ email, password: password!, options: { data: { calothrix_role: role, full_name: options.name }, emailRedirectTo: publicAppOrigin() } });
+        if (draft.certificate && draft.certificate.size > 10 * 1024 * 1024) {
+          throw new Error('Your certificate must be 10 MB or less.');
+        }
+
+        const { data, error } = await db.auth.signUp({
+          email,
+          password: password!,
+          options: {
+            data: { full_name: options.name },
+            emailRedirectTo: publicAppOrigin(),
+          },
+        });
+
+        const isDuplicateEmail =
+          (error && /already registered|already exists/i.test(error.message)) ||
+          (!error && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0);
+
+        if (isDuplicateEmail) {
+          // Existing Supabase identity adding a second role (e.g., Member -> Trainer or Trainer -> Member)
+          const signInRes = await db.auth.signInWithPassword({ email, password: password! });
+          if (signInRes.error || !signInRes.data.user || !signInRes.data.session) {
+            throw new Error(
+              `An account with ${email} already exists. Enter your existing password or continue with Google/Apple to add ${
+                portal === 'coach' ? 'Trainer' : 'Member'
+              } access.`
+            );
+          }
+          await activateAccount(
+            signInRes.data.user,
+            { ...options, portal, intent, isNewAccount: false },
+            signInRes.data.session.access_token
+          );
+          return;
+        }
+
         if (error) throw error;
+
         if (!data.session || !data.user) {
           let draftStored = false;
           if (data.user) {
-            draftStored = await rememberOnboarding(data.user.id, draft).then(() => true, () => false);
+            draftStored = await rememberOnboarding(data.user.id, {
+              ...draft,
+              portal,
+              intent,
+            }).then(() => true, () => false);
           }
-          showToast(draftStored
-            ? 'Check your email to confirm your account in this browser.'
-            : 'Check your email to confirm. This browser could not save your setup details.');
-          setAuthStep(role === 'coach' ? 'trainer-login' : 'login');
+          showToast(
+            draftStored
+              ? 'Check your email to confirm your account in this browser.'
+              : 'Check your email to confirm. This browser could not save your setup details.'
+          );
+          setAuthStep(portal === 'coach' ? 'trainer-login' : 'login');
           return;
         }
-        await activateAccount(data.user, options, role);
+
+        await activateAccount(
+          data.user,
+          { ...options, portal, intent },
+          data.session.access_token
+        );
       } else {
         const { data, error } = await db.auth.signInWithPassword({ email, password: options.password });
         if (error) throw error;
-        await activateAccount(data.user, { ...readPending(email), toast: options.toast }, role);
+        await activateAccount(
+          data.user,
+          { ...readPending(email), ...options, portal, intent, toast: options.toast },
+          data.session.access_token
+        );
       }
     } catch (error) {
+      clearPortalIntent();
       if (!currentId.current) await db.auth.signOut({ scope: 'local' });
       throw error;
-    } finally { authBusy.current = false; }
+    } finally {
+      authBusy.current = false;
+    }
   };
+
   const finishPendingOnboarding = async (options: AuthOptions) => {
     if (!userId) throw new Error('Your sign-in session expired. Please sign in again.');
     const generation = signedOutGeneration.current;
     const db = backend();
-    const role: 'client' | 'coach' = options.role ?? store.accountRole ?? 'client';
+    const portal: PortalKind = options.portal ?? options.role ?? activePortal ?? 'client';
+    const { data: sessionData } = await db.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (!accessToken) throw new Error('Your sign-in session expired. Please sign in again.');
+
     const current = latestClientStoreRef.current;
-    const fallbackName = current.userProfile?.name?.trim() || (role === 'coach' ? 'Coach' : 'Member');
-    const resolvedName = options.name?.trim() || fallbackName;
-    const email = current.userProfile?.email ?? options.email ?? '';
-    let certificatePath = current.coachInfo?.certificatePath;
-    if (options.certificate) {
-      if (options.certificate.size > 10 * 1024 * 1024) {
-        throw new Error('Your certificate must be 10 MB or less.');
+    const resolvedName =
+      options.name?.trim() ||
+      verifiedIdentity.displayName ||
+      current.userProfile?.name?.trim() ||
+      (portal === 'coach' ? 'Coach' : 'Member');
+
+    if (portal === 'coach') {
+      let certificatePath = coachProfileState.certificatePath;
+      if (options.certificate) {
+        if (options.certificate.size > 10 * 1024 * 1024) {
+          throw new Error('Your certificate must be 10 MB or less.');
+        }
+        certificatePath = await uploadPrivate(options.certificate, userId);
       }
-      certificatePath = await uploadPrivate(options.certificate, userId);
+      if (generation !== signedOutGeneration.current) return;
+
+      const ctx = await submitTrainerApplication({
+        displayName: resolvedName,
+        avatarUrl: options.avatarUrl || verifiedIdentity.avatarUrl || undefined,
+        specialties: options.coachInfo?.specialties,
+        clientVolume: options.coachInfo?.clientVolume,
+        certIssuer: options.coachInfo?.certIssuer,
+        certLicense: options.coachInfo?.certLicense,
+        certFileName: options.coachInfo?.certFileName,
+        certificatePath,
+        preferredInviteCode: options.coachInfo?.inviteCode,
+        accessToken,
+      });
+      if (generation !== signedOutGeneration.current) return;
+
+      applyVerifiedContext(ctx);
+      await clearOnboarding(userId).catch(() => {});
+      try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage */ }
+
+      if (ctx.trainerStatus === 'approved' && ctx.roles.includes('coach')) {
+        setPortalMismatch(null);
+        setPendingRoleOnboarding(null);
+        setActivePortal('coach');
+        saveLastPortalPreference(userId, 'coach');
+        setAuthStep('welcome');
+        if (options.toast) showToast(options.toast);
+      } else {
+        setActivePortal('coach');
+        setPendingRoleOnboarding(null);
+        setPortalMismatch({
+          requestedPortal: 'coach',
+          reason: ctx.trainerStatus === 'rejected' ? 'coach-rejected' : 'coach-pending',
+          email: ctx.email,
+        });
+        setAuthStep('trainer-login');
+      }
+      return;
     }
+
+    // Member onboarding completion
+    const ctx = await activateMemberRole({
+      displayName: resolvedName,
+      avatarUrl: options.avatarUrl || verifiedIdentity.avatarUrl || undefined,
+      accessToken,
+    });
     if (generation !== signedOutGeneration.current) return;
+
+    const email = ctx.email || current.userProfile?.email || options.email || '';
     const baseWeightEntries =
       typeof options.weightKg === 'number' && Number.isFinite(options.weightKg) && options.weightKg > 0
         ? [
@@ -2805,17 +3248,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
             },
           ]
         : current.weightEntries;
-    const mergedCoachInfo =
-      role === 'coach'
-        ? {
-            specialties: current.coachInfo?.specialties ?? [],
-            clientVolume: current.coachInfo?.clientVolume ?? 'Just getting started',
-            ...current.coachInfo,
-            ...options.coachInfo,
-            inviteCode: current.coachInfo?.inviteCode || options.coachInfo?.inviteCode || '',
-            ...(certificatePath ? { certificatePath } : {}),
-          }
-        : current.coachInfo;
+
     const next: CalothrixStoreState = {
       ...current,
       goals: { ...current.goals, ...options.goalsPatch },
@@ -2830,20 +3263,21 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         ...(options.height ? { height: options.height } : {}),
         ...(options.activityLevel ? { activityLevel: options.activityLevel } : {}),
         ...(options.avatarUrl ? { avatarUrl: options.avatarUrl } : {}),
-        plan: options.plan ?? current.userProfile?.plan ?? (role === 'coach' ? 'Calothrix Coach' : 'Calothrix Free'),
+        plan: ctx.subscription.isActive ? ctx.subscription.planLabel : 'Calothrix Free',
       },
-      ...(role === 'coach' ? { coachInfo: mergedCoachInfo } : {}),
       authCompleted: true,
-      accountRole: role,
+      accountRole: 'client',
       isNewCoachWorkspace: false,
     };
+
     const { error: accountError } = await db
       .from('calothrix_accounts')
       .update({ display_name: resolvedName })
       .eq('user_id', userId);
     if (accountError) throw accountError;
+
     await saveState(userId, 'client', next);
-    if (options.trainerCode && role === 'client') {
+    if (options.trainerCode) {
       const { error } = await db.rpc('calothrix_connect', { code: options.trainerCode });
       if (error) {
         showToast(errorText(error));
@@ -2852,20 +3286,30 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       }
     }
     if (generation !== signedOutGeneration.current) return;
+
+    applyVerifiedContext(ctx);
     await clearOnboarding(userId).catch(() => {});
-    try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage. */ }
+    try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage */ }
     skipNextClientSaveRef.current = userId;
     latestClientStoreRef.current = next;
     lastSyncedDisplayNameRef.current = `${userId}:${resolvedName}`;
     setStore(next);
+    setPortalMismatch(null);
+    setPendingRoleOnboarding(null);
+    setActivePortal('client');
+    saveLastPortalPreference(userId, 'client');
     setAuthStep('welcome');
     setActivePage('today');
     if (options.toast) showToast(options.toast);
   };
+
   const cancelPendingOnboarding = async (nextStep: AuthFlowStep = 'signup') => {
     try {
       clearMediaCache();
-      try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage. */ }
+      clearPortalIntent();
+      try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage */ }
+      setPendingRoleOnboarding(null);
+      setPortalMismatch(null);
       if (supabase?.auth) {
         const { error } = await supabase.auth.signOut({ scope: 'local' });
         if (error) throw error;
@@ -2876,31 +3320,141 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       showToast(errorText(error));
     }
   };
-  const oauth = async (provider: 'Google' | 'Apple', role: 'client' | 'coach' = 'client', options?: AuthOptions) => {
+
+  const startUpgradeToTrainer = () => {
+    setPortalMismatch(null);
+    setPendingRoleOnboarding('coach');
+    setActivePortal('coach');
+    setAuthStep('trainer-onboarding-specialty');
+  };
+
+  const clearPortalMismatch = async (nextStep: AuthFlowStep = 'trainer-login') => {
+    await cancelPendingOnboarding(nextStep);
+  };
+
+  const switchPortal = async (portal: PortalKind): Promise<boolean> => {
+    if (!userId) return false;
     try {
+      const ctx = await fetchVerifiedAccountContext();
+      applyVerifiedContext(ctx);
+
+      if (portal === 'coach') {
+        if (!ctx.roles.includes('coach') || ctx.trainerStatus !== 'approved') {
+          showToast(
+            ctx.trainerStatus === 'pending'
+              ? 'Your trainer application is awaiting approval.'
+              : 'Trainer access is not active on this account.'
+          );
+          return false;
+        }
+        const ws = await loadState<Record<string, any>>(userId, 'workspace').catch(() => null);
+        if (ws?.coachInfo && typeof ws.coachInfo === 'object') {
+          setCoachProfileState((prev) => ({ ...prev, ...ws.coachInfo }));
+        }
+        setActivePortal('coach');
+        saveLastPortalPreference(userId, 'coach');
+        return true;
+      }
+
+      // portal === 'client'
+      if (!ctx.roles.includes('client')) {
+        const activated = await activateMemberRole({
+          displayName: ctx.displayName,
+          avatarUrl: ctx.avatarUrl || undefined,
+        });
+        applyVerifiedContext(activated);
+      }
+      const authUser = (await backend().auth.getUser()).data.user;
+      if (authUser) {
+        await hydrateClientPortalState(authUser, ctx, { onboardingCompleted: true });
+      }
+      setActivePortal('client');
+      saveLastPortalPreference(userId, 'client');
+      setActivePage('today');
+      return true;
+    } catch (error) {
+      showToast(errorText(error));
+      return false;
+    }
+  };
+
+  const activateMemberTrial = async (planId: 'annual' | 'monthly') => {
+    const ctx = await startMemberSubscriptionTrial(planId);
+    applyVerifiedContext(ctx);
+    setStore((prev) => ({
+      ...prev,
+      userProfile: prev.userProfile
+        ? { ...prev.userProfile, plan: ctx.subscription.planLabel }
+        : prev.userProfile,
+    }));
+  };
+
+  const refreshAccountContext = async () => {
+    if (!userId) return;
+    const ctx = await fetchVerifiedAccountContext();
+    applyVerifiedContext(ctx);
+  };
+
+  const oauth = async (
+    provider: 'Google' | 'Apple',
+    role: 'client' | 'coach' = 'client',
+    options?: AuthOptions,
+    intent?: PortalIntentKind
+  ) => {
+    try {
+      const resolvedIntent: PortalIntentKind =
+        intent ?? options?.intent ?? (options?.isNewAccount ? 'signup' : 'login');
+      savePortalIntent(role, resolvedIntent);
+
       const { password: _password, certificate: _certificate, ...safeOptions } = options ?? {};
       const storableOptions = {
         ...safeOptions,
         role,
-        avatarUrl: safeOptions.avatarUrl && safeOptions.avatarUrl.length < 100_000 ? safeOptions.avatarUrl : undefined,
+        portal: role,
+        intent: resolvedIntent,
+        avatarUrl:
+          safeOptions.avatarUrl && safeOptions.avatarUrl.length < 100_000
+            ? safeOptions.avatarUrl
+            : undefined,
       };
-      try { sessionStorage.setItem(pendingKey, JSON.stringify(storableOptions)); } catch { /* Ignore storage quota errors before OAuth redirect. */ }
-      const { error } = await backend().auth.signInWithOAuth({ provider: provider.toLowerCase() as 'google' | 'apple', options: { redirectTo: publicAppOrigin() } });
+      try {
+        sessionStorage.setItem(pendingKey, JSON.stringify(storableOptions));
+      } catch {
+        /* Ignore storage quota errors before OAuth redirect. */
+      }
+      const { error } = await backend().auth.signInWithOAuth({
+        provider: provider.toLowerCase() as 'google' | 'apple',
+        options: { redirectTo: publicAppOrigin() },
+      });
       if (error) throw error;
-    } catch (error) { showToast(errorText(error)); }
+    } catch (error) {
+      clearPortalIntent();
+      showToast(errorText(error));
+    }
   };
+
   const signOut = async () => {
     try {
       let synced = true;
-      if (userId) {
-        await saveState(userId, 'client', latestClientStoreRef.current).catch(() => { synced = false; });
-        const flushed = await flushState(userId);
+      if (
+        shouldAllowClientStateAutoSave({
+          userId,
+          activePortal,
+          accountRoles,
+          authCompleted: store.authCompleted,
+        })
+      ) {
+        await saveState(userId!, 'client', latestClientStoreRef.current).catch(() => { synced = false; });
+        const flushed = await flushState(userId!);
         synced = synced && flushed;
       }
       clearMediaCache();
+      clearPortalIntent();
       try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage. */ }
       const { error } = await backend().auth.signOut({ scope: 'local' });
       if (error) throw error;
+      setPortalMismatch(null);
+      setPendingRoleOnboarding(null);
       setAuthStep('welcome');
       setActivePage('today');
       showToast(synced ? 'Signed out of Calothrix' : 'Signed out (some latest changes may not have synced)');
@@ -3026,6 +3580,13 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     isAuthenticated,
     isOAuthOnboarding,
     accountRole,
+    accountRoles,
+    activePortal,
+    trainerStatus,
+    memberSubscriptionStatus,
+    memberSubscription,
+    isMemberSubscribed,
+    portalMismatch,
     coachInfo,
     isNewCoachWorkspace,
     clearNewCoachWorkspaceFlag,
@@ -3036,6 +3597,11 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     finishPendingOnboarding,
     cancelPendingOnboarding,
     oauth,
+    switchPortal,
+    startUpgradeToTrainer,
+    clearPortalMismatch,
+    activateMemberTrial,
+    refreshAccountContext,
     userId,
     signOut,
   };

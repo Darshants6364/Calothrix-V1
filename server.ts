@@ -1,8 +1,21 @@
 import 'dotenv/config';
+import crypto from 'crypto';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
+import {
+  deriveDisplayNameFromEmail,
+  evaluateSubscriptionEntitlement,
+  getDefaultSubscriptionSummary,
+  normalizeRoles,
+  normalizeTrainerStatus,
+  type AccountRole,
+  type TrainerStatus,
+  type VerifiedAccountContext,
+  type VerifiedCoachProfileSummary,
+} from './src/utils/authArchitecture.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -705,6 +718,233 @@ const NATIVE_API_ORIGINS = new Set([
   'https://localhost',
 ]);
 
+let cachedSupabaseAdmin: { key: string; client: SupabaseClient } | null = null;
+
+function getSupabaseAdmin(): SupabaseClient | null {
+  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!url || !serviceKey) return null;
+  const cacheKey = `${url}::${serviceKey}`;
+  if (!cachedSupabaseAdmin || cachedSupabaseAdmin.key !== cacheKey) {
+    cachedSupabaseAdmin = {
+      key: cacheKey,
+      client: createClient(url, serviceKey, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      }),
+    };
+  }
+  return cachedSupabaseAdmin.client;
+}
+
+function getBearerToken(req: express.Request): string | null {
+  const header = req.get('Authorization') || '';
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  return match?.[1]?.trim() || null;
+}
+
+async function verifyBearerUser(
+  admin: SupabaseClient,
+  req: express.Request
+): Promise<User | null> {
+  const token = getBearerToken(req);
+  if (!token) return null;
+  const { data, error } = await admin.auth.getUser(token);
+  if (error || !data?.user) return null;
+  return data.user;
+}
+
+async function fetchVerifiedAccountContext(
+  admin: SupabaseClient,
+  user: User
+): Promise<VerifiedAccountContext> {
+  const email = (user.email || '').trim().toLowerCase();
+  const [accountRes, rolesRes, subRes, legacyClientStateRes] = await Promise.all([
+    admin.from('calothrix_accounts').select('*').eq('user_id', user.id).maybeSingle(),
+    admin.from('calothrix_user_roles').select('role').eq('user_id', user.id),
+    admin.from('calothrix_subscriptions').select('*').eq('user_id', user.id).maybeSingle(),
+    admin
+      .from('calothrix_state')
+      .select('payload')
+      .eq('user_id', user.id)
+      .eq('section', 'client')
+      .maybeSingle(),
+  ]);
+
+  if (accountRes.error) throw accountRes.error;
+  if (rolesRes.error) throw rolesRes.error;
+  if (subRes.error) throw subRes.error;
+
+  const account = accountRes.data as Record<string, any> | null;
+  let roles = normalizeRoles((rolesRes.data ?? []).map((r: any) => r.role));
+
+  // Backward-compatible sync if legacy account row exists without calothrix_user_roles row yet
+  if (roles.length === 0 && account && (account.role === 'client' || account.role === 'coach')) {
+    const legacyRole: AccountRole = account.role;
+    await admin
+      .from('calothrix_user_roles')
+      .upsert({ user_id: user.id, role: legacyRole }, { onConflict: 'user_id,role' });
+    roles = [legacyRole];
+  }
+
+  let trainerStatus: TrainerStatus = normalizeTrainerStatus(account?.trainer_status);
+  if (trainerStatus === 'none' && roles.includes('coach')) {
+    trainerStatus = 'approved';
+  }
+
+  const legacyClientPayload = (legacyClientStateRes.data?.payload ?? null) as Record<string, any> | null;
+  const legacyCoachInfo =
+    legacyClientPayload?.coachInfo && typeof legacyClientPayload.coachInfo === 'object'
+      ? (legacyClientPayload.coachInfo as Record<string, any>)
+      : null;
+
+  let subscription = subRes.data
+    ? evaluateSubscriptionEntitlement(subRes.data as Record<string, any>)
+    : getDefaultSubscriptionSummary();
+
+  // Backward-compatible migration for existing Pro members whose state pre-dated calothrix_subscriptions
+  if (!subRes.data && roles.includes('client')) {
+    const legacyPlan = String(legacyClientPayload?.userProfile?.plan ?? '');
+    if (legacyPlan.toLowerCase().includes('pro')) {
+      const inferredPlanId = legacyPlan.toLowerCase().includes('annual') ? 'annual' : 'monthly';
+      const migratedRow = {
+        user_id: user.id,
+        status: 'active',
+        plan_id: inferredPlanId,
+        plan_label: legacyPlan,
+        provider: 'legacy',
+        updated_at: new Date().toISOString(),
+      };
+      await admin
+        .from('calothrix_subscriptions')
+        .upsert(migratedRow, { onConflict: 'user_id' });
+      subscription = evaluateSubscriptionEntitlement(migratedRow);
+    }
+  }
+
+  const metaName =
+    typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : '';
+  const displayName =
+    (typeof account?.display_name === 'string' && account.display_name.trim()) ||
+    metaName ||
+    deriveDisplayNameFromEmail(email, roles.includes('coach') && !roles.includes('client') ? 'Coach' : 'Member');
+
+  const oauthAvatar =
+    typeof user.user_metadata?.avatar_url === 'string'
+      ? user.user_metadata.avatar_url
+      : typeof user.user_metadata?.picture === 'string'
+      ? user.user_metadata.picture
+      : '';
+  const avatarUrl =
+    (typeof account?.avatar_url === 'string' && account.avatar_url.trim()) ||
+    (typeof legacyClientPayload?.userProfile?.avatarUrl === 'string'
+      ? legacyClientPayload.userProfile.avatarUrl.trim()
+      : '') ||
+    oauthAvatar;
+
+  let coachProfile: VerifiedCoachProfileSummary | null = null;
+  if (roles.includes('coach') || trainerStatus !== 'none' || account?.invite_code) {
+    const specialtiesRaw = Array.isArray(account?.trainer_specialties)
+      ? account.trainer_specialties
+      : Array.isArray(legacyCoachInfo?.specialties)
+      ? legacyCoachInfo.specialties
+      : [];
+    coachProfile = {
+      inviteCode: String(account?.invite_code || legacyCoachInfo?.inviteCode || ''),
+      specialties: specialtiesRaw
+        .filter((s: unknown): s is string => typeof s === 'string' && s.trim().length > 0)
+        .slice(0, 5),
+      clientVolume: String(
+        account?.trainer_client_volume || legacyCoachInfo?.clientVolume || 'Just getting started'
+      ),
+      certIssuer: account?.trainer_cert_issuer || legacyCoachInfo?.certIssuer || undefined,
+      certLicense: account?.trainer_cert_license || legacyCoachInfo?.certLicense || undefined,
+      certFileName: account?.trainer_cert_file_name || legacyCoachInfo?.certFileName || undefined,
+      certificatePath: account?.trainer_cert_path || legacyCoachInfo?.certificatePath || undefined,
+    };
+  }
+
+  return {
+    userId: user.id,
+    email,
+    displayName,
+    avatarUrl,
+    roles,
+    trainerStatus,
+    coachProfile,
+    subscription,
+  };
+}
+
+function makeCandidateInviteCode(preferred?: string): string {
+  if (preferred) {
+    const normalized = preferred.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 16);
+    if (normalized.length >= 6) return normalized;
+  }
+  return crypto.randomBytes(4).toString('hex').toUpperCase();
+}
+
+function sanitizeOptionalShortText(val: unknown, maxLen = 160): string | null {
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim().slice(0, maxLen);
+  return trimmed || null;
+}
+
+function sanitizeAvatarUrl(val: unknown): string | null {
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  if (!trimmed || trimmed.length > 350_000) return null;
+  if (
+    trimmed.startsWith('calothrix-media:') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    /^data:image\/(jpeg|jpg|png|webp|gif);base64,/.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  return null;
+}
+
+async function requireBackendAccess(
+  req: express.Request,
+  res: express.Response,
+  policy: 'coach' | 'food' | 'transcribe'
+): Promise<boolean> {
+  const admin = getSupabaseAdmin();
+  if (!admin) return true;
+
+  const user = await verifyBearerUser(admin, req);
+  if (!user) {
+    res.status(401).json({ error: 'Authentication required. Please sign in again.' });
+    return false;
+  }
+
+  try {
+    const ctx = await fetchVerifiedAccountContext(admin, user);
+    const isCoach = ctx.roles.includes('coach') && ctx.trainerStatus === 'approved';
+    const isPaidClient = ctx.roles.includes('client') && ctx.subscription.isActive;
+
+    if (policy === 'coach' && !isCoach) {
+      res.status(403).json({ error: 'Verified Trainer access is required for coach tools.' });
+      return false;
+    }
+    if (policy === 'food' && !isPaidClient) {
+      res.status(403).json({ error: 'An active Calothrix Member subscription is required for AI food tools.' });
+      return false;
+    }
+    if (policy === 'transcribe' && !isCoach && !isPaidClient) {
+      res.status(403).json({ error: 'An active Member subscription or verified Trainer role is required for voice transcription.' });
+      return false;
+    }
+    return true;
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to verify account permissions.' });
+    return false;
+  }
+}
+
 async function startServer() {
   const app = express();
   app.use('/api', (req, res, next) => {
@@ -726,11 +966,380 @@ async function startServer() {
     res.json({
       ok: true,
       aiConfigured: Boolean(getGroqApiKey()),
+      accountServiceConfigured: Boolean(getSupabaseAdmin()),
       provider: 'groq',
     });
   });
 
+  // Trusted Multi-Role Account, Trainer Approval & Subscription Verification Endpoints
+  app.get('/api/account/context', async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      return res.status(503).json({
+        error: 'SUPABASE_SERVICE_ROLE_KEY is not configured on the backend.',
+      });
+    }
+    const user = await verifyBearerUser(admin, req);
+    if (!user) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+    try {
+      const ctx = await fetchVerifiedAccountContext(admin, user);
+      return res.json(ctx);
+    } catch (err) {
+      return res.status(500).json({
+        error: err instanceof Error ? err.message : 'Could not load account context.',
+      });
+    }
+  });
+
+  app.post('/api/account/activate-member', async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      return res.status(503).json({
+        error: 'SUPABASE_SERVICE_ROLE_KEY is not configured on the backend.',
+      });
+    }
+    const user = await verifyBearerUser(admin, req);
+    if (!user) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const requestedName = sanitizeOptionalShortText(body.displayName, 100);
+      const requestedAvatar = sanitizeAvatarUrl(body.avatarUrl);
+      const email = (user.email || '').trim().toLowerCase();
+
+      const existingAccRes = await admin
+        .from('calothrix_accounts')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (existingAccRes.error) throw existingAccRes.error;
+
+      const metaName =
+        typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : '';
+      const resolvedName =
+        requestedName ||
+        (existingAccRes.data?.display_name as string | undefined) ||
+        metaName ||
+        deriveDisplayNameFromEmail(email, 'Member');
+
+      if (!existingAccRes.data) {
+        const { error: insertAccErr } = await admin.from('calothrix_accounts').insert({
+          user_id: user.id,
+          role: 'client',
+          display_name: resolvedName,
+          invite_code: null,
+          avatar_url: requestedAvatar,
+          trainer_status: 'none',
+          updated_at: new Date().toISOString(),
+        });
+        if (insertAccErr) throw insertAccErr;
+      } else {
+        const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        if (requestedName && !existingAccRes.data.display_name) {
+          patch.display_name = requestedName;
+        }
+        if (requestedAvatar && !existingAccRes.data.avatar_url) {
+          patch.avatar_url = requestedAvatar;
+        }
+        if (Object.keys(patch).length > 1) {
+          const { error: updateAccErr } = await admin
+            .from('calothrix_accounts')
+            .update(patch)
+            .eq('user_id', user.id);
+          if (updateAccErr) throw updateAccErr;
+        }
+      }
+
+      const { error: roleErr } = await admin
+        .from('calothrix_user_roles')
+        .upsert({ user_id: user.id, role: 'client' }, { onConflict: 'user_id,role' });
+      if (roleErr) throw roleErr;
+
+      const existingSubRes = await admin
+        .from('calothrix_subscriptions')
+        .select('user_id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (existingSubRes.error) throw existingSubRes.error;
+
+      if (!existingSubRes.data) {
+        const { error: subInsertErr } = await admin.from('calothrix_subscriptions').insert({
+          user_id: user.id,
+          status: 'inactive',
+          plan_id: 'free',
+          plan_label: 'Calothrix Free',
+          provider: 'none',
+          updated_at: new Date().toISOString(),
+        });
+        if (subInsertErr && subInsertErr.code !== '23505') throw subInsertErr;
+      }
+
+      const ctx = await fetchVerifiedAccountContext(admin, user);
+      return res.json(ctx);
+    } catch (err) {
+      return res.status(500).json({
+        error: err instanceof Error ? err.message : 'Could not activate Member access.',
+      });
+    }
+  });
+
+  app.post('/api/account/trainer-apply', async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      return res.status(503).json({
+        error: 'SUPABASE_SERVICE_ROLE_KEY is not configured on the backend.',
+      });
+    }
+    const user = await verifyBearerUser(admin, req);
+    if (!user) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const email = (user.email || '').trim().toLowerCase();
+      const requestedName = sanitizeOptionalShortText(body.displayName, 100);
+      const requestedAvatar = sanitizeAvatarUrl(body.avatarUrl);
+      const rawSpecialties = Array.isArray(body.specialties) ? body.specialties : [];
+      const specialties = rawSpecialties
+        .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+        .map((item) => item.trim().slice(0, 80))
+        .slice(0, 5);
+      const clientVolume = sanitizeOptionalShortText(body.clientVolume, 80) || 'Just getting started';
+      const certIssuer = sanitizeOptionalShortText(body.certIssuer, 120);
+      const certLicense = sanitizeOptionalShortText(body.certLicense, 120);
+      const certFileName = sanitizeOptionalShortText(body.certFileName, 160);
+      const certificatePath = sanitizeOptionalShortText(body.certificatePath, 260);
+      const preferredInviteCode = sanitizeOptionalShortText(body.preferredInviteCode, 40) ?? undefined;
+
+      const existingAccRes = await admin
+        .from('calothrix_accounts')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (existingAccRes.error) throw existingAccRes.error;
+
+      const existingAcc = existingAccRes.data as Record<string, any> | null;
+      const requireManualApproval = process.env.TRAINER_REQUIRE_ADMIN_APPROVAL === 'true';
+      const alreadyApproved = existingAcc?.trainer_status === 'approved';
+      const nextTrainerStatus: TrainerStatus =
+        alreadyApproved || !requireManualApproval ? 'approved' : 'pending';
+
+      const metaName =
+        typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : '';
+      const resolvedName =
+        (typeof existingAcc?.display_name === 'string' && existingAcc.display_name.trim()) ||
+        requestedName ||
+        metaName ||
+        deriveDisplayNameFromEmail(email, 'Coach');
+
+      let inviteCode =
+        typeof existingAcc?.invite_code === 'string' && existingAcc.invite_code.trim()
+          ? existingAcc.invite_code.trim().toUpperCase()
+          : makeCandidateInviteCode(preferredInviteCode);
+
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const nowISO = new Date().toISOString();
+        if (!existingAcc) {
+          const { error: insertErr } = await admin.from('calothrix_accounts').insert({
+            user_id: user.id,
+            role: 'coach',
+            display_name: resolvedName,
+            invite_code: inviteCode,
+            avatar_url: requestedAvatar,
+            trainer_status: nextTrainerStatus,
+            trainer_specialties: specialties,
+            trainer_client_volume: clientVolume,
+            trainer_cert_issuer: certIssuer,
+            trainer_cert_license: certLicense,
+            trainer_cert_file_name: certFileName,
+            trainer_cert_path: certificatePath,
+            trainer_approved_at: nextTrainerStatus === 'approved' ? nowISO : null,
+            updated_at: nowISO,
+          });
+          if (!insertErr) break;
+          if (insertErr.code === '23505') {
+            inviteCode = makeCandidateInviteCode();
+            continue;
+          }
+          throw insertErr;
+        } else {
+          const { error: updateErr } = await admin
+            .from('calothrix_accounts')
+            .update({
+              invite_code: inviteCode,
+              avatar_url: existingAcc.avatar_url || requestedAvatar,
+              trainer_status: nextTrainerStatus,
+              trainer_specialties: specialties.length > 0 ? specialties : existingAcc.trainer_specialties ?? [],
+              trainer_client_volume: clientVolume,
+              trainer_cert_issuer: certIssuer ?? existingAcc.trainer_cert_issuer ?? null,
+              trainer_cert_license: certLicense ?? existingAcc.trainer_cert_license ?? null,
+              trainer_cert_file_name: certFileName ?? existingAcc.trainer_cert_file_name ?? null,
+              trainer_cert_path: certificatePath ?? existingAcc.trainer_cert_path ?? null,
+              trainer_approved_at:
+                nextTrainerStatus === 'approved'
+                  ? existingAcc.trainer_approved_at || nowISO
+                  : existingAcc.trainer_approved_at || null,
+              updated_at: nowISO,
+            })
+            .eq('user_id', user.id);
+          if (!updateErr) break;
+          if (updateErr.code === '23505') {
+            inviteCode = makeCandidateInviteCode();
+            continue;
+          }
+          throw updateErr;
+        }
+      }
+
+      if (nextTrainerStatus === 'approved') {
+        const { error: roleErr } = await admin
+          .from('calothrix_user_roles')
+          .upsert({ user_id: user.id, role: 'coach' }, { onConflict: 'user_id,role' });
+        if (roleErr) throw roleErr;
+      }
+
+      const ctx = await fetchVerifiedAccountContext(admin, user);
+      return res.json(ctx);
+    } catch (err) {
+      return res.status(500).json({
+        error: err instanceof Error ? err.message : 'Could not complete trainer verification.',
+      });
+    }
+  });
+
+  app.post('/api/account/subscription/start-trial', async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      return res.status(503).json({
+        error: 'SUPABASE_SERVICE_ROLE_KEY is not configured on the backend.',
+      });
+    }
+    const user = await verifyBearerUser(admin, req);
+    if (!user) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+    try {
+      const ctxBefore = await fetchVerifiedAccountContext(admin, user);
+      if (!ctxBefore.roles.includes('client')) {
+        return res.status(403).json({
+          error: 'Activate Member access before starting a Member subscription.',
+        });
+      }
+
+      const { planId } = (req.body ?? {}) as { planId?: unknown };
+      if (planId !== 'annual' && planId !== 'monthly') {
+        return res.status(400).json({ error: 'Valid planId (annual or monthly) is required.' });
+      }
+
+      if (ctxBefore.subscription.status === 'active') {
+        return res.json(ctxBefore);
+      }
+
+      if (ctxBefore.subscription.trialEndsAt && ctxBefore.subscription.status !== 'trialing') {
+        return res.status(409).json({
+          error: 'Your 7-day free trial has already been used. Subscribe to continue.',
+        });
+      }
+
+      const now = Date.now();
+      const trialEndsAt =
+        ctxBefore.subscription.status === 'trialing' && ctxBefore.subscription.trialEndsAt
+          ? ctxBefore.subscription.trialEndsAt
+          : new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString();
+
+      const planLabel = planId === 'annual' ? 'Calothrix Pro · Annual' : 'Calothrix Pro · Monthly';
+
+      const { error: subErr } = await admin.from('calothrix_subscriptions').upsert(
+        {
+          user_id: user.id,
+          status: 'trialing',
+          plan_id: planId,
+          plan_label: planLabel,
+          provider: 'trial',
+          trial_ends_at: trialEndsAt,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' }
+      );
+      if (subErr) throw subErr;
+
+      const ctxAfter = await fetchVerifiedAccountContext(admin, user);
+      return res.json(ctxAfter);
+    } catch (err) {
+      return res.status(500).json({
+        error: err instanceof Error ? err.message : 'Could not verify subscription trial.',
+      });
+    }
+  });
+
+  app.post('/api/account/admin/trainer-decision', async (req, res) => {
+    const adminSecret = (process.env.TRAINER_ADMIN_SECRET || '').trim();
+    const provided = (req.get('X-Admin-Secret') || '').trim();
+    if (!adminSecret || !provided) {
+      return res.status(403).json({ error: 'Forbidden.' });
+    }
+    const expectedBuf = Buffer.from(adminSecret);
+    const providedBuf = Buffer.from(provided);
+    if (
+      expectedBuf.length !== providedBuf.length ||
+      !crypto.timingSafeEqual(expectedBuf, providedBuf)
+    ) {
+      return res.status(403).json({ error: 'Forbidden.' });
+    }
+
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      return res.status(503).json({ error: 'SUPABASE_SERVICE_ROLE_KEY is not configured.' });
+    }
+
+    const { userId, decision } = (req.body ?? {}) as { userId?: unknown; decision?: unknown };
+    if (
+      typeof userId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId) ||
+      (decision !== 'approved' && decision !== 'rejected')
+    ) {
+      return res.status(400).json({ error: 'Valid userId and decision (approved|rejected) are required.' });
+    }
+
+    try {
+      const nowISO = new Date().toISOString();
+      const { error: accErr } = await admin
+        .from('calothrix_accounts')
+        .update({
+          trainer_status: decision,
+          trainer_approved_at: decision === 'approved' ? nowISO : null,
+          updated_at: nowISO,
+        })
+        .eq('user_id', userId);
+      if (accErr) throw accErr;
+
+      if (decision === 'approved') {
+        const { error: roleErr } = await admin
+          .from('calothrix_user_roles')
+          .upsert({ user_id: userId, role: 'coach' }, { onConflict: 'user_id,role' });
+        if (roleErr) throw roleErr;
+      } else {
+        const { error: delErr } = await admin
+          .from('calothrix_user_roles')
+          .delete()
+          .eq('user_id', userId)
+          .eq('role', 'coach');
+        if (delErr) throw delErr;
+      }
+
+      return res.json({ ok: true, userId, decision });
+    } catch (err) {
+      return res.status(500).json({
+        error: err instanceof Error ? err.message : 'Could not update trainer decision.',
+      });
+    }
+  });
+
   app.post('/api/coach/analyze-client', async (req, res) => {
+    if (!(await requireBackendAccess(req, res, 'coach'))) return;
     const apiKey = getGroqApiKey();
     if (!apiKey) {
       return res.status(503).json({
@@ -822,6 +1431,7 @@ async function startServer() {
   });
 
   app.post('/api/coach/generate-plan', async (req, res) => {
+    if (!(await requireBackendAccess(req, res, 'coach'))) return;
     const apiKey = getGroqApiKey();
     if (!apiKey) {
       return res.status(503).json({
@@ -945,6 +1555,7 @@ async function startServer() {
   });
 
   app.post('/api/coach/chat', async (req, res) => {
+    if (!(await requireBackendAccess(req, res, 'coach'))) return;
     const apiKey = getGroqApiKey();
     if (!apiKey) {
       return res.status(503).json({
@@ -1010,6 +1621,7 @@ async function startServer() {
   });
 
   app.post('/api/coach/workout-ai', async (req, res) => {
+    if (!(await requireBackendAccess(req, res, 'coach'))) return;
     const apiKey = getGroqApiKey();
     if (!apiKey) {
       return res.status(503).json({
@@ -1122,6 +1734,7 @@ async function startServer() {
   });
 
   app.post('/api/coach/recipe-ai', async (req, res) => {
+    if (!(await requireBackendAccess(req, res, 'coach'))) return;
     const apiKey = getGroqApiKey();
     if (!apiKey) {
       return res.status(503).json({
@@ -1253,6 +1866,7 @@ async function startServer() {
   });
 
   app.post('/api/coach/transcribe-audio', async (req, res) => {
+    if (!(await requireBackendAccess(req, res, 'transcribe'))) return;
     const apiKey = getGroqApiKey();
     if (!apiKey) {
       return res.status(503).json({
@@ -1364,6 +1978,7 @@ async function startServer() {
   });
 
   app.post('/api/food/analyze-text', async (req, res) => {
+    if (!(await requireBackendAccess(req, res, 'food'))) return;
     const apiKey = getGroqApiKey();
     if (!apiKey) {
       return res.status(503).json({
@@ -1469,6 +2084,7 @@ async function startServer() {
   });
 
   app.post('/api/food/scan', async (req, res) => {
+    if (!(await requireBackendAccess(req, res, 'food'))) return;
     try {
       const { mode = 'food', imageBase64, barcode } = req.body ?? {};
       const safeMode = mode === 'label' || mode === 'barcode' ? mode : 'food';

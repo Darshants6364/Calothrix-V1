@@ -9,6 +9,7 @@ import {
   Share,
   SlidersHorizontal,
   Star,
+  User,
 } from 'lucide-react';
 import type { CoachProfileInfo } from '../../context/CalothrixContext';
 import type { UserProfile } from '../../types/calothrix';
@@ -47,6 +48,7 @@ interface CoachProfileTabViewProps {
   onCopyCode: () => void;
   onOpenInvite: () => void;
   codeCopied: boolean;
+  onSwitchToMember?: () => void;
   onSignOut: () => void;
   onShowToast: (msg: string) => void;
 }
@@ -67,6 +69,7 @@ export function CoachProfileTabView({
   onCopyCode,
   onOpenInvite,
   codeCopied,
+  onSwitchToMember,
   onSignOut,
   onShowToast,
 }: CoachProfileTabViewProps) {
@@ -380,6 +383,29 @@ export function CoachProfileTabView({
           </div>
           <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
         </button>
+
+        {onSwitchToMember && (
+          <button
+            type="button"
+            onClick={onSwitchToMember}
+            className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low transition-colors"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-primary shrink-0">
+                <User className="w-[19px] h-[19px]" aria-hidden="true" />
+              </span>
+              <div className="flex flex-col min-w-0">
+                <span className="font-title text-[15px] leading-5 font-semibold text-on-surface">
+                  Open Member Portal
+                </span>
+                <span className="font-label text-[11px] leading-[14px] font-medium text-on-surface-variant truncate">
+                  Personal fitness &amp; nutrition tracker
+                </span>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+          </button>
+        )}
 
         <button
           type="button"

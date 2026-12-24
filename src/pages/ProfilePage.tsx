@@ -28,6 +28,10 @@ type ProfileSubView =
 export function ProfilePage() {
   const {
     userId,
+    accountRoles,
+    trainerStatus,
+    switchPortal,
+    startUpgradeToTrainer,
     navigateTo,
     userProfile,
     trainerConnected,
@@ -369,6 +373,51 @@ export function ProfilePage() {
                   <ChevronRight className="w-5 h-5 text-on-surface-variant" aria-hidden="true" />
                 </div>
               </button>
+
+              {accountRoles.includes('coach') && trainerStatus === 'approved' ? (
+                <button
+                  type="button"
+                  onClick={() => void switchPortal('coach')}
+                  className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                >
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-[15px] font-semibold text-on-surface">
+                      Open Trainer Portal
+                    </span>
+                    <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                      Switch to your Coach Dashboard
+                    </span>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+                </button>
+              ) : trainerStatus === 'pending' ? (
+                <div className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left">
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-[15px] font-semibold text-on-surface">
+                      Trainer application
+                    </span>
+                    <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                      Pending approval
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={startUpgradeToTrainer}
+                  className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                >
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-[15px] font-semibold text-on-surface">
+                      Apply as a Trainer
+                    </span>
+                    <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                      Add free coaching tools to this account
+                    </span>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </section>
 

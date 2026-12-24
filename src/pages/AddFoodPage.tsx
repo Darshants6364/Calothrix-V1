@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiUrl, isNativeApiMissing } from '../utils/apiUrl';
+import { getAuthHeaders } from '../services/accountService';
 import { normalizeExternalHttpUrl } from '../utils/recipeMedia';
 import { QuickAddView } from '../components/QuickAddView';
 import { TrainerAvatar } from '../components/TrainerAvatar';
@@ -658,9 +659,10 @@ export function AddFoodPage() {
     setAnalyzingVoiceMeal(true);
     setVoiceError(null);
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch(apiUrl('/api/food/analyze-text'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ text: trimmed }),
       });
       const payload = (await res.json().catch(() => ({}))) as {
@@ -787,9 +789,10 @@ export function AddFoodPage() {
         setTranscribingVoice(true);
         try {
           const audioBase64 = await blobToBase64(blob);
+          const headers = await getAuthHeaders();
           const res = await fetch(apiUrl('/api/coach/transcribe-audio'), {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify({
               audioBase64,
               mimeType,
