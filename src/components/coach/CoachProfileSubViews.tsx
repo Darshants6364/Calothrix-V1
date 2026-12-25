@@ -22,7 +22,6 @@ import type {
   CoachCertification,
   CoachProfileInfo,
 } from '../../context/CalothrixContext';
-import type { UserProfile } from '../../types/calothrix';
 
 export const DEFAULT_COACH_TITLE = 'Coach';
 
@@ -150,7 +149,6 @@ interface CoachPersonalDetailsViewProps {
   avatarUrl?: string;
   email?: string;
   coachInfo: CoachProfileInfo;
-  onUpdateUserProfile?: (patch: Partial<UserProfile>) => void;
   onUpdateCoachInfo: (patch: Partial<CoachProfileInfo>) => void;
   onBack: () => void;
   onShowToast: (msg: string) => void;
@@ -162,7 +160,6 @@ export function CoachPersonalDetailsView({
   avatarUrl,
   email,
   coachInfo,
-  onUpdateUserProfile,
   onUpdateCoachInfo,
   onBack,
   onShowToast,
@@ -224,11 +221,8 @@ export function CoachPersonalDetailsView({
     e.preventDefault();
     const trimmedName = name.trim() || coachDisplayName;
 
-    onUpdateUserProfile?.({
-      name: trimmedName,
-      avatarUrl: previewAvatar,
-    });
     onUpdateCoachInfo({
+      displayName: trimmedName,
       avatarUrl: previewAvatar,
       title: title.trim() || undefined,
       experience: experience.trim() || undefined,

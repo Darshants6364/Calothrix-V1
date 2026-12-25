@@ -88,6 +88,9 @@ export const EXERCISE_CATALOG: CatalogExercise[] = [
   { id: 'cat-ch-8', name: 'Chest dips', shortName: 'Chest dips', category: 'Chest', subMuscle: 'Lower chest', equipment: 'Bodyweight', defaultSetsReps: '3 × 12' },
   { id: 'cat-ch-9', name: 'Push-ups', shortName: 'Push-ups', category: 'Chest', subMuscle: 'Chest', equipment: 'Bodyweight', defaultSetsReps: '3 × 15' },
   { id: 'cat-ch-10', name: 'Decline push-ups', shortName: 'Decline push-up', category: 'Chest', subMuscle: 'Upper chest', equipment: 'Bodyweight', defaultSetsReps: '3 × 12' },
+  { id: 'cat-ch-11', name: 'Machine chest press', shortName: 'Machine press', category: 'Chest', subMuscle: 'Chest', equipment: 'Machine', defaultSetsReps: '3 × 10' },
+  { id: 'cat-ch-12', name: 'Machine incline press', shortName: 'Machine incline', category: 'Chest', subMuscle: 'Upper chest', equipment: 'Machine', defaultSetsReps: '3 × 10' },
+  { id: 'cat-ch-13', name: 'Smith machine incline press', shortName: 'Smith incline', category: 'Chest', subMuscle: 'Upper chest', equipment: 'Machine', defaultSetsReps: '3 × 10' },
 
   // Back
   { id: 'cat-bk-1', name: 'Weighted pull-ups', shortName: 'Pull-ups', category: 'Back', subMuscle: 'Back', equipment: 'Bodyweight', defaultSetsReps: '4 × 8' },

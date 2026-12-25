@@ -451,57 +451,46 @@ export function TrainerOnboardingFlow() {
 
           {/* Main Centered Trainer Login Stack */}
           <main className="my-auto flex flex-col items-center gap-4 py-3 w-full">
-            {portalMismatch?.requestedPortal === 'coach' && (
-              <section
-                role="status"
-                aria-label="Trainer access notice"
-                className="w-full rounded-2xl bg-surface-container-low border border-outline-variant p-4 flex flex-col gap-3"
-              >
-                <div className="flex flex-col gap-1">
-                  <h3 className="font-title text-sm font-semibold text-on-surface">
-                    {portalMismatch.reason === 'missing-coach'
-                      ? 'Trainer role not active yet'
-                      : portalMismatch.reason === 'coach-pending'
-                      ? 'Trainer application under review'
-                      : 'Trainer application not approved'}
-                  </h3>
-                  <p className="font-body text-xs leading-5 text-on-surface-variant">
-                    {portalMismatch.reason === 'missing-coach'
-                      ? `${portalMismatch.email || 'This email'} is registered as a Member. Register as a Trainer using this same account without affecting your personal fitness data or subscription.`
-                      : portalMismatch.reason === 'coach-pending'
-                      ? `${portalMismatch.email || 'Your account'} is pending trainer approval. Your Coach Dashboard will unlock once verified.`
-                      : `${portalMismatch.email || 'Your account'} does not have active Trainer portal access.`}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {portalMismatch.reason === 'missing-coach' && (
+            {portalMismatch?.requestedPortal === 'coach' &&
+              (portalMismatch.reason === 'coach-pending' ||
+                portalMismatch.reason === 'coach-rejected') && (
+                <section
+                  role="status"
+                  aria-label="Trainer access notice"
+                  className="w-full rounded-2xl bg-surface-container-low border border-outline-variant p-4 flex flex-col gap-3"
+                >
+                  <div className="flex flex-col gap-1">
+                    <h3 className="font-title text-sm font-semibold text-on-surface">
+                      {portalMismatch.reason === 'coach-pending'
+                        ? 'Trainer application under review'
+                        : 'Trainer application not approved'}
+                    </h3>
+                    <p className="font-body text-xs leading-5 text-on-surface-variant">
+                      {portalMismatch.reason === 'coach-pending'
+                        ? `${portalMismatch.email || 'Your account'} is pending trainer approval. Your Coach Dashboard will unlock once verified.`
+                        : `${portalMismatch.email || 'Your account'} does not have active Trainer portal access.`}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {accountRoles.includes('client') && (
+                      <button
+                        type="button"
+                        onClick={() => void switchPortal('client')}
+                        className="min-h-10 px-4 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container transition-colors"
+                      >
+                        Open Member Portal
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={startUpgradeToTrainer}
-                      className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors"
+                      onClick={() => void clearPortalMismatch('trainer-login')}
+                      className="min-h-10 px-3 py-2 rounded-full text-on-surface-variant font-label text-xs font-semibold hover:text-on-surface transition-colors"
                     >
-                      Register as Trainer
+                      Use another account
                     </button>
-                  )}
-                  {accountRoles.includes('client') && (
-                    <button
-                      type="button"
-                      onClick={() => void switchPortal('client')}
-                      className="min-h-10 px-4 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container transition-colors"
-                    >
-                      Open Member Portal
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => void clearPortalMismatch('trainer-login')}
-                    className="min-h-10 px-3 py-2 rounded-full text-on-surface-variant font-label text-xs font-semibold hover:text-on-surface transition-colors"
-                  >
-                    Use another account
-                  </button>
-                </div>
-              </section>
-            )}
+                  </div>
+                </section>
+              )}
 
             <h2 className="font-headline text-[22px] sm:text-2xl font-bold leading-[28px] sm:leading-[30px] tracking-[-0.25px] text-on-surface text-center text-balance max-w-xs">
               Welcome back, Coach! Sign in to continue.

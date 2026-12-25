@@ -24,6 +24,7 @@ import {
   readOAuthRedirectPending,
   resolvePortalAccess,
   shouldAllowClientStateAutoSave,
+  shouldAllowCoachWorkspaceSync,
   type AccountRole,
   type MemberSubscriptionStatus,
   type PortalIntentKind,
@@ -90,6 +91,7 @@ export interface CoachProfileInfo {
   inviteCode: string;
   specialties: string[];
   clientVolume: string;
+  displayName?: string;
   avatarUrl?: string;
   certIssuer?: string;
   certLicense?: string;
@@ -2215,35 +2217,41 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
   const updateUserProfile = (patch: Partial<UserProfile>) => {
     const { plan: _ignoredPlan, ...safePatch } = patch;
+    // Never allow Member profile edits to mutate Coach state or cross-portal identity
+    if (activePortal !== 'client') return;
     const trimmedPatchName =
       typeof safePatch.name === 'string' ? safePatch.name.trim() : undefined;
-    if (
-      (typeof trimmedPatchName === 'string' && !isPlaceholderDisplayName(trimmedPatchName)) ||
-      typeof safePatch.avatarUrl === 'string'
-    ) {
-      setVerifiedIdentity((prev) => ({
-        ...prev,
-        displayName:
-          typeof trimmedPatchName === 'string' && !isPlaceholderDisplayName(trimmedPatchName)
-            ? trimmedPatchName
-            : prev.displayName,
-        avatarUrl: typeof safePatch.avatarUrl === 'string' ? safePatch.avatarUrl : prev.avatarUrl,
-      }));
-    }
-    if (trimmedPatchName && !isPlaceholderDisplayName(trimmedPatchName) && userId && accountRoles.length > 0) {
-      const syncKey = `${userId}:${trimmedPatchName}`;
-      if (lastSyncedDisplayNameRef.current !== syncKey) {
-        void backend()
-          .from('calothrix_accounts')
-          .update({ display_name: trimmedPatchName })
-          .eq('user_id', userId)
-          .then(({ error }) => {
-            if (error) {
-              setToastMessage(errorText(error));
-              return;
-            }
-            lastSyncedDisplayNameRef.current = syncKey;
-          });
+    const isSingleRoleClient =
+      accountRoles.includes('client') && !accountRoles.includes('coach');
+    if (isSingleRoleClient) {
+      if (
+        (typeof trimmedPatchName === 'string' && !isPlaceholderDisplayName(trimmedPatchName)) ||
+        typeof safePatch.avatarUrl === 'string'
+      ) {
+        setVerifiedIdentity((prev) => ({
+          ...prev,
+          displayName:
+            typeof trimmedPatchName === 'string' && !isPlaceholderDisplayName(trimmedPatchName)
+              ? trimmedPatchName
+              : prev.displayName,
+          avatarUrl: typeof safePatch.avatarUrl === 'string' ? safePatch.avatarUrl : prev.avatarUrl,
+        }));
+      }
+      if (trimmedPatchName && !isPlaceholderDisplayName(trimmedPatchName) && userId) {
+        const syncKey = `${userId}:${trimmedPatchName}`;
+        if (lastSyncedDisplayNameRef.current !== syncKey) {
+          void backend()
+            .from('calothrix_accounts')
+            .update({ display_name: trimmedPatchName })
+            .eq('user_id', userId)
+            .then(({ error }) => {
+              if (error) {
+                setToastMessage(errorText(error));
+                return;
+              }
+              lastSyncedDisplayNameRef.current = syncKey;
+            });
+        }
       }
     }
     setStore((prev) => ({
@@ -2852,14 +2860,21 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         ...patch,
       };
-      if (userId) {
-        void loadState<Record<string, any>>(userId, 'workspace')
+      if (
+        shouldAllowCoachWorkspaceSync({
+          userId,
+          activePortal,
+          accountRoles,
+          trainerStatus,
+        })
+      ) {
+        void loadState<Record<string, any>>(userId!, 'workspace')
           .then((existingWs) => {
             const wsPayload = {
               ...(existingWs && typeof existingWs === 'object' ? existingWs : {}),
               coachInfo: next,
             };
-            return saveState(userId, 'workspace', wsPayload);
+            return saveState(userId!, 'workspace', wsPayload);
           })
           .catch(() => {});
       }
@@ -3147,6 +3162,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     if (decision.action === 'start-trainer-onboarding') {
       setActivePortal('coach');
       setPortalMismatch(null);
+      setCoachProfileState({ inviteCode: '', specialties: [], clientVolume: '' });
       setPendingRoleOnboarding('coach');
       setAuthStep('trainer-onboarding-specialty');
       return;
@@ -3652,6 +3668,30 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage */ }
 
       if (ctx.trainerStatus === 'approved' && ctx.roles.includes('coach')) {
+        const nextCoachInfo: CoachProfileInfo = {
+          inviteCode: ctx.coachProfile?.inviteCode || options.coachInfo?.inviteCode || '',
+          specialties: ctx.coachProfile?.specialties ?? options.coachInfo?.specialties ?? [],
+          clientVolume:
+            ctx.coachProfile?.clientVolume || options.coachInfo?.clientVolume || 'Just getting started',
+          displayName: resolvedName,
+          avatarUrl: options.avatarUrl || ctx.avatarUrl || undefined,
+          certIssuer: ctx.coachProfile?.certIssuer ?? options.coachInfo?.certIssuer,
+          certLicense: ctx.coachProfile?.certLicense ?? options.coachInfo?.certLicense,
+          certFileName: ctx.coachProfile?.certFileName ?? options.coachInfo?.certFileName,
+          certificatePath: ctx.coachProfile?.certificatePath ?? certificatePath,
+        };
+        setCoachProfileState((prev) => ({ ...prev, ...nextCoachInfo }));
+        const existingWs = await loadState<Record<string, any>>(userId, 'workspace').catch(() => null);
+        await saveState(userId, 'workspace', {
+          ...(existingWs && typeof existingWs === 'object' ? existingWs : {}),
+          coachInfo: {
+            ...(existingWs?.coachInfo && typeof existingWs.coachInfo === 'object'
+              ? existingWs.coachInfo
+              : {}),
+            ...nextCoachInfo,
+          },
+        }).catch(() => {});
+
         setPortalMismatch(null);
         setPendingRoleOnboarding(null);
         setActivePortal('coach');
@@ -3719,7 +3759,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       isNewCoachWorkspace: false,
     };
 
-    if (!isPlaceholderDisplayName(resolvedName)) {
+    if (!isPlaceholderDisplayName(resolvedName) && !ctx.roles.includes('coach')) {
       const { error: accountError } = await db
         .from('calothrix_accounts')
         .update({ display_name: resolvedName })
