@@ -4,6 +4,7 @@ import {
   type CatalogExercise,
   type MuscleCategory,
 } from '../components/workout/exerciseCatalog';
+import { getWorkoutMediaUrl, isWorkoutPhotoUrl } from '../utils/workoutMedia';
 
 export interface ExerciseMediaFrames {
   start: string;
@@ -55,12 +56,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Mid back · Barbell · Compound',
     category: 'Back',
     male: {
-      start: '/assets/workouts/barbell_bent_over_row_male_1.png',
-      pull: '/assets/workouts/barbell_bent_over_row_male_2.png',
+      start: getWorkoutMediaUrl('barbell_bent_over_row_male_1.png'),
+      pull: getWorkoutMediaUrl('barbell_bent_over_row_male_2.png'),
     },
     female: {
-      start: '/assets/workouts/barbell_bent_over_row_female_1.png',
-      pull: '/assets/workouts/barbell_bent_over_row_female_2.png',
+      start: getWorkoutMediaUrl('barbell_bent_over_row_female_1.png'),
+      pull: getWorkoutMediaUrl('barbell_bent_over_row_female_2.png'),
     },
     phase1: 'Phase 1 · Hinge & Grip',
     phase2: 'Phase 2 · Pull & Squeeze',
@@ -93,12 +94,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Lats · Dumbbell · Unilateral',
     category: 'Back',
     male: {
-      start: '/assets/workouts/single_arm_dumbbell_row_male_1.png',
-      pull: '/assets/workouts/single_arm_dumbbell_row_male_2.png',
+      start: getWorkoutMediaUrl('single_arm_dumbbell_row_male_1.png'),
+      pull: getWorkoutMediaUrl('single_arm_dumbbell_row_male_2.png'),
     },
     female: {
-      start: '/assets/workouts/single_arm_dumbbell_row_female_1.png',
-      pull: '/assets/workouts/single_arm_dumbbell_row_female_2.png',
+      start: getWorkoutMediaUrl('single_arm_dumbbell_row_female_1.png'),
+      pull: getWorkoutMediaUrl('single_arm_dumbbell_row_female_2.png'),
     },
     phase1: 'Phase 1 · Brace & Extend',
     phase2: 'Phase 2 · Row to Hip',
@@ -131,12 +132,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Mid back · Machine · Guided',
     category: 'Back',
     male: {
-      start: '/assets/workouts/chest_supported_machine_row_male_1.png',
-      pull: '/assets/workouts/chest_supported_machine_row_male_2.png',
+      start: getWorkoutMediaUrl('chest_supported_machine_row_male_1.png'),
+      pull: getWorkoutMediaUrl('chest_supported_machine_row_male_2.png'),
     },
     female: {
-      start: '/assets/workouts/chest_supported_machine_row_female_1.png',
-      pull: '/assets/workouts/chest_supported_machine_row_female_2.png',
+      start: getWorkoutMediaUrl('chest_supported_machine_row_female_1.png'),
+      pull: getWorkoutMediaUrl('chest_supported_machine_row_female_2.png'),
     },
     phase1: 'Phase 1 · Chest on Pad',
     phase2: 'Phase 2 · Drive Elbows Back',
@@ -169,12 +170,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Mid back · Dumbbell · Incline Bench',
     category: 'Back',
     male: {
-      start: '/assets/workouts/chest_supported_dumbbell_row_male_1.png',
-      pull: '/assets/workouts/chest_supported_dumbbell_row_male_2.png',
+      start: getWorkoutMediaUrl('chest_supported_dumbbell_row_male_1.png'),
+      pull: getWorkoutMediaUrl('chest_supported_dumbbell_row_male_2.png'),
     },
     female: {
-      start: '/assets/workouts/chest_supported_dumbbell_row_female_1.png',
-      pull: '/assets/workouts/chest_supported_dumbbell_row_female_2.png',
+      start: getWorkoutMediaUrl('chest_supported_dumbbell_row_female_1.png'),
+      pull: getWorkoutMediaUrl('chest_supported_dumbbell_row_female_2.png'),
     },
     phase1: 'Phase 1 · Hang & Brace',
     phase2: 'Phase 2 · Pull Both Dumbbells',
@@ -207,12 +208,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Rear delts · Traps · Cable',
     category: 'Shoulders',
     male: {
-      start: '/assets/workouts/face_pulls_male_1.jpeg',
-      pull: '/assets/workouts/face_pulls_male_2.jpeg',
+      start: getWorkoutMediaUrl('face_pulls_male_1.jpeg'),
+      pull: getWorkoutMediaUrl('face_pulls_male_2.jpeg'),
     },
     female: {
-      start: '/assets/workouts/face_pulls_female_1.jpeg',
-      pull: '/assets/workouts/face_pulls_female_2.jpeg',
+      start: getWorkoutMediaUrl('face_pulls_female_1.jpeg'),
+      pull: getWorkoutMediaUrl('face_pulls_female_2.jpeg'),
     },
     phase1: 'Phase 1 · High Rope Grip',
     phase2: 'Phase 2 · Pull to Temples',
@@ -245,12 +246,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Mid chest · Barbell · Compound',
     category: 'Chest',
     male: {
-      start: '/assets/workouts/barbell_bench_press_male_1.jpeg',
-      pull: '/assets/workouts/barbell_bench_press_male_2.jpeg',
+      start: getWorkoutMediaUrl('barbell_bench_press_male_1.jpeg'),
+      pull: getWorkoutMediaUrl('barbell_bench_press_male_2.jpeg'),
     },
     female: {
-      start: '/assets/workouts/barbell_bench_press_female_1.jpeg',
-      pull: '/assets/workouts/barbell_bench_press_female_2.jpeg',
+      start: getWorkoutMediaUrl('barbell_bench_press_female_1.jpeg'),
+      pull: getWorkoutMediaUrl('barbell_bench_press_female_2.jpeg'),
     },
     phase1: 'Phase 1 · Lockout & Brace',
     phase2: 'Phase 2 · Lower to Chest',
@@ -283,12 +284,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Upper chest · Dumbbell · Compound',
     category: 'Chest',
     male: {
-      start: '/assets/workouts/incline_dumbbell_press_male_1.jpeg',
-      pull: '/assets/workouts/incline_dumbbell_press_male_2.jpeg',
+      start: getWorkoutMediaUrl('incline_dumbbell_press_male_1.jpeg'),
+      pull: getWorkoutMediaUrl('incline_dumbbell_press_male_2.jpeg'),
     },
     female: {
-      start: '/assets/workouts/incline_dumbbell_press_female_1.jpeg',
-      pull: '/assets/workouts/incline_dumbbell_press_female_2.jpeg',
+      start: getWorkoutMediaUrl('incline_dumbbell_press_female_1.jpeg'),
+      pull: getWorkoutMediaUrl('incline_dumbbell_press_female_2.jpeg'),
     },
     phase1: 'Phase 1 · Top Lockout',
     phase2: 'Phase 2 · Lower to Upper Chest',
@@ -321,12 +322,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Lower chest · Cable · Isolation',
     category: 'Chest',
     male: {
-      start: '/assets/workouts/high_cable_fly_male_1.jpeg',
-      pull: '/assets/workouts/high_cable_fly_male_2.jpeg',
+      start: getWorkoutMediaUrl('high_cable_fly_male_1.jpeg'),
+      pull: getWorkoutMediaUrl('high_cable_fly_male_2.jpeg'),
     },
     female: {
-      start: '/assets/workouts/high_cable_fly_female_1.jpeg',
-      pull: '/assets/workouts/high_cable_fly_female_2.jpeg',
+      start: getWorkoutMediaUrl('high_cable_fly_female_1.jpeg'),
+      pull: getWorkoutMediaUrl('high_cable_fly_female_2.jpeg'),
     },
     phase1: 'Phase 1 · Wide Stretch',
     phase2: 'Phase 2 · Squeeze Downward',
@@ -359,12 +360,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Upper chest · Cable · Isolation',
     category: 'Chest',
     male: {
-      start: '/assets/workouts/low_cable_fly_male_1.jpeg',
-      pull: '/assets/workouts/low_cable_fly_male_2.jpeg',
+      start: getWorkoutMediaUrl('low_cable_fly_male_1.jpeg'),
+      pull: getWorkoutMediaUrl('low_cable_fly_male_2.jpeg'),
     },
     female: {
-      start: '/assets/workouts/low_cable_fly_female_1.jpeg',
-      pull: '/assets/workouts/low_cable_fly_female_2.jpeg',
+      start: getWorkoutMediaUrl('low_cable_fly_female_1.jpeg'),
+      pull: getWorkoutMediaUrl('low_cable_fly_female_2.jpeg'),
     },
     phase1: 'Phase 1 · Low Stretch',
     phase2: 'Phase 2 · Scoop Upward',
@@ -397,12 +398,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Chest · Machine · Isolation',
     category: 'Chest',
     male: {
-      start: '/assets/workouts/pec_deck_male_1.jpeg',
-      pull: '/assets/workouts/pec_deck_male_2.jpeg',
+      start: getWorkoutMediaUrl('pec_deck_male_1.jpeg'),
+      pull: getWorkoutMediaUrl('pec_deck_male_2.jpeg'),
     },
     female: {
-      start: '/assets/workouts/pec_deck_female_1.jpeg',
-      pull: '/assets/workouts/pec_deck_female_2.jpeg',
+      start: getWorkoutMediaUrl('pec_deck_female_1.jpeg'),
+      pull: getWorkoutMediaUrl('pec_deck_female_2.jpeg'),
     },
     phase1: 'Phase 1 · Open Stretch',
     phase2: 'Phase 2 · Squeeze Center',
@@ -435,12 +436,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Upper chest · Barbell · Compound',
     category: 'Chest',
     male: {
-      start: '/assets/workouts/incline_barbell_bench_press_male_1.jpeg',
-      pull: '/assets/workouts/incline_barbell_bench_press_male_2.jpeg',
+      start: getWorkoutMediaUrl('incline_barbell_bench_press_male_1.jpeg'),
+      pull: getWorkoutMediaUrl('incline_barbell_bench_press_male_2.jpeg'),
     },
     female: {
-      start: '/assets/workouts/incline_barbell_bench_press_female_1.jpeg',
-      pull: '/assets/workouts/incline_barbell_bench_press_female_2.jpeg',
+      start: getWorkoutMediaUrl('incline_barbell_bench_press_female_1.jpeg'),
+      pull: getWorkoutMediaUrl('incline_barbell_bench_press_female_2.jpeg'),
     },
     phase1: 'Phase 1 · Unrack & Brace',
     phase2: 'Phase 2 · Lower to Upper Chest',
@@ -473,12 +474,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Mid chest · Dumbbell · Compound',
     category: 'Chest',
     male: {
-      start: '/assets/workouts/flat_dumbbell_press_male_1.jpeg',
-      pull: '/assets/workouts/flat_dumbbell_press_male_2.jpeg',
+      start: getWorkoutMediaUrl('flat_dumbbell_press_male_1.jpeg'),
+      pull: getWorkoutMediaUrl('flat_dumbbell_press_male_2.jpeg'),
     },
     female: {
-      start: '/assets/workouts/flat_dumbbell_press_female_1.jpeg',
-      pull: '/assets/workouts/flat_dumbbell_press_female_2.jpeg',
+      start: getWorkoutMediaUrl('flat_dumbbell_press_female_1.jpeg'),
+      pull: getWorkoutMediaUrl('flat_dumbbell_press_female_2.jpeg'),
     },
     phase1: 'Phase 1 · Top Lockout',
     phase2: 'Phase 2 · Lower to Chest',
@@ -511,12 +512,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Upper chest · Dumbbell · Isolation',
     category: 'Chest',
     male: {
-      start: '/assets/workouts/incline_dumbbell_fly_male_1.jpeg',
-      pull: '/assets/workouts/incline_dumbbell_fly_male_2.jpeg',
+      start: getWorkoutMediaUrl('incline_dumbbell_fly_male_1.jpeg'),
+      pull: getWorkoutMediaUrl('incline_dumbbell_fly_male_2.jpeg'),
     },
     female: {
-      start: '/assets/workouts/incline_dumbbell_fly_female_1.jpeg',
-      pull: '/assets/workouts/incline_dumbbell_fly_female_2.jpeg',
+      start: getWorkoutMediaUrl('incline_dumbbell_fly_female_1.jpeg'),
+      pull: getWorkoutMediaUrl('incline_dumbbell_fly_female_2.jpeg'),
     },
     phase1: 'Phase 1 · Wide Arc Stretch',
     phase2: 'Phase 2 · Sweep & Squeeze',
@@ -549,12 +550,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Lower chest · Bodyweight · Compound',
     category: 'Chest',
     male: {
-      start: '/assets/workouts/chest_dips_male_1.jpeg',
-      pull: '/assets/workouts/chest_dips_male_2.jpeg',
+      start: getWorkoutMediaUrl('chest_dips_male_1.jpeg'),
+      pull: getWorkoutMediaUrl('chest_dips_male_2.jpeg'),
     },
     female: {
-      start: '/assets/workouts/chest_dips_female_1.jpeg',
-      pull: '/assets/workouts/chest_dips_female_2.jpeg',
+      start: getWorkoutMediaUrl('chest_dips_female_1.jpeg'),
+      pull: getWorkoutMediaUrl('chest_dips_female_2.jpeg'),
     },
     phase1: 'Phase 1 · Support & Lean',
     phase2: 'Phase 2 · Lower to 90°',
@@ -587,12 +588,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Chest · Bodyweight · Compound',
     category: 'Chest',
     male: {
-      start: '/assets/workouts/push_ups_male_1.jpeg',
-      pull: '/assets/workouts/push_ups_male_2.jpeg',
+      start: getWorkoutMediaUrl('push_ups_male_1.jpeg'),
+      pull: getWorkoutMediaUrl('push_ups_male_2.jpeg'),
     },
     female: {
-      start: '/assets/workouts/push_ups_female_1.jpeg',
-      pull: '/assets/workouts/push_ups_female_2.jpeg',
+      start: getWorkoutMediaUrl('push_ups_female_1.jpeg'),
+      pull: getWorkoutMediaUrl('push_ups_female_2.jpeg'),
     },
     phase1: 'Phase 1 · High Plank',
     phase2: 'Phase 2 · Lower Chest',
@@ -625,12 +626,12 @@ export const GUIDE_CATALOG: Record<string, ExerciseGuideEntry> = {
     subtitle: 'Upper chest · Bodyweight · Compound',
     category: 'Chest',
     male: {
-      start: '/assets/workouts/decline_push_ups_male_1.jpeg',
-      pull: '/assets/workouts/decline_push_ups_male_2.jpeg',
+      start: getWorkoutMediaUrl('decline_push_ups_male_1.jpeg'),
+      pull: getWorkoutMediaUrl('decline_push_ups_male_2.jpeg'),
     },
     female: {
-      start: '/assets/workouts/decline_push_ups_female_1.jpeg',
-      pull: '/assets/workouts/decline_push_ups_female_2.jpeg',
+      start: getWorkoutMediaUrl('decline_push_ups_female_1.jpeg'),
+      pull: getWorkoutMediaUrl('decline_push_ups_female_2.jpeg'),
     },
     phase1: 'Phase 1 · Feet Elevated',
     phase2: 'Phase 2 · Lower to Floor',
@@ -1012,10 +1013,10 @@ export function getAlternativeExercises(
     }
   });
 
-  const hasLocalPhoto = (entry: ExerciseGuideEntry) =>
-    Boolean(entry.male?.start.startsWith('/assets/workouts/') || entry.female?.start.startsWith('/assets/workouts/'));
+  const hasPhoto = (entry: ExerciseGuideEntry) =>
+    isWorkoutPhotoUrl(entry.male?.start) || isWorkoutPhotoUrl(entry.female?.start);
 
-  sameCategoryWithMedia.sort((a, b) => Number(hasLocalPhoto(b)) - Number(hasLocalPhoto(a)));
+  sameCategoryWithMedia.sort((a, b) => Number(hasPhoto(b)) - Number(hasPhoto(a)));
 
   const combined = [...sameCategoryWithMedia, ...sameCategoryFallback, ...otherWithMedia].slice(
     0,

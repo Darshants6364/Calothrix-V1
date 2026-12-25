@@ -84,7 +84,8 @@ public class NativeOAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthentication
                         return
                     }
 
-                    guard callbackURL.scheme?.lowercased() == expectedScheme else {
+                    guard callbackURL.scheme?.lowercased() == expectedScheme,
+                          expectedScheme != "com.calothrix.app" || callbackURL.host?.lowercased() == "auth" else {
                         currentCall.reject("Unexpected sign-in redirect received.")
                         return
                     }
