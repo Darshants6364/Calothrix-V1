@@ -1,7 +1,8 @@
 import { errorText } from '../services/supabase';
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Dumbbell, Eye, EyeOff, Loader2, Lock, Mail, X } from 'lucide-react';
+import { ArrowLeft, Dumbbell, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { OnboardingWizard } from '../components/OnboardingWizard';
+import { PrivacyPolicyView } from '../components/PrivacyPolicyView';
 import { TrainerOnboardingFlow } from '../components/TrainerOnboardingFlow';
 import { useCalothrix } from '../context/CalothrixContext';
 
@@ -157,6 +158,15 @@ export function WelcomeAuthFlow() {
   }
 
   if (authStep === 'signup') {
+    if (privacyOpen) {
+      return (
+        <PrivacyPolicyView
+          onBack={() => setPrivacyOpen(false)}
+          backLabel="Back to Sign Up"
+        />
+      );
+    }
+
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
         <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-6">
@@ -253,23 +263,13 @@ export function WelcomeAuthFlow() {
           </main>
 
           {/* Bottom Legal Notice */}
-          <footer className="pb-4 px-2 flex flex-col items-center gap-3">
-            <p className="font-body text-sm text-on-surface-variant text-center">
-              Already have an account?{' '}
-              <button
-                type="button"
-                onClick={() => setAuthStep('login')}
-                className="font-label font-semibold text-primary hover:underline"
-              >
-                Log In
-              </button>
-            </p>
-            <p className="font-body text-sm leading-5 text-on-surface-variant text-center text-pretty">
+          <footer className="pb-3 px-3 flex flex-col items-center">
+            <p className="font-body text-[11px] leading-[16px] text-on-surface-variant text-center text-pretty">
               We will collect personal information from and about you and use it for various purposes, including to customise your Calothrix experience. Read more about the purposes, our practices, your choices, and your rights in our{' '}
               <button
                 type="button"
                 onClick={() => setPrivacyOpen(true)}
-                className="inline-flex items-center min-h-[36px] text-brand-green font-semibold hover:underline"
+                className="text-brand-green font-semibold hover:underline"
               >
                 Privacy Policy
               </button>
@@ -277,46 +277,6 @@ export function WelcomeAuthFlow() {
             </p>
           </footer>
         </div>
-
-        {/* Inline Privacy Policy Sheet */}
-        {privacyOpen && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Privacy Policy"
-            className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4"
-            onClick={() => setPrivacyOpen(false)}
-          >
-            <div
-              className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-title text-lg font-semibold text-on-surface">
-                  Privacy Policy
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setPrivacyOpen(false)}
-                  aria-label="Close privacy policy"
-                  className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container"
-                >
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-              <p className="font-body text-sm leading-5 text-on-surface-variant">
-                Calothrix saves your nutrition logs, workout targets, body weight entries, and preferences to your account so you can access them across devices. Manage trainer access in Profile → Privacy.
-              </p>
-              <button
-                type="button"
-                onClick={() => setPrivacyOpen(false)}
-                className="w-full min-h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary transition-colors"
-              >
-                Got it
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     );
   }
@@ -711,10 +671,6 @@ export function WelcomeAuthFlow() {
               <span className="font-label text-xs font-semibold">Trainer Log In</span>
             </button>
           </div>
-
-          <span className="mt-0.5 font-label text-[11px] leading-tight font-medium text-on-surface-variant">
-            Version 1.0.0
-          </span>
         </footer>
       </div>
     </div>
