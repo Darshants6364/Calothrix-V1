@@ -9,19 +9,178 @@
     <meta property="og:description" content="Calothrix daily nutrition, workout activity, weight, and hydration tracker." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Calothrix" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/assets/aistudio/calotrix-macro-c-app-icon_1x_1e4fec73.png" />
     <link rel="apple-touch-icon" href="/assets/aistudio/calotrix-macro-c-app-icon_1x_1e4fec73.png" />
-    <link rel="preload" as="image" href="/assets/aistudio/calotrix-macro-c-app-icon_1x_1e4fec73.png" />
+
+    <!-- iPhone Home Screen instant launch images (eliminates the initial white screen) -->
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/assets/splash/iphone-se-750x1334.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/splash/iphone-12-mini-1080x2340.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/splash/iphone-12-mini-1080x2340.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/splash/iphone-14-1170x2532.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/splash/iphone-15-pro-1179x2556.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/splash/iphone-16-pro-1206x2622.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/splash/iphone-14-plus-1284x2778.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/splash/iphone-15-pro-max-1290x2796.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/assets/splash/iphone-16-pro-max-1320x2868.png" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&family=Instrument+Sans:wght@400;500;600;700&family=Source+Code+Pro:wght@500;600&display=swap"
       rel="stylesheet"
     />
+
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: #FFFFFF;
+      }
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: radial-gradient(ellipse 85% 42% at 50% 46%, rgba(244, 246, 250, 0.88) 0%, #FFFFFF 70%), #FFFFFF;
+        color: #121316;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0 20px;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #boot-splash .bs-center {
+        position: relative;
+        z-index: 10;
+        transform: translateY(-24px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 16px;
+      }
+      #boot-splash .bs-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #0E1116;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 14px 28px -10px rgba(14, 17, 22, 0.24), 0 4px 10px -2px rgba(14, 17, 22, 0.1);
+      }
+      #boot-splash .bs-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        text-align: center;
+      }
+      #boot-splash .bs-title {
+        margin: 0;
+        font-family: "Wix Madefor Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 26px;
+        line-height: 32px;
+        font-weight: 700;
+        letter-spacing: -0.4px;
+        color: #121316;
+      }
+      @media (min-width: 640px) {
+        #boot-splash .bs-title {
+          font-size: 28px;
+          line-height: 34px;
+        }
+      }
+      #boot-splash .bs-tag {
+        margin: 0;
+        font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 13px;
+        line-height: 18px;
+        font-weight: 500;
+        color: #525866;
+      }
+      #boot-splash .bs-pillars {
+        pointer-events: none;
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: center;
+      }
+      #boot-splash .bs-pillars svg {
+        width: 100%;
+        max-width: 28rem;
+        height: auto;
+        display: block;
+      }
+    </style>
   </head>
-  <body class="bg-[#F6F7F9] text-[#141619] antialiased selection:bg-[#C2E846]/40">
-    <div id="root"></div>
+  <body class="bg-white text-[#141619] antialiased selection:bg-[#C2E846]/40">
+    <div id="root">
+      <div id="boot-splash" role="status" aria-label="Loading Calothrix">
+        <div class="bs-center">
+          <div class="bs-icon">
+            <svg viewBox="0 0 100 100" width="56" height="56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="100" height="100" fill="#0E1116" />
+              <path d="M 70.48 64.34 A 25.0 25.0 0 1 1 70.48 35.66" stroke="#C6F24E" stroke-width="4.9" stroke-linecap="round" />
+              <path d="M 55.26 67.21 A 18.0 18.0 0 1 1 65.10 40.20" stroke="#FF7A66" stroke-width="4.9" stroke-linecap="round" />
+              <path d="M 46.54 60.65 A 11.2 11.2 0 1 1 59.89 44.74" stroke="#5BC0FF" stroke-width="4.9" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="bs-copy">
+            <h1 class="bs-title">Calothrix</h1>
+            <p class="bs-tag">For Those Who Don&apos;t Just Dream.</p>
+          </div>
+        </div>
+        <div class="bs-pillars" aria-hidden="true">
+          <svg viewBox="0 0 360 170" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="bsLime" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#CEF05A" />
+                <stop offset="100%" stop-color="#B6DF35" />
+              </linearGradient>
+              <linearGradient id="bsCoral" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FF816B" />
+                <stop offset="100%" stop-color="#F75E45" />
+              </linearGradient>
+              <linearGradient id="bsSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#69CAFA" />
+                <stop offset="100%" stop-color="#40B2EE" />
+              </linearGradient>
+            </defs>
+            <rect x="20" y="96" width="88" height="120" rx="44" fill="url(#bsSky)" />
+            <rect x="136" y="56" width="88" height="160" rx="44" fill="url(#bsCoral)" />
+            <rect x="252" y="16" width="88" height="200" rx="44" fill="url(#bsLime)" />
+          </svg>
+        </div>
+      </div>
+      <script>
+        (function () {
+          try {
+            var s = window.location.search || '';
+            var h = window.location.hash || '';
+            var isOAuth =
+              /[?&](code|error|error_description)=/.test(s) ||
+              /[#&](access_token|refresh_token|error|error_description)=/.test(h);
+            var alreadyShown = window.sessionStorage.getItem('calothrix_boot_splash_v1') === '1';
+            if (isOAuth || alreadyShown) {
+              var el = document.getElementById('boot-splash');
+              if (el) el.style.display = 'none';
+            }
+          } catch (e) {}
+        })();
+      </script>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

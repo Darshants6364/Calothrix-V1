@@ -1,6 +1,5 @@
 import { motion } from 'motion/react';
-
-const CALOTHRIX_APP_ICON_SRC = '/assets/aistudio/calotrix-macro-c-app-icon_1x_1e4fec73.png';
+import { CalothrixLogoMark } from './CalothrixLogoMark';
 
 export function SplashScreen() {
   return (
@@ -16,13 +15,7 @@ export function SplashScreen() {
       {/* Centered App Icon + Wordmark + Tagline */}
       <div className="relative z-10 -translate-y-6 flex flex-col items-center gap-3 px-4 py-2">
         <div className="w-14 h-14 rounded-2xl overflow-hidden bg-[#0E1116] flex items-center justify-center shadow-[0_14px_28px_-10px_rgba(14,17,22,0.24),0_4px_10px_-2px_rgba(14,17,22,0.1)]">
-          <img
-            src={CALOTHRIX_APP_ICON_SRC}
-            alt="Calothrix app icon"
-            loading="eager"
-            decoding="sync"
-            className="w-full h-full object-cover"
-          />
+          <CalothrixLogoMark className="w-full h-full block" />
         </div>
 
         <div className="flex flex-col items-center gap-1 text-center">
