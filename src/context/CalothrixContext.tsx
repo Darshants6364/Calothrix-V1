@@ -1,5 +1,6 @@
 import { rememberOnboarding, restoreOnboarding, clearOnboarding } from '../services/pendingOnboarding';
-import { backend, clearMediaCache, supabase, errorText, flushState, getNetwork, loadState, saveState, unpackMedia, uploadPrivate, useRemoteList } from '../services/supabase';
+import { backend, clearMediaCache, supabase, errorText, flushState, getNetwork, loadState, saveState, sendMessage, unpackMedia, uploadPrivate, useRemoteList } from '../services/supabase';
+import { encodeActivityMessage, isUuid, type ActivityEventPayload } from '../utils/activityFeed';
 import {
   activateMemberRole,
   clearPortalIntent,
@@ -2096,6 +2097,20 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     showToast('Removed from My meals');
   };
 
+  const notifyLinkedCoach = (
+    event: ActivityEventPayload,
+    category: 'nutrition' | 'workout'
+  ) => {
+    const coachId = store.trainerProfile?.id;
+    if (!userId || !store.trainerConnected || !coachId || !isUuid(userId) || !isUuid(coachId)) {
+      return;
+    }
+    if (store.userProfile?.profileVisibility === 'Private') return;
+    if (category === 'nutrition' && store.userProfile?.shareNutritionWithTrainer === false) return;
+    if (category === 'workout' && store.userProfile?.shareWorkoutActivity === false) return;
+    void sendMessage(userId, coachId, encodeActivityMessage(event)).catch(() => {});
+  };
+
   const addSavedRecipe = (recipe: Omit<SavedRecipe, 'id'>): SavedRecipe => {
     const entry: SavedRecipe = {
       ...recipe,
@@ -2105,6 +2120,16 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       savedRecipes: [entry, ...(prev.savedRecipes ?? [])],
     }));
+    notifyLinkedCoach(
+      {
+        kind: 'client-recipe',
+        action: 'added',
+        title: entry.name,
+        meta: `${entry.kcalPerServing} kcal · ${entry.proteinPerServing}g P · ${entry.carbsPerServing}g C · ${entry.fatPerServing}g F`,
+        body: `${entry.servings} serving${entry.servings === 1 ? '' : 's'} per batch`,
+      },
+      'nutrition'
+    );
     showToast(`Saved “${entry.name}” to My recipes`);
     return entry;
   };
@@ -2614,6 +2639,15 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
           ? { ...prev.goals, weightStartKg: weight }
           : prev.goals,
     }));
+    notifyLinkedCoach(
+      {
+        kind: 'client-weight',
+        action: 'logged',
+        title: `${weight.toFixed(1)} kg`,
+        meta: dateLabel,
+      },
+      'nutrition'
+    );
     showToast(`Logged ${weight.toFixed(1)} kg`);
   };
 
@@ -2728,6 +2762,16 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         todayExercises: nextExercises,
       };
     });
+    notifyLinkedCoach(
+      {
+        kind: 'client-workout',
+        action: 'logged',
+        title: input.name,
+        meta: `${input.minutes} min · ${input.caloriesBurned} kcal`,
+        body: [input.muscleGroup, input.setsReps].filter(Boolean).join(' · ') || undefined,
+      },
+      'workout'
+    );
     showToast(`Logged ${input.name} (+${input.minutes} min)`);
   };
 

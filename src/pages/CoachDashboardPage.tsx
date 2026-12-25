@@ -1,4 +1,5 @@
 import { backend, errorText, flushState, getNetwork, listMessages, loadState, packMedia, saveState, sendMessage, useRemoteList } from '../services/supabase';
+import { encodeActivityMessage, isUuid, type ActivityEventPayload } from '../utils/activityFeed';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -843,6 +844,26 @@ export function CoachDashboardPage() {
   ) => {
     try {
       await saveAssignmentSection(clientId, 'nutrition', { goals: { kcal: updates.kcalTarget, protein: updates.proteinTarget, carbs: updates.carbsTarget, fat: updates.fatTarget, fibre: updates.fibreTarget, waterGoalMl: updates.waterTargetMl }, recipes: toTrainerMeals(updates.prescribedMeals), note: updates.coachNote });
+      if (userId && isUuid(clientId)) {
+        void sendMessage(
+          clientId,
+          userId,
+          encodeActivityMessage({
+            kind: 'nutrition',
+            action: 'updated',
+            title: updates.planName.includes('·')
+              ? updates.planName.split('·')[0].trim() || 'Nutrition Plan'
+              : updates.planName.trim() || 'Nutrition Plan',
+            meta: `${updates.kcalTarget} kcal · ${updates.proteinTarget}g P · ${updates.carbsTarget}g C · ${updates.fatTarget}g F`,
+            body:
+              updates.coachNote.trim() ||
+              `${updates.prescribedMeals.length} meal${updates.prescribedMeals.length === 1 ? '' : 's'} · ${updates.mealsPerDay} meals/day`,
+            targetTab: 'recipes',
+          })
+        )
+          .then(() => setRemoteVersion((v) => v + 1))
+          .catch(() => {});
+      }
     } catch (error) { showToast(errorText(error)); return; }
     const targetClient = allClients.find((c) => c.id === clientId);
     const existingSplitSuffix =
@@ -914,6 +935,27 @@ export function CoachDashboardPage() {
   ) => {
     try {
       await saveAssignmentSection(clientId, 'workout', { workout: makeAssignedWorkout(updates.planName, updates.weeklySchedule), note: updates.coachNote });
+      if (userId && isUuid(clientId)) {
+        const activeDays = updates.weeklySchedule.filter((d) => !d.isRest && d.exercises.length > 0);
+        const cleanTitle = updates.planName.includes('·')
+          ? updates.planName.split('·').slice(1).join('·').trim() || updates.planName.trim()
+          : updates.planName.trim() || 'Workout Plan';
+        void sendMessage(
+          clientId,
+          userId,
+          encodeActivityMessage({
+            kind: 'workout',
+            action: 'updated',
+            title: cleanTitle,
+            meta: `${activeDays.length} training day${activeDays.length === 1 ? '' : 's'} / week`,
+            body: updates.coachNote.trim() || 'Updated exercises, sets, and reps.',
+            targetTab: 'workouts',
+            targetDayIndex: activeDays[0]?.dayIndex,
+          })
+        )
+          .then(() => setRemoteVersion((v) => v + 1))
+          .catch(() => {});
+      }
     } catch (error) { showToast(errorText(error)); return; }
     const targetClient = allClients.find((c) => c.id === clientId);
     const existingNutriPrefix =
@@ -1019,6 +1061,25 @@ export function CoachDashboardPage() {
     try {
       const client = allClients.find((entry) => entry.id === clientId);
       await saveAssignmentSection(clientId, 'workout', { workout: makeAssignedWorkout(client?.planName ?? '', schedule), note: client?.coachNote ?? '' });
+      if (userId && isUuid(clientId)) {
+        const activeDays = schedule.filter((d) => !d.isRest && d.exercises.length > 0);
+        const summary = activeDays.map((d) => `${d.dayShort}: ${d.focus}`).join(' · ');
+        void sendMessage(
+          clientId,
+          userId,
+          encodeActivityMessage({
+            kind: 'schedule',
+            action: 'updated',
+            title: 'Weekly Schedule Updated',
+            meta: `${activeDays.length} training day${activeDays.length === 1 ? '' : 's'} / week`,
+            body: summary || 'Schedule updated in your workout plan.',
+            targetTab: 'workouts',
+            targetDayIndex: activeDays[0]?.dayIndex,
+          })
+        )
+          .then(() => setRemoteVersion((v) => v + 1))
+          .catch(() => {});
+      }
     } catch (error) { showToast(errorText(error)); return; }
     if (clientId === 'c-live-user') {
       const inferredDuration = inferSessionDuration(schedule);
@@ -1055,6 +1116,13 @@ export function CoachDashboardPage() {
       ),
     }));
     showToast('Saved & synced workout schedule');
+  };
+
+  const emitCoachActivity = (clientId: string, event: ActivityEventPayload) => {
+    if (!userId || !isUuid(clientId)) return;
+    void sendMessage(clientId, userId, encodeActivityMessage(event))
+      .then(() => setRemoteVersion((v) => v + 1))
+      .catch(() => {});
   };
 
   const handleSendClientMessage = async (clientId: string, text: string) => {
@@ -1205,6 +1273,31 @@ export function CoachDashboardPage() {
       hasWorkouts;
     const isMealOnly = plan.id.startsWith('p-mp-') || (!hasWorkouts && hasMeals && !plan.id.startsWith('p-prog-'));
     const shouldSyncMeals = !isWorkoutOnly && (!plan.id.startsWith('p-prog-') || hasMeals);
+
+    if (!isWorkoutOnly) {
+      emitCoachActivity(clientId, {
+        kind: 'nutrition',
+        action: 'added',
+        title: plan.name,
+        meta: `${safeFinite(plan.kcal)} kcal · ${safeFinite(plan.protein)}g P · ${safeFinite(plan.carbs)}g C · ${safeFinite(plan.fat)}g F`,
+        body:
+          plan.dietaryNotes?.trim() ||
+          `${plan.prescribedMeals.length} meal${plan.prescribedMeals.length === 1 ? '' : 's'} assigned to your plan.`,
+        targetTab: 'recipes',
+      });
+    }
+    if (!isMealOnly && hasWorkouts) {
+      const activeDays = clonedSchedule.filter((d) => !d.isRest && d.exercises.length > 0);
+      emitCoachActivity(clientId, {
+        kind: 'workout',
+        action: 'added',
+        title: plan.name || plan.split || 'Workout Plan',
+        meta: `${activeDays.length} training day${activeDays.length === 1 ? '' : 's'} / week`,
+        body: plan.dietaryNotes?.trim() || `Assigned ${plan.split || 'training split'} to your plan.`,
+        targetTab: 'workouts',
+        targetDayIndex: activeDays[0]?.dayIndex,
+      });
+    }
 
     const targetClient = allClients.find((c) => c.id === clientId);
     const existingNutriPrefix = targetClient?.planName.includes('·')
@@ -1383,7 +1476,8 @@ export function CoachDashboardPage() {
   const syncRecipeToClientLibrary = (
     recipeInput: Omit<CoachRecipeItem, 'id' | 'assignedClientIds'>,
     stableId?: string,
-    previousName?: string
+    previousName?: string,
+    isUpdate = false
   ) => {
     if (!userId || allClients.length === 0) return;
     const inferredSlot: MealSlot =
@@ -1430,6 +1524,15 @@ export function CoachDashboardPage() {
         return true;
       });
       await saveAssignmentSection(client.id, 'recipes', { recipes: [...previous, recipe] });
+      emitCoachActivity(client.id, {
+        kind: 'recipe',
+        action: isUpdate ? 'updated' : 'added',
+        recipeId: recipe.id,
+        title: recipe.name,
+        meta: `${recipe.kcal} kcal · ${recipe.protein}g P · ${recipe.carbs}g C · ${recipe.fat}g F`,
+        body: recipeInput.serving || recipeInput.coachNote || '',
+        targetTab: 'recipes',
+      });
     })).catch((error) => showToast(errorText(error)));
   };
 
@@ -1460,7 +1563,7 @@ export function CoachDashboardPage() {
       syncPrescribedMealsToClient(nextLiveMeals);
     }
     if (updated.publishedToClients !== false) {
-      syncRecipeToClientLibrary(updated, updated.id, previousName);
+      syncRecipeToClientLibrary(updated, updated.id, previousName, true);
     }
   };
 
@@ -1515,7 +1618,7 @@ export function CoachDashboardPage() {
         syncPrescribedMealsToClient(nextLiveMeals);
       }
       if (publishToClients) {
-        syncRecipeToClientLibrary(recipeInput, recipeId, previousName);
+        syncRecipeToClientLibrary(recipeInput, recipeId, previousName, true);
       }
       setEditingRecipe(null);
       setPlanBuilderMode(null);
@@ -1538,7 +1641,7 @@ export function CoachDashboardPage() {
     }));
 
     if (publishToClients) {
-      syncRecipeToClientLibrary(recipeInput, newRecipe.id);
+      syncRecipeToClientLibrary(recipeInput, newRecipe.id, undefined, false);
     }
 
     setEditingRecipe(null);
@@ -1565,7 +1668,7 @@ export function CoachDashboardPage() {
     }));
 
     if (publishToClients) {
-      syncRecipeToClientLibrary(recipeInput, newRecipe.id);
+      syncRecipeToClientLibrary(recipeInput, newRecipe.id, undefined, false);
     }
 
     showToast(`Saved “${recipeInput.name}” — tap to select it`);

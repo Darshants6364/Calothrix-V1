@@ -1,17 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  Calendar,
   Check,
   ChevronRight,
   Droplets,
   Dumbbell,
   Edit3,
+  FilePenLine,
   Loader2,
   Lock,
   MessageSquare,
   Play,
   Plus,
+  PlusCircle,
   RefreshCw,
+  Scale,
   Search,
   Send,
   Sparkles,
@@ -20,6 +24,7 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
+import { activityBadgeLabel, parseActivityMessage } from '../../utils/activityFeed';
 import type { MealSlot, WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
 import type {
   CoachAIClientAnalysis,
@@ -1959,25 +1964,99 @@ export function CoachClientDetailView({
             </div>
 
             <div className="flex flex-col gap-2.5">
-              {client.messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`rounded-2xl px-4 py-3 flex flex-col gap-0.5 ${
-                    msg.sender === 'coach'
-                      ? 'bg-primary text-on-primary self-end max-w-[85%]'
-                      : 'bg-surface border border-outline-variant/80 text-on-surface self-start max-w-[85%]'
-                  }`}
-                >
-                  <span className="font-body text-sm">{msg.text}</span>
-                  <span
-                    className={`font-label text-[10px] ${
-                      msg.sender === 'coach' ? 'text-on-primary/70' : 'text-on-surface-variant'
-                    }`}
-                  >
-                    {msg.sender === 'coach' ? 'You' : client.name} · {msg.timeLabel}
-                  </span>
+              {client.messages.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-outline-variant bg-surface/70 p-6 text-center">
+                  <p className="font-body text-sm text-on-surface-variant">
+                    No messages or updates yet. Recipes, plans, and client logs will appear here.
+                  </p>
                 </div>
-              ))}
+              ) : (
+                client.messages.map((msg) => {
+                  const event = parseActivityMessage(msg.text);
+                  if (event) {
+                    const isCoachEvent = msg.sender === 'coach';
+                    const isRecipe = event.kind === 'recipe' || event.kind === 'client-recipe';
+                    const isNutrition = event.kind === 'nutrition';
+                    const isSchedule = event.kind === 'schedule';
+                    const isWorkout = event.kind === 'workout' || event.kind === 'client-workout';
+                    const isWeight = event.kind === 'client-weight';
+                    const toneClass = isRecipe
+                      ? 'text-accent-emerald'
+                      : isSchedule || isNutrition || isWeight
+                      ? 'text-primary'
+                      : 'text-accent-coral';
+
+                    return (
+                      <article
+                        key={msg.id}
+                        className={`rounded-2xl bg-surface border border-outline-variant/80 p-3.5 flex flex-col gap-1.5 w-full max-w-[92%] ${
+                          isCoachEvent ? 'self-end' : 'self-start'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1.5 font-label text-[11px] font-semibold uppercase tracking-wider ${toneClass}`}
+                          >
+                            {isRecipe ? (
+                              <PlusCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : isNutrition ? (
+                              <UtensilsCrossed className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : isSchedule ? (
+                              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : isWeight ? (
+                              <Scale className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : event.kind === 'client-workout' ? (
+                              <Dumbbell className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : isWorkout ? (
+                              <FilePenLine className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : null}
+                            <span>
+                              {isCoachEvent ? 'You · ' : `${client.name.split(' ')[0]} · `}
+                              {activityBadgeLabel(event)}
+                            </span>
+                          </span>
+                          <span className="font-mono text-[10px] font-medium text-on-surface-variant tabular-nums shrink-0">
+                            {msg.timeLabel}
+                          </span>
+                        </div>
+                        <h3 className="font-title text-[15px] leading-5 font-semibold text-on-surface">
+                          {event.title}
+                        </h3>
+                        {event.meta && (
+                          <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
+                            {event.meta}
+                          </span>
+                        )}
+                        {event.body && (
+                          <p className="font-body text-xs text-on-surface-variant leading-4">
+                            {event.body}
+                          </p>
+                        )}
+                      </article>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={msg.id}
+                      className={`rounded-2xl px-4 py-3 flex flex-col gap-0.5 ${
+                        msg.sender === 'coach'
+                          ? 'bg-primary text-on-primary self-end max-w-[85%]'
+                          : 'bg-surface border border-outline-variant/80 text-on-surface self-start max-w-[85%]'
+                      }`}
+                    >
+                      <span className="font-body text-sm">{msg.text}</span>
+                      <span
+                        className={`font-label text-[10px] ${
+                          msg.sender === 'coach' ? 'text-on-primary/70' : 'text-on-surface-variant'
+                        }`}
+                      >
+                        {msg.sender === 'coach' ? 'You' : client.name} · {msg.timeLabel}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </main>
 

@@ -1,7 +1,8 @@
 import { getInviteFromLocation } from '../services/invites';
 import { errorText } from '../services/supabase';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, Eye, EyeOff, Loader2, User, X } from 'lucide-react';
+import { ArrowLeft, Check, Eye, EyeOff, Loader2, User, X } from 'lucide-react';
+import { CountryPickerField } from './CountryPickerField';
 import { useCalothrix } from '../context/CalothrixContext';
 import type { CalothrixGoals } from '../types/calothrix';
 
@@ -60,7 +61,6 @@ const SESSION_DURATIONS: Array<{ label: SessionDurationOption; minutes: number }
   { label: '75+ min', minutes: 75 },
 ];
 
-const COUNTRIES = ['United Kingdom', 'United States', 'India', 'Canada', 'Australia'];
 
 function ProgressSegments({
   filled,
@@ -127,7 +127,7 @@ export function OnboardingWizard() {
 
   const [sex, setSex] = useState<'Male' | 'Female'>('Male');
   const [age, setAge] = useState('27');
-  const [country, setCountry] = useState('United Kingdom');
+  const [country, setCountry] = useState('India');
 
   const [isMetric, setIsMetric] = useState(true);
   const [heightCm, setHeightCm] = useState('175');
@@ -953,33 +953,13 @@ export function OnboardingWizard() {
                 />
               </div>
 
-              {/* Country Select */}
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="onboarding-country-select"
-                  className="font-title text-[15px] font-semibold text-on-surface"
-                >
-                  Where do you live?
-                </label>
-                <div className="relative flex items-center">
-                  <select
-                    id="onboarding-country-select"
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
-                    className="w-full min-h-12 pl-4 pr-10 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm appearance-none focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
-                  >
-                    {COUNTRIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    className="w-4 h-4 text-on-surface-variant pointer-events-none absolute right-3.5"
-                    aria-hidden="true"
-                  />
-                </div>
-              </div>
+              {/* Country Picker */}
+              <CountryPickerField
+                id="onboarding-country-select"
+                label="Where do you live?"
+                value={country}
+                onChange={setCountry}
+              />
             </main>
           </div>
 

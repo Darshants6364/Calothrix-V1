@@ -4,10 +4,19 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   Calendar,
+  Dumbbell,
   FilePenLine,
   PlusCircle,
+  Scale,
   Send,
+  UtensilsCrossed,
 } from 'lucide-react';
+import {
+  activityBadgeLabel,
+  normalizeLookupTitle,
+  parseActivityMessage,
+  type ActivityEventKind,
+} from '../../utils/activityFeed';
 import { TrainerAvatar } from '../TrainerAvatar';
 import type { TrainerProfile, TrainerRecipe, WorkoutPlan } from '../../types/calothrix';
 
@@ -17,7 +26,13 @@ export interface CoachFeedEntry {
   id: string;
   dayGroup: 'Today' | 'Yesterday' | 'Earlier';
   timeLabel: string;
-  kind: 'recipe' | 'workout-edited' | 'schedule-updated' | 'message-coach' | 'message-user';
+  kind:
+    | ActivityEventKind
+    | 'workout-edited'
+    | 'schedule-updated'
+    | 'message-coach'
+    | 'message-user';
+  badgeLabel?: string;
   title?: string;
   body: string;
   imageUrl?: string;
@@ -25,6 +40,7 @@ export interface CoachFeedEntry {
   actionLabel?: 'View' | 'Open';
   targetTab?: 'workouts' | 'recipes';
   targetDayIndex?: number;
+  senderRole?: 'coach' | 'user';
 }
 
 interface CoachMessagesViewProps {
@@ -48,8 +64,22 @@ function getDisplayCoachName(fullName: string): string {
 }
 
 function filterTypeOf(entry: CoachFeedEntry): Exclude<CoachFeedFilter, 'all'> {
-  if (entry.kind === 'recipe') return 'recipe';
-  if (entry.kind === 'workout-edited' || entry.kind === 'schedule-updated') return 'workout';
+  if (
+    entry.kind === 'recipe' ||
+    entry.kind === 'nutrition' ||
+    entry.kind === 'client-recipe'
+  ) {
+    return 'recipe';
+  }
+  if (
+    entry.kind === 'workout' ||
+    entry.kind === 'workout-edited' ||
+    entry.kind === 'schedule' ||
+    entry.kind === 'schedule-updated' ||
+    entry.kind === 'client-workout'
+  ) {
+    return 'workout';
+  }
   return 'message';
 }
 
@@ -75,19 +105,144 @@ export function CoachMessagesView({
     todayStart.setHours(0, 0, 0, 0);
     const yesterdayStart = new Date(todayStart);
     yesterdayStart.setDate(yesterdayStart.getDate() - 1);
-    return rows.filter((row) => row.coach_id === trainerProfile.id).map((row) => {
-      const date = new Date(row.created_at);
-      const dayGroup: CoachFeedEntry['dayGroup'] =
-        date >= todayStart ? 'Today' : date >= yesterdayStart ? 'Yesterday' : 'Earlier';
-      return {
-        id: row.id,
+
+    const recipeById = new Map<string, TrainerRecipe>();
+    const recipeByTitle = new Map<string, TrainerRecipe>();
+    for (const r of trainerRecipes) {
+      recipeById.set(r.id, r);
+      const norm = normalizeLookupTitle(r.name);
+      if (norm && !recipeByTitle.has(norm)) recipeByTitle.set(norm, r);
+    }
+
+    const seenRecipeIds = new Set<string>();
+    const seenRecipeTitles = new Set<string>();
+    let hasWorkoutEvent = false;
+
+    const messageEntries: CoachFeedEntry[] = rows
+      .filter((row) => row.coach_id === trainerProfile.id)
+      .map((row) => {
+        const date = new Date(row.created_at);
+        const dayGroup: CoachFeedEntry['dayGroup'] =
+          date >= todayStart ? 'Today' : date >= yesterdayStart ? 'Yesterday' : 'Earlier';
+        const timeLabel =
+          date.toLocaleDateString() +
+          ' · ' +
+          date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const senderRole: 'coach' | 'user' = row.sender_id === userId ? 'user' : 'coach';
+        const event = parseActivityMessage(row.body);
+
+        if (event) {
+          if (event.kind === 'recipe') {
+            if (event.recipeId) seenRecipeIds.add(event.recipeId);
+            seenRecipeTitles.add(normalizeLookupTitle(event.title));
+          }
+          if (event.kind === 'workout' || event.kind === 'schedule') {
+            hasWorkoutEvent = true;
+          }
+          const matchedRecipe =
+            event.kind === 'recipe'
+              ? (event.recipeId ? recipeById.get(event.recipeId) : undefined) ??
+                recipeByTitle.get(normalizeLookupTitle(event.title))
+              : undefined;
+
+          return {
+            id: row.id,
+            dayGroup,
+            timeLabel,
+            kind: event.kind,
+            badgeLabel: activityBadgeLabel(event),
+            title: event.title,
+            body: event.body ?? '',
+            metaLine: event.meta,
+            imageUrl: matchedRecipe?.imageUrl,
+            actionLabel:
+              event.kind === 'recipe' || event.kind === 'nutrition'
+                ? 'View'
+                : event.kind === 'workout' || event.kind === 'schedule'
+                ? 'Open'
+                : undefined,
+            targetTab:
+              event.targetTab ??
+              (event.kind === 'recipe' || event.kind === 'nutrition'
+                ? 'recipes'
+                : event.kind === 'workout' || event.kind === 'schedule'
+                ? 'workouts'
+                : undefined),
+            targetDayIndex: event.targetDayIndex,
+            senderRole,
+          };
+        }
+
+        return {
+          id: row.id,
+          dayGroup,
+          timeLabel,
+          kind: senderRole === 'user' ? 'message-user' : 'message-coach',
+          body: row.body,
+          senderRole,
+        };
+      });
+
+    // Include recipes already in the trainer's assigned library that predate activity events
+    const fallbackEntries: CoachFeedEntry[] = [];
+    for (const r of trainerRecipes) {
+      const normTitle = normalizeLookupTitle(r.name);
+      if (seenRecipeIds.has(r.id) || (normTitle && seenRecipeTitles.has(normTitle))) {
+        continue;
+      }
+      fallbackEntries.push({
+        id: `library-recipe-${r.id}`,
+        dayGroup: 'Earlier',
+        timeLabel: r.tag?.split('·')[0]?.trim() || 'In Library',
+        kind: 'recipe',
+        badgeLabel: 'New Recipe Added',
+        title: r.name,
+        body: r.serving || r.coachNote || '',
+        metaLine: `${r.kcal} kcal · ${r.protein}g P · ${r.carbs}g C · ${r.fat}g F`,
+        imageUrl: r.imageUrl,
+        actionLabel: 'View',
+        targetTab: 'recipes',
+        senderRole: 'coach',
+      });
+    }
+
+    if (
+      !hasWorkoutEvent &&
+      trainerWorkoutPlan?.days?.some((d) => !d.isRest && d.exercises.length > 0)
+    ) {
+      const activeDays = trainerWorkoutPlan.days.filter((d) => !d.isRest && d.exercises.length > 0);
+      const updatedDate = trainerWorkoutPlan.updatedAtISO
+        ? new Date(trainerWorkoutPlan.updatedAtISO)
+        : null;
+      const validUpdated = updatedDate && !Number.isNaN(updatedDate.getTime()) ? updatedDate : null;
+      const dayGroup: CoachFeedEntry['dayGroup'] = validUpdated
+        ? validUpdated >= todayStart
+          ? 'Today'
+          : validUpdated >= yesterdayStart
+          ? 'Yesterday'
+          : 'Earlier'
+        : 'Earlier';
+      fallbackEntries.push({
+        id: `library-workout-${trainerWorkoutPlan.id}`,
         dayGroup,
-        timeLabel: date.toLocaleDateString() + ' · ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        kind: row.sender_id === userId ? 'message-user' : 'message-coach',
-        body: row.body,
-      };
-    });
-  }, [rows, trainerProfile.id, userId]);
+        timeLabel: validUpdated
+          ? validUpdated.toLocaleDateString()
+          : `${activeDays.length} days / wk`,
+        kind: 'workout',
+        badgeLabel: 'Workout Plan Assigned',
+        title: trainerWorkoutPlan.split || 'Assigned Workout Plan',
+        body:
+          trainerWorkoutNote?.trim() ||
+          `${activeDays.length} training days per week ready in your plan.`,
+        actionLabel: 'Open',
+        targetTab: 'workouts',
+        targetDayIndex: activeDays[0]?.dayIndex,
+        senderRole: 'coach',
+      });
+    }
+
+    return [...fallbackEntries, ...messageEntries];
+  }, [rows, trainerProfile.id, trainerRecipes, trainerWorkoutNote, trainerWorkoutPlan, userId]);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }); }, [allEntries.length]);
 
   const counts = useMemo(() => {
@@ -134,18 +289,34 @@ export function CoachMessagesView({
   };
 
   const renderEntry = (entry: CoachFeedEntry) => {
-    if (entry.kind === 'recipe') {
+    if (entry.kind === 'recipe' || entry.kind === 'nutrition' || entry.kind === 'client-recipe') {
+      const isNutrition = entry.kind === 'nutrition';
+      const isClientRecipe = entry.kind === 'client-recipe';
+      const badgeText =
+        entry.badgeLabel ??
+        (isNutrition ? 'Nutrition Plan Updated' : 'New Recipe Added');
+
       return (
         <article
           key={entry.id}
-          className="bg-surface border border-outline-variant rounded-[24px] p-3.5 flex flex-col gap-2.5"
+          className={`bg-surface border border-outline-variant rounded-[24px] p-3.5 flex flex-col gap-2.5 ${
+            isClientRecipe ? 'self-end w-full max-w-[92%]' : ''
+          }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-label text-[11px] font-medium uppercase tracking-wider text-accent-emerald">
-              <PlusCircle className="w-[15px] h-[15px]" aria-hidden="true" />
-              <span>New Recipe Added</span>
+            <span
+              className={`inline-flex items-center gap-1.5 font-label text-[11px] font-medium uppercase tracking-wider ${
+                isNutrition ? 'text-primary' : 'text-accent-emerald'
+              }`}
+            >
+              {isNutrition ? (
+                <UtensilsCrossed className="w-[15px] h-[15px]" aria-hidden="true" />
+              ) : (
+                <PlusCircle className="w-[15px] h-[15px]" aria-hidden="true" />
+              )}
+              <span>{isClientRecipe ? `You · ${badgeText}` : badgeText}</span>
             </span>
-            <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
+            <span className="font-mono text-[11px] font-medium text-on-surface-variant tabular-nums shrink-0">
               {entry.timeLabel}
             </span>
           </div>
@@ -172,23 +343,37 @@ export function CoachMessagesView({
                     {entry.metaLine}
                   </span>
                 )}
+                {entry.body && !entry.imageUrl && (
+                  <p className="font-body text-xs text-on-surface-variant leading-4 line-clamp-2">
+                    {entry.body}
+                  </p>
+                )}
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onViewPlan({ tab: entry.targetTab ?? 'recipes' })}
-              className="px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container"
-            >
-              {entry.actionLabel ?? 'View'}
-            </button>
+            {entry.actionLabel && (
+              <button
+                type="button"
+                onClick={() => onViewPlan({ tab: entry.targetTab ?? 'recipes' })}
+                className="px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container"
+              >
+                {entry.actionLabel}
+              </button>
+            )}
           </div>
         </article>
       );
     }
 
-    if (entry.kind === 'workout-edited' || entry.kind === 'schedule-updated') {
-      const isEdit = entry.kind === 'workout-edited';
+    if (
+      entry.kind === 'workout' ||
+      entry.kind === 'workout-edited' ||
+      entry.kind === 'schedule' ||
+      entry.kind === 'schedule-updated'
+    ) {
+      const isSchedule = entry.kind === 'schedule' || entry.kind === 'schedule-updated';
+      const badgeText =
+        entry.badgeLabel ?? (isSchedule ? 'Schedule Updated' : 'Workout Edited');
       return (
         <article
           key={entry.id}
@@ -197,17 +382,17 @@ export function CoachMessagesView({
           <div className="flex items-center justify-between gap-2">
             <span
               className={`inline-flex items-center gap-1.5 font-label text-[11px] font-medium uppercase tracking-wider ${
-                isEdit ? 'text-accent-coral' : 'text-primary'
+                isSchedule ? 'text-primary' : 'text-accent-coral'
               }`}
             >
-              {isEdit ? (
-                <FilePenLine className="w-[15px] h-[15px]" aria-hidden="true" />
-              ) : (
+              {isSchedule ? (
                 <Calendar className="w-[15px] h-[15px]" aria-hidden="true" />
+              ) : (
+                <FilePenLine className="w-[15px] h-[15px]" aria-hidden="true" />
               )}
-              <span>{isEdit ? 'Workout Edited' : 'Schedule Updated'}</span>
+              <span>{badgeText}</span>
             </span>
-            <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
+            <span className="font-mono text-[11px] font-medium text-on-surface-variant tabular-nums shrink-0">
               {entry.timeLabel}
             </span>
           </div>
@@ -217,7 +402,14 @@ export function CoachMessagesView({
               <h2 className="font-title text-[15px] leading-5 font-semibold text-on-surface">
                 {entry.title}
               </h2>
-              <p className="font-body text-sm text-on-surface-variant leading-5">{entry.body}</p>
+              {entry.metaLine && (
+                <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
+                  {entry.metaLine}
+                </span>
+              )}
+              {entry.body && (
+                <p className="font-body text-sm text-on-surface-variant leading-5">{entry.body}</p>
+              )}
             </div>
             <button
               type="button"
@@ -229,6 +421,41 @@ export function CoachMessagesView({
               {entry.actionLabel ?? 'Open'}
             </button>
           </div>
+        </article>
+      );
+    }
+
+    if (entry.kind === 'client-workout' || entry.kind === 'client-weight') {
+      const isWeight = entry.kind === 'client-weight';
+      return (
+        <article
+          key={entry.id}
+          className="self-end w-full max-w-[92%] bg-surface border border-outline-variant rounded-[24px] p-3.5 flex flex-col gap-1.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-label text-[11px] font-medium uppercase tracking-wider text-primary">
+              {isWeight ? (
+                <Scale className="w-[15px] h-[15px]" aria-hidden="true" />
+              ) : (
+                <Dumbbell className="w-[15px] h-[15px]" aria-hidden="true" />
+              )}
+              <span>You · {entry.badgeLabel ?? (isWeight ? 'Weight Logged' : 'Workout Completed')}</span>
+            </span>
+            <span className="font-mono text-[11px] font-medium text-on-surface-variant tabular-nums shrink-0">
+              {entry.timeLabel}
+            </span>
+          </div>
+          <h2 className="font-title text-[15px] leading-5 font-semibold text-on-surface">
+            {entry.title}
+          </h2>
+          {entry.metaLine && (
+            <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
+              {entry.metaLine}
+            </span>
+          )}
+          {entry.body && (
+            <p className="font-body text-xs text-on-surface-variant leading-4">{entry.body}</p>
+          )}
         </article>
       );
     }
