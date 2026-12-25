@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { saveImageToGallery } from '../../utils/saveImage';
+import { copyTextToClipboard } from '../../utils/clipboard';
 import { formatWeight, type WeightUnit } from '../../utils/units';
 
 interface ShareWorkoutModalProps {
@@ -171,7 +172,7 @@ export function ShareWorkoutModal({
       ctx.fillText('VOLUME', pad, 575);
       ctx.globalAlpha = 1;
       ctx.font = '700 88px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(`${totalVolumeKg.toLocaleString()} kg`, pad, 619);
+      ctx.fillText(formatWeight(totalVolumeKg, weightUnit, 0), pad, 619);
 
       ctx.globalAlpha = 1;
       ctx.font = '700 54px "Wix Madefor Display", system-ui, sans-serif';
@@ -229,20 +230,27 @@ export function ShareWorkoutModal({
   const handleCopySticker = async () => {
     const volumeText = formatWeight(totalVolumeKg, weightUnit, 0);
     const summaryText = `Calothrix · ${focusHeadline} (${dateLabel}) — ${caloriesBurned} kcal · ${durationDisplay} · ${volumeText} volume`;
+    let copiedImage = false;
+    let copiedText = false;
     try {
       const blob = await renderStickerCanvasBlob(shareSlideIdx);
       if (blob && navigator.clipboard && 'ClipboardItem' in window) {
         const ItemCtor = window.ClipboardItem;
         await navigator.clipboard.write([new ItemCtor({ 'image/png': blob })]);
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(summaryText);
+        copiedImage = true;
+      } else {
+        copiedText = await copyTextToClipboard(summaryText);
       }
     } catch {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(summaryText).catch(() => {});
-      }
+      copiedText = await copyTextToClipboard(summaryText);
     }
-    flashShareCaption('Sticker copied — paste onto your story');
+    if (copiedImage) {
+      flashShareCaption('Sticker copied — paste onto your story');
+    } else if (copiedText) {
+      flashShareCaption('Summary copied to clipboard');
+    } else {
+      flashShareCaption('Could not copy — try Save Image');
+    }
   };
 
   const handleMoreShare = async () => {
@@ -270,9 +278,8 @@ export function ShareWorkoutModal({
         });
         return;
       }
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(summaryText);
-      }
+      const copied = await copyTextToClipboard(summaryText);
+      flashShareCaption(copied ? 'Summary copied to clipboard' : 'Could not share — try Save Image');
     } catch {
       // User dismissed native share sheet
     }

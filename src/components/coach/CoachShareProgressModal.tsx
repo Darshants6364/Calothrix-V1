@@ -19,6 +19,7 @@ import {
   saveImageToGallery,
   triggerBlobDownload,
 } from '../../utils/saveImage';
+import { copyTextToClipboard } from '../../utils/clipboard';
 
 const CALOTHRIX_LOGO_SRC = '/assets/aistudio/calotrix-macro-c-app-icon_1x_1e4fec73.png';
 
@@ -1063,12 +1064,15 @@ export function CoachShareProgressModal({
     return blob;
   };
 
-  const handleCopy = () => {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(shareSummaryText).catch(() => {});
+  const handleCopy = async () => {
+    const copied = await copyTextToClipboard(shareSummaryText);
+    if (copied) {
+      flashCaption('Progress summary copied — ready to paste');
+      onShowToast('Copied progress card summary');
+    } else {
+      flashCaption('Could not copy summary — please try again');
+      onShowToast('Could not copy summary');
     }
-    flashCaption('Progress summary copied — ready to paste');
-    onShowToast('Copied progress card summary');
   };
 
   const handleDownloadCard = async () => {

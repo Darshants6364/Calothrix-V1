@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Calculator, History, X } from 'lucide-react';
 import { TrackerHeader } from '../components/TrackerHeader';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
+import { flOzToMl, formatVolume, mlToFlOz } from '../utils/units';
 
-const PRESET_SIPS = [150, 250, 500];
+const PRESET_SIPS_METRIC = [150, 250, 500];
+const PRESET_SIPS_IMPERIAL = [6, 8, 16];
 
 export function WaterPage() {
   const {
@@ -15,16 +17,38 @@ export function WaterPage() {
     addWater,
     undoWater,
     showToast,
+    userProfile,
   } = useCalothrix();
 
+  const useOz = userProfile.units === 'imperial';
   const [sipMl, setSipMl] = useState(250);
+  const [sipOz, setSipOz] = useState(8);
   const [goalModalOpen, setGoalModalOpen] = useState(false);
-  const [goalLitersInput, setGoalLitersInput] = useState(() => (goals.waterGoalMl / 1000).toFixed(1));
+  const [goalInput, setGoalInput] = useState(() =>
+    useOz ? String(mlToFlOz(goals.waterGoalMl)) : (goals.waterGoalMl / 1000).toFixed(1)
+  );
   const [historyOpen, setHistoryOpen] = useState(false);
+
+  useAndroidBackHandler(goalModalOpen || historyOpen, () => {
+    if (goalModalOpen) {
+      setGoalModalOpen(false);
+      return true;
+    }
+    if (historyOpen) {
+      setHistoryOpen(false);
+      return true;
+    }
+    return false;
+  });
 
   const rawPct = Math.round((activeWaterDay.ml / Math.max(1, goals.waterGoalMl)) * 100);
   const clampedPct = Math.max(0, Math.min(100, rawPct));
-  const sliderPct = ((sipMl - 50) / (1000 - 50)) * 100;
+  const sliderMin = useOz ? 2 : 50;
+  const sliderMax = useOz ? 32 : 1000;
+  const sliderStep = useOz ? 1 : 50;
+  const sliderValue = useOz ? sipOz : sipMl;
+  const sliderPct = ((sliderValue - sliderMin) / (sliderMax - sliderMin)) * 100;
+  const presetSips = useOz ? PRESET_SIPS_IMPERIAL : PRESET_SIPS_METRIC;
 
   // Bottle interior: y=54 (top) to y=286 (bottom), height=232
   const maxH = 232;
@@ -52,13 +76,22 @@ export function WaterPage() {
 
   const handleGoalSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const liters = parseFloat(goalLitersInput);
-    if (!Number.isFinite(liters) || liters < 0.5 || liters > 8.0) {
-      showToast('Enter a daily goal between 0.5 and 8.0 L');
-      return;
+    const val = parseFloat(goalInput);
+    if (useOz) {
+      if (!Number.isFinite(val) || val < 17 || val > 270) {
+        showToast('Enter a daily goal between 17 and 270 oz');
+        return;
+      }
+      updateGoals({ waterGoalMl: flOzToMl(Math.round(val)) });
+      showToast(`Daily goal set to ${Math.round(val)} oz`);
+    } else {
+      if (!Number.isFinite(val) || val < 0.5 || val > 8.0) {
+        showToast('Enter a daily goal between 0.5 and 8.0 L');
+        return;
+      }
+      updateGoals({ waterGoalMl: Math.round(val * 1000) });
+      showToast(`Daily goal set to ${val.toFixed(1)} L`);
     }
-    updateGoals({ waterGoalMl: Math.round(liters * 1000) });
-    showToast(`Daily goal set to ${liters.toFixed(1)} L`);
     setGoalModalOpen(false);
   };
 
@@ -72,7 +105,9 @@ export function WaterPage() {
             <button
               type="button"
               onClick={() => {
-                setGoalLitersInput((goals.waterGoalMl / 1000).toFixed(1));
+                setGoalInput(
+                  useOz ? String(mlToFlOz(goals.waterGoalMl)) : (goals.waterGoalMl / 1000).toFixed(1)
+                );
                 setGoalModalOpen(true);
               }}
               aria-label="Edit daily water goal"
@@ -248,9 +283,11 @@ export function WaterPage() {
                 <div className="flex flex-col items-end">
                   <div className="flex items-baseline gap-1">
                     <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
-                      {(goals.waterGoalMl / 1000).toFixed(1)}
+                      {useOz ? mlToFlOz(goals.waterGoalMl) : (goals.waterGoalMl / 1000).toFixed(1)}
                     </span>
-                    <span className="font-label text-sm font-semibold text-on-surface">L</span>
+                    <span className="font-label text-sm font-semibold text-on-surface">
+                      {useOz ? 'oz' : 'L'}
+                    </span>
                   </div>
                   <span className="font-label text-xs font-semibold text-on-surface-variant mt-1">
                     Goal
@@ -259,9 +296,11 @@ export function WaterPage() {
 
                 <div className="flex flex-col items-end">
                   <span className="font-display text-[32px] font-bold text-on-surface tabular-nums leading-none">
-                    {activeWaterDay.ml}
+                    {useOz ? mlToFlOz(activeWaterDay.ml) : activeWaterDay.ml}
                   </span>
-                  <span className="font-title text-[15px] font-semibold text-on-surface mt-1">ml</span>
+                  <span className="font-title text-[15px] font-semibold text-on-surface mt-1">
+                    {useOz ? 'oz' : 'ml'}
+                  </span>
                   <span className="font-label text-xs font-semibold text-on-surface-variant mt-1">
                     Consumed so far
                   </span>
@@ -285,21 +324,30 @@ export function WaterPage() {
           >
             <div className="flex items-baseline justify-center gap-1">
               <span className="font-display text-[32px] font-bold text-brand-blue tabular-nums leading-none">
-                {sipMl}
+                {sliderValue}
               </span>
-              <span className="font-title text-lg font-semibold text-brand-blue">ml</span>
+              <span className="font-title text-lg font-semibold text-brand-blue">
+                {useOz ? 'oz' : 'ml'}
+              </span>
             </div>
 
             {/* Range Slider */}
             <div className="flex flex-col gap-2">
               <input
                 type="range"
-                min={50}
-                max={1000}
-                step={50}
-                value={sipMl}
-                onChange={(e) => setSipMl(parseInt(e.target.value, 10))}
-                aria-label="Choose sip amount in milliliters"
+                min={sliderMin}
+                max={sliderMax}
+                step={sliderStep}
+                value={sliderValue}
+                onChange={(e) => {
+                  const next = parseInt(e.target.value, 10);
+                  if (useOz) {
+                    setSipOz(next);
+                  } else {
+                    setSipMl(next);
+                  }
+                }}
+                aria-label={useOz ? 'Choose sip amount in fluid ounces' : 'Choose sip amount in milliliters'}
                 className="water-slider w-full focus-visible:ring-2 focus-visible:ring-primary"
                 style={{
                   background: `linear-gradient(to right, #54BEF7 0%, #54BEF7 ${sliderPct}%, #E2E4E9 ${sliderPct}%, #E2E4E9 100%)`,
@@ -312,20 +360,20 @@ export function WaterPage() {
 
             {/* Quick Preset Chips */}
             <div className="grid grid-cols-3 gap-2">
-              {PRESET_SIPS.map((val) => {
-                const active = sipMl === val;
+              {presetSips.map((val) => {
+                const active = sliderValue === val;
                 return (
                   <button
                     key={val}
                     type="button"
-                    onClick={() => setSipMl(val)}
+                    onClick={() => (useOz ? setSipOz(val) : setSipMl(val))}
                     className={`rounded-full py-2 px-3 font-label text-xs font-semibold tabular-nums active:scale-95 transition-all duration-100 ${
                       active
                         ? 'border border-brand-sky bg-brand-sky text-on-surface'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
                     }`}
                   >
-                    +{val} ml
+                    +{val} {useOz ? 'oz' : 'ml'}
                   </button>
                 );
               })}
@@ -334,7 +382,7 @@ export function WaterPage() {
             {/* Primary Add Water CTA */}
             <button
               type="button"
-              onClick={() => addWater(sipMl, activeWaterDay.dayNum)}
+              onClick={() => addWater(useOz ? flOzToMl(sipOz) : sipMl, activeWaterDay.dayNum)}
               className="w-full rounded-full bg-primary text-on-primary py-3.5 font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all duration-100"
             >
               Add water
@@ -344,7 +392,7 @@ export function WaterPage() {
             <div className="flex items-center justify-center gap-4 min-h-[24px]">
               <span className="font-body text-sm text-on-surface-variant tabular-nums">
                 {activeWaterDay.lastAddedMl > 0
-                  ? `${activeWaterDay.lastAddedMl} ml added`
+                  ? `${formatVolume(activeWaterDay.lastAddedMl, useOz)} added`
                   : 'Ready to log'}
               </span>
               {activeWaterDay.lastAddedMl > 0 && (
@@ -391,16 +439,16 @@ export function WaterPage() {
             <form onSubmit={handleGoalSubmit} className="flex flex-col gap-4">
               <label className="flex flex-col gap-1">
                 <span className="font-label text-xs font-semibold text-on-surface-variant">
-                  Target (Liters)
+                  {useOz ? 'Target (fl oz)' : 'Target (Liters)'}
                 </span>
                 <input
                   type="number"
-                  inputMode="decimal"
-                  step="0.1"
-                  min={0.5}
-                  max={8.0}
-                  value={goalLitersInput}
-                  onChange={(e) => setGoalLitersInput(e.target.value)}
+                  inputMode={useOz ? 'numeric' : 'decimal'}
+                  step={useOz ? '1' : '0.1'}
+                  min={useOz ? 17 : 0.5}
+                  max={useOz ? 270 : 8.0}
+                  value={goalInput}
+                  onChange={(e) => setGoalInput(e.target.value)}
                   required
                   className="w-full rounded-xl border border-outline-variant bg-surface-container-low px-4 py-2.5 font-mono text-lg font-semibold text-on-surface tabular-nums focus:outline-none focus:border-primary"
                 />
@@ -436,7 +484,8 @@ export function WaterPage() {
                   1-week water intake
                 </h2>
                 <p className="font-body text-xs text-on-surface-variant">
-                  Past 7 days · Goal {(goals.waterGoalMl / 1000).toFixed(1)} L
+                  Past 7 days · Goal{' '}
+                  {useOz ? `${mlToFlOz(goals.waterGoalMl)} oz` : `${(goals.waterGoalMl / 1000).toFixed(1)} L`}
                 </p>
               </div>
               <button
@@ -455,7 +504,7 @@ export function WaterPage() {
                   Daily average
                 </span>
                 <span className="font-title text-lg font-semibold text-on-surface tabular-nums">
-                  {weeklyStats.avg.toLocaleString()} ml
+                  {formatVolume(weeklyStats.avg, useOz)}
                 </span>
               </div>
               <div className="rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-2.5 flex flex-col">
@@ -506,7 +555,7 @@ export function WaterPage() {
                         isSelected ? 'text-on-surface font-semibold' : 'text-on-surface-variant'
                       }`}
                     >
-                      {item.ml.toLocaleString()} ml
+                      {formatVolume(item.ml, useOz)}
                     </span>
                   </button>
                 );

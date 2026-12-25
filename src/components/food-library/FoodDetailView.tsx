@@ -3,6 +3,7 @@ import { ArrowLeft, Check, ChevronDown, ExternalLink, Minus, Play, Plus, X } fro
 import { useCalothrix } from '../../context/CalothrixContext';
 import type { MealSlot } from '../../types/calothrix';
 import { normalizeExternalHttpUrl } from '../../utils/recipeMedia';
+import { openExternalUrlOnNative } from '../../utils/openExternalUrl';
 
 export interface FoodDetailItem {
   id: string;
@@ -408,6 +409,7 @@ export function FoodDetailView({
                 href={safeYoutubeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(e) => openExternalUrlOnNative(e, safeYoutubeUrl)}
                 className="rounded-2xl bg-surface-container-low border border-outline-variant/80 px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-surface-container transition-colors"
               >
                 <div className="flex items-center gap-2.5 min-w-0">

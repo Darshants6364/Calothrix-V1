@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { saveImageToGallery } from '../utils/saveImage';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 export interface ShareFoodPayload {
   name: string;
@@ -270,20 +271,27 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
 
   const handleCopy = async () => {
     const summaryText = `Calothrix · ${food.name} — ${kcalRound} kcal (P ${pRound}g · C ${cRound}g · F ${fRound}g)`;
+    let copiedImage = false;
+    let copiedText = false;
     try {
       const blob = await renderStickerCanvasBlob(slideIdx);
       if (blob && navigator.clipboard && 'ClipboardItem' in window) {
         const ItemCtor = window.ClipboardItem;
         await navigator.clipboard.write([new ItemCtor({ 'image/png': blob })]);
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(summaryText);
+        copiedImage = true;
+      } else {
+        copiedText = await copyTextToClipboard(summaryText);
       }
     } catch {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(summaryText).catch(() => {});
-      }
+      copiedText = await copyTextToClipboard(summaryText);
     }
-    flashCaption('Sticker copied — paste onto your story');
+    if (copiedImage) {
+      flashCaption('Sticker copied — paste onto your story');
+    } else if (copiedText) {
+      flashCaption('Summary copied to clipboard');
+    } else {
+      flashCaption('Could not copy — try Save Image');
+    }
   };
 
   const handleMoreShare = async () => {
@@ -308,9 +316,8 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
         });
         return;
       }
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(summaryText);
-      }
+      const copied = await copyTextToClipboard(summaryText);
+      flashCaption(copied ? 'Summary copied to clipboard' : 'Could not share — try Save Image');
     } catch {
       // User dismissed native share sheet
     }

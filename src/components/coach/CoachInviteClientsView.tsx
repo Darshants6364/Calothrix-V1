@@ -13,6 +13,8 @@ import {
   Share,
 } from 'lucide-react';
 import { publicAppOrigin } from '../../utils/apiUrl';
+import { copyTextToClipboard } from '../../utils/clipboard';
+import { openExternalUrlOnNative } from '../../utils/openExternalUrl';
 
 interface CoachInviteClientsViewProps {
   coachDisplayName: string;
@@ -107,24 +109,23 @@ export function CoachInviteClientsView({
     onShowToast?.(text);
   };
 
-  const copyText = (value: string, feedback: string) => {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(value).catch(() => {});
-    }
-    triggerToast(feedback);
+  const copyText = async (value: string, feedback: string): Promise<boolean> => {
+    const ok = await copyTextToClipboard(value);
+    triggerToast(ok ? feedback : 'Could not copy — please copy manually');
+    return ok;
   };
 
-  const handleCopyCode = () => {
+  const handleCopyCode = async () => {
     if (!hasInviteCode) return;
-    copyText(cleanInviteCode, 'Code copied');
+    if (!(await copyText(cleanInviteCode, 'Code copied'))) return;
     setCodeCopied(true);
     if (codeCopiedTimerRef.current) window.clearTimeout(codeCopiedTimerRef.current);
     codeCopiedTimerRef.current = window.setTimeout(() => setCodeCopied(false), 1500);
   };
 
-  const handleCopyLink = () => {
+  const handleCopyLink = async () => {
     if (!hasInviteCode) return;
-    copyText(inviteLink, 'Link copied');
+    if (!(await copyText(inviteLink, 'Link copied'))) return;
     setLinkCopied(true);
     if (linkCopiedTimerRef.current) window.clearTimeout(linkCopiedTimerRef.current);
     linkCopiedTimerRef.current = window.setTimeout(() => setLinkCopied(false), 1500);
@@ -162,7 +163,7 @@ export function CoachInviteClientsView({
         // Share unsupported in iframe -> fall back to copy
       }
     }
-    copyText(cleanMessage, 'Invite copied');
+    await copyText(cleanMessage, 'Invite copied');
   };
 
   const hasValidAvatar =
@@ -398,6 +399,13 @@ export function CoachInviteClientsView({
                 aria-disabled={!hasInviteCode}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(e) => {
+                  if (!hasInviteCode) {
+                    e.preventDefault();
+                    return;
+                  }
+                  openExternalUrlOnNative(e, whatsappHref);
+                }}
                 className={`min-w-0 rounded-[20px] bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.04)] py-2.5 sm:py-3 px-2 flex flex-col items-center gap-1.5 transition-all ${
                   hasInviteCode
                     ? 'hover:bg-surface-container-low active:scale-95'

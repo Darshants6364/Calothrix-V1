@@ -23,7 +23,7 @@ import { TrainerAvatar } from '../components/TrainerAvatar';
 import { ActiveSessionView } from '../components/workout/ActiveSessionView';
 import { ExerciseGuideView } from '../components/workout/ExerciseGuideView';
 import { parseSetsCount } from '../components/workout/exerciseCatalog';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { MealSlot, TrainerRecipe, WorkoutPlanExercise } from '../types/calothrix';
 import { normalizeExternalHttpUrl } from '../utils/recipeMedia';
 
@@ -142,6 +142,37 @@ export function TrainerHubPage() {
       }
     };
   }, []);
+
+  useAndroidBackHandler(
+    showDisconnectConfirm ||
+      Boolean(activeExerciseGuide) ||
+      Boolean(detailFood) ||
+      activeSessionOpen ||
+      showMessages,
+    () => {
+      if (showDisconnectConfirm) {
+        setShowDisconnectConfirm(false);
+        return true;
+      }
+      if (activeExerciseGuide) {
+        setActiveExerciseGuide(null);
+        return true;
+      }
+      if (detailFood) {
+        setDetailFood(null);
+        return true;
+      }
+      if (activeSessionOpen) {
+        setActiveSessionOpen(false);
+        return true;
+      }
+      if (showMessages) {
+        setShowMessages(false);
+        return true;
+      }
+      return false;
+    }
+  );
 
   useEffect(() => {
     if (!showDisconnectConfirm) return;

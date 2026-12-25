@@ -16,6 +16,7 @@ import { TrackerHeader } from '../components/TrackerHeader';
 import { addDays, toISODate, useCalothrix } from '../context/CalothrixContext';
 import type { WeightRange } from '../types/calothrix';
 import { isIosDevice, triggerBlobDownload } from '../utils/saveImage';
+import { copyTextToClipboard } from '../utils/clipboard';
 import {
   formatSignedWeightDelta,
   formatWeight,
@@ -202,16 +203,8 @@ export function WeightPage() {
         if (err instanceof DOMException && err.name === 'AbortError') return;
       }
     }
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      try {
-        await navigator.clipboard.writeText(summary);
-        showToast('Weight summary copied');
-        return;
-      } catch {
-        // Clipboard permission denied
-      }
-    }
-    showToast('Could not share summary right now');
+    const copied = await copyTextToClipboard(summary);
+    showToast(copied ? 'Weight summary copied' : 'Could not share summary right now');
   };
 
   const handleExportEntries = async () => {
