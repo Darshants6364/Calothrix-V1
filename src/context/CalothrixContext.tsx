@@ -34,6 +34,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
+import { NativeOAuth } from '../plugins/nativeOAuth';
 import { matchSeedRecipeImage, RECIPE_IMAGES, slotToRecipeCategory } from '../utils/recipeMedia';
 import { oauthRedirectUrl, publicAppOrigin } from '../utils/apiUrl';
 import type {
@@ -1504,6 +1505,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const authBusy = useRef(false);
   const oauthExchangeInFlightRef = useRef(false);
   const nativeAuthInFlightRef = useRef(false);
+  const nativeAuthSessionActiveRef = useRef(false);
+  const nativeAuthUrlHandlerRef = useRef<
+    ((incomingUrl: string, skipBrowserClose?: boolean) => Promise<void>) | null
+  >(null);
   const currentId = useRef<string | null>(null);
   const signedOutGeneration = useRef(0);
   const skipNextClientSaveRef = useRef<string | null>(null);
@@ -3329,17 +3334,26 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
     const handledNativeUrls = new Set<string>();
 
-    const handleNativeAuthUrl = async (incomingUrl: string) => {
-      if (!incomingUrl || !incomingUrl.startsWith('com.calothrix.app://auth')) return;
+    const handleNativeAuthUrl = async (incomingUrl: string, skipBrowserClose = false) => {
+      if (!incomingUrl) return;
+      let parsed: URL;
+      try {
+        parsed = new URL(incomingUrl);
+      } catch {
+        return;
+      }
+      if (parsed.protocol !== 'com.calothrix.app:' || parsed.hostname !== 'auth') return;
       if (handledNativeUrls.has(incomingUrl)) return;
       handledNativeUrls.add(incomingUrl);
       nativeAuthInFlightRef.current = true;
       oauthExchangeInFlightRef.current = true;
+      nativeAuthSessionActiveRef.current = false;
       try {
         setOauthReturningProvider((prev) => prev ?? readOAuthRedirectPending()?.provider ?? 'Google');
         setIsOAuthReturning(true);
-        await Browser.close().catch(() => {});
-        const parsed = new URL(incomingUrl);
+        if (!skipBrowserClose) {
+          await Browser.close().catch(() => {});
+        }
         const callbackErr = extractOAuthCallbackError(parsed.search, parsed.hash);
         if (callbackErr) {
           oauthExchangeInFlightRef.current = false;
@@ -3394,6 +3408,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
+    nativeAuthUrlHandlerRef.current = handleNativeAuthUrl;
+
     const nativeUrlListener = Capacitor.isNativePlatform()
       ? CapacitorApp.addListener('appUrlOpen', ({ url }) => {
           void handleNativeAuthUrl(url);
@@ -3402,6 +3418,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
     const nativeBrowserFinishedListener = Capacitor.isNativePlatform()
       ? Browser.addListener('browserFinished', () => {
+          if (nativeAuthSessionActiveRef.current) return;
           window.setTimeout(() => {
             if (!authBusy.current && !nativeAuthInFlightRef.current && !oauthExchangeInFlightRef.current) {
               clearOAuthRedirectPending();
@@ -3422,6 +3439,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     }
 
     return () => {
+      nativeAuthUrlHandlerRef.current = null;
       window.clearTimeout(safetyTimer);
       window.clearTimeout(hardFailsafeTimer);
       data.subscription.unsubscribe();
@@ -3789,6 +3807,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const cancelOAuthPending = () => {
+    if (Capacitor.isNativePlatform() && nativeAuthSessionActiveRef.current) {
+      nativeAuthSessionActiveRef.current = false;
+      void NativeOAuth.cancelAuthSession().catch(() => {});
+    }
     stripOAuthParamsFromUrl();
     clearOAuthRedirectPending();
     clearPortalIntent();
@@ -3994,9 +4016,56 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         if (!data?.url) {
           throw new Error(`Could not start ${provider} sign-in.`);
         }
-        await Browser.open({ url: data.url, windowName: '_self' });
+        let parsedAuthUrl: URL;
+        try {
+          parsedAuthUrl = new URL(data.url);
+        } catch {
+          throw new Error(`Could not start ${provider} sign-in.`);
+        }
+        if (parsedAuthUrl.protocol !== 'https:') {
+          throw new Error(`Could not start ${provider} sign-in.`);
+        }
+
+        const isNativePluginAvailable = Capacitor.isPluginAvailable('NativeOAuth');
+        if (isNativePluginAvailable) {
+          nativeAuthSessionActiveRef.current = true;
+          try {
+            const result = await NativeOAuth.startAuthSession({
+              url: data.url,
+              callbackScheme: 'com.calothrix.app',
+              prefersEphemeralWebBrowserSession: false,
+            });
+            nativeAuthSessionActiveRef.current = false;
+            if (result.canceled || !result.url) {
+              cancelOAuthPending();
+              return;
+            }
+            if (nativeAuthUrlHandlerRef.current) {
+              await nativeAuthUrlHandlerRef.current(result.url, true);
+            }
+            return;
+          } catch (nativeErr) {
+            nativeAuthSessionActiveRef.current = false;
+            const code =
+              nativeErr && typeof nativeErr === 'object' && 'code' in nativeErr
+                ? String((nativeErr as { code?: unknown }).code)
+                : '';
+            const msg = errorText(nativeErr);
+            if (code !== 'UNIMPLEMENTED' && !/not implemented|unimplemented/i.test(msg)) {
+              throw nativeErr;
+            }
+          }
+        }
+
+        await Browser.open({
+          url: data.url,
+          windowName: '_self',
+          presentationStyle: 'fullscreen',
+          toolbarColor: '#FFFFFF',
+        });
       }
     } catch (error) {
+      nativeAuthSessionActiveRef.current = false;
       clearOAuthRedirectPending();
       clearPortalIntent();
       setOauthPendingProvider(null);

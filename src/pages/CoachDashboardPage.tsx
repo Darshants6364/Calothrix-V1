@@ -247,11 +247,16 @@ export function CoachDashboardPage() {
   const [chipCopied, setChipCopied] = useState(false);
   const chipCopiedTimerRef = useRef<number | null>(null);
 
+  const planSyncTimersRef = useRef<Record<string, number>>({});
   useEffect(() => {
     return () => {
       if (chipCopiedTimerRef.current) {
         window.clearTimeout(chipCopiedTimerRef.current);
       }
+      Object.values(planSyncTimersRef.current).forEach((timerId) => {
+        window.clearTimeout(timerId);
+      });
+      planSyncTimersRef.current = {};
     };
   }, []);
 
@@ -506,7 +511,18 @@ export function CoachDashboardPage() {
   };
   const saveAssignmentSection = async (clientId: string, kind: 'nutrition' | 'workout' | 'recipes', payload: object) => {
     if (!userId) throw new Error('Sign in to update a plan.');
-    const { error } = await backend().from('calothrix_assignments').upsert({ client_id: clientId, coach_id: userId, kind, payload: await packMedia(payload, userId), updated_at: new Date().toISOString() });
+    const { error } = await backend()
+      .from('calothrix_assignments')
+      .upsert(
+        {
+          client_id: clientId,
+          coach_id: userId,
+          kind,
+          payload: await packMedia(payload, userId),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'client_id,coach_id,kind' }
+      );
     if (error) throw error;
   };
   const makeAssignedWorkout = (title: string, days: WorkoutPlanDay[], id = `wp-${crypto.randomUUID()}`): WorkoutPlan => ({
@@ -995,40 +1011,83 @@ export function CoachDashboardPage() {
     } catch (error) { showToast(errorText(error)); throw error; }
   };
 
+  const safeFinite = (val: unknown, fallback = 0) =>
+    typeof val === 'number' && Number.isFinite(val) ? val : fallback;
+
   const publishAssignment = async (plan: CoachPlanTemplate, clientId: string) => {
     if (!userId) throw new Error('Sign in to assign a plan.');
     const updatedAt = new Date().toISOString();
     const common = { client_id: clientId, coach_id: userId, updated_at: updatedAt };
-    const rows = [];
-    const hasWorkout = plan.weeklySchedule.some((day) => !day.isRest && day.exercises.length);
-    const isWorkoutOnly = !plan.id.startsWith('p-prog-') && !plan.id.startsWith('p-mp-') && hasWorkout && !plan.prescribedMeals.length;
-    if (!isWorkoutOnly) rows.push({ ...common, kind: 'nutrition', payload: await packMedia({
-      goals: { kcal: plan.kcal, protein: plan.protein, carbs: plan.carbs, fat: plan.fat, fibre: plan.fibre, waterGoalMl: plan.waterGoalMl },
-      recipes: toTrainerMeals(plan.prescribedMeals),
-      note: plan.dietaryNotes || '',
-    }, userId) });
-    if (hasWorkout && !plan.id.startsWith('p-mp-')) rows.push({ ...common, kind: 'workout', payload: {
-      workout: {
-        id: `wp-${plan.id}`, level: 'Intermediate', goal: 'Build muscle',
-        split: /push/i.test(plan.split) ? 'Push / Pull / Legs' : /upper/i.test(plan.split) ? 'Upper / Lower' : /full/i.test(plan.split) ? 'Full body' : 'AI Hybrid Split',
-        equipment: plan.equipment, daysPerWeek: plan.daysPerWeek, sessionMinutes: inferSessionDuration(plan.weeklySchedule), days: plan.weeklySchedule, updatedAtISO: updatedAt,
-      },
-      note: plan.dietaryNotes || '',
-    } });
-    if (rows.length === 0) return;
-    const { error } = await backend().from('calothrix_assignments').upsert(rows);
+    const rows: Array<{
+      client_id: string;
+      coach_id: string;
+      kind: 'nutrition' | 'workout';
+      payload: object;
+      updated_at: string;
+    }> = [];
+    const hasWorkout = plan.weeklySchedule.some((day) => !day.isRest && day.exercises.length > 0);
+    const isWorkoutOnly =
+      !plan.id.startsWith('p-prog-') &&
+      !plan.id.startsWith('p-mp-') &&
+      (plan.id.startsWith('plan-w-') || hasWorkout) &&
+      plan.prescribedMeals.length === 0;
+    if (!isWorkoutOnly) {
+      rows.push({
+        ...common,
+        kind: 'nutrition',
+        payload: await packMedia(
+          {
+            goals: {
+              kcal: safeFinite(plan.kcal),
+              protein: safeFinite(plan.protein),
+              carbs: safeFinite(plan.carbs),
+              fat: safeFinite(plan.fat),
+              fibre: safeFinite(plan.fibre),
+              waterGoalMl: safeFinite(plan.waterGoalMl, 2500),
+            },
+            recipes: toTrainerMeals(plan.prescribedMeals),
+            note: plan.dietaryNotes || '',
+          },
+          userId
+        ),
+      });
+    }
+    if (hasWorkout && !plan.id.startsWith('p-mp-')) {
+      rows.push({
+        ...common,
+        kind: 'workout',
+        payload: {
+          workout: {
+            id: `wp-${plan.id}`,
+            level: 'Intermediate',
+            goal: 'Build muscle',
+            split: /push/i.test(plan.split)
+              ? 'Push / Pull / Legs'
+              : /upper/i.test(plan.split)
+              ? 'Upper / Lower'
+              : /full/i.test(plan.split)
+              ? 'Full body'
+              : 'AI Hybrid Split',
+            equipment: plan.equipment,
+            daysPerWeek: safeFinite(plan.daysPerWeek, plan.weeklySchedule.filter((d) => !d.isRest && d.exercises.length > 0).length),
+            sessionMinutes: inferSessionDuration(plan.weeklySchedule),
+            days: plan.weeklySchedule,
+            updatedAtISO: updatedAt,
+          },
+          note: plan.dietaryNotes || '',
+        },
+      });
+    }
+    if (rows.length === 0) {
+      throw new Error('Add nutrition targets, meals, or workout exercises before assigning this plan.');
+    }
+    const { error } = await backend()
+      .from('calothrix_assignments')
+      .upsert(rows, { onConflict: 'client_id,coach_id,kind' });
     if (error) throw error;
   };
 
   const handleUpdatePlan = (updatedPlan: CoachPlanTemplate) => {
-    const syncedClientIds = updatedPlan.assignedClientIds.filter((id) =>
-      allClients.some((client) => client.id === id)
-    );
-    if (syncedClientIds.length > 0) {
-      void Promise.all(syncedClientIds.map((id) => publishAssignment(updatedPlan, id)))
-        .then(() => showToast('Saved & synced plan to assigned clients'))
-        .catch((error) => showToast(errorText(error)));
-    }
     setWorkspace((prev) => ({
       ...prev,
       plans: prev.plans.map((p) => (p.id === updatedPlan.id ? updatedPlan : p)),
@@ -1043,11 +1102,40 @@ export function CoachDashboardPage() {
     ) {
       syncPrescribedMealsToClient(updatedPlan.prescribedMeals);
     }
+
+    const syncedClientIds = updatedPlan.assignedClientIds.filter((id) =>
+      allClients.some((client) => client.id === id)
+    );
+    const existingTimer = planSyncTimersRef.current[updatedPlan.id];
+    if (existingTimer) {
+      window.clearTimeout(existingTimer);
+      delete planSyncTimersRef.current[updatedPlan.id];
+    }
+    if (syncedClientIds.length > 0) {
+      planSyncTimersRef.current[updatedPlan.id] = window.setTimeout(() => {
+        delete planSyncTimersRef.current[updatedPlan.id];
+        void Promise.all(syncedClientIds.map((id) => publishAssignment(updatedPlan, id)))
+          .then(() => showToast('Saved & synced plan to assigned clients'))
+          .catch((error) => showToast(errorText(error)));
+      }, 800);
+    }
   };
 
-  const handleAssignPlanToClient = async (plan: CoachPlanTemplate, clientId: string) => {
-    try { await publishAssignment(plan, clientId); }
-    catch (error) { showToast(errorText(error)); return; }
+  const handleAssignPlanToClient = async (
+    plan: CoachPlanTemplate,
+    clientId: string
+  ): Promise<boolean> => {
+    const existingTimer = planSyncTimersRef.current[plan.id];
+    if (existingTimer) {
+      window.clearTimeout(existingTimer);
+      delete planSyncTimersRef.current[plan.id];
+    }
+    try {
+      await publishAssignment(plan, clientId);
+    } catch (error) {
+      showToast(errorText(error));
+      return false;
+    }
     const clonedSchedule = plan.weeklySchedule.map((d) => ({
       ...d,
       exercises: d.exercises.map((e) => ({ ...e })),
@@ -1172,6 +1260,7 @@ export function CoachDashboardPage() {
 
     const clientName = targetClient?.name ?? 'client';
     showToast(`Assigned ${plan.name} to ${clientName}`);
+    return true;
   };
 
   const handleCommitWorkoutPlan = (

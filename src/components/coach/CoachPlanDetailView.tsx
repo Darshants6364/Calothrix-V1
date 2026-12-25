@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -100,7 +100,7 @@ interface CoachPlanDetailViewProps {
   recipes?: CoachRecipeItem[];
   onBack: () => void;
   onUpdatePlan: (updated: CoachPlanTemplate) => void;
-  onAssignPlanToClient: (plan: CoachPlanTemplate, clientId: string) => void;
+  onAssignPlanToClient: (plan: CoachPlanTemplate, clientId: string) => Promise<boolean> | boolean | void;
   onShowToast: (msg: string) => void;
 }
 
@@ -168,8 +168,28 @@ export function CoachPlanDetailView({
   const [equipmentFilter, setEquipmentFilter] = useState<EquipmentFilter>('All');
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [clientSearch, setClientSearch] = useState('');
+  const [assigningClientId, setAssigningClientId] = useState<string | null>(null);
+  const [syncedClientId, setSyncedClientId] = useState<string | null>(null);
+  const [assignErrors, setAssignErrors] = useState<Record<string, string>>({});
+  const syncedTimerRef = useRef<number | null>(null);
   const [editingExId, setEditingExId] = useState<string | null>(null);
   const [editingSetsReps, setEditingSetsReps] = useState('');
+
+  useEffect(() => {
+    setDraft((prev) => {
+      if (prev.id !== plan.id) return prev;
+      const same =
+        prev.assignedClientIds.length === plan.assignedClientIds.length &&
+        prev.assignedClientIds.every((id) => plan.assignedClientIds.includes(id));
+      return same ? prev : { ...prev, assignedClientIds: plan.assignedClientIds };
+    });
+  }, [plan.id, plan.assignedClientIds]);
+
+  useEffect(() => {
+    return () => {
+      if (syncedTimerRef.current) window.clearTimeout(syncedTimerRef.current);
+    };
+  }, []);
   const [inspectedExercise, setInspectedExercise] = useState<{
     name: string;
     setsReps?: string;
@@ -743,14 +763,25 @@ export function CoachPlanDetailView({
         }
         onBack={() => (planKind === 'meal' ? onBack() : setScreen('overview'))}
         rightSlot={
-          <button
-            type="button"
-            onClick={() => openMealForm(undefined, 'lunch')}
-            className="inline-flex items-center gap-1 min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Add Meal</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {planKind === 'meal' && (
+              <button
+                type="button"
+                onClick={() => setScreen('clients')}
+                className="min-h-10 px-3 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low active:scale-95 transition-all whitespace-nowrap shrink-0"
+              >
+                Assign ({draft.assignedClientIds.length})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => openMealForm(undefined, 'lunch')}
+              className="inline-flex items-center gap-1 min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Add Meal</span>
+            </button>
+          </div>
         }
       >
         <div className="flex flex-col gap-3">
@@ -1674,6 +1705,17 @@ export function CoachPlanDetailView({
         title={planKind === 'workout' ? draft.name || 'Workout Plan' : 'Weekly Workout Split'}
         subtitle={`${draft.daysPerWeek} days/wk · ${totalWeeklyExercises} exercises · ${draft.equipment}`}
         onBack={() => (planKind === 'workout' ? onBack() : setScreen('overview'))}
+        rightSlot={
+          planKind === 'workout' ? (
+            <button
+              type="button"
+              onClick={() => setScreen('clients')}
+              className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+            >
+              Assign ({draft.assignedClientIds.length})
+            </button>
+          ) : undefined
+        }
       >
         <div className="flex flex-col gap-3.5">
           <WorkoutPlanSetupCard
@@ -2166,7 +2208,15 @@ export function CoachPlanDetailView({
       <PlanShell
         title="Assign & Sync Plan"
         subtitle={assignSubtitle}
-        onBack={() => setScreen('overview')}
+        onBack={() =>
+          setScreen(
+            planKind === 'workout'
+              ? 'workouts'
+              : planKind === 'meal'
+              ? 'meals'
+              : 'overview'
+          )
+        }
       >
         <div className="flex flex-col gap-3">
           <p className="font-body text-xs text-on-surface-variant px-0.5">
@@ -2203,53 +2253,110 @@ export function CoachPlanDetailView({
           {filteredClients.length === 0 ? (
             <div className="rounded-3xl bg-surface border border-outline-variant/80 p-5 text-center flex flex-col items-center gap-2">
               <span className="font-body text-xs text-on-surface-variant">
-                No matching clients found.
+                {clients.length === 0
+                  ? 'No connected clients yet. Share your invite code from the home tab to link a client.'
+                  : 'No matching clients found.'}
               </span>
-              <button
-                type="button"
-                onClick={() => setClientSearch('')}
-                className="min-h-9 px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface"
-              >
-                Clear search
-              </button>
+              {clientSearch && (
+                <button
+                  type="button"
+                  onClick={() => setClientSearch('')}
+                  className="min-h-9 px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface"
+                >
+                  Clear search
+                </button>
+              )}
             </div>
           ) : (
             filteredClients.map((client) => {
               const isAssigned = draft.assignedClientIds.includes(client.id);
+              const isBusy = assigningClientId === client.id;
+              const isJustSynced = syncedClientId === client.id;
+              const rowError = assignErrors[client.id];
               return (
                 <div
                   key={client.id}
-                  className="rounded-3xl bg-surface border border-outline-variant/80 px-4 py-3.5 flex items-center justify-between gap-3"
+                  className="rounded-3xl bg-surface border border-outline-variant/80 px-4 py-3.5 flex flex-col gap-2"
                 >
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-title text-sm font-semibold text-on-surface truncate">
-                      {client.name}
-                    </span>
-                    <span className="font-body text-xs text-on-surface-variant truncate tabular-nums">
-                      {client.kcalTarget} kcal · {client.planName}
-                    </span>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-title text-sm font-semibold text-on-surface truncate">
+                        {client.name}
+                      </span>
+                      <span className="font-body text-xs text-on-surface-variant truncate tabular-nums">
+                        {client.kcalTarget} kcal · {client.planName}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={Boolean(assigningClientId)}
+                      onClick={async () => {
+                        setAssigningClientId(client.id);
+                        setAssignErrors((prev) => {
+                          if (!(client.id in prev)) return prev;
+                          const next = { ...prev };
+                          delete next[client.id];
+                          return next;
+                        });
+                        try {
+                          const ok = await onAssignPlanToClient(draft, client.id);
+                          if (ok === false) {
+                            setAssignErrors((prev) => ({
+                              ...prev,
+                              [client.id]: 'Could not sync plan — tap to retry.',
+                            }));
+                            return;
+                          }
+                          setDraft((prev) =>
+                            prev.assignedClientIds.includes(client.id)
+                              ? prev
+                              : {
+                                  ...prev,
+                                  assignedClientIds: [...prev.assignedClientIds, client.id],
+                                }
+                          );
+                          setSyncedClientId(client.id);
+                          if (syncedTimerRef.current) window.clearTimeout(syncedTimerRef.current);
+                          syncedTimerRef.current = window.setTimeout(() => {
+                            setSyncedClientId((cur) => (cur === client.id ? null : cur));
+                          }, 2200);
+                        } catch {
+                          setAssignErrors((prev) => ({
+                            ...prev,
+                            [client.id]: 'Could not sync plan — tap to retry.',
+                          }));
+                        } finally {
+                          setAssigningClientId(null);
+                        }
+                      }}
+                      className={`min-h-10 px-4 py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 ${
+                        isJustSynced
+                          ? 'bg-brand-green/15 text-brand-green border border-brand-green/40'
+                          : isAssigned
+                          ? 'bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container'
+                          : 'bg-primary text-on-primary hover:bg-secondary'
+                      }`}
+                    >
+                      {isBusy ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                          <span>Syncing…</span>
+                        </>
+                      ) : isJustSynced ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Synced</span>
+                        </>
+                      ) : isAssigned ? (
+                        'Re-Sync Plan'
+                      ) : (
+                        'Assign Plan'
+                      )}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!draft.assignedClientIds.includes(client.id)) {
-                        const updated = {
-                          ...draft,
-                          assignedClientIds: [...draft.assignedClientIds, client.id],
-                        };
-                        setDraft(updated);
-                        onUpdatePlan(updated);
-                      }
-                      onAssignPlanToClient(draft, client.id);
-                    }}
-                    className={`min-h-10 px-4 py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                      isAssigned
-                        ? 'bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container'
-                        : 'bg-primary text-on-primary hover:bg-secondary'
-                    }`}
-                  >
-                    {isAssigned ? 'Re-Sync Plan' : 'Assign Plan'}
-                  </button>
+                  {rowError && (
+                    <p className="font-body text-xs text-accent-coral px-0.5">{rowError}</p>
+                  )}
                 </div>
               );
             })
