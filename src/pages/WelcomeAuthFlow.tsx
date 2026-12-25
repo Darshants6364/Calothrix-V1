@@ -496,9 +496,9 @@ export function WelcomeAuthFlow() {
   // Default Starting View: Welcome (Calothrix — Welcome)
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-7">
+      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col pt-[max(3.25rem,calc(env(safe-area-inset-top)+1.5rem))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pt-14 sm:pb-6">
         {/* Top Brand Header */}
-        <header className="flex flex-col items-center gap-0.5 px-5 pt-2 pb-2">
+        <header className="flex flex-col items-center gap-0.5 px-5 pt-1 pb-2 shrink-0">
           <span className="font-label text-sm font-semibold text-on-surface-variant">
             Welcome to
           </span>
@@ -510,16 +510,16 @@ export function WelcomeAuthFlow() {
         </header>
 
         {/* Horizontal Peek Carousel */}
-        <div className="flex flex-col gap-2.5 mt-4 mb-2">
+        <div className="flex flex-col gap-2 my-auto py-3">
           <div
             ref={carouselRef}
             onScroll={handleCarouselScroll}
-            className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar px-[calc((100%-min(288px,74vw))/2)] py-1"
+            className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar px-[calc((100%-min(308px,80vw))/2)] py-1"
           >
             {/* Slide 1: Lifestyle Photo + Protein 7-Day Overlay */}
             <article
               data-slide="0"
-              className="snap-center shrink-0 w-[min(288px,74vw)] h-[min(340px,39dvh)] min-h-[228px] rounded-3xl overflow-hidden relative bg-gradient-to-br from-surface-container-high via-surface-container to-primary/20 border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(308px,80vw)] h-[clamp(264px,46dvh,408px)] rounded-3xl overflow-hidden relative bg-gradient-to-br from-surface-container-high via-surface-container to-primary/20 border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/gym_duo_taking_rest_7a667cec.jpeg"
@@ -571,7 +571,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 2: Actual Home Screen Preview */}
             <article
               data-slide="1"
-              className="snap-center shrink-0 w-[min(288px,74vw)] h-[min(340px,39dvh)] min-h-[228px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)] flex items-end justify-center pt-5 px-6"
+              className="snap-center shrink-0 w-[min(308px,80vw)] h-[clamp(264px,46dvh,408px)] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)] flex items-end justify-center pt-5 px-6"
             >
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
@@ -593,7 +593,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 3: AI Photo Food Scanning */}
             <article
               data-slide="2"
-              className="snap-center shrink-0 w-[min(288px,74vw)] h-[min(340px,39dvh)] min-h-[228px] rounded-3xl overflow-hidden relative bg-primary border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(308px,80vw)] h-[clamp(264px,46dvh,408px)] rounded-3xl overflow-hidden relative bg-primary border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
@@ -629,7 +629,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 4: Trainer Connect Feature Photo */}
             <article
               data-slide="3"
-              className="snap-center shrink-0 w-[min(288px,74vw)] h-[min(340px,39dvh)] min-h-[228px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(308px,80vw)] h-[clamp(264px,46dvh,408px)] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_4_coach_connected_523f7016.jpeg"
@@ -654,7 +654,7 @@ export function WelcomeAuthFlow() {
           </div>
 
           {/* Dots above Slide Headline */}
-          <div className="flex flex-col items-center gap-1.5 px-6 sm:px-8">
+          <div className="flex flex-col items-center gap-1 px-6 sm:px-8">
             <div role="tablist" aria-label="Onboarding slides" className="flex items-center justify-center gap-0.5">
               {SLIDE_TITLES.map((title, idx) => {
                 const isSelected = activeSlide === idx;
@@ -666,7 +666,7 @@ export function WelcomeAuthFlow() {
                     onClick={() => scrollToSlide(idx)}
                     aria-label={`Slide ${idx + 1}`}
                     aria-selected={isSelected}
-                    className="w-5 h-6 flex items-center justify-center rounded-full"
+                    className="w-5 h-5 flex items-center justify-center rounded-full"
                   >
                     <span
                       className={`h-1.5 rounded-full transition-all duration-200 ${
@@ -677,14 +677,14 @@ export function WelcomeAuthFlow() {
                 );
               })}
             </div>
-            <h2 className="font-headline text-[17px] font-semibold leading-[23px] tracking-[-0.15px] text-on-surface text-center text-balance max-w-[290px] min-h-[46px]">
+            <h2 className="font-headline text-[17px] font-semibold leading-[22px] tracking-[-0.15px] text-on-surface text-center text-balance max-w-[300px] min-h-[44px]">
               {SLIDE_TITLES[activeSlide] ?? SLIDE_TITLES[0]}
             </h2>
           </div>
         </div>
 
         {/* Bottom Auth Actions */}
-        <footer className="px-5 flex flex-col items-center gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <footer className="px-5 flex flex-col items-center shrink-0">
           <button
             type="button"
             onClick={() => setAuthStep('signup')}
@@ -696,23 +696,23 @@ export function WelcomeAuthFlow() {
           <button
             type="button"
             onClick={() => setAuthStep('login')}
-            className="min-h-[40px] px-4 py-1.5 font-label text-sm font-semibold text-primary hover:underline"
+            className="mt-1.5 min-h-[34px] px-4 font-label text-sm font-semibold text-primary hover:underline"
           >
             Log In
           </button>
 
-          <div className="w-full flex items-center justify-center pt-1.5 border-t border-outline-variant/60">
+          <div className="w-full flex items-center justify-center mt-1 pt-2 border-t border-outline-variant/60">
             <button
               type="button"
               onClick={() => setAuthStep('trainer-login')}
-              className="inline-flex items-center gap-1.5 min-h-[40px] py-1.5 px-4 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[32px] px-4 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors"
             >
-              <Dumbbell className="w-4 h-4" aria-hidden="true" />
+              <Dumbbell className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="font-label text-xs font-semibold">Trainer Log In</span>
             </button>
           </div>
 
-          <span className="font-label text-[11px] font-medium text-on-surface-variant">
+          <span className="mt-0.5 font-label text-[11px] leading-tight font-medium text-on-surface-variant">
             Version 1.0.0
           </span>
         </footer>
