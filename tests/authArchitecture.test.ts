@@ -82,15 +82,15 @@ test('3. Existing Member applying as Trainer retains client role and subscriptio
     provider: 'stripe',
   });
 
-  // Member tries Trainer Login before applying -> clear mismatch + offered trainer onboarding
-  const mismatch = resolvePortalAccess({
+  // Member opens Trainer Login before applying -> seamlessly enters Trainer onboarding (no blocking mismatch banner)
+  const loginUpgrade = resolvePortalAccess({
     requestedPortal: 'coach',
     intent: 'login',
     roles: ['client'],
     trainerStatus: 'none',
     subscription: activeMemberSub,
   });
-  assert.equal(mismatch.action, 'mismatch-missing-coach');
+  assert.equal(loginUpgrade.action, 'start-trainer-onboarding');
 
   // Member opens Trainer signup/upgrade flow
   const upgradeStart = resolvePortalAccess({
@@ -526,6 +526,14 @@ test('19. Cross-portal switchers appear ONLY when user holds both Member and app
   assert.match(coachPageCode, /hasDualPortalAccess/);
   assert.match(coachPageCode, /flushCoachWorkspace/);
   assert.match(paywallCode, /hasDualPortalAccess/);
+
+  const coachProfileSubViewsCode = readProjectFile('src/components/coach/CoachProfileSubViews.tsx');
+  const contextCode = readProjectFile('src/context/CalothrixContext.tsx');
+  assert.ok(
+    !coachProfileSubViewsCode.includes('onUpdateUserProfile'),
+    'Coach personal details must never write into Member userProfile'
+  );
+  assert.match(contextCode, /shouldAllowCoachWorkspaceSync/);
 });
 
 test('20. Placeholder names like New Member never overwrite calothrix_accounts display_name and self-heal on load', () => {

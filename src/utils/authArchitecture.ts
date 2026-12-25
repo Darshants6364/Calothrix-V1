@@ -192,17 +192,11 @@ export function resolvePortalAccess(params: {
       };
     }
 
-    if (params.intent === 'signup') {
-      return {
-        action: 'start-trainer-onboarding',
-        portal: 'coach',
-        hasClientRole,
-        hasCoachRole,
-      };
-    }
-
+    // Email authenticates identity across both portals: if the user has not yet
+    // registered their separate (free) Trainer profile, route straight into Trainer
+    // onboarding instead of blocking them with a role-mismatch banner.
     return {
-      action: 'mismatch-missing-coach',
+      action: 'start-trainer-onboarding',
       portal: 'coach',
       hasClientRole,
       hasCoachRole,

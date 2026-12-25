@@ -216,7 +216,6 @@ export function CoachDashboardPage() {
     trainerStatus,
     switchPortal,
     userProfile,
-    updateUserProfile,
     coachInfo,
     isNewCoachWorkspace,
     clearNewCoachWorkspaceFlag,
@@ -588,15 +587,16 @@ export function CoachDashboardPage() {
 
   const inviteCode = coachInfo.inviteCode || '';
   const coachAvatarUrl = coachInfo.avatarUrl || userProfile.avatarUrl;
-  const coachDisplayName = (userProfile.name || '').trim() || 'Coach';
+  const coachDisplayName =
+    (coachInfo.displayName || '').trim() || (userProfile.name || '').trim() || 'Coach';
   const greeting = getCoachGreeting();
 
   const coachInitials = useMemo(() => {
-    const baseName = (userProfile.name || '').trim() || 'Coach';
+    const baseName = coachDisplayName || 'Coach';
     const parts = baseName.split(/\s+/);
     if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
     return (parts[0]?.slice(0, 2) || 'CO').toUpperCase();
-  }, [userProfile.name]);
+  }, [coachDisplayName]);
 
   const rosterMetrics = useMemo(() => {
     const review = allClients.filter((c) => c.status === 'review').length;
@@ -2678,7 +2678,6 @@ export function CoachDashboardPage() {
             coachInfo={coachInfo}
             subView={profileSubView}
             onSubViewChange={setProfileSubView}
-            onUpdateUserProfile={updateUserProfile}
             onUpdateCoachInfo={updateCoachInfo}
             onNavigateToClients={() => {
               setProfileSubView('hub');

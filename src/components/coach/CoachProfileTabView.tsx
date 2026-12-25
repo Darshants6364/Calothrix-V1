@@ -12,7 +12,6 @@ import {
   User,
 } from 'lucide-react';
 import type { CoachProfileInfo } from '../../context/CalothrixContext';
-import type { UserProfile } from '../../types/calothrix';
 import {
   CoachCertificationsView,
   CoachClientReviewsView,
@@ -42,7 +41,6 @@ interface CoachProfileTabViewProps {
   coachInfo: CoachProfileInfo;
   subView?: CoachProfileSubView;
   onSubViewChange?: (view: CoachProfileSubView) => void;
-  onUpdateUserProfile?: (patch: Partial<UserProfile>) => void;
   onUpdateCoachInfo: (patch: Partial<CoachProfileInfo>) => void;
   onNavigateToClients?: () => void;
   onCopyCode: () => void;
@@ -63,7 +61,6 @@ export function CoachProfileTabView({
   coachInfo,
   subView,
   onSubViewChange,
-  onUpdateUserProfile,
   onUpdateCoachInfo,
   onNavigateToClients,
   onCopyCode,
@@ -97,7 +94,6 @@ export function CoachProfileTabView({
         avatarUrl={avatarUrl}
         email={email}
         coachInfo={coachInfo}
-        onUpdateUserProfile={onUpdateUserProfile}
         onUpdateCoachInfo={onUpdateCoachInfo}
         onBack={() => setActiveSubView('hub')}
         onShowToast={onShowToast}
