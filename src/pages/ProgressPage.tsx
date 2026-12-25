@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { addDays, toISODate, useCalothrix } from '../context/CalothrixContext';
 import type { ProgressTab } from '../types/calothrix';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 const TABS: Array<{ id: ProgressTab; label: string }> = [
   { id: 'overview', label: 'Overview' },
@@ -398,16 +399,8 @@ export function ProgressPage() {
         if (err instanceof DOMException && err.name === 'AbortError') return;
       }
     }
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      try {
-        await navigator.clipboard.writeText(summary);
-        showToast('Progress summary copied');
-        return;
-      } catch {
-        // Clipboard permission denied
-      }
-    }
-    showToast('Could not share progress right now');
+    const copied = await copyTextToClipboard(summary);
+    showToast(copied ? 'Progress summary copied' : 'Could not share progress right now');
   };
 
   const handleOpenPhotoPicker = (entryId?: string) => {

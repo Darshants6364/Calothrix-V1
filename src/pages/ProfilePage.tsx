@@ -10,7 +10,7 @@ import { ProfileDetailsView } from '../components/profile/ProfileDetailsView';
 import { SettingsView } from '../components/profile/SettingsView';
 import { TargetWeightView } from '../components/profile/TargetWeightView';
 import { WeeklyWorkoutGoalView } from '../components/profile/WeeklyWorkoutGoalView';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import { flushState } from '../services/supabase';
 import { hasDualPortalAccess } from '../utils/authArchitecture';
 
@@ -75,6 +75,11 @@ export function ProfilePage() {
   useEffect(() => {
     setAvatarFailed(false);
   }, [userProfile.avatarUrl]);
+
+  useAndroidBackHandler(Boolean(activeSubView), () => {
+    setActiveSubView(null);
+    return true;
+  });
 
   useEffect(() => {
     const onEsc = (e: KeyboardEvent) => {

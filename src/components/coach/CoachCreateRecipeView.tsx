@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { toISODate } from '../../context/CalothrixContext';
+import { openExternalUrlOnNative } from '../../utils/openExternalUrl';
 import {
   generateOrAssistRecipeWithAI,
   transcribeCoachVoiceNote,
@@ -845,6 +846,7 @@ export function CoachCreateRecipeView({
                         href={safeYoutubePreviewUrl}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={(e) => openExternalUrlOnNative(e, safeYoutubePreviewUrl)}
                         className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline w-fit"
                       >
                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />

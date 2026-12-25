@@ -43,7 +43,8 @@ import {
   resolvePrescribedMealWithRecipe,
 } from '../utils/recipeMedia';
 import { CalothrixLogo } from '../components/Icons';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
+import { copyTextToClipboard } from '../utils/clipboard';
 import { hasDualPortalAccess, shouldAllowCoachWorkspaceSync } from '../utils/authArchitecture';
 import {
   buildLiveUserClient,
@@ -274,6 +275,58 @@ export function CoachDashboardPage() {
   const [quickSheetOpen, setQuickSheetOpen] = useState(false);
   const [invitePageOpen, setInvitePageOpen] = useState(false);
   const [inviteStartInQr, setInviteStartInQr] = useState(false);
+
+  const hasCoachBackTarget =
+    quickSheetOpen ||
+    invitePageOpen ||
+    Boolean(planBuilderMode) ||
+    Boolean(selectedRecipeId) ||
+    Boolean(selectedPlanId) ||
+    Boolean(selectedClientId) ||
+    (activeTab === 'plans' && plansSubView !== 'hub') ||
+    (activeTab === 'profile' && profileSubView !== 'hub') ||
+    activeTab !== 'clients';
+
+  useAndroidBackHandler(hasCoachBackTarget, () => {
+    if (quickSheetOpen) {
+      setQuickSheetOpen(false);
+      return true;
+    }
+    if (invitePageOpen) {
+      setInvitePageOpen(false);
+      return true;
+    }
+    if (planBuilderMode) {
+      setPlanBuilderMode(null);
+      setEditingRecipe(null);
+      return true;
+    }
+    if (selectedRecipeId) {
+      setSelectedRecipeId(null);
+      return true;
+    }
+    if (selectedPlanId) {
+      setSelectedPlanId(null);
+      return true;
+    }
+    if (selectedClientId) {
+      setSelectedClientId(null);
+      return true;
+    }
+    if (activeTab === 'plans' && plansSubView !== 'hub') {
+      setPlansSubView('hub');
+      return true;
+    }
+    if (activeTab === 'profile' && profileSubView !== 'hub') {
+      setProfileSubView('hub');
+      return true;
+    }
+    if (activeTab !== 'clients') {
+      setActiveTab('clients');
+      return true;
+    }
+    return false;
+  });
   const [lastReviewedUndo, setLastReviewedUndo] = useState<{
     clientId: string;
     name: string;
@@ -635,14 +688,16 @@ export function CoachDashboardPage() {
     setSelectedClientId(clientId);
   };
 
-  const handleCopyCode = () => {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(inviteCode).catch(() => {});
+  const handleCopyCode = async () => {
+    const copied = await copyTextToClipboard(inviteCode);
+    if (copied) {
+      setChipCopied(true);
+      showToast(`Copied invite code ${inviteCode}`);
+      if (chipCopiedTimerRef.current) window.clearTimeout(chipCopiedTimerRef.current);
+      chipCopiedTimerRef.current = window.setTimeout(() => setChipCopied(false), 1500);
+    } else {
+      showToast('Could not copy invite code');
     }
-    setChipCopied(true);
-    showToast(`Copied invite code ${inviteCode}`);
-    if (chipCopiedTimerRef.current) window.clearTimeout(chipCopiedTimerRef.current);
-    chipCopiedTimerRef.current = window.setTimeout(() => setChipCopied(false), 1500);
   };
 
   const handleOpenInvitePage = () => {

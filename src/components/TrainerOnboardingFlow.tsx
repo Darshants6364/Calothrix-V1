@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 type SpecialtyOption =
   | 'Strength & Muscle Gain'
@@ -1414,13 +1415,15 @@ export function TrainerOnboardingFlow() {
   }
 
   // Screen 7: Step 4/4 — Trainer Invite Code
-  const handleCopyInviteCode = () => {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(activeInviteCode).catch(() => {});
+  const handleCopyInviteCode = async () => {
+    const copied = await copyTextToClipboard(activeInviteCode);
+    if (copied) {
+      setCopiedCode(true);
+      showToast(`Copied ${activeInviteCode}`);
+      window.setTimeout(() => setCopiedCode(false), 1800);
+    } else {
+      showToast('Could not copy invite code');
     }
-    setCopiedCode(true);
-    showToast(`Copied ${activeInviteCode}`);
-    window.setTimeout(() => setCopiedCode(false), 1800);
   };
 
   return (

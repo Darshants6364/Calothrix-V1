@@ -40,9 +40,12 @@ export function WelcomeAuthFlow() {
   const carouselRef = useRef<HTMLDivElement>(null);
   const scrollTimerRef = useRef<number | null>(null);
 
+  const rafRef = useRef<number | null>(null);
+
   useEffect(() => {
     return () => {
       if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
     };
   }, []);
 
@@ -56,11 +59,12 @@ export function WelcomeAuthFlow() {
   }, [privacyOpen]);
 
   const handleCarouselScroll = () => {
-    if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
-    scrollTimerRef.current = window.setTimeout(() => {
+    if (rafRef.current) return;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
       const container = carouselRef.current;
       if (!container) return;
-      const center = container.scrollLeft + container.offsetWidth / 2;
+      const center = container.scrollLeft + container.clientWidth / 2;
       const slides = Array.from(container.querySelectorAll<HTMLElement>('[data-slide]'));
       let best = 0;
       let bestDist = Infinity;
@@ -72,8 +76,8 @@ export function WelcomeAuthFlow() {
           best = idx;
         }
       });
-      setActiveSlide(best);
-    }, 60);
+      setActiveSlide((prev) => (prev === best ? prev : best));
+    });
   };
 
   const scrollToSlide = (idx: number) => {
@@ -494,7 +498,7 @@ export function WelcomeAuthFlow() {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-7">
         {/* Top Brand Header */}
-        <header className="flex flex-col items-center gap-1 px-5 pt-1 pb-1">
+        <header className="flex flex-col items-center gap-0.5 px-5 pt-2 pb-2">
           <span className="font-label text-sm font-semibold text-on-surface-variant">
             Welcome to
           </span>
@@ -506,16 +510,16 @@ export function WelcomeAuthFlow() {
         </header>
 
         {/* Horizontal Peek Carousel */}
-        <div className="flex flex-col gap-4 mt-3 mb-2">
+        <div className="flex flex-col gap-2.5 mt-4 mb-2">
           <div
             ref={carouselRef}
             onScroll={handleCarouselScroll}
-            className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar px-8"
+            className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar px-[calc((100%-min(288px,74vw))/2)] py-1"
           >
             {/* Slide 1: Lifestyle Photo + Protein 7-Day Overlay */}
             <article
               data-slide="0"
-              className="snap-center shrink-0 w-[min(292px,75vw)] h-[min(360px,42dvh)] min-h-[244px] rounded-3xl overflow-hidden relative bg-gradient-to-br from-surface-container-high via-surface-container to-primary/20 border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(288px,74vw)] h-[min(340px,39dvh)] min-h-[228px] rounded-3xl overflow-hidden relative bg-gradient-to-br from-surface-container-high via-surface-container to-primary/20 border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/gym_duo_taking_rest_7a667cec.jpeg"
@@ -567,7 +571,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 2: Actual Home Screen Preview */}
             <article
               data-slide="1"
-              className="snap-center shrink-0 w-[min(292px,75vw)] h-[min(360px,42dvh)] min-h-[244px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)] flex items-end justify-center pt-5 px-6"
+              className="snap-center shrink-0 w-[min(288px,74vw)] h-[min(340px,39dvh)] min-h-[228px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)] flex items-end justify-center pt-5 px-6"
             >
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
@@ -589,7 +593,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 3: AI Photo Food Scanning */}
             <article
               data-slide="2"
-              className="snap-center shrink-0 w-[min(292px,75vw)] h-[min(360px,42dvh)] min-h-[244px] rounded-3xl overflow-hidden relative bg-primary border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(288px,74vw)] h-[min(340px,39dvh)] min-h-[228px] rounded-3xl overflow-hidden relative bg-primary border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
@@ -625,7 +629,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 4: Trainer Connect Feature Photo */}
             <article
               data-slide="3"
-              className="snap-center shrink-0 w-[min(292px,75vw)] h-[min(360px,42dvh)] min-h-[244px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(288px,74vw)] h-[min(340px,39dvh)] min-h-[228px] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_4_coach_connected_523f7016.jpeg"
@@ -649,12 +653,9 @@ export function WelcomeAuthFlow() {
             </article>
           </div>
 
-          {/* Slide Headline + Dots */}
-          <div className="flex flex-col items-center gap-2 px-6 sm:px-8">
-            <h2 className="font-headline text-xl font-bold leading-[26px] tracking-[-0.15px] text-on-surface text-center text-balance min-h-[52px]">
-              {SLIDE_TITLES[activeSlide] ?? SLIDE_TITLES[0]}
-            </h2>
-            <div role="tablist" aria-label="Onboarding slides" className="flex items-center gap-0.5">
+          {/* Dots above Slide Headline */}
+          <div className="flex flex-col items-center gap-1.5 px-6 sm:px-8">
+            <div role="tablist" aria-label="Onboarding slides" className="flex items-center justify-center gap-0.5">
               {SLIDE_TITLES.map((title, idx) => {
                 const isSelected = activeSlide === idx;
                 return (
@@ -665,17 +666,20 @@ export function WelcomeAuthFlow() {
                     onClick={() => scrollToSlide(idx)}
                     aria-label={`Slide ${idx + 1}`}
                     aria-selected={isSelected}
-                    className="w-9 h-10 flex items-center justify-center rounded-full"
+                    className="w-5 h-6 flex items-center justify-center rounded-full"
                   >
                     <span
-                      className={`w-2.5 h-2.5 rounded-full transition-colors ${
-                        isSelected ? 'bg-primary' : 'bg-surface-container-high'
+                      className={`h-1.5 rounded-full transition-all duration-200 ${
+                        isSelected ? 'w-3.5 bg-primary' : 'w-1.5 bg-surface-container-high'
                       }`}
                     />
                   </button>
                 );
               })}
             </div>
+            <h2 className="font-headline text-[17px] font-semibold leading-[23px] tracking-[-0.15px] text-on-surface text-center text-balance max-w-[290px] min-h-[46px]">
+              {SLIDE_TITLES[activeSlide] ?? SLIDE_TITLES[0]}
+            </h2>
           </div>
         </div>
 

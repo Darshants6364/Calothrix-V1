@@ -33,6 +33,7 @@ import {
   formatWeight,
   formatWeightValue,
   getWeightUnit,
+  mlToFlOz,
 } from '../utils/units';
 
 export function TodayPage() {
@@ -165,11 +166,18 @@ export function TodayPage() {
   const burnPct = Math.min(100, Math.round((todayBurn / safeWorkoutBurnKcal) * 100));
   const workoutRingOffset = (314.16 * (1 - Math.min(1, completedWorkoutDays / safeWeeklyWorkoutDays))).toFixed(2);
 
+  const useOz = userProfile.units === 'imperial';
   const waterRatio = Math.min(1, activeWaterDay.ml / safeWaterGoalMl);
   const waterPct = Math.round(waterRatio * 100);
   const waterLiters = (activeWaterDay.ml / 1000).toFixed(2);
   const waterGoalLiters = (goals.waterGoalMl / 1000).toFixed(1);
   const waterLeftLiters = (Math.max(0, goals.waterGoalMl - activeWaterDay.ml) / 1000).toFixed(1);
+  const waterDisplayValue = useOz ? String(mlToFlOz(activeWaterDay.ml)) : waterLiters;
+  const waterDisplayUnit = useOz ? 'oz' : 'L';
+  const waterGoalDisplay = useOz ? `${mlToFlOz(goals.waterGoalMl)} oz` : `${waterGoalLiters} L`;
+  const waterLeftDisplay = useOz
+    ? `${mlToFlOz(Math.max(0, goals.waterGoalMl - activeWaterDay.ml))} oz`
+    : `${waterLeftLiters} L`;
   const waveY = Math.round(112 - waterRatio * 96);
 
   const weightStartKg = goals.weightStartKg;
@@ -633,16 +641,18 @@ export function TodayPage() {
           </span>
           <div className="flex items-baseline gap-1.5 mt-1.5 whitespace-nowrap">
             <span className="font-display text-3xl min-[380px]:text-4xl font-bold text-on-surface tabular-nums leading-none">
-              {waterLiters}
+              {waterDisplayValue}
             </span>
-            <span className="font-title text-lg font-semibold text-on-surface-variant">L</span>
+            <span className="font-title text-lg font-semibold text-on-surface-variant">
+              {waterDisplayUnit}
+            </span>
           </div>
           <span className="font-body text-sm text-on-surface-variant tabular-nums mt-2">
-            of {waterGoalLiters} L daily goal
+            of {waterGoalDisplay} daily goal
           </span>
           <span className="font-body text-sm text-on-surface-variant tabular-nums mt-0.5">
             {activeWaterDay.ml < goals.waterGoalMl
-              ? `${waterLeftLiters} L to go`
+              ? `${waterLeftDisplay} to go`
               : 'Daily goal reached'}
           </span>
         </div>
@@ -864,7 +874,7 @@ export function TodayPage() {
                     Water
                   </span>
                   <span className="font-body text-xs text-on-surface-variant truncate mt-0.5 tabular-nums">
-                    {waterLiters} / {waterGoalLiters} L · {waterPct}% of goal
+                    {waterDisplayValue} / {waterGoalDisplay} · {waterPct}% of goal
                   </span>
                 </div>
               </div>

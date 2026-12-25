@@ -1,6 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
+import {
+  flOzToMl,
+  formatWeightValue,
+  getWeightUnit,
+  mlToFlOz,
+  unitToKg,
+} from '../utils/units';
 
 export function ProfileGoalsModal() {
   const {
@@ -9,25 +16,35 @@ export function ProfileGoalsModal() {
     goals,
     updateGoals,
     showToast,
+    userProfile,
   } = useCalothrix();
+
+  const useImperial = userProfile.units === 'imperial';
+  const weightUnit = getWeightUnit(userProfile.units);
 
   const [kcal, setKcal] = useState(String(goals.kcal));
   const [protein, setProtein] = useState(String(goals.protein));
   const [carbs, setCarbs] = useState(String(goals.carbs));
   const [fat, setFat] = useState(String(goals.fat));
-  const [weightGoalKg, setWeightGoalKg] = useState(
-    goals.weightGoalKg !== null ? String(goals.weightGoalKg) : ''
+  const [weightGoalInput, setWeightGoalInput] = useState(() =>
+    goals.weightGoalKg !== null ? formatWeightValue(goals.weightGoalKg, weightUnit) : ''
   );
-  const [waterGoalLiters, setWaterGoalLiters] = useState((goals.waterGoalMl / 1000).toFixed(1));
+  const [waterGoalInput, setWaterGoalInput] = useState(() =>
+    useImperial ? String(mlToFlOz(goals.waterGoalMl)) : (goals.waterGoalMl / 1000).toFixed(1)
+  );
 
   useEffect(() => {
     setKcal(String(goals.kcal));
     setProtein(String(goals.protein));
     setCarbs(String(goals.carbs));
     setFat(String(goals.fat));
-    setWeightGoalKg(goals.weightGoalKg !== null ? String(goals.weightGoalKg) : '');
-    setWaterGoalLiters((goals.waterGoalMl / 1000).toFixed(1));
-  }, [goals, profileOpen]);
+    setWeightGoalInput(
+      goals.weightGoalKg !== null ? formatWeightValue(goals.weightGoalKg, weightUnit) : ''
+    );
+    setWaterGoalInput(
+      useImperial ? String(mlToFlOz(goals.waterGoalMl)) : (goals.waterGoalMl / 1000).toFixed(1)
+    );
+  }, [goals, profileOpen, useImperial, weightUnit]);
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -42,17 +59,25 @@ export function ProfileGoalsModal() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const parsedGoal = weightGoalKg.trim() === '' ? null : Number(weightGoalKg);
+    const parsedGoal = weightGoalInput.trim() === '' ? null : Number(weightGoalInput);
+    const parsedGoalKg =
+      parsedGoal !== null && Number.isFinite(parsedGoal)
+        ? unitToKg(parsedGoal, weightUnit)
+        : null;
+    const parsedWater = Number(waterGoalInput);
+    const nextWaterMl = useImperial
+      ? flOzToMl(Math.max(17, Math.min(270, Number.isFinite(parsedWater) ? parsedWater : 85)))
+      : Math.round(Math.max(0.5, Math.min(8.0, Number.isFinite(parsedWater) ? parsedWater : 2.5)) * 1000);
     updateGoals({
       kcal: Math.max(800, Number(kcal) || 2200),
       protein: Math.max(20, Number(protein) || 160),
       carbs: Math.max(20, Number(carbs) || 220),
       fat: Math.max(15, Number(fat) || 70),
       weightGoalKg:
-        parsedGoal !== null && Number.isFinite(parsedGoal) && parsedGoal >= 30
-          ? Number(parsedGoal.toFixed(1))
+        parsedGoalKg !== null && parsedGoalKg >= 30
+          ? Number(parsedGoalKg.toFixed(1))
           : null,
-      waterGoalMl: Math.round(Math.max(0.5, Number(waterGoalLiters) || 2.5) * 1000),
+      waterGoalMl: nextWaterMl,
     });
     setProfileOpen(false);
     showToast('Daily targets updated');
@@ -141,28 +166,28 @@ export function ProfileGoalsModal() {
             </label>
             <label className="flex flex-col gap-1">
               <span className="font-label text-xs font-semibold text-on-surface-variant">
-                Weight goal (kg)
+                Weight goal ({weightUnit})
               </span>
               <input
                 type="number"
                 inputMode="decimal"
                 step="0.1"
-                value={weightGoalKg}
+                value={weightGoalInput}
                 placeholder="Not set"
-                onChange={(e) => setWeightGoalKg(e.target.value)}
+                onChange={(e) => setWeightGoalInput(e.target.value)}
                 className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"
               />
             </label>
             <label className="flex flex-col gap-1">
               <span className="font-label text-xs font-semibold text-on-surface-variant">
-                Water goal (L)
+                Water goal ({useImperial ? 'fl oz' : 'L'})
               </span>
               <input
                 type="number"
-                inputMode="decimal"
-                step="0.1"
-                value={waterGoalLiters}
-                onChange={(e) => setWaterGoalLiters(e.target.value)}
+                inputMode={useImperial ? 'numeric' : 'decimal'}
+                step={useImperial ? '1' : '0.1'}
+                value={waterGoalInput}
+                onChange={(e) => setWaterGoalInput(e.target.value)}
                 className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"
               />
             </label>

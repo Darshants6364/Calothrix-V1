@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { useCalothrix } from '../../context/CalothrixContext';
+import { copyTextToClipboard } from '../../utils/clipboard';
 
 interface HelpSupportViewProps {
   onBack: () => void;
@@ -47,11 +48,9 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
     setExpandedId((prev) => (prev === id ? null : id));
   };
 
-  const handleCopySupportEmail = () => {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      navigator.clipboard.writeText(SUPPORT_EMAIL).catch(() => {});
-    }
-    showToast(`Copied ${SUPPORT_EMAIL}`);
+  const handleCopySupportEmail = async () => {
+    const copied = await copyTextToClipboard(SUPPORT_EMAIL);
+    showToast(copied ? `Copied ${SUPPORT_EMAIL}` : `Email: ${SUPPORT_EMAIL}`);
   };
 
   return (

@@ -22,6 +22,7 @@ import {
   normalizeExternalHttpUrl,
   RECIPE_GALLERY_OPTIONS,
 } from '../../utils/recipeMedia';
+import { openExternalUrlOnNative } from '../../utils/openExternalUrl';
 
 interface CoachRecipeDetailViewProps {
   recipe: CoachRecipeItem;
@@ -481,6 +482,7 @@ export function CoachRecipeDetailView({
                   href={safeYoutubeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) => openExternalUrlOnNative(e, safeYoutubeUrl)}
                   className="rounded-2xl bg-surface-container-low border border-outline-variant/80 px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-surface-container transition-colors group"
                 >
                   <div className="flex items-center gap-3 min-w-0">

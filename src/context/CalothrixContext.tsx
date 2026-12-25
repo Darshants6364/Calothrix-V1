@@ -30,7 +30,7 @@ import {
   type VerifiedAccountContext,
   type VerifiedSubscriptionSummary,
 } from '../utils/authArchitecture';
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
@@ -1395,6 +1395,7 @@ interface CalothrixContextValue {
   // Global overlays & feedback
   plusSheetOpen: boolean;
   setPlusSheetOpen: (open: boolean) => void;
+  registerBackHandler: (handler: () => boolean) => () => void;
   mealModalTitle: string;
   mealModalSlot: MealSlot | null;
   mealModalMode: QuickActionMode;
@@ -3854,6 +3855,17 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     stripOAuthParamsFromUrl();
   };
 
+  const backHandlersRef = useRef<Array<() => boolean>>([]);
+  const registerBackHandler = useCallback((handler: () => boolean) => {
+    backHandlersRef.current.push(handler);
+    return () => {
+      const idx = backHandlersRef.current.lastIndexOf(handler);
+      if (idx !== -1) {
+        backHandlersRef.current.splice(idx, 1);
+      }
+    };
+  }, []);
+
   const backStateRef = useRef({
     plusSheetOpen,
     profileOpen,
@@ -3904,12 +3916,17 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         setPlusSheetOpen(false);
         return;
       }
-      if (s.profileOpen) {
-        setProfileOpen(false);
-        return;
-      }
       if (s.proModalOpen) {
         setProModalOpen(false);
+        return;
+      }
+      for (let i = backHandlersRef.current.length - 1; i >= 0; i -= 1) {
+        if (backHandlersRef.current[i]()) {
+          return;
+        }
+      }
+      if (s.profileOpen) {
+        setProfileOpen(false);
         return;
       }
       if (!s.isAuthenticated) {
@@ -4201,6 +4218,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     setTodayTrainerOpen,
     plusSheetOpen,
     setPlusSheetOpen,
+    registerBackHandler,
     mealModalTitle,
     mealModalSlot,
     mealModalMode,
@@ -4264,4 +4282,15 @@ export function useCalothrix() {
     throw new Error('useCalothrix must be used inside CalothrixProvider');
   }
   return ctx;
+}
+
+export function useAndroidBackHandler(enabled: boolean, onBack: () => boolean | void) {
+  const { registerBackHandler } = useCalothrix();
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+
+  useEffect(() => {
+    if (!enabled) return;
+    return registerBackHandler(() => onBackRef.current() !== false);
+  }, [enabled, registerBackHandler]);
 }
