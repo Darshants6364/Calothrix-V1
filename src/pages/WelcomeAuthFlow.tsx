@@ -456,9 +456,9 @@ export function WelcomeAuthFlow() {
   // Default Starting View: Welcome (Calothrix — Welcome)
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col pt-[max(3.25rem,calc(env(safe-area-inset-top)+1.5rem))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pt-14 sm:pb-6">
+      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col pt-[max(4rem,calc(env(safe-area-inset-top)+2rem))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:pt-16 sm:pb-6">
         {/* Top Brand Header */}
-        <header className="flex flex-col items-center gap-0.5 px-5 pt-1 pb-2 shrink-0">
+        <header className="flex flex-col items-center gap-0.5 px-5 pt-2 pb-2 shrink-0">
           <span className="font-label text-sm font-semibold text-on-surface-variant">
             Welcome to
           </span>
@@ -470,7 +470,7 @@ export function WelcomeAuthFlow() {
         </header>
 
         {/* Horizontal Peek Carousel */}
-        <div className="flex flex-col gap-2 my-auto py-3">
+        <div className="flex flex-col gap-2 mt-auto mb-4 pt-4 pb-1">
           <div
             ref={carouselRef}
             onScroll={handleCarouselScroll}
@@ -479,7 +479,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 1: Lifestyle Photo + Protein 7-Day Overlay */}
             <article
               data-slide="0"
-              className="snap-center shrink-0 w-[min(308px,80vw)] h-[clamp(264px,46dvh,408px)] rounded-3xl overflow-hidden relative bg-gradient-to-br from-surface-container-high via-surface-container to-primary/20 border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(308px,80vw)] h-[clamp(250px,43dvh,388px)] rounded-3xl overflow-hidden relative bg-gradient-to-br from-surface-container-high via-surface-container to-primary/20 border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/gym_duo_taking_rest_7a667cec.jpeg"
@@ -531,7 +531,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 2: Actual Home Screen Preview */}
             <article
               data-slide="1"
-              className="snap-center shrink-0 w-[min(308px,80vw)] h-[clamp(264px,46dvh,408px)] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)] flex items-end justify-center pt-5 px-6"
+              className="snap-center shrink-0 w-[min(308px,80vw)] h-[clamp(250px,43dvh,388px)] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)] flex items-end justify-center pt-5 px-6"
             >
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
@@ -559,7 +559,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 3: AI Photo Food Scanning */}
             <article
               data-slide="2"
-              className="snap-center shrink-0 w-[min(308px,80vw)] h-[clamp(264px,46dvh,408px)] rounded-3xl overflow-hidden relative bg-primary border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(308px,80vw)] h-[clamp(250px,43dvh,388px)] rounded-3xl overflow-hidden relative bg-primary border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
@@ -598,7 +598,7 @@ export function WelcomeAuthFlow() {
             {/* Slide 4: Trainer Connect Feature Photo */}
             <article
               data-slide="3"
-              className="snap-center shrink-0 w-[min(308px,80vw)] h-[clamp(264px,46dvh,408px)] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
+              className="snap-center shrink-0 w-[min(308px,80vw)] h-[clamp(250px,43dvh,388px)] rounded-3xl overflow-hidden relative bg-surface-container border border-outline-variant shadow-[0_8px_24px_rgba(20,22,25,0.08)]"
             >
               <img
                 src="/assets/aistudio/welcome_slide_4_coach_connected_523f7016.jpeg"

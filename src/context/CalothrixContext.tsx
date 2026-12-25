@@ -4084,6 +4084,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         options: {
           redirectTo: oauthRedirectUrl(),
           skipBrowserRedirect: isNative,
+          queryParams:
+            provider === 'Google'
+              ? { prompt: 'select_account' }
+              : undefined,
         },
       });
       if (error) throw error;

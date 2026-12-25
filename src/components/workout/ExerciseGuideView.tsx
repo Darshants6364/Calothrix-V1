@@ -632,7 +632,7 @@ export function ExerciseGuideView({
                           <img
                             src={thumb}
                             alt={alt.title}
-                            loading="eager"
+                            loading="lazy"
                             decoding="async"
                             onError={() =>
                               setFailedUrls((prev) => ({ ...prev, [thumb]: true }))

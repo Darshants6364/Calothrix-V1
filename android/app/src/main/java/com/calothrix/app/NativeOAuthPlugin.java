@@ -30,7 +30,7 @@ public class NativeOAuthPlugin extends Plugin {
         "com.google.android.apps.chrome"
     );
 
-    private static final long CANCEL_CHECK_DELAY_MS = 350L;
+    private static final long CANCEL_CHECK_DELAY_MS = 500L;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private Runnable pendingCancelCheck;
@@ -156,6 +156,12 @@ public class NativeOAuthPlugin extends Plugin {
         String incomingScheme = data.getScheme();
         if (incomingScheme == null || !incomingScheme.equalsIgnoreCase(activeCallbackScheme)) {
             return;
+        }
+        if ("com.calothrix.app".equals(activeCallbackScheme)) {
+            String incomingHost = data.getHost();
+            if (incomingHost == null || !"auth".equalsIgnoreCase(incomingHost)) {
+                return;
+            }
         }
 
         cancelPendingCheck();
