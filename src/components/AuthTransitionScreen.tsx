@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-
-const CALOTHRIX_APP_ICON_SRC = '/assets/aistudio/calotrix-macro-c-app-icon_1x_1e4fec73.png';
+import { CalothrixLogoMark } from './CalothrixLogoMark';
 
 interface AuthTransitionScreenProps {
   mode: 'oauth' | 'session';
@@ -79,13 +78,7 @@ export function AuthTransitionScreen({
     >
       <div className="w-full max-w-xs flex flex-col items-center text-center gap-4">
         <div className="w-12 h-12 rounded-2xl overflow-hidden bg-primary flex items-center justify-center shadow-[0_8px_20px_-8px_rgba(14,17,22,0.28)]">
-          <img
-            src={CALOTHRIX_APP_ICON_SRC}
-            alt="Calothrix"
-            loading="eager"
-            decoding="sync"
-            className="w-full h-full object-cover"
-          />
+          <CalothrixLogoMark className="w-full h-full block" />
         </div>
 
         <div className="flex flex-col items-center gap-1.5">
