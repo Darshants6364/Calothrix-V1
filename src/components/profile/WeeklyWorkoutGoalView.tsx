@@ -33,8 +33,10 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
       ? goals.trainingDays
       : DEFAULT_TRAINING_DAYS;
 
+  const formatDaysPerWeek = (n: number) => `${n} ${n === 1 ? 'day' : 'days'} / week`;
+
   const [daysPerWeekInput, setDaysPerWeekInput] = useState(
-    `${goals.weeklyWorkoutDays} days / week`
+    formatDaysPerWeek(goals.weeklyWorkoutDays)
   );
   const [durationInput, setDurationInput] = useState(`${goals.workoutMinutes} min`);
   const [burnInput, setBurnInput] = useState(`${goals.workoutBurnKcal} kcal`);
@@ -42,7 +44,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
 
   useEffect(() => {
     if (!isEditing) {
-      setDaysPerWeekInput(`${goals.weeklyWorkoutDays} days / week`);
+      setDaysPerWeekInput(formatDaysPerWeek(goals.weeklyWorkoutDays));
       setDurationInput(`${goals.workoutMinutes} min`);
       setBurnInput(`${goals.workoutBurnKcal} kcal`);
       setSplitInput(goals.preferredSplit ?? 'Push / Pull / Legs');
@@ -127,7 +129,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
               Weekly target
             </p>
             <h2 className="font-display text-[32px] leading-[36px] tracking-[-0.5px] font-bold text-on-surface tabular-nums">
-              {`${goals.weeklyWorkoutDays} days / week`}
+              {formatDaysPerWeek(goals.weeklyWorkoutDays)}
             </h2>
             <span className="mt-1 inline-flex items-center px-3.5 py-1.5 rounded-lg bg-surface border border-outline-variant font-title text-[15px] font-semibold text-brand-green tabular-nums">
               {`${doneCount} of ${goals.weeklyWorkoutDays} done`}
@@ -151,7 +153,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                       aria-label="Workouts per week"
                       className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
-                      <option value="1 days / week">1 day / week</option>
+                      <option value="1 day / week">1 day / week</option>
                       <option value="2 days / week">2 days / week</option>
                       <option value="3 days / week">3 days / week</option>
                       <option value="4 days / week">4 days / week</option>
@@ -166,7 +168,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                   </div>
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
-                    {`${goals.weeklyWorkoutDays} days / week`}
+                    {formatDaysPerWeek(goals.weeklyWorkoutDays)}
                   </span>
                 )}
               </div>

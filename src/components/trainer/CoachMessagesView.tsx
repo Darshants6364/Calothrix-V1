@@ -19,6 +19,7 @@ import {
 } from '../../utils/activityFeed';
 import { TrainerAvatar } from '../TrainerAvatar';
 import type { TrainerProfile, TrainerRecipe, WorkoutPlan } from '../../types/calothrix';
+import { formatShortDateNoComma, formatShortDateTimeNoComma } from '../../utils/units';
 
 export type CoachFeedFilter = 'all' | 'recipe' | 'workout' | 'message';
 
@@ -124,10 +125,7 @@ export function CoachMessagesView({
         const date = new Date(row.created_at);
         const dayGroup: CoachFeedEntry['dayGroup'] =
           date >= todayStart ? 'Today' : date >= yesterdayStart ? 'Yesterday' : 'Earlier';
-        const timeLabel =
-          date.toLocaleDateString() +
-          ' · ' +
-          date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const timeLabel = formatShortDateTimeNoComma(date);
         const senderRole: 'coach' | 'user' = row.sender_id === userId ? 'user' : 'coach';
         const event = parseActivityMessage(row.body);
 
@@ -226,7 +224,7 @@ export function CoachMessagesView({
         id: `library-workout-${trainerWorkoutPlan.id}`,
         dayGroup,
         timeLabel: validUpdated
-          ? validUpdated.toLocaleDateString()
+          ? formatShortDateNoComma(validUpdated)
           : `${activeDays.length} days / wk`,
         kind: 'workout',
         badgeLabel: 'Workout Plan Assigned',

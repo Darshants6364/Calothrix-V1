@@ -1828,7 +1828,7 @@ export function CoachClientDetailView({
                   type="button"
                   onClick={() => setPickerSearch('')}
                   aria-label="Clear search"
-                  className="absolute right-1.5 w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
+                  className="absolute right-1 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>

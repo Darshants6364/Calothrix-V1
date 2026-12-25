@@ -175,14 +175,14 @@ export function CoachInviteClientsView({
 
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
-      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-[#F4F6F9] lg:bg-transparent flex flex-col relative">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-xl mx-auto bg-[#F4F6F9] lg:bg-transparent flex flex-col relative">
         {/* Contextual Header */}
         <header className="sticky top-0 z-20 bg-[#F4F6F9]/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <div className="justify-self-start">
             <button
               type="button"
               onClick={onBack}
-              aria-label="Back to profile"
+              aria-label="Back"
               className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
@@ -249,7 +249,7 @@ export function CoachInviteClientsView({
                   type="button"
                   disabled={!hasInviteCode}
                   onClick={() => setShowQrView((v) => !v)}
-                  className="shrink-0 min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
+                  className="shrink-0 min-h-10 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
                 >
                   {showQrView ? (
                     <>

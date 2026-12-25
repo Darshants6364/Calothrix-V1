@@ -437,7 +437,7 @@ export function ShareWorkoutModal({
                           VOLUME
                         </span>
                         <span className="font-headline text-[20px] leading-tight font-bold tracking-tight tabular-nums">
-                          {totalVolumeKg.toLocaleString()} kg
+                          {formatWeight(totalVolumeKg, weightUnit, 0)}
                         </span>
                       </div>
                     </div>

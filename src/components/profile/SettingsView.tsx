@@ -7,7 +7,7 @@ interface SettingsViewProps {
 }
 
 export function SettingsView({ onBack }: SettingsViewProps) {
-  const { userProfile, updateUserProfile, showToast } = useCalothrix();
+  const { userProfile, updateUserProfile, updateGoals, showToast } = useCalothrix();
 
   const measurementSystem =
     userProfile.units === 'imperial' ? 'Imperial (lb, oz)' : 'Metric (kg, ml)';
@@ -60,6 +60,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                     onClick={() => {
                       if (userProfile.units !== 'metric') {
                         updateUserProfile({ units: 'metric' });
+                        updateGoals({ hydrationUnit: 'Milliliters (ml)' });
                         showToast('Measurement system: Metric (kg, ml)');
                       }
                     }}
@@ -77,6 +78,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                     onClick={() => {
                       if (userProfile.units !== 'imperial') {
                         updateUserProfile({ units: 'imperial' });
+                        updateGoals({ hydrationUnit: 'Fluid ounces (oz)' });
                         showToast('Measurement system: Imperial (lb, oz)');
                       }
                     }}

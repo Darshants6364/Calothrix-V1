@@ -166,7 +166,9 @@ export function TodayPage() {
   const burnPct = Math.min(100, Math.round((todayBurn / safeWorkoutBurnKcal) * 100));
   const workoutRingOffset = (314.16 * (1 - Math.min(1, completedWorkoutDays / safeWeeklyWorkoutDays))).toFixed(2);
 
-  const useOz = userProfile.units === 'imperial';
+  const useOz = goals.hydrationUnit
+    ? goals.hydrationUnit === 'Fluid ounces (oz)'
+    : userProfile.units === 'imperial';
   const waterRatio = Math.min(1, activeWaterDay.ml / safeWaterGoalMl);
   const waterPct = Math.round(waterRatio * 100);
   const waterLiters = (activeWaterDay.ml / 1000).toFixed(2);
@@ -409,7 +411,7 @@ export function TodayPage() {
         <button
           type="button"
           onClick={() => navigateTo('activity', { activityTab: 'volume', todaySlide: 1 })}
-          className="font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+          className="min-h-[36px] px-2 -mr-2 rounded-full inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface shrink-0"
         >
           Open activity
         </button>
@@ -805,7 +807,7 @@ export function TodayPage() {
                   aria-selected={isActive}
                   aria-label={label}
                   onClick={() => scrollToSlide(idx)}
-                  className="min-h-[38px] min-w-[28px] px-1.5 flex items-center justify-center"
+                  className="min-h-[44px] min-w-[36px] px-1.5 flex items-center justify-center"
                 >
                   <span
                     className={`h-2 rounded-full transition-all duration-150 ${
@@ -1107,7 +1109,7 @@ export function TodayPage() {
                           type="button"
                           onClick={() => setCalYearPageEnd((y) => Math.max(1977, y - 8))}
                           aria-label="Earlier years"
-                          className="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface hover:bg-surface-container-low"
+                          className="inline-flex items-center justify-center w-10 h-10 rounded-full text-on-surface hover:bg-surface-container-low"
                         >
                           <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -1118,7 +1120,7 @@ export function TodayPage() {
                             setCalYearPageEnd((y) => Math.min(todayDate.getFullYear(), y + 8))
                           }
                           aria-label="Later years"
-                          className={`inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors ${
+                          className={`inline-flex items-center justify-center w-10 h-10 rounded-full transition-colors ${
                             calYearPageEnd >= todayDate.getFullYear()
                               ? 'text-on-surface-variant/30 cursor-default'
                               : 'text-on-surface hover:bg-surface-container-low'
@@ -1250,7 +1252,7 @@ export function TodayPage() {
                           setSelectedDateISO(cellISO);
                           setCalendarOpen(false);
                         }}
-                        className={`w-9 h-9 mx-auto rounded-full flex items-center justify-center text-sm tabular-nums transition-colors ${
+                        className={`w-10 h-10 mx-auto rounded-full flex items-center justify-center text-sm tabular-nums transition-colors ${
                           isSelected
                             ? 'bg-brand-blue text-on-primary font-semibold'
                             : isFutureCell

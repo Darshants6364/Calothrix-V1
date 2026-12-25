@@ -498,13 +498,7 @@ export function ProgressPage() {
       </div>
 
       {/* Main Content */}
-      <main
-        className={`flex-1 w-full max-w-md lg:max-w-5xl mx-auto px-4 sm:px-5 lg:px-8 pt-4 lg:pb-12 ${
-          activeSection === 'photos'
-            ? 'pb-[max(1.5rem,env(safe-area-inset-bottom))]'
-            : 'pb-[calc(6.75rem+env(safe-area-inset-bottom))]'
-        }`}
-      >
+      <main className="flex-1 w-full max-w-md lg:max-w-5xl mx-auto px-4 sm:px-5 lg:px-8 pt-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-12">
         {/* OVERVIEW TAB */}
         {activeSection === 'overview' && (
           <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4 items-start">
@@ -579,20 +573,31 @@ export function ProgressPage() {
                       <div className="font-label text-[11px] font-medium text-on-surface-variant">
                         Change
                       </div>
-                      {overviewDelta !== null ? (
-                        <div
-                          className={`font-title text-[15px] font-semibold tabular-nums flex items-center gap-1 ${
-                            overviewDelta <= 0 ? 'text-brand-green' : 'text-brand-coral'
-                          }`}
-                        >
-                          {overviewDelta <= 0 ? (
-                            <ArrowDownRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                          ) : (
-                            <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                          )}
-                          <span>{fmtWt(Math.abs(overviewDelta))}</span>
-                        </div>
-                      ) : (
+                      {overviewDelta !== null ? (() => {
+                        const isGainGoal =
+                          goals.weightGoalType === 'Gain weight' ||
+                          goals.calorieGoalType === 'Muscle gain' ||
+                          (goals.weightGoalKg !== null &&
+                            startWeightKg !== null &&
+                            goals.weightGoalKg > startWeightKg);
+                        const isFavorable = isGainGoal
+                          ? overviewDelta >= 0
+                          : overviewDelta <= 0;
+                        return (
+                          <div
+                            className={`font-title text-[15px] font-semibold tabular-nums flex items-center gap-1 ${
+                              isFavorable ? 'text-brand-green' : 'text-brand-coral'
+                            }`}
+                          >
+                            {overviewDelta <= 0 ? (
+                              <ArrowDownRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            )}
+                            <span>{fmtWt(Math.abs(overviewDelta))}</span>
+                          </div>
+                        );
+                      })() : (
                         <div className="font-title text-[15px] font-semibold text-on-surface-variant">
                           Not set
                         </div>

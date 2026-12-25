@@ -1357,6 +1357,9 @@ export function AddFoodPage() {
                               <img
                                 src={activeLibraryMeta.imageSrc}
                                 alt={activeLibraryMeta.imageAlt}
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
                                 className="w-32 h-32 object-contain mix-blend-multiply"
                               />
                               <div className="flex flex-col items-center gap-1 max-w-[290px]">
@@ -1492,6 +1495,9 @@ export function AddFoodPage() {
                               <img
                                 src="/assets/illustrations/connect-trainer.png"
                                 alt="Connect with your personal trainer illustration"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
                                 className="w-32 h-32 object-contain mix-blend-multiply"
                               />
                               <div className="flex flex-col items-center gap-1 max-w-[300px]">
@@ -1516,6 +1522,9 @@ export function AddFoodPage() {
                               <img
                                 src="/assets/illustrations/trainer-recipes-empty.png"
                                 alt="No trainer recipes available yet"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
                                 className="w-32 h-32 object-contain mix-blend-multiply"
                               />
                               <div className="flex flex-col items-center gap-1 max-w-[300px]">
@@ -1537,6 +1546,9 @@ export function AddFoodPage() {
                           <img
                             src={activeLibraryMeta.imageSrc}
                             alt={activeLibraryMeta.imageAlt}
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
                             className="w-32 h-32 object-contain mix-blend-multiply"
                           />
                           <div className="flex flex-col items-center gap-1 max-w-[290px]">
@@ -1591,7 +1603,7 @@ export function AddFoodPage() {
                               onClick={disconnectTrainer}
                               aria-label="Disconnect trainer"
                               title="Disconnect trainer"
-                              className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface-container-low active:scale-95 transition-colors"
+                              className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface-container-low active:scale-95 transition-colors"
                             >
                               <UserMinus className="w-4 h-4" aria-hidden="true" />
                             </button>

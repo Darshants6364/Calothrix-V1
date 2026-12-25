@@ -26,6 +26,7 @@ import { parseSetsCount } from '../components/workout/exerciseCatalog';
 import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { MealSlot, TrainerRecipe, WorkoutPlanExercise } from '../types/calothrix';
 import { normalizeExternalHttpUrl } from '../utils/recipeMedia';
+import { getWeightUnit, kgToUnit } from '../utils/units';
 
 type TrainerHubTab = 'workouts' | 'recipes';
 
@@ -329,6 +330,7 @@ export function TrainerHubPage() {
         focusHeadline={selectedPlanDay.focus}
         trackedExercises={trackedExercises}
         userGender={userProfile.gender}
+        weightUnit={getWeightUnit(userProfile.units)}
         onBack={() => setActiveSessionOpen(false)}
         onFinish={(summary) => {
           logWorkoutSession(summary);
@@ -760,7 +762,13 @@ export function TrainerHubPage() {
                               {ex.setsReps}
                             </span>
                             <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
-                              {ex.weightKg ? `${ex.weightKg} kg` : 'BW'}
+                              {ex.weightKg
+                                ? (() => {
+                                    const u = getWeightUnit(userProfile.units);
+                                    const val = u === 'lb' ? Math.round(kgToUnit(ex.weightKg, 'lb')) : ex.weightKg;
+                                    return `${val} ${u}`;
+                                  })()
+                                : 'BW'}
                             </span>
                           </div>
                         </button>
@@ -903,7 +911,7 @@ export function TrainerHubPage() {
                               type="button"
                               onClick={() => handleQuickLogRecipe(recipe)}
                               aria-label={`Add ${recipe.name} to ${getSlotLabel(slot)}`}
-                              className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                              className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                 isJustAdded
                                   ? 'bg-primary text-brand-lime border border-primary'
                                   : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-primary hover:text-on-primary hover:border-primary'

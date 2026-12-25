@@ -187,6 +187,7 @@ export function WorkoutPage() {
         focusHeadline={focusHeadline}
         trackedExercises={trackedExercises}
         userGender={userProfile.gender}
+        weightUnit={weightUnit}
         onBack={() => setWorkoutSubView('setup')}
         onFinish={(summary) => {
           logWorkoutSession({
@@ -636,7 +637,7 @@ export function WorkoutPage() {
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Header */}
         <header className="sticky top-0 z-20 bg-surface/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
-          <h1 className="font-headline text-2xl leading-[30px] tracking-[-0.25px] font-bold text-on-surface">
+          <h1 className="font-headline text-[28px] leading-[34px] tracking-[-0.25px] font-bold text-on-surface">
             Workout
           </h1>
           <button
@@ -649,7 +650,7 @@ export function WorkoutPage() {
             }
             className="inline-flex items-center gap-1 px-3.5 py-2 min-h-[40px] rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold"
           >
-            <span>Active plan</span>
+            <span>Activity</span>
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </button>
         </header>
@@ -674,7 +675,7 @@ export function WorkoutPage() {
                 className="flex flex-col items-center gap-1 py-0.5 group"
               >
                 <span className="font-label text-[11px] font-medium leading-[14px] text-on-surface-variant">
-                  {d.weekdayShort}
+                  {d.weekdayShort.charAt(0)}
                 </span>
                 <span className="w-9 h-9 rounded-full flex items-center justify-center font-mono text-xs font-semibold tabular-nums transition-colors border border-dashed border-surface-container-highest text-on-surface-variant/60 group-hover:border-outline-variant group-hover:text-on-surface">
                   {d.dayNum}

@@ -736,7 +736,7 @@ export function CoachCreateRecipeView({
                         type="button"
                         disabled={uploadingPhoto}
                         onClick={() => photoInputRef.current?.click()}
-                        className="min-h-9 px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary transition-colors whitespace-nowrap shrink-0"
+                        className="min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary transition-colors whitespace-nowrap shrink-0"
                       >
                         {uploadingPhoto ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -749,7 +749,7 @@ export function CoachCreateRecipeView({
                         type="button"
                         onClick={() => setPhotoToolsOpen((v) => !v)}
                         aria-expanded={photoToolsOpen}
-                        className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0"
+                        className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0"
                       >
                         <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Gallery / URL</span>
@@ -798,6 +798,9 @@ export function CoachCreateRecipeView({
                               src={opt.url}
                               alt={opt.label}
                               referrerPolicy="no-referrer"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                              }}
                               className="w-full h-full object-cover"
                             />
                           </button>

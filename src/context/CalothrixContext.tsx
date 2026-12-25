@@ -1,6 +1,7 @@
 import { rememberOnboarding, restoreOnboarding, clearOnboarding } from '../services/pendingOnboarding';
 import { backend, clearMediaCache, supabase, errorText, flushState, getNetwork, loadState, saveState, sendMessage, unpackMedia, uploadPrivate, useRemoteList } from '../services/supabase';
 import { encodeActivityMessage, isUuid, type ActivityEventPayload } from '../utils/activityFeed';
+import { formatShortDateNoComma } from '../utils/units';
 import {
   activateMemberRole,
   clearPortalIntent,
@@ -639,6 +640,20 @@ export function buildWeekDays(weekSunday: Date, today: Date): DaySummary[] {
   });
 }
 
+const WEEKDAYS_LONG = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+function formatWeightDateLabel(d: Date): string {
+  return `${WEEKDAYS_LONG[d.getDay()]} ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 function buildSeedWeightEntries(today: Date): WeightEntry[] {
   const weights = [68.5, 68.8, 69.4, 70.1, 70.9, 72.0];
   const photos = [true, false, true, false, true, false];
@@ -647,12 +662,7 @@ function buildSeedWeightEntries(today: Date): WeightEntry[] {
     return {
       id: `w-${idx + 1}`,
       dateISO: toISODate(d),
-      dateLabel: d.toLocaleDateString('en-GB', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }),
+      dateLabel: formatWeightDateLabel(d),
       shortDate: `${d.getDate()}/${d.getMonth() + 1}`,
       weight,
       hasPhoto: photos[idx],
@@ -1472,6 +1482,7 @@ type AuthOptions = {
   portal?: PortalKind;
   intent?: PortalIntentKind;
   coachInfo?: Partial<CoachProfileInfo>;
+  country?: string;
   gender?: UserProfile['gender'];
   height?: string;
   units?: UserProfile['units'];
@@ -2614,13 +2625,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   }, [store.weightEntries]);
 
   const addWeightEntry = (weight: number, dateISO: string, photoDataUrl?: string) => {
-    const dObj = new Date(`${dateISO}T12:00:00`);
-    const dateLabel = dObj.toLocaleDateString('en-GB', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
+    const dObj = parseISODate(dateISO);
+    const dateLabel = formatWeightDateLabel(dObj);
     const shortDate = `${dObj.getDate()}/${dObj.getMonth() + 1}`;
     const entry: WeightEntry = {
       id: `w-${Date.now()}`,
@@ -2910,22 +2916,26 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       goals: { ...base.goals, ...options.goalsPatch },
       weightEntries:
         typeof options.weightKg === 'number' && Number.isFinite(options.weightKg) && options.weightKg > 0
-          ? [
-              {
-                id: crypto.randomUUID(),
-                dateISO: base.lastTodayISO!,
-                dateLabel: new Date().toLocaleDateString(),
-                shortDate: new Date().toLocaleDateString(),
-                weight: options.weightKg,
-                hasPhoto: false,
-              },
-            ]
+          ? (() => {
+              const now = new Date();
+              return [
+                {
+                  id: crypto.randomUUID(),
+                  dateISO: base.lastTodayISO!,
+                  dateLabel: formatShortDateNoComma(now),
+                  shortDate: `${now.getDate()} ${MONTHS_SHORT[now.getMonth()]}`,
+                  weight: options.weightKg,
+                  hasPhoto: false,
+                },
+              ];
+            })()
           : [],
       userProfile: {
         ...base.userProfile!,
         email,
         name,
         handle: `@${name.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`,
+        ...(options.country ? { country: options.country } : {}),
         ...(options.gender ? { gender: options.gender } : {}),
         ...(options.units ? { units: options.units } : {}),
         ...(options.height ? { height: options.height } : {}),
@@ -3672,16 +3682,19 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     const email = ctx.email || current.userProfile?.email || options.email || '';
     const baseWeightEntries =
       typeof options.weightKg === 'number' && Number.isFinite(options.weightKg) && options.weightKg > 0
-        ? [
-            {
-              id: crypto.randomUUID(),
-              dateISO: current.lastTodayISO ?? todayISO,
-              dateLabel: new Date().toLocaleDateString(),
-              shortDate: new Date().toLocaleDateString(),
-              weight: options.weightKg,
-              hasPhoto: false,
-            },
-          ]
+        ? (() => {
+            const now = new Date();
+            return [
+              {
+                id: crypto.randomUUID(),
+                dateISO: current.lastTodayISO ?? todayISO,
+                dateLabel: formatShortDateNoComma(now),
+                shortDate: `${now.getDate()} ${MONTHS_SHORT[now.getMonth()]}`,
+                weight: options.weightKg,
+                hasPhoto: false,
+              },
+            ];
+          })()
         : current.weightEntries;
 
     const next: CalothrixStoreState = {
@@ -3693,6 +3706,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         email,
         name: resolvedName,
         handle: `@${resolvedName.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`,
+        ...(options.country ? { country: options.country } : {}),
         ...(options.gender ? { gender: options.gender } : {}),
         ...(options.units ? { units: options.units } : {}),
         ...(options.height ? { height: options.height } : {}),

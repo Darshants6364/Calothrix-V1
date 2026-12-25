@@ -49,6 +49,7 @@ export function ActivityPage() {
     completedWorkoutDays,
     activityReturnPage,
     navigateTo,
+    userProfile,
   } = useCalothrix();
 
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -867,23 +868,28 @@ export function ActivityPage() {
               {days.map((d) => {
                 const m = workoutMinutesByDate[d.dateISO] ?? 0;
                 const isSelected = d.dateISO === selectedDateISO;
+                const isFuture = d.dateISO > todayISO;
                 return (
                   <button
                     key={d.dateISO}
                     type="button"
+                    disabled={isFuture}
                     onClick={() => {
+                      if (isFuture) return;
                       setSelectedDateISO(d.dateISO);
                       setCalendarOpen(false);
                     }}
                     className={`h-12 rounded-xl flex flex-col items-center justify-center transition-colors ${
                       isSelected
                         ? 'bg-primary text-on-primary'
+                        : isFuture
+                        ? 'border border-outline-variant/50 bg-surface text-on-surface-variant/40 cursor-default'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
                     }`}
                   >
                     <span className="font-mono text-xs font-semibold tabular-nums">{d.dayNum}</span>
-                    <span className={`font-label text-[10px] ${isSelected ? 'opacity-80' : 'text-on-surface-variant'}`}>
-                      {m > 0 ? `${m}m` : 'Rest'}
+                    <span className={`font-label text-[10px] ${isSelected ? 'opacity-80' : isFuture ? 'text-on-surface-variant/40' : 'text-on-surface-variant'}`}>
+                      {isFuture ? '—' : m > 0 ? `${m}m` : 'Rest'}
                     </span>
                   </button>
                 );
@@ -952,7 +958,11 @@ export function ActivityPage() {
               />
               <input
                 type="text"
-                placeholder="Current best (e.g. 24 kg × 10 reps)"
+                placeholder={
+                  userProfile.units === 'imperial'
+                    ? 'Current best (e.g. 55 lb × 10 reps)'
+                    : 'Current best (e.g. 24 kg × 10 reps)'
+                }
                 value={customExBest}
                 onChange={(e) => setCustomExBest(e.target.value)}
                 className="w-full rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"

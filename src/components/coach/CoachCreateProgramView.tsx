@@ -325,7 +325,7 @@ export function CoachCreateProgramView({
                   type="button"
                   onClick={() => setWorkoutSearch('')}
                   aria-label="Clear search"
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant absolute right-1.5"
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant absolute right-1"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -500,7 +500,7 @@ export function CoachCreateProgramView({
                   type="button"
                   onClick={() => setMealSearch('')}
                   aria-label="Clear search"
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant absolute right-1.5"
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant absolute right-1"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -609,6 +609,9 @@ export function CoachCreateProgramView({
                               src={resolvedM.imageUrl}
                               alt={resolvedM.title}
                               referrerPolicy="no-referrer"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                              }}
                               className="w-8 h-8 rounded-lg object-cover border border-outline-variant/70 shrink-0"
                             />
                           ) : null;
@@ -855,7 +858,7 @@ export function CoachCreateProgramView({
                   type="button"
                   onClick={() => setClientSearch('')}
                   aria-label="Clear client search"
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant absolute right-1.5"
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant absolute right-1"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>

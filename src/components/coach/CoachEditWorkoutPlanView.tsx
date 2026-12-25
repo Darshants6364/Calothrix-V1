@@ -1114,7 +1114,7 @@ export function CoachEditWorkoutPlanView({
                   type="button"
                   onClick={() => setAiPanelOpen(false)}
                   aria-label="Close AI panel"
-                  className="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center shrink-0"
+                  className="w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -1393,7 +1393,7 @@ export function CoachEditWorkoutPlanView({
                             disabled={idx === 0}
                             onClick={() => handleMoveExercise(idx, -1)}
                             aria-label={`Move ${ex.name} up`}
-                            className="w-6 h-4 flex items-center justify-center text-on-surface-variant hover:text-on-surface disabled:opacity-25"
+                            className="w-9 min-h-[28px] flex items-center justify-center text-on-surface-variant hover:text-on-surface disabled:opacity-25"
                           >
                             <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
@@ -1402,7 +1402,7 @@ export function CoachEditWorkoutPlanView({
                             disabled={idx === activeDay.exercises.length - 1}
                             onClick={() => handleMoveExercise(idx, 1)}
                             aria-label={`Move ${ex.name} down`}
-                            className="w-6 h-4 flex items-center justify-center text-on-surface-variant hover:text-on-surface disabled:opacity-25"
+                            className="w-9 min-h-[28px] flex items-center justify-center text-on-surface-variant hover:text-on-surface disabled:opacity-25"
                           >
                             <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
@@ -1463,7 +1463,7 @@ export function CoachEditWorkoutPlanView({
                           type="button"
                           onClick={() => handleRemoveExercise(ex.id)}
                           aria-label={`Remove ${ex.name}`}
-                          className="w-9 h-9 rounded-lg text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center shrink-0 transition-colors"
+                          className="w-10 h-10 rounded-lg text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center shrink-0 transition-colors"
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>

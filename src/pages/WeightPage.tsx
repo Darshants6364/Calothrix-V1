@@ -372,17 +372,27 @@ export function WeightPage() {
           </div>
 
           <div className="flex flex-col items-start px-2.5 sm:px-3 min-w-0">
-            <span
-              className={`font-title text-[15px] sm:text-lg font-semibold tabular-nums whitespace-nowrap ${
-                diffKg === null
-                  ? 'text-on-surface-variant'
-                  : diffKg <= 0
-                  ? 'text-brand-green'
-                  : 'text-brand-coral'
-              }`}
-            >
-              {diffKg !== null ? formatSignedWeightDelta(diffKg, weightUnit) : 'Not set'}
-            </span>
+            {(() => {
+              const isGainGoal =
+                goals.weightGoalType === 'Gain weight' ||
+                goals.calorieGoalType === 'Muscle gain' ||
+                (goalKg !== null && startKg !== null && goalKg > startKg);
+              const isOnGoalDirection =
+                diffKg === null ? false : isGainGoal ? diffKg >= 0 : diffKg <= 0;
+              return (
+                <span
+                  className={`font-title text-[15px] sm:text-lg font-semibold tabular-nums whitespace-nowrap ${
+                    diffKg === null
+                      ? 'text-on-surface-variant'
+                      : isOnGoalDirection
+                      ? 'text-brand-green'
+                      : 'text-brand-coral'
+                  }`}
+                >
+                  {diffKg !== null ? formatSignedWeightDelta(diffKg, weightUnit) : 'Not set'}
+                </span>
+              );
+            })()}
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1 truncate max-w-full">
               {diffPct !== null ? `Change (${sign}${diffPct}%)` : 'Change'}
             </span>

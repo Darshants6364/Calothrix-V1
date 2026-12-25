@@ -30,6 +30,12 @@ import {
 } from './exerciseCatalog';
 import { ExerciseGuideView, MovementDiagramFallback } from './ExerciseGuideView';
 import { ShareWorkoutModal } from './ShareWorkoutModal';
+import {
+  formatWeight,
+  kgToUnit,
+  unitToKg,
+  type WeightUnit,
+} from '../../utils/units';
 
 interface ActiveSessionViewProps {
   day: WorkoutPlanDay;
@@ -38,6 +44,7 @@ interface ActiveSessionViewProps {
   focusHeadline: string;
   trackedExercises: TrackedExercise[];
   userGender?: 'Male' | 'Female' | 'Other';
+  weightUnit?: WeightUnit;
   onBack: () => void;
   onFinish: (summary: {
     name: string;
@@ -159,6 +166,18 @@ function formatKg(val: number): string {
   return Number.isInteger(val) ? String(val) : val.toFixed(1);
 }
 
+function toDisplayWeight(kg: number, unit: WeightUnit): number {
+  if (unit === 'lb') {
+    return Math.round(kgToUnit(kg, 'lb'));
+  }
+  return Number(kg.toFixed(1));
+}
+
+function formatDisplayWeight(kg: number, unit: WeightUnit): string {
+  const val = toDisplayWeight(kg, unit);
+  return formatKg(val);
+}
+
 function formatTimerMMSS(totalSeconds: number): string {
   const mins = Math.floor(totalSeconds / 60);
   const secs = totalSeconds % 60;
@@ -247,6 +266,7 @@ export function ActiveSessionView({
   focusHeadline,
   trackedExercises,
   userGender = 'Male',
+  weightUnit = 'kg',
   onBack,
   onFinish,
 }: ActiveSessionViewProps) {
@@ -344,9 +364,9 @@ export function ActiveSessionView({
 
   useEffect(() => {
     if (!activeSet) return;
-    setWeightInput(activeSet.weightKg);
+    setWeightInput(toDisplayWeight(activeSet.weightKg, weightUnit));
     setRepsInput(activeSet.reps);
-  }, [activeSet?.id]);
+  }, [activeSet?.id, weightUnit]);
 
   // Rest countdown timer
   useEffect(() => {
@@ -479,11 +499,12 @@ export function ActiveSessionView({
     if (!currentExercise || !activeSet) return;
 
     const wasEditing = Boolean(editingSetId);
+    const committedKg = Number(unitToKg(weightInput, weightUnit).toFixed(2));
     const updatedSets = currentExercise.sets.map((s) =>
       s.id === activeSet.id
         ? {
             ...s,
-            weightKg: weightInput,
+            weightKg: committedKg,
             reps: repsInput,
             completed: true,
           }
@@ -696,6 +717,7 @@ export function ActiveSessionView({
           caloriesBurned={sessionStats.caloriesBurned}
           durationDisplay={durationDisplay}
           totalVolumeKg={sessionStats.totalVolumeKg}
+          weightUnit={weightUnit}
           exercisesCount={sessionStats.exercisesWorkedCount}
           setsCount={
             sessionStats.loggedSetsCount > 0
@@ -786,7 +808,7 @@ export function ActiveSessionView({
                   Volume
                 </span>
                 <span className="font-headline text-[18px] leading-6 font-bold text-on-surface tabular-nums">
-                  {sessionStats.totalVolumeKg.toLocaleString()} kg
+                  {formatWeight(sessionStats.totalVolumeKg, weightUnit, 0)}
                 </span>
               </div>
               <div className="rounded-2xl bg-surface-container-low p-3.5 flex flex-col gap-1">
@@ -822,7 +844,7 @@ export function ActiveSessionView({
                   <p className="font-label text-xs text-on-surface-variant font-normal truncate">
                     {sessionStats.bestLift.name} ·{' '}
                     {sessionStats.bestLift.weightKg > 0
-                      ? `${formatKg(sessionStats.bestLift.weightKg)} kg`
+                      ? `${formatDisplayWeight(sessionStats.bestLift.weightKg, weightUnit)} ${weightUnit}`
                       : `${sessionStats.bestLift.reps} reps`}
                   </p>
                 </div>
@@ -961,7 +983,7 @@ export function ActiveSessionView({
               {currentGroup.exercises.length === 1 ? 'exercise' : 'exercises'} ·{' '}
               {groupSetsDone} sets
               {groupVolume > 0
-                ? ` · ${Math.round(groupVolume).toLocaleString()} kg`
+                ? ` · ${formatWeight(groupVolume, weightUnit, 0)}`
                 : ''}
             </p>
           </section>
@@ -1098,13 +1120,13 @@ export function ActiveSessionView({
     if (targetEx) {
       const firstTargetSet = targetEx.sets[0];
       restUpNextLabel = firstTargetSet
-        ? `${targetEx.name} · Set 1 · ${formatKg(firstTargetSet.weightKg)} kg × ${firstTargetSet.reps}`
+        ? `${targetEx.name} · Set 1 · ${formatDisplayWeight(firstTargetSet.weightKg, weightUnit)} ${weightUnit} × ${firstTargetSet.reps}`
         : `${targetEx.name} · Set 1`;
     }
   } else {
     const nextPending = currentExercise.sets.find((s) => !s.completed);
     if (nextPending) {
-      restUpNextLabel = `Set ${nextPending.setNumber} · ${formatKg(nextPending.weightKg)} kg × ${nextPending.reps}`;
+      restUpNextLabel = `Set ${nextPending.setNumber} · ${formatDisplayWeight(nextPending.weightKg, weightUnit)} ${weightUnit} × ${nextPending.reps}`;
     }
   }
 
@@ -1149,7 +1171,7 @@ export function ActiveSessionView({
           <p className="font-label text-xs text-on-surface-variant font-normal">
             Target {currentExercise.setsReps} ·{' '}
             {currentExercise.lastTimeKg > 0
-              ? `last time ${formatKg(currentExercise.lastTimeKg)} kg`
+              ? `last time ${formatDisplayWeight(currentExercise.lastTimeKg, weightUnit)} ${weightUnit}`
               : 'bodyweight'}
           </p>
         </section>
@@ -1265,11 +1287,11 @@ export function ActiveSessionView({
                 type="button"
                 onClick={() => {
                   setEditingSetId(s.id);
-                  setWeightInput(s.weightKg);
+                  setWeightInput(toDisplayWeight(s.weightKg, weightUnit));
                   setRepsInput(s.reps);
                   setPhase('active-set');
                 }}
-                aria-label={`Edit set ${s.setNumber}: ${formatKg(s.weightKg)} kg by ${s.reps}`}
+                aria-label={`Edit set ${s.setNumber}: ${formatDisplayWeight(s.weightKg, weightUnit)} ${weightUnit} by ${s.reps}`}
                 className="h-7 pl-1 pr-2 rounded-full bg-surface-container-low border border-outline-variant flex items-center gap-1.5 hover:bg-surface-container active:scale-95 transition-all"
               >
                 <span className="w-[18px] h-[18px] rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
@@ -1279,7 +1301,7 @@ export function ActiveSessionView({
                   S{s.setNumber}
                 </span>
                 <span className="font-mono text-[11px] font-medium text-on-surface-variant tabular-nums">
-                  {formatKg(s.weightKg)}×{s.reps}
+                  {formatDisplayWeight(s.weightKg, weightUnit)}×{s.reps}
                 </span>
                 <Pencil className="w-2.5 h-2.5 text-outline shrink-0" aria-hidden="true" />
               </button>
@@ -1396,13 +1418,15 @@ export function ActiveSessionView({
                   {/* Weight Mini Widget */}
                   <div className="rounded-xl bg-surface-container-low px-2 py-1.5 flex flex-col items-center gap-1">
                     <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant leading-none">
-                      Weight (kg)
+                      Weight ({weightUnit})
                     </span>
                     <div className="w-full flex items-center justify-between gap-1">
                       <button
                         type="button"
                         onClick={() =>
-                          setWeightInput((prev) => Math.max(0, prev - 2.5))
+                          setWeightInput((prev) =>
+                            Math.max(0, prev - (weightUnit === 'lb' ? 5 : 2.5))
+                          )
                         }
                         aria-label="Decrease weight"
                         className="w-10 h-10 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
@@ -1414,7 +1438,9 @@ export function ActiveSessionView({
                       </span>
                       <button
                         type="button"
-                        onClick={() => setWeightInput((prev) => prev + 2.5)}
+                        onClick={() =>
+                          setWeightInput((prev) => prev + (weightUnit === 'lb' ? 5 : 2.5))
+                        }
                         aria-label="Increase weight"
                         className="w-10 h-10 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
@@ -1475,7 +1501,7 @@ export function ActiveSessionView({
                     {s.setNumber}
                   </span>
                   <span className="font-mono text-[11px] font-medium tabular-nums">
-                    {formatKg(s.weightKg)}×{s.reps}
+                    {formatDisplayWeight(s.weightKg, weightUnit)}×{s.reps}
                   </span>
                 </div>
               ))}

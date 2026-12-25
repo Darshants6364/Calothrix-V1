@@ -13,6 +13,7 @@ import { WeeklyWorkoutGoalView } from '../components/profile/WeeklyWorkoutGoalVi
 import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import { flushState } from '../services/supabase';
 import { hasDualPortalAccess } from '../utils/authArchitecture';
+import { formatShortDateNoComma } from '../utils/units';
 
 type ProfileSubView =
   | null
@@ -54,12 +55,18 @@ export function ProfilePage() {
       return '7-day free trial · View Annual & Monthly plans';
     }
     if (memberSubscription.status === 'trialing') {
-      return memberSubscription.trialEndsAt
-        ? `Free trial active · Ends ${new Date(memberSubscription.trialEndsAt).toLocaleDateString()}`
+      const formattedTrialEnd = memberSubscription.trialEndsAt
+        ? formatShortDateNoComma(memberSubscription.trialEndsAt)
+        : '';
+      return formattedTrialEnd
+        ? `Free trial active · Ends ${formattedTrialEnd}`
         : 'Free trial active · View plan details';
     }
-    return memberSubscription.currentPeriodEnd
-      ? `Active membership · Renews ${new Date(memberSubscription.currentPeriodEnd).toLocaleDateString()}`
+    const formattedRenewal = memberSubscription.currentPeriodEnd
+      ? formatShortDateNoComma(memberSubscription.currentPeriodEnd)
+      : '';
+    return formattedRenewal
+      ? `Active membership · Renews ${formattedRenewal}`
       : 'Active membership · Manage plan';
   })();
 

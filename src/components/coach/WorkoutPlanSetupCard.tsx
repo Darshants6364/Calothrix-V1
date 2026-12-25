@@ -169,7 +169,7 @@ export function WorkoutPlanSetupCard({
               key={g}
               type="button"
               onClick={() => onGoalChange(g)}
-              className={`min-h-8 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-9 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 goal === g
                   ? 'bg-primary text-on-primary'
                   : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'
@@ -191,7 +191,7 @@ export function WorkoutPlanSetupCard({
               key={d}
               type="button"
               onClick={() => onDaysPerWeekChange(d)}
-              className={`w-9 h-9 rounded-full font-mono text-xs font-semibold tabular-nums transition-colors ${
+              className={`w-10 h-10 rounded-full font-mono text-xs font-semibold tabular-nums transition-colors ${
                 daysPerWeek === d
                   ? 'bg-primary text-on-primary'
                   : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'
@@ -213,7 +213,7 @@ export function WorkoutPlanSetupCard({
               key={eq}
               type="button"
               onClick={() => onEquipmentChange(eq)}
-              className={`min-w-0 min-h-9 px-2 rounded-xl font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap truncate transition-colors ${
+              className={`min-w-0 min-h-10 px-2 rounded-xl font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap truncate transition-colors ${
                 equipment === eq
                   ? 'bg-primary text-on-primary'
                   : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'
@@ -235,7 +235,7 @@ export function WorkoutPlanSetupCard({
               key={mins}
               type="button"
               onClick={() => onSessionMinutesChange(mins)}
-              className={`min-w-0 min-h-9 px-1.5 rounded-xl font-mono text-[11px] sm:text-xs font-semibold tabular-nums whitespace-nowrap transition-colors ${
+              className={`min-w-0 min-h-10 px-1.5 rounded-xl font-mono text-[11px] sm:text-xs font-semibold tabular-nums whitespace-nowrap transition-colors ${
                 sessionMinutes === mins
                   ? 'bg-primary text-on-primary'
                   : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'

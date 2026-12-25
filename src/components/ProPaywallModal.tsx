@@ -5,6 +5,7 @@ import { CalothrixLogo } from './Icons';
 
 import { errorText } from '../services/supabase';
 import { hasDualPortalAccess } from '../utils/authArchitecture';
+import { formatShortDateNoComma } from '../utils/units';
 
 export function ProPaywallModal({ required = false }: { required?: boolean }) {
   const {
@@ -139,6 +140,9 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
             <img
               src="/assets/aistudio/paywall_rocket_illustration-Photoroom_31805624.png"
               alt="Calothrix nutrition rocket illustration"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
               className="w-full max-w-[170px] min-[380px]:max-w-[205px] sm:max-w-[240px] aspect-[4/3] object-contain mx-auto"
             />
 
@@ -285,7 +289,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                 {isPaidActive
                   ? memberSubscription.planLabel
                   : isTrialActive && memberSubscription.trialEndsAt
-                  ? `Trial ends ${new Date(memberSubscription.trialEndsAt).toLocaleDateString()}`
+                  ? `Trial ends ${formatShortDateNoComma(memberSubscription.trialEndsAt)}`
                   : 'Choose your plan'}
               </p>
             </div>
@@ -410,7 +414,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
             <button
               type="button"
               onClick={() => setStep('intro')}
-              className="min-h-[40px] px-4 py-2 rounded-full font-label text-sm font-semibold text-white hover:text-[#A1A6B0] transition-colors duration-100"
+              className="min-h-[44px] px-4 py-2 rounded-full font-label text-sm font-semibold text-white hover:text-[#A1A6B0] transition-colors duration-100"
             >
               Learn more
             </button>
@@ -421,7 +425,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                   <button
                     type="button"
                     onClick={() => void switchPortal('coach')}
-                    className="min-h-[40px] px-3 py-1.5 font-label text-xs font-semibold text-brand-lime hover:brightness-95 transition-colors duration-100"
+                    className="min-h-[44px] px-3 py-2 font-label text-xs font-semibold text-brand-lime hover:brightness-95 transition-colors duration-100"
                   >
                     Open Trainer Portal
                   </button>
@@ -429,7 +433,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                 <button
                   type="button"
                   onClick={() => void signOut()}
-                  className="min-h-[40px] px-3 py-1.5 font-label text-xs font-semibold text-white/80 hover:text-white transition-colors duration-100"
+                  className="min-h-[44px] px-3 py-2 font-label text-xs font-semibold text-white/80 hover:text-white transition-colors duration-100"
                 >
                   Sign out
                 </button>

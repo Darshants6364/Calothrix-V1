@@ -43,3 +43,41 @@ export function formatVolume(ml: number, useOz: boolean): string {
   }
   return `${ml.toLocaleString()} ml`;
 }
+
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+
+export function formatShortDateNoComma(input: Date | string): string {
+  let d: Date;
+  if (input instanceof Date) {
+    d = input;
+  } else if (/^\d{4}-\d{2}-\d{2}$/.test(input.trim())) {
+    const [y, m, day] = input.trim().split('-').map(Number);
+    d = new Date(y, m - 1, day);
+  } else {
+    d = new Date(input);
+  }
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getDate()} ${SHORT_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+export function formatShortDateTimeNoComma(input: Date | string): string {
+  const d = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(d.getTime())) return '';
+  const datePart = formatShortDateNoComma(d);
+  const timePart = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return `${datePart} · ${timePart}`;
+}
+

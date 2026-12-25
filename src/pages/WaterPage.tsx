@@ -9,6 +9,7 @@ const PRESET_SIPS_IMPERIAL = [6, 8, 16];
 
 export function WaterPage() {
   const {
+    todayISO,
     goals,
     updateGoals,
     waterDays,
@@ -20,7 +21,9 @@ export function WaterPage() {
     userProfile,
   } = useCalothrix();
 
-  const useOz = userProfile.units === 'imperial';
+  const useOz = goals.hydrationUnit
+    ? goals.hydrationUnit === 'Fluid ounces (oz)'
+    : userProfile.units === 'imperial';
   const [sipMl, setSipMl] = useState(250);
   const [sipOz, setSipOz] = useState(8);
   const [goalModalOpen, setGoalModalOpen] = useState(false);
@@ -128,6 +131,20 @@ export function WaterPage() {
       />
 
       <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4 lg:gap-6 max-w-md lg:max-w-4xl w-full mx-auto">
+        {activeWaterDay.dateISO !== todayISO && (
+          <div className="rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-2.5 flex items-center justify-between gap-3">
+            <span className="font-label text-xs font-medium text-on-surface-variant truncate">
+              Logging water for <strong className="text-on-surface font-semibold">{activeWaterDay.label}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedDateISO(todayISO)}
+              className="min-h-[32px] px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 hover:bg-secondary active:scale-95 transition-all"
+            >
+              Today
+            </button>
+          </div>
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-center">
           {/* Hero Bottle + Stats Split */}
           <section

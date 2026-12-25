@@ -388,7 +388,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
                       </span>
                       <span className="inline-flex items-center gap-1 mt-0.5">
                         <span
-                          className="w-1.5 h-1.5 rounded-full bg-brand-lime shrink-0"
+                          className="w-1.5 h-1.5 rounded-full bg-macro-protein shrink-0"
                           aria-hidden="true"
                         />
                         <span className="font-label text-[10px] font-semibold tracking-wider uppercase opacity-75">
@@ -402,7 +402,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
                       </span>
                       <span className="inline-flex items-center gap-1 mt-0.5">
                         <span
-                          className="w-1.5 h-1.5 rounded-full bg-brand-coral shrink-0"
+                          className="w-1.5 h-1.5 rounded-full bg-macro-carbs shrink-0"
                           aria-hidden="true"
                         />
                         <span className="font-label text-[10px] font-semibold tracking-wider uppercase opacity-75">
@@ -472,7 +472,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
                     <div className="flex items-center justify-between">
                       <span className="inline-flex items-center gap-2 font-label text-[12px] font-semibold uppercase tracking-wider opacity-80">
                         <span
-                          className="w-2 h-2 rounded-full bg-brand-lime"
+                          className="w-2 h-2 rounded-full bg-macro-protein"
                           aria-hidden="true"
                         />{' '}
                         Protein
@@ -484,7 +484,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
                     <div className="flex items-center justify-between">
                       <span className="inline-flex items-center gap-2 font-label text-[12px] font-semibold uppercase tracking-wider opacity-80">
                         <span
-                          className="w-2 h-2 rounded-full bg-brand-coral"
+                          className="w-2 h-2 rounded-full bg-macro-carbs"
                           aria-hidden="true"
                         />{' '}
                         Carbs

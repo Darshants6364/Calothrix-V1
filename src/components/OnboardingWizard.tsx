@@ -146,6 +146,13 @@ export function OnboardingWizard() {
   const [legalDialog, setLegalDialog] = useState<'terms' | 'privacy' | null>(null);
 
   useEffect(() => {
+    if (!isOAuthOnboarding) return;
+    const candidate = userProfile.name?.trim() ?? '';
+    if (!candidate || candidate === 'Member' || candidate === 'New Member') return;
+    setName((prev) => (prev.trim() ? prev : candidate));
+  }, [isOAuthOnboarding, userProfile.name]);
+
+  useEffect(() => {
     if (!legalDialog) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLegalDialog(null);
@@ -342,6 +349,7 @@ export function OnboardingWizard() {
       email: opts.email,
       password: opts.provider ? undefined : password,
       gender: sex,
+      country: country.trim() || undefined,
       height: formattedHeight,
       units: isMetric ? 'metric' as const : 'imperial' as const,
       activityLevel: `${activityLevel} (${workoutsPerWeek}x / wk)`,
@@ -359,6 +367,7 @@ export function OnboardingWizard() {
         weightStartKg: resolvedWeightKg,
         weightGoalKg: computedPlan.targetWeightKg,
         weightGoalType: computedPlan.weightGoalType,
+        hydrationUnit: isMetric ? ('Milliliters (ml)' as const) : ('Fluid ounces (oz)' as const),
       },
       toast: opts.provider
         ? `Account created with ${opts.provider}`

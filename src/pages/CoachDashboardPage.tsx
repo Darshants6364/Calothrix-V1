@@ -1,5 +1,6 @@
 import { backend, errorText, flushState, getNetwork, listMessages, loadState, packMedia, saveState, sendMessage, useRemoteList } from '../services/supabase';
 import { encodeActivityMessage, isUuid, type ActivityEventPayload } from '../utils/activityFeed';
+import { formatShortDateTimeNoComma } from '../utils/units';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -484,7 +485,7 @@ export function CoachDashboardPage() {
       id: message.id,
       sender: message.sender_id === userId ? 'coach' as const : 'client' as const,
       text: message.body,
-      timeLabel: new Date(message.created_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }),
+      timeLabel: formatShortDateTimeNoComma(message.created_at),
     }));
     const hasWeightLogs = Boolean(sharedNutrition && tracking?.weightEntries?.length);
     const pickTarget = (overlayVal: number | undefined, liveVal: number) =>
@@ -1987,7 +1988,7 @@ export function CoachDashboardPage() {
                 type="button"
                 onClick={handleOpenInviteQrPage}
                 aria-label="Open coach QR code"
-                className="inline-flex items-center gap-1.5 min-h-9 px-3 py-1.5 rounded-full bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.05)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+                className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.05)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
               >
                 <QrCode className="w-4 h-4" aria-hidden="true" />
                 <span>QR Pass</span>
@@ -2277,7 +2278,7 @@ export function CoachDashboardPage() {
                 <button
                   type="button"
                   onClick={handleUndoDeclinedRequest}
-                  className="min-h-8 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-primary hover:bg-surface-container shrink-0"
+                  className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-primary hover:bg-surface-container shrink-0"
                 >
                   Undo
                 </button>
@@ -2292,7 +2293,7 @@ export function CoachDashboardPage() {
                 <button
                   type="button"
                   onClick={handleUndoReviewed}
-                  className="min-h-8 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-primary hover:bg-surface-container shrink-0"
+                  className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-primary hover:bg-surface-container shrink-0"
                 >
                   Undo
                 </button>
@@ -2396,7 +2397,7 @@ export function CoachDashboardPage() {
                         <button
                           type="button"
                           onClick={() => handleDeclineClientRequest(req.id)}
-                          className="flex-1 min-h-10 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1.5"
+                          className="flex-1 min-h-11 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1.5"
                         >
                           <X className="w-3.5 h-3.5" aria-hidden="true" />
                           Decline
@@ -2404,7 +2405,7 @@ export function CoachDashboardPage() {
                         <button
                           type="button"
                           onClick={() => handleAcceptClientRequest(req.id)}
-                          className="flex-1 min-h-10 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors inline-flex items-center justify-center gap-1.5"
+                          className="flex-1 min-h-11 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors inline-flex items-center justify-center gap-1.5"
                         >
                           <Check className="w-3.5 h-3.5" aria-hidden="true" />
                           Accept
@@ -2429,7 +2430,7 @@ export function CoachDashboardPage() {
                             aria-selected={isActive}
                             aria-label={`View request ${idx + 1} of ${pendingRequests.length}: ${req.name}`}
                             onClick={() => handleScrollToRequest(idx)}
-                            className="min-w-[32px] min-h-[36px] inline-flex items-center justify-center"
+                            className="min-w-[36px] min-h-[44px] inline-flex items-center justify-center"
                           >
                             <span
                               className={`block h-1.5 rounded-full transition-all duration-200 ${
@@ -2558,7 +2559,7 @@ export function CoachDashboardPage() {
                             <button
                               type="button"
                               onClick={() => handleOpenClient(client.id)}
-                              className="flex-1 min-h-10 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors"
+                              className="flex-1 min-h-11 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors"
                             >
                               Open
                             </button>
@@ -2566,14 +2567,14 @@ export function CoachDashboardPage() {
                               type="button"
                               onClick={() => handleOpenClient(client.id, 'messages')}
                               aria-label={`Message ${client.name}`}
-                              className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors"
+                              className="min-h-11 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors"
                             >
                               Reply
                             </button>
                             <button
                               type="button"
                               onClick={() => handleMarkReviewed(client.id)}
-                              className="flex-1 min-h-10 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors whitespace-nowrap px-3"
+                              className="flex-1 min-h-11 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors whitespace-nowrap px-3"
                             >
                               Mark Reviewed
                             </button>

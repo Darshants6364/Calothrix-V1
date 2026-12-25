@@ -20,6 +20,9 @@ export function ProfileGoalsModal() {
   } = useCalothrix();
 
   const useImperial = userProfile.units === 'imperial';
+  const waterUseOz = goals.hydrationUnit
+    ? goals.hydrationUnit === 'Fluid ounces (oz)'
+    : useImperial;
   const weightUnit = getWeightUnit(userProfile.units);
 
   const [kcal, setKcal] = useState(String(goals.kcal));
@@ -30,7 +33,7 @@ export function ProfileGoalsModal() {
     goals.weightGoalKg !== null ? formatWeightValue(goals.weightGoalKg, weightUnit) : ''
   );
   const [waterGoalInput, setWaterGoalInput] = useState(() =>
-    useImperial ? String(mlToFlOz(goals.waterGoalMl)) : (goals.waterGoalMl / 1000).toFixed(1)
+    waterUseOz ? String(mlToFlOz(goals.waterGoalMl)) : (goals.waterGoalMl / 1000).toFixed(1)
   );
 
   useEffect(() => {
@@ -42,9 +45,9 @@ export function ProfileGoalsModal() {
       goals.weightGoalKg !== null ? formatWeightValue(goals.weightGoalKg, weightUnit) : ''
     );
     setWaterGoalInput(
-      useImperial ? String(mlToFlOz(goals.waterGoalMl)) : (goals.waterGoalMl / 1000).toFixed(1)
+      waterUseOz ? String(mlToFlOz(goals.waterGoalMl)) : (goals.waterGoalMl / 1000).toFixed(1)
     );
-  }, [goals, profileOpen, useImperial, weightUnit]);
+  }, [goals, profileOpen, waterUseOz, weightUnit]);
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -65,7 +68,7 @@ export function ProfileGoalsModal() {
         ? unitToKg(parsedGoal, weightUnit)
         : null;
     const parsedWater = Number(waterGoalInput);
-    const nextWaterMl = useImperial
+    const nextWaterMl = waterUseOz
       ? flOzToMl(Math.max(17, Math.min(270, Number.isFinite(parsedWater) ? parsedWater : 85)))
       : Math.round(Math.max(0.5, Math.min(8.0, Number.isFinite(parsedWater) ? parsedWater : 2.5)) * 1000);
     updateGoals({
@@ -180,12 +183,12 @@ export function ProfileGoalsModal() {
             </label>
             <label className="flex flex-col gap-1">
               <span className="font-label text-xs font-semibold text-on-surface-variant">
-                Water goal ({useImperial ? 'fl oz' : 'L'})
+                Water goal ({waterUseOz ? 'fl oz' : 'L'})
               </span>
               <input
                 type="number"
-                inputMode={useImperial ? 'numeric' : 'decimal'}
-                step={useImperial ? '1' : '0.1'}
+                inputMode={waterUseOz ? 'numeric' : 'decimal'}
+                step={waterUseOz ? '1' : '0.1'}
                 value={waterGoalInput}
                 onChange={(e) => setWaterGoalInput(e.target.value)}
                 className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"

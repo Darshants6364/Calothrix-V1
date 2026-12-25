@@ -75,7 +75,7 @@ export function CoachQuickActionSheet({
             type="button"
             onClick={onClose}
             aria-label="Close quick actions"
-            className="absolute right-0 top-0.5 inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
+            className="absolute right-0 top-0.5 inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>

@@ -261,7 +261,7 @@ export function BrowseExercisesView({
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col relative">
         {/* Header */}
         <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => {
@@ -277,7 +277,7 @@ export function BrowseExercisesView({
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-headline text-xl leading-[26px] font-semibold text-on-surface truncate">
+              <h1 className="font-headline text-lg sm:text-xl leading-[24px] sm:leading-[26px] font-semibold text-on-surface truncate">
                 {stepByStep ? day.dayName : `Add to ${day.dayName}`}
               </h1>
               {planDays && planDays.length > 0 && (
@@ -295,7 +295,7 @@ export function BrowseExercisesView({
               <button
                 type="button"
                 onClick={() => onOpenBuildDay(buildCurrentExercises())}
-                className="px-3 h-9 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all"
+                className="px-3 min-h-10 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all whitespace-nowrap"
               >
                 Suggested
               </button>
@@ -304,7 +304,7 @@ export function BrowseExercisesView({
               <button
                 type="button"
                 onClick={handleConfirm}
-                className="px-3.5 h-9 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+                className="px-3.5 min-h-10 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap"
               >
                 Edit plan
               </button>
@@ -396,7 +396,7 @@ export function BrowseExercisesView({
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label="Clear search"
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container shrink-0"
+                  className="w-10 h-10 -mr-1.5 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -568,7 +568,7 @@ export function BrowseExercisesView({
                           type="button"
                           onClick={() => handleRemoveChip(item.name)}
                           aria-label={`Deselect ${item.name}`}
-                          className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-all"
+                          className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-all"
                         >
                           <Check className="w-4 h-4" aria-hidden="true" />
                         </button>

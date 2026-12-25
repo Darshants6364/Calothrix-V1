@@ -969,7 +969,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
                         )
                       }
                       aria-label={`Remove ${ing.name}`}
-                      className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral shrink-0"
+                      className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -982,7 +982,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
           {error && <p className="font-label text-xs text-brand-coral">{error}</p>}
         </div>
 
-        <footer className="px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-outline-variant bg-surface flex items-center gap-2.5 shrink-0">
+        <footer className="px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-outline-variant bg-surface flex flex-wrap items-center gap-2 shrink-0">
           {!parsedIngredients ? (
             <button
               type="button"
@@ -997,21 +997,21 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
               <button
                 type="button"
                 onClick={() => setParsedIngredients(null)}
-                className="min-h-[44px] px-4 rounded-full border border-outline-variant bg-surface font-label text-sm font-semibold text-on-surface hover:bg-surface-container-low"
+                className="min-h-[44px] px-4 rounded-full border border-outline-variant bg-surface font-label text-sm font-semibold text-on-surface hover:bg-surface-container-low whitespace-nowrap"
               >
                 Edit text
               </button>
               <button
                 type="button"
                 onClick={() => handleSave(false)}
-                className="flex-1 min-h-[44px] rounded-full border border-outline-variant bg-surface font-label text-sm font-semibold text-on-surface hover:bg-surface-container-low"
+                className="flex-1 min-w-[110px] min-h-[44px] px-3 rounded-full border border-outline-variant bg-surface font-label text-sm font-semibold text-on-surface hover:bg-surface-container-low whitespace-nowrap"
               >
                 Save recipe
               </button>
               <button
                 type="button"
                 onClick={() => handleSave(true)}
-                className="flex-1 min-h-[44px] rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary"
+                className="flex-1 min-w-[110px] min-h-[44px] px-3 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary whitespace-nowrap"
               >
                 Save & log
               </button>

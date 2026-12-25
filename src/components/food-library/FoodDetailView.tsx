@@ -801,7 +801,7 @@ export function FoodDetailView({
               setSelectedReason('');
               setReportOpen(true);
             }}
-            className="font-label text-xs font-semibold text-on-surface underline underline-offset-2 hover:text-primary active:opacity-70"
+            className="min-h-[44px] px-2 inline-flex items-center font-label text-xs font-semibold text-on-surface underline underline-offset-2 hover:text-primary active:opacity-70"
           >
             Report food
           </button>
@@ -815,8 +815,8 @@ export function FoodDetailView({
           onClick={handleLog}
           className="w-full min-h-12 px-5 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-between gap-3 hover:bg-secondary active:scale-[0.99] transition-all shadow-sm"
         >
-          <span>{bottomCtaLabel}</span>
-          <span className="font-mono text-xs font-semibold text-brand-lime tabular-nums">
+          <span className="min-w-0 flex-1 truncate text-left">{bottomCtaLabel}</span>
+          <span className="font-mono text-xs font-semibold text-brand-lime tabular-nums shrink-0 whitespace-nowrap">
             {scaledKcal +
               pairedFoods
                 .filter((p) => selectedPairedIds.includes(p.id))

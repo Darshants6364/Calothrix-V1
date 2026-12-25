@@ -1499,7 +1499,7 @@ export function AskAIWorkoutView({
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col relative">
         {/* Header */}
         <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => {
@@ -1517,7 +1517,7 @@ export function AskAIWorkoutView({
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
             <Sparkles className="w-5 h-5 text-on-surface shrink-0" aria-hidden="true" />
-            <h1 className="font-headline text-xl leading-[26px] font-semibold text-on-surface">
+            <h1 className="font-headline text-lg sm:text-xl leading-[24px] sm:leading-[26px] font-semibold text-on-surface truncate">
               {panelMode === 'customize' ? 'My plan' : 'Ask AI'}
             </h1>
           </div>
@@ -1527,7 +1527,7 @@ export function AskAIWorkoutView({
               type="button"
               onClick={handleRestartChat}
               aria-label="Start over"
-              className="px-3 h-9 rounded-full border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-xs font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all"
+              className="px-3 min-h-10 rounded-full border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-xs font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all shrink-0 whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Start over</span>
@@ -1540,7 +1540,7 @@ export function AskAIWorkoutView({
                   handleRestartChat();
                   setPanelMode('chat');
                 }}
-                className="px-3 h-9 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all"
+                className="px-3 min-h-10 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all whitespace-nowrap"
               >
                 New AI plan
               </button>
@@ -1819,7 +1819,7 @@ export function AskAIWorkoutView({
                         type="button"
                         onClick={() => handleToggleDayRest(day.dayIndex)}
                         aria-pressed={!day.isRest}
-                        className="flex flex-col items-center gap-1 py-0.5"
+                        className="min-h-[44px] flex flex-col items-center justify-center gap-1 py-0.5"
                       >
                         <span className="font-label text-[11px] text-on-surface-variant">
                           {day.dayShort}
@@ -1888,22 +1888,22 @@ export function AskAIWorkoutView({
               </section>
             </div>
 
-            <div className="flex items-center gap-2.5 pt-2">
+            <div className="flex items-center gap-2 sm:gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={handleUsePlan}
-                className="flex-1 h-12 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-surface-container-low active:scale-[0.98] transition-all"
+                className="flex-1 min-w-0 h-12 px-3 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap hover:bg-surface-container-low active:scale-[0.98] transition-all"
               >
-                <Check className="w-4 h-4" aria-hidden="true" />
+                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Create plan</span>
               </button>
               <button
                 type="button"
                 onClick={handleStartCustomizeDesign}
-                className="flex-[2] h-12 rounded-full bg-primary text-on-primary font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-[0.98] transition-all"
+                className="flex-[1.5] sm:flex-[2] min-w-0 h-12 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap hover:bg-secondary active:scale-[0.98] transition-all"
               >
                 <span>Design workouts</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </button>
             </div>
           </main>

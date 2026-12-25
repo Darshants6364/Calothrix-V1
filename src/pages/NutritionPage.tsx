@@ -359,7 +359,7 @@ export function NutritionPage() {
     setSelectedDateISO(draftDateISO);
     const dObj = parseISODate(draftDateISO);
     if (!days.some((d) => d.dateISO === draftDateISO)) {
-      showToast(`Showing ${MONTHS_SHORT[dObj.getMonth()]} ${dObj.getDate()}, ${dObj.getFullYear()}`);
+      showToast(`Showing ${dObj.getDate()} ${MONTHS_SHORT[dObj.getMonth()]} ${dObj.getFullYear()}`);
     }
     setCalendarOpen(false);
   };
@@ -1055,7 +1055,11 @@ export function NutritionPage() {
 
               <button
                 type="button"
-                onClick={() => setCalMode(calMode === 'days' ? 'months' : 'days')}
+                onClick={() =>
+                  setCalMode((prev) =>
+                    prev === 'days' ? 'months' : prev === 'months' ? 'years' : 'days'
+                  )
+                }
                 className="font-title text-[15px] font-semibold text-on-surface text-center px-3 py-1 rounded-full hover:bg-surface-container-low"
               >
                 {calMode === 'days'
@@ -1065,27 +1069,40 @@ export function NutritionPage() {
                   : `${yearGridStart} – ${yearGridStart + 11}`}
               </button>
 
-              <button
-                type="button"
-                aria-label="Next"
-                onClick={() => {
-                  if (calMode === 'days') {
-                    if (calMonth === 11) {
-                      setCalMonth(0);
-                      setCalYear((y) => y + 1);
-                    } else {
-                      setCalMonth((m) => m + 1);
-                    }
-                  } else if (calMode === 'months') {
-                    setCalYear((y) => y + 1);
-                  } else {
-                    setCalYear((y) => y + 12);
-                  }
-                }}
-                className="w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low"
-              >
-                <ChevronRight className="w-4 h-4" aria-hidden="true" />
-              </button>
+              {(() => {
+                const isNextDisabled =
+                  calMode === 'days'
+                    ? calYear > todayDate.getFullYear() ||
+                      (calYear === todayDate.getFullYear() && calMonth >= todayDate.getMonth())
+                    : calMode === 'months'
+                    ? calYear >= todayDate.getFullYear()
+                    : yearGridStart + 11 >= todayDate.getFullYear();
+                return (
+                  <button
+                    type="button"
+                    aria-label="Next"
+                    disabled={isNextDisabled}
+                    onClick={() => {
+                      if (isNextDisabled) return;
+                      if (calMode === 'days') {
+                        if (calMonth === 11) {
+                          setCalMonth(0);
+                          setCalYear((y) => y + 1);
+                        } else {
+                          setCalMonth((m) => m + 1);
+                        }
+                      } else if (calMode === 'months') {
+                        setCalYear((y) => Math.min(todayDate.getFullYear(), y + 1));
+                      } else {
+                        setCalYear((y) => Math.min(todayDate.getFullYear(), y + 12));
+                      }
+                    }}
+                    className="w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low disabled:opacity-35 disabled:pointer-events-none"
+                  >
+                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                );
+              })()}
             </div>
 
             {calMode === 'days' && (
@@ -1131,45 +1148,64 @@ export function NutritionPage() {
 
             {calMode === 'months' && (
               <div className="grid grid-cols-3 gap-2">
-                {MONTHS_SHORT.map((mName, idx) => (
-                  <button
-                    key={mName}
-                    type="button"
-                    onClick={() => {
-                      setCalMonth(idx);
-                      setCalMode('days');
-                    }}
-                    className={`py-2.5 rounded-xl font-label text-xs font-semibold transition-colors ${
-                      idx === calMonth
-                        ? 'bg-primary text-on-primary'
-                        : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
-                    }`}
-                  >
-                    {mName}
-                  </button>
-                ))}
+                {MONTHS_SHORT.map((mName, idx) => {
+                  const isFutureMonth =
+                    calYear > todayDate.getFullYear() ||
+                    (calYear === todayDate.getFullYear() && idx > todayDate.getMonth());
+                  return (
+                    <button
+                      key={mName}
+                      type="button"
+                      disabled={isFutureMonth}
+                      onClick={() => {
+                        if (isFutureMonth) return;
+                        setCalMonth(idx);
+                        setCalMode('days');
+                      }}
+                      className={`py-2.5 rounded-xl font-label text-xs font-semibold transition-colors ${
+                        idx === calMonth
+                          ? 'bg-primary text-on-primary'
+                          : isFutureMonth
+                          ? 'border border-outline-variant/50 bg-surface text-on-surface-variant/35 cursor-default'
+                          : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
+                      }`}
+                    >
+                      {mName}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             {calMode === 'years' && (
               <div className="grid grid-cols-3 gap-2">
-                {Array.from({ length: 12 }, (_, i) => yearGridStart + i).map((yr) => (
-                  <button
-                    key={yr}
-                    type="button"
-                    onClick={() => {
-                      setCalYear(yr);
-                      setCalMode('months');
-                    }}
-                    className={`py-2.5 rounded-xl font-mono text-xs font-semibold tabular-nums transition-colors ${
-                      yr === calYear
-                        ? 'bg-primary text-on-primary'
-                        : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
-                    }`}
-                  >
-                    {yr}
-                  </button>
-                ))}
+                {Array.from({ length: 12 }, (_, i) => yearGridStart + i).map((yr) => {
+                  const isFutureYear = yr > todayDate.getFullYear();
+                  return (
+                    <button
+                      key={yr}
+                      type="button"
+                      disabled={isFutureYear}
+                      onClick={() => {
+                        if (isFutureYear) return;
+                        setCalYear(yr);
+                        if (yr === todayDate.getFullYear() && calMonth > todayDate.getMonth()) {
+                          setCalMonth(todayDate.getMonth());
+                        }
+                        setCalMode('months');
+                      }}
+                      className={`py-2.5 rounded-xl font-mono text-xs font-semibold tabular-nums transition-colors ${
+                        yr === calYear
+                          ? 'bg-primary text-on-primary'
+                          : isFutureYear
+                          ? 'border border-outline-variant/50 bg-surface text-on-surface-variant/35 cursor-default'
+                          : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
+                      }`}
+                    >
+                      {yr}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -1177,7 +1213,7 @@ export function NutritionPage() {
               <span className="font-title text-[15px] font-semibold text-on-surface">
                 {(() => {
                   const sel = parseISODate(draftDateISO);
-                  return `${MONTHS_SHORT[sel.getMonth()]} ${sel.getDate()}, ${sel.getFullYear()}`;
+                  return `${sel.getDate()} ${MONTHS_SHORT[sel.getMonth()]} ${sel.getFullYear()}`;
                 })()}
               </span>
               <button

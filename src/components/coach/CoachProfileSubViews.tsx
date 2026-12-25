@@ -250,33 +250,35 @@ export function CoachPersonalDetailsView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <div className="justify-self-start">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to profile"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </div>
-        <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
-          Personal Details
-        </h1>
-        <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
-          {toastLabel && (
-            <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
-              {toastLabel}
-            </span>
-          )}
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
+        <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <div className="justify-self-start">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to profile"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+          <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
+            Personal Details
+          </h1>
+          <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
+            {toastLabel && (
+              <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
+                {toastLabel}
+              </span>
+            )}
+          </div>
         </div>
       </header>
 
       {/* Main Content */}
       <form
         onSubmit={handleSave}
-        className="flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5"
+        className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5"
       >
         <div className="flex flex-col gap-4">
           {/* Profile Photo Card */}
@@ -307,7 +309,7 @@ export function CoachPersonalDetailsView({
                 </span>
               </div>
             </div>
-            <label className="cursor-pointer shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container transition-colors">
+            <label className="cursor-pointer shrink-0 inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container transition-colors">
               <Camera className="w-[15px] h-[15px]" aria-hidden="true" />
               <span>Change</span>
               <input
@@ -454,25 +456,27 @@ export function CoachClientReviewsView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <div className="justify-self-start">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to profile"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-          </button>
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
+        <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <div className="justify-self-start">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to profile"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+          <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
+            Client Reviews
+          </h1>
+          <span className="w-10 justify-self-end" aria-hidden="true" />
         </div>
-        <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
-          Client Reviews
-        </h1>
-        <span className="w-10 justify-self-end" aria-hidden="true" />
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+      <main className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
         {/* Rating Summary Card */}
         <section
           aria-label="Rating summary"
@@ -635,31 +639,33 @@ export function CoachCertificationsView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <div className="justify-self-start">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to profile"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </div>
-        <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
-          Certifications
-        </h1>
-        <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
-          {toastLabel && (
-            <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
-              {toastLabel}
-            </span>
-          )}
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
+        <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <div className="justify-self-start">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to profile"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+          <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
+            Certifications
+          </h1>
+          <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
+            {toastLabel && (
+              <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
+                {toastLabel}
+              </span>
+            )}
+          </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5">
+      <main className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5">
         <div className="flex flex-col gap-3">
           <p className="font-body text-[14px] leading-5 text-on-surface-variant">
             View your verified certificates or upload a new credential to display on your
@@ -721,7 +727,7 @@ export function CoachCertificationsView({
                     <button
                       type="button"
                       onClick={() => setViewingCert(cert)}
-                      className="inline-flex items-center gap-1 min-h-9 px-2.5 py-1 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors shrink-0"
+                      className="inline-flex items-center gap-1 min-h-10 px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors shrink-0"
                     >
                       <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>View</span>
@@ -1011,33 +1017,35 @@ export function CoachSpecialtiesView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <div className="justify-self-start">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to profile"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </div>
-        <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
-          Specialties
-        </h1>
-        <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
-          {toastLabel && (
-            <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
-              {toastLabel}
-            </span>
-          )}
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
+        <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <div className="justify-self-start">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to profile"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+          <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
+            Specialties
+          </h1>
+          <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
+            {toastLabel && (
+              <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
+                {toastLabel}
+              </span>
+            )}
+          </div>
         </div>
       </header>
 
       {/* Main Content */}
       <form
         onSubmit={handleSave}
-        className="flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5"
+        className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5"
       >
         <div className="flex flex-col gap-4">
           {/* Selectable Specialties Card */}
@@ -1063,7 +1071,7 @@ export function CoachSpecialtiesView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => toggleChip(label)}
-                    className={`min-h-9 px-3.5 py-2 rounded-full font-label text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                    className={`min-h-10 px-3.5 py-2 rounded-full font-label text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'

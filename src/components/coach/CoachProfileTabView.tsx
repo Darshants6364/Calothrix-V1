@@ -201,7 +201,7 @@ export function CoachProfileTabView({
           <button
             type="button"
             onClick={() => setActiveSubView('personal-details')}
-            className="min-h-9 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container transition-colors shrink-0"
+            className="min-h-10 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container transition-colors shrink-0"
           >
             Edit
           </button>
@@ -263,7 +263,7 @@ export function CoachProfileTabView({
           <button
             type="button"
             onClick={onOpenInvite}
-            className="min-h-9 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary text-on-primary font-label text-[12px] font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
+            className="min-h-10 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary text-on-primary font-label text-[12px] font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
           >
             <Share className="w-[15px] h-[15px]" aria-hidden="true" />
             <span>Share</span>
@@ -278,7 +278,7 @@ export function CoachProfileTabView({
             type="button"
             disabled={!inviteCode.trim()}
             onClick={onCopyCode}
-            className="min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container active:scale-95 transition-all shrink-0 disabled:opacity-50 disabled:pointer-events-none"
+            className="min-h-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container active:scale-95 transition-all shrink-0 disabled:opacity-50 disabled:pointer-events-none"
           >
             {codeCopied ? (
               <>

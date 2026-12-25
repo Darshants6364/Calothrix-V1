@@ -260,6 +260,13 @@ export function LogWeightPage() {
                 type="date"
                 max={todayISO}
                 value={dateInput}
+                onClick={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                  } catch {
+                    // Ignore browsers that forbid programmatic showPicker
+                  }
+                }}
                 onChange={(e) => {
                   if (e.target.value) setDateInput(e.target.value);
                 }}
@@ -303,6 +310,9 @@ export function LogWeightPage() {
                 <img
                   src={photoDataUrl}
                   alt="Selected progress photo"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
                   className="w-12 h-14 rounded-lg object-cover bg-surface-container shrink-0"
                 />
                 <div className="min-w-0">

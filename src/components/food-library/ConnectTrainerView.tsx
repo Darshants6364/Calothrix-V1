@@ -78,6 +78,9 @@ export function ConnectTrainerView({
             <img
               src="/assets/illustrations/link-trainer.png"
               alt="Link with your personal trainer illustration"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
               className="w-full h-auto object-contain mix-blend-multiply"
             />
           </div>

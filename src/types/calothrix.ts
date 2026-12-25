@@ -107,6 +107,7 @@ export interface UserProfile {
   since: string;
   memberSinceFull: string;
   email: string;
+  country?: string;
   gender: 'Male' | 'Female' | 'Other';
   dob: string;
   height: string;

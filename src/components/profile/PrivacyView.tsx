@@ -157,14 +157,14 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
                 </button>
               </div>
 
-              <div className="px-4 py-3 min-h-[56px] flex items-center justify-between gap-3">
-                <span className="font-title text-[15px] font-semibold text-on-surface shrink-0">
+              <div className="px-4 py-3 min-h-[56px] flex flex-wrap items-center justify-between gap-2.5">
+                <span className="font-title text-[15px] font-semibold text-on-surface min-w-0">
                   Profile visibility
                 </span>
                 <div
                   role="group"
                   aria-label="Profile visibility"
-                  className="inline-flex items-center p-1 rounded-full bg-surface-container-low border border-outline-variant shrink-0"
+                  className="inline-flex items-center p-1 rounded-full bg-surface-container-low border border-outline-variant shrink-0 max-w-full"
                 >
                   {(['Private', 'Trainer only'] as NonNullable<
                     UserProfile['profileVisibility']
@@ -181,7 +181,7 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
                             showToast(`Profile visibility: ${option}`);
                           }
                         }}
-                        className={`min-h-[36px] px-3 rounded-full font-label text-xs font-semibold transition-all duration-100 ${
+                        className={`min-h-[36px] px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap transition-all duration-100 ${
                           active
                             ? 'bg-primary text-on-primary shadow-xs'
                             : 'text-on-surface-variant hover:text-on-surface'

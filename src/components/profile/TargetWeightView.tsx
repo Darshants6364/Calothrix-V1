@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { useCalothrix } from '../../context/CalothrixContext';
 import type { CalothrixGoals } from '../../types/calothrix';
 import {
+  formatShortDateNoComma,
   formatSignedWeightDelta,
   formatWeight,
   getWeightUnit,
@@ -109,11 +110,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
     const weeksNeeded = Math.max(1, Math.round(remainingKg / paceKg));
     const estDate = new Date(`${todayISO}T12:00:00`);
     estDate.setDate(estDate.getDate() + weeksNeeded * 7);
-    return estDate.toLocaleDateString('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
+    return formatShortDateNoComma(estDate);
   };
 
   const handleToggleEdit = () => {
@@ -188,7 +185,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface truncate">
+          <h1 className="justify-self-center font-title text-base sm:text-lg font-semibold text-on-surface truncate">
             Target weight
           </h1>
 
@@ -222,7 +219,9 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
               className={`mt-1 inline-flex items-center px-3.5 py-1.5 rounded-lg bg-surface border border-outline-variant font-title text-[15px] font-semibold tabular-nums ${
                 weightDelta === null
                   ? 'text-on-surface-variant'
-                  : (currentGoalType === 'Gain weight'
+                  : (currentGoalType === 'Maintain weight'
+                      ? Math.abs(weightDelta) <= 0.5
+                      : currentGoalType === 'Gain weight'
                       ? weightDelta >= 0
                       : weightDelta <= 0)
                   ? 'text-brand-green'

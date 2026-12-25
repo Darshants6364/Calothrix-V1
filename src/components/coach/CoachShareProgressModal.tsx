@@ -1193,7 +1193,7 @@ export function CoachShareProgressModal({
               type="button"
               onClick={() => setSlideIdx((prev) => (prev + 2) % 3)}
               aria-label="Previous share layout"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-surface border border-outline-variant/80 text-on-surface flex items-center justify-center shrink-0 hover:bg-surface-container-low active:scale-95 transition-all"
+              className="w-10 h-10 rounded-full bg-surface border border-outline-variant/80 text-on-surface flex items-center justify-center shrink-0 hover:bg-surface-container-low active:scale-95 transition-all"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -1456,7 +1456,7 @@ export function CoachShareProgressModal({
               type="button"
               onClick={() => setSlideIdx((prev) => (prev + 1) % 3)}
               aria-label="Next share layout"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-surface border border-outline-variant/80 text-on-surface flex items-center justify-center shrink-0 hover:bg-surface-container-low active:scale-95 transition-all"
+              className="w-10 h-10 rounded-full bg-surface border border-outline-variant/80 text-on-surface flex items-center justify-center shrink-0 hover:bg-surface-container-low active:scale-95 transition-all"
             >
               <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -1580,7 +1580,7 @@ export function CoachShareProgressModal({
                 type="button"
                 aria-label="Close save preview"
                 onClick={() => setPreviewUrl(null)}
-                className="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface"
+                className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1590,6 +1590,9 @@ export function CoachShareProgressModal({
               <img
                 src={previewUrl}
                 alt={`${client.name} progress card`}
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
                 className="w-full h-auto block"
               />
             </div>

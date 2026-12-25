@@ -1510,6 +1510,9 @@ export function CoachPlanDetailView({
                         src={item.url}
                         alt={item.label}
                         referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
                         className="w-full h-full object-cover"
                       />
                     </button>
@@ -1982,7 +1985,7 @@ export function CoachPlanDetailView({
                                   }));
                                   setEditingExId(null);
                                 }}
-                                className={`min-h-8 px-2.5 py-1 rounded-full font-mono text-xs font-semibold tabular-nums ${
+                                className={`min-h-9 px-3 py-1 rounded-full font-mono text-xs font-semibold tabular-nums ${
                                   ex.setsReps === preset
                                     ? 'bg-primary text-on-primary'
                                     : 'bg-surface border border-outline-variant/80 text-on-surface'
@@ -2084,7 +2087,7 @@ export function CoachPlanDetailView({
                     key={eq}
                     type="button"
                     onClick={() => setEquipmentFilter(eq)}
-                    className={`min-h-8 px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-9 px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'

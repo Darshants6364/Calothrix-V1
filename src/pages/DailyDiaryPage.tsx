@@ -123,6 +123,7 @@ function computeDayMacroSummary(meals: MealEntry[]) {
 export function DailyDiaryPage() {
   const {
     todayDate,
+    todayISO,
     diaryDays,
     selectedDateISO,
     setSelectedDateISO,
@@ -148,6 +149,7 @@ export function DailyDiaryPage() {
   const [calOpen, setCalOpen] = useState(false);
   const [calYear, setCalYear] = useState(() => todayDate.getFullYear());
   const [calMonth, setCalMonth] = useState(() => todayDate.getMonth());
+  const [calMode, setCalMode] = useState<'days' | 'months' | 'years'>('days');
   const [isMouseDragging, setIsMouseDragging] = useState(false);
   const [shareFood, setShareFood] = useState<ShareFoodPayload | null>(null);
   const [expandedCoachSlots, setExpandedCoachSlots] = useState<Record<string, boolean>>({});
@@ -381,11 +383,8 @@ export function DailyDiaryPage() {
 
   const threeDaysAgoLabel = useMemo(() => {
     const target = addDays(parseISODate(selectedDateISO), -3);
-    return target.toLocaleDateString('en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-    });
+    const weekdaysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+    return `${weekdaysShort[target.getDay()]} ${target.getDate()} ${MONTHS_SHORT[target.getMonth()]}`;
   }, [selectedDateISO]);
 
   const handleCopyPreset = (preset: 'yesterday' | 'threeDaysAgo') => {
@@ -480,6 +479,7 @@ export function DailyDiaryPage() {
                     const sel = parseISODate(selectedDateISO);
                     setCalYear(sel.getFullYear());
                     setCalMonth(sel.getMonth());
+                    setCalMode('days');
                   }
                   setCalOpen((prev) => !prev);
                 }}
@@ -509,92 +509,211 @@ export function DailyDiaryPage() {
               </button>
 
               {/* Compact Calendar Popover */}
-              {calOpen && (
+              {calOpen && (() => {
+                const yearGridStart = Math.floor(calYear / 12) * 12;
+                const isNextDisabled =
+                  calMode === 'days'
+                    ? calYear > todayDate.getFullYear() ||
+                      (calYear === todayDate.getFullYear() && calMonth >= todayDate.getMonth())
+                    : calMode === 'months'
+                    ? calYear >= todayDate.getFullYear()
+                    : yearGridStart + 11 >= todayDate.getFullYear();
+
+                return (
                 <div
                   role="dialog"
                   aria-label="Pick a day"
-                  className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-[min(16rem,calc(100vw-2rem))] rounded-2xl bg-surface border border-outline-variant p-3 shadow-lg z-40 flex flex-col gap-2"
+                  className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-[min(17.5rem,calc(100vw-2rem))] rounded-2xl bg-surface border border-outline-variant p-3 shadow-lg z-40 flex flex-col gap-2"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <button
                       type="button"
-                      aria-label="Previous month"
+                      aria-label={
+                        calMode === 'days'
+                          ? 'Previous month'
+                          : calMode === 'months'
+                          ? 'Previous year'
+                          : 'Previous years'
+                      }
                       onClick={() => {
-                        if (calMonth === 0) {
-                          setCalMonth(11);
+                        if (calMode === 'days') {
+                          if (calMonth === 0) {
+                            setCalMonth(11);
+                            setCalYear((y) => y - 1);
+                          } else {
+                            setCalMonth((m) => m - 1);
+                          }
+                        } else if (calMode === 'months') {
                           setCalYear((y) => y - 1);
                         } else {
-                          setCalMonth((m) => m - 1);
+                          setCalYear((y) => y - 12);
                         }
                       }}
-                      className="w-8 h-8 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface"
+                      className="w-9 h-9 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface"
                     >
                       <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                     </button>
-                    <span className="font-label text-sm font-semibold text-on-surface">
-                      {MONTHS_FULL[calMonth]} {calYear}
-                    </span>
                     <button
                       type="button"
-                      aria-label="Next month"
+                      onClick={() =>
+                        setCalMode((prev) =>
+                          prev === 'days' ? 'months' : prev === 'months' ? 'years' : 'days'
+                        )
+                      }
+                      className="px-2.5 py-1 rounded-full font-label text-sm font-semibold text-on-surface hover:bg-surface-container-low"
+                    >
+                      {calMode === 'days'
+                        ? `${MONTHS_FULL[calMonth]} ${calYear}`
+                        : calMode === 'months'
+                        ? `${calYear}`
+                        : `${yearGridStart} – ${yearGridStart + 11}`}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isNextDisabled}
+                      aria-label={
+                        calMode === 'days'
+                          ? 'Next month'
+                          : calMode === 'months'
+                          ? 'Next year'
+                          : 'Next years'
+                      }
                       onClick={() => {
-                        if (calMonth === 11) {
-                          setCalMonth(0);
-                          setCalYear((y) => y + 1);
+                        if (isNextDisabled) return;
+                        if (calMode === 'days') {
+                          if (calMonth === 11) {
+                            setCalMonth(0);
+                            setCalYear((y) => y + 1);
+                          } else {
+                            setCalMonth((m) => m + 1);
+                          }
+                        } else if (calMode === 'months') {
+                          setCalYear((y) => Math.min(todayDate.getFullYear(), y + 1));
                         } else {
-                          setCalMonth((m) => m + 1);
+                          setCalYear((y) => Math.min(todayDate.getFullYear(), y + 12));
                         }
                       }}
-                      className="w-8 h-8 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface"
+                      className="w-9 h-9 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface disabled:opacity-35 disabled:pointer-events-none"
                     >
                       <ChevronRight className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-7 gap-0.5 text-center">
-                    {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((wd, idx) => (
-                      <span
-                        key={`${wd}-${idx}`}
-                        className="font-label text-[11px] font-medium text-on-surface-variant py-0.5"
-                      >
-                        {wd}
-                      </span>
-                    ))}
-                    {Array.from({ length: firstDayOffset }).map((_, i) => (
-                      <span key={`empty-${i}`} />
-                    ))}
-                    {Array.from({ length: daysInCalMonth }, (_, i) => i + 1).map((d) => {
-                      const cellISO = toISODate(new Date(calYear, calMonth, d));
-                      const matchingDay = diaryDays.find((item) => item.dateISO === cellISO);
-                      const isAvailable = !!matchingDay;
-                      const isSelected = cellISO === selectedDateISO;
-                      return (
-                        <button
-                          key={d}
-                          type="button"
-                          onClick={() => {
-                            if (isAvailable) {
-                              setSelectedDateISO(cellISO);
-                            } else {
-                              showToast(`No logged diary for ${MONTHS_SHORT[calMonth]} ${d}`);
-                            }
-                            setCalOpen(false);
-                          }}
-                          className={`h-8 rounded-lg flex items-center justify-center font-label text-[11px] tabular-nums transition-colors ${
-                            isSelected
-                              ? 'bg-primary text-on-primary font-semibold'
-                              : isAvailable
-                              ? 'text-on-surface font-semibold hover:bg-surface-container-low'
-                              : 'text-on-surface-variant/60 hover:bg-surface-container-low'
-                          }`}
+                  {calMode === 'days' && (
+                    <div className="grid grid-cols-7 gap-0.5 text-center">
+                      {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((wd, idx) => (
+                        <span
+                          key={`${wd}-${idx}`}
+                          className="font-label text-[11px] font-medium text-on-surface-variant py-0.5"
                         >
-                          {d}
-                        </button>
-                      );
-                    })}
-                  </div>
+                          {wd}
+                        </span>
+                      ))}
+                      {Array.from({ length: firstDayOffset }).map((_, i) => (
+                        <span key={`empty-${i}`} />
+                      ))}
+                      {Array.from({ length: daysInCalMonth }, (_, i) => i + 1).map((d) => {
+                        const cellISO = toISODate(new Date(calYear, calMonth, d));
+                        const isFutureCell = cellISO > todayISO;
+                        const matchingDay = diaryDays.find((item) => item.dateISO === cellISO);
+                        const isAvailable = !!matchingDay && !isFutureCell;
+                        const isSelected = cellISO === selectedDateISO;
+                        return (
+                          <button
+                            key={d}
+                            type="button"
+                            disabled={isFutureCell}
+                            onClick={() => {
+                              if (isFutureCell) return;
+                              if (isAvailable) {
+                                setSelectedDateISO(cellISO);
+                              } else {
+                                showToast(`No logged diary for ${d} ${MONTHS_SHORT[calMonth]} ${calYear}`);
+                              }
+                              setCalOpen(false);
+                            }}
+                            className={`h-8 rounded-lg flex items-center justify-center font-label text-[11px] tabular-nums transition-colors ${
+                              isSelected
+                                ? 'bg-primary text-on-primary font-semibold'
+                                : isFutureCell
+                                ? 'text-on-surface-variant/35 cursor-default'
+                                : isAvailable
+                                ? 'text-on-surface font-semibold hover:bg-surface-container-low'
+                                : 'text-on-surface-variant/60 hover:bg-surface-container-low'
+                            }`}
+                          >
+                            {d}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {calMode === 'months' && (
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {MONTHS_SHORT.map((mName, idx) => {
+                        const isFutureMonth =
+                          calYear > todayDate.getFullYear() ||
+                          (calYear === todayDate.getFullYear() && idx > todayDate.getMonth());
+                        return (
+                          <button
+                            key={mName}
+                            type="button"
+                            disabled={isFutureMonth}
+                            onClick={() => {
+                              if (isFutureMonth) return;
+                              setCalMonth(idx);
+                              setCalMode('days');
+                            }}
+                            className={`py-2 rounded-lg font-label text-xs font-semibold transition-colors ${
+                              idx === calMonth
+                                ? 'bg-primary text-on-primary'
+                                : isFutureMonth
+                                ? 'text-on-surface-variant/35 cursor-default'
+                                : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
+                            }`}
+                          >
+                            {mName}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {calMode === 'years' && (
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {Array.from({ length: 12 }, (_, i) => yearGridStart + i).map((yr) => {
+                        const isFutureYear = yr > todayDate.getFullYear();
+                        return (
+                          <button
+                            key={yr}
+                            type="button"
+                            disabled={isFutureYear}
+                            onClick={() => {
+                              if (isFutureYear) return;
+                              setCalYear(yr);
+                              if (yr === todayDate.getFullYear() && calMonth > todayDate.getMonth()) {
+                                setCalMonth(todayDate.getMonth());
+                              }
+                              setCalMode('months');
+                            }}
+                            className={`py-2 rounded-lg font-mono text-xs font-semibold tabular-nums transition-colors ${
+                              yr === calYear
+                                ? 'bg-primary text-on-primary'
+                                : isFutureYear
+                                ? 'text-on-surface-variant/35 cursor-default'
+                                : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
+                            }`}
+                          >
+                            {yr}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
+                );
+              })()}
             </div>
 
             <div className="justify-self-end w-10 h-10 shrink-0" aria-hidden="true" />
@@ -1143,7 +1262,7 @@ export function DailyDiaryPage() {
                                     mode: 'log-food',
                                   });
                                 }}
-                                className="px-4 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-100"
+                                className="min-h-9 px-4 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-100"
                               >
                                 Log food
                               </button>

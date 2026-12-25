@@ -536,6 +536,9 @@ export function WelcomeAuthFlow() {
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
                 alt="Fresh balanced meal"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
                 className="absolute inset-0 w-full h-full object-cover scale-110 blur-sm"
               />
               <div className="absolute inset-0 bg-primary/25" />
@@ -545,6 +548,9 @@ export function WelcomeAuthFlow() {
                 <img
                   src="/assets/aistudio/home-page_d0b49fa2.jpeg"
                   alt="Calothrix Today home screen"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
                   className="w-full h-full object-cover object-top"
                 />
               </div>
@@ -558,6 +564,9 @@ export function WelcomeAuthFlow() {
               <img
                 src="/assets/aistudio/welcome_slide_3_ai_food_scan_8a6326e9.jpeg"
                 alt="Person snapping a photo of a grilled salmon and avocado bowl with a smartphone"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
                 className="w-full h-full object-cover object-center"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-primary/60 via-transparent to-transparent" />
@@ -594,6 +603,9 @@ export function WelcomeAuthFlow() {
               <img
                 src="/assets/aistudio/welcome_slide_4_coach_connected_523f7016.jpeg"
                 alt="Fitness coach reviewing nutrition and workout plan on a tablet with client"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
                 className="w-full h-full object-cover object-top"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-primary/70 via-transparent to-transparent" />
@@ -626,7 +638,7 @@ export function WelcomeAuthFlow() {
                     onClick={() => scrollToSlide(idx)}
                     aria-label={`Slide ${idx + 1}`}
                     aria-selected={isSelected}
-                    className="w-5 h-5 flex items-center justify-center rounded-full"
+                    className="min-w-[36px] min-h-[44px] flex items-center justify-center rounded-full"
                   >
                     <span
                       className={`h-1.5 rounded-full transition-all duration-200 ${
@@ -656,16 +668,16 @@ export function WelcomeAuthFlow() {
           <button
             type="button"
             onClick={() => setAuthStep('login')}
-            className="mt-1.5 min-h-[34px] px-4 font-label text-sm font-semibold text-primary hover:underline"
+            className="mt-1 min-h-[44px] px-4 font-label text-sm font-semibold text-primary hover:underline"
           >
             Log In
           </button>
 
-          <div className="w-full flex items-center justify-center mt-1 pt-2 border-t border-outline-variant/60">
+          <div className="w-full flex items-center justify-center mt-0.5 pt-1.5 border-t border-outline-variant/60">
             <button
               type="button"
               onClick={() => setAuthStep('trainer-login')}
-              className="inline-flex items-center gap-1.5 min-h-[32px] px-4 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors"
             >
               <Dumbbell className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="font-label text-xs font-semibold">Trainer Log In</span>

@@ -51,6 +51,7 @@ export function ProfileDetailsView({
     latestWeight !== null ? formatWeight(latestWeight, weightUnit) : ''
   );
   const [activityLevel, setActivityLevel] = useState(userProfile.activityLevel);
+  const [country, setCountry] = useState(userProfile.country ?? '');
 
   useEffect(() => {
     if (!isEditing) {
@@ -61,6 +62,7 @@ export function ProfileDetailsView({
       setHeight(userProfile.height);
       setWeight(latestWeight !== null ? formatWeight(latestWeight, weightUnit) : '');
       setActivityLevel(userProfile.activityLevel);
+      setCountry(userProfile.country ?? '');
     }
   }, [isEditing, userProfile, latestWeight, weightUnit]);
 
@@ -117,6 +119,7 @@ export function ProfileDetailsView({
       dob: trimmedDob,
       height: trimmedHeight,
       activityLevel,
+      country: country.trim() || undefined,
     });
 
     if (
@@ -328,6 +331,26 @@ export function ProfileDetailsView({
                 <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
                   {userProfile.email}
                 </span>
+              </div>
+
+              <div className="px-4 py-3 flex items-center justify-between gap-4">
+                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+                  Country
+                </span>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    placeholder="Country"
+                    aria-label="Country"
+                    className="min-w-0 flex-1 max-w-[58%] min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                  />
+                ) : (
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
+                    {userProfile.country || 'Not set'}
+                  </span>
+                )}
               </div>
 
               <div className="px-4 py-3 flex items-center justify-between gap-4">
