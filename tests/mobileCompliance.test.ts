@@ -62,11 +62,21 @@ test('Autosave flushes on visibilitychange and Capacitor appStateChange across M
   assert.match(activeSessionCode, /restEndsAtRef/);
 });
 
-test('Outdoor Activity tracker (Walking/Jogging/Running) and HIIT Conditioning are wired safely for mobile', () => {
+import {
+  calculateRealtimeKcalPerSecond,
+  haversineKm,
+} from '../src/utils/outdoorMetrics.ts';
+
+test('Outdoor Activity tracker (Walking/Jogging/Running), Google Maps GPS, Timeline, and Share flow are Play Store & App Store ready', () => {
   const outdoorCode = readProjectFile('src/pages/OutdoorActivityPage.tsx');
+  const liveMapCode = readProjectFile('src/components/outdoor/OutdoorLiveMap.tsx');
+  const historyCode = readProjectFile('src/pages/OutdoorHistoryPage.tsx');
+  const shareOutdoorCode = readProjectFile('src/components/outdoor/ShareOutdoorModal.tsx');
   const hiitCode = readProjectFile('src/components/workout/HIITWorkoutView.tsx');
   const todayCode = readProjectFile('src/pages/TodayPage.tsx');
   const workoutCode = readProjectFile('src/pages/WorkoutPage.tsx');
+  const androidManifest = readProjectFile('android/app/src/main/AndroidManifest.xml');
+  const iosPlist = readProjectFile('ios/App/App/Info.plist');
 
   assert.match(todayCode, /Outdoor Activity/);
   assert.match(todayCode, /navigateTo\('outdoor'/);
@@ -75,10 +85,50 @@ test('Outdoor Activity tracker (Walking/Jogging/Running) and HIIT Conditioning a
   assert.match(outdoorCode, /Walking/);
   assert.match(outdoorCode, /Jogging/);
   assert.match(outdoorCode, /Running/);
+  assert.ok(!outdoorCode.includes('GPS Ready'), 'GPS Ready header badge must be removed');
+  assert.match(outdoorCode, /navigateTo\('outdoor-history'\)/);
+  assert.match(liveMapCode, /@vis\.gl\/react-google-maps/);
+  assert.match(liveMapCode, /gmp_mcp_codeassist_v1_aistudio/);
+  assert.match(historyCode, /Activity Timeline/);
+  assert.match(historyCode, /ShareOutdoorModal/);
+  assert.match(historyCode, /useAndroidBackHandler/);
+  assert.match(shareOutdoorCode, /navigator\.share/);
   assert.match(outdoorCode, /useAndroidBackHandler/);
   assert.match(hiitCode, /useAndroidBackHandler/);
-  assert.ok(!outdoorCode.includes('window.confirm') && !outdoorCode.includes('window.alert'));
-  assert.ok(!hiitCode.includes('window.confirm') && !hiitCode.includes('window.alert'));
-  assert.ok(!outdoorCode.includes('100vh') && !outdoorCode.includes('h-screen'));
-  assert.ok(!hiitCode.includes('100vh') && !hiitCode.includes('h-screen'));
+
+  for (const code of [outdoorCode, historyCode, shareOutdoorCode, hiitCode]) {
+    assert.ok(!code.includes('window.confirm') && !code.includes('window.alert') && !code.includes('window.open'));
+    assert.ok(!code.includes('100vh') && !code.includes('h-screen'));
+  }
+
+  assert.match(androidManifest, /ACCESS_FINE_LOCATION/);
+  assert.match(androidManifest, /ACCESS_COARSE_LOCATION/);
+  assert.match(iosPlist, /NSLocationWhenInUseUsageDescription/);
+});
+
+test('Outdoor ACSM physiological calorie and Haversine GPS distance formulas are accurate', () => {
+  const standing = calculateRealtimeKcalPerSecond({
+    speedKmh: 0,
+    activityType: 'walking',
+    weightKg: 70,
+  });
+  const walk = calculateRealtimeKcalPerSecond({
+    speedKmh: 5.0,
+    activityType: 'walking',
+    weightKg: 70,
+  });
+  const run = calculateRealtimeKcalPerSecond({
+    speedKmh: 11.5,
+    activityType: 'running',
+    weightKg: 70,
+  });
+
+  // Expected realistic burn rates for 70 kg athlete: standing ~1.5 kcal/min, walk ~4.1 kcal/min, run ~14.6 kcal/min
+  assert.ok(standing * 60 > 1.2 && standing * 60 < 2.0);
+  assert.ok(walk * 60 > 3.8 && walk * 60 < 4.5);
+  assert.ok(run * 60 > 13.5 && run * 60 < 16.0);
+
+  // Haversine 1 degree latitude at equator ~111.19 km
+  const km = haversineKm({ lat: 0, lng: 0 }, { lat: 1, lng: 0 });
+  assert.ok(km > 110.5 && km < 112.0);
 });

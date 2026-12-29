@@ -10,6 +10,7 @@ export type AppPage =
   | 'weight'
   | 'water'
   | 'outdoor'
+  | 'outdoor-history'
   | 'profile'
   | 'trainer';
 
@@ -309,6 +310,11 @@ export type StreakCircleStatus = 'complete' | 'over' | 'partial' | 'empty';
 
 export type OutdoorActivityType = 'walking' | 'jogging' | 'running';
 
+export interface OutdoorLatLng {
+  lat: number;
+  lng: number;
+}
+
 export interface OutdoorActivitySession {
   id: string;
   dateISO: string;
@@ -316,7 +322,10 @@ export interface OutdoorActivitySession {
   distanceKm: number;
   durationSeconds: number;
   avgSpeedKmh: number;
+  maxSpeedKmh?: number;
+  elevationGainM?: number;
   caloriesBurned: number;
-  gpsMode: 'gps' | 'simulated';
+  gpsMode: 'gps' | 'indoor' | 'simulated';
+  routePoints?: OutdoorLatLng[];
   completedAtISO: string;
 }

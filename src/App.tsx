@@ -23,6 +23,7 @@ import { DailyDiaryPage } from './pages/DailyDiaryPage';
 import { LogWeightPage } from './pages/LogWeightPage';
 import { NutritionPage } from './pages/NutritionPage';
 import { OutdoorActivityPage } from './pages/OutdoorActivityPage';
+import { OutdoorHistoryPage } from './pages/OutdoorHistoryPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ProgressPage } from './pages/ProgressPage';
 import { TodayPage } from './pages/TodayPage';
@@ -57,6 +58,13 @@ function AppShell() {
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine
   );
+  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const onQuotaExceeded = () => setMapsQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+  }, []);
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -92,6 +100,22 @@ function AppShell() {
 
   const splashOverlay = (
     <>
+      {mapsQuotaExceeded && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-amber-950 hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
       {!isOnline && (
         <div
           role="status"
@@ -157,7 +181,8 @@ function AppShell() {
               ((activePage === 'workout' &&
                 (workoutSubView === 'active-session' || workoutSubView === 'hiit')) ||
                 activePage === 'log-weight' ||
-                activePage === 'outdoor'))
+                activePage === 'outdoor' ||
+                activePage === 'outdoor-history'))
               ? ''
               : 'lg:left-[calc(50%+8rem)]'
           } -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] truncate text-center rounded-full bg-primary text-on-primary px-4 py-2 font-label text-xs font-semibold shadow-lg pointer-events-none`}
@@ -220,6 +245,8 @@ function AppShell() {
         return <WaterPage />;
       case 'outdoor':
         return <OutdoorActivityPage />;
+      case 'outdoor-history':
+        return <OutdoorHistoryPage />;
       case 'profile':
         return <ProfilePage />;
       case 'trainer':
@@ -234,7 +261,8 @@ function AppShell() {
     (activePage === 'workout' &&
       (workoutSubView === 'active-session' || workoutSubView === 'hiit')) ||
     activePage === 'log-weight' ||
-    activePage === 'outdoor';
+    activePage === 'outdoor' ||
+    activePage === 'outdoor-history';
 
   return (
     <div

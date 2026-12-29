@@ -4179,6 +4179,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         setActivePage(s.outdoorReturnPage);
         return;
       }
+      if (s.activePage === 'outdoor-history') {
+        setActivePage('outdoor');
+        return;
+      }
       if (s.activePage !== 'today') {
         setActivePage('today');
         return;
