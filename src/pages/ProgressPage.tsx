@@ -8,9 +8,10 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { addDays, toISODate, useCalothrix } from '../context/CalothrixContext';
+import { addDays, toISODate, useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { ProgressTab } from '../types/calothrix';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { isAllowedImageFile } from '../utils/recipeMedia';
 
 const TABS: Array<{ id: ProgressTab; label: string }> = [
   { id: 'overview', label: 'Overview' },
@@ -258,6 +259,8 @@ export function ProgressPage() {
   const [selectedCheckInId, setSelectedCheckInId] = useState<string | null>(null);
   const [failedPhotoUrls, setFailedPhotoUrls] = useState<Record<string, true>>({});
 
+  useAndroidBackHandler(Boolean(selectedCheckInId), () => setSelectedCheckInId(null));
+
   useEffect(() => {
     if (!selectedCheckInId) return;
     const onKey = (e: KeyboardEvent) => {
@@ -413,7 +416,16 @@ export function ProgressPage() {
 
   const handleCheckInFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (!isAllowedImageFile(file)) {
+      showToast('Please choose an image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Photo must be 10 MB or less');
+      return;
+    }
     try {
       const compressed = await compressCheckInImage(file);
       const targetId = targetEntryIdForPhotoRef.current;
@@ -469,7 +481,7 @@ export function ProgressPage() {
           <div
             role="tablist"
             aria-label="Progress sections"
-            className="flex gap-6 overflow-x-auto no-scrollbar px-5 lg:px-8"
+            className="flex gap-6 overflow-x-auto no-scrollbar px-4 sm:px-5 lg:px-8"
           >
             {TABS.map((tab) => {
               const selected = activeSection === tab.id;
@@ -483,7 +495,7 @@ export function ProgressPage() {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => selectTab(tab.id)}
-                  className={`py-2.5 border-b-2 font-label text-sm font-semibold whitespace-nowrap transition-colors ${
+                  className={`min-h-[44px] inline-flex items-center py-2.5 border-b-2 font-label text-sm font-semibold whitespace-nowrap transition-colors ${
                     selected
                       ? 'text-on-surface border-primary'
                       : 'text-on-surface-variant border-transparent hover:text-on-surface'
@@ -515,8 +527,8 @@ export function ProgressPage() {
                   aria-hidden="true"
                 />
               </button>
-              <div className="flex items-center gap-4">
-                <div className="w-24 shrink-0">
+              <div className="flex items-center gap-3 sm:gap-4">
+                <div className="w-20 sm:w-24 shrink-0">
                   <div className="font-label text-[11px] font-medium text-on-surface-variant">
                     7-day avg
                   </div>
@@ -551,8 +563,8 @@ export function ProgressPage() {
                     aria-hidden="true"
                   />
                 </button>
-                <div className="flex items-center gap-4">
-                  <div className="flex flex-col gap-2 shrink-0">
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="flex flex-col gap-2 min-w-0 shrink-0">
                     <div>
                       <div className="font-label text-[11px] font-medium text-on-surface-variant">
                         Start
@@ -630,8 +642,8 @@ export function ProgressPage() {
                   aria-hidden="true"
                 />
               </button>
-              <div className="flex items-center gap-4">
-                <div className="w-24 shrink-0">
+              <div className="flex items-center gap-3 sm:gap-4">
+                <div className="w-20 sm:w-24 shrink-0">
                   <div className="font-label text-[11px] font-medium text-on-surface-variant">
                     7-day avg
                   </div>
@@ -708,11 +720,11 @@ export function ProgressPage() {
                       returnTo: 'progress',
                     })
                   }
-                  className={`w-full px-4 py-4 flex items-center gap-4 text-left hover:bg-surface-container-low/60 transition-colors ${
+                  className={`w-full px-4 py-4 flex items-center gap-3 sm:gap-4 text-left hover:bg-surface-container-low/60 transition-colors ${
                     idx > 0 ? 'border-t border-outline-variant' : ''
                   }`}
                 >
-                  <div className="w-24 shrink-0">
+                  <div className="w-20 sm:w-24 shrink-0">
                     <div className="flex items-center gap-1.5 mb-1">
                       <span className={`w-2.5 h-2.5 rounded-full ${m.dotClass}`} />
                       <span className="font-title text-[15px] font-semibold text-on-surface">
@@ -761,7 +773,7 @@ export function ProgressPage() {
                       returnTo: 'progress',
                     })
                   }
-                  className="w-full flex items-center justify-between py-1.5 text-left hover:opacity-80 transition-opacity"
+                  className="w-full min-h-[44px] flex items-center justify-between py-2 text-left hover:opacity-80 transition-opacity"
                 >
                   <span className="font-title text-[15px] font-semibold text-on-surface">
                     Weekly digest
@@ -882,14 +894,14 @@ export function ProgressPage() {
                   />
                 </svg>
 
-                <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-surface text-on-surface font-mono text-xs font-semibold shadow-sm pointer-events-none">
+                <span className="absolute top-2.5 left-2.5 max-w-[44%] truncate px-2.5 py-0.5 rounded-full bg-surface text-on-surface font-mono text-xs font-semibold shadow-sm pointer-events-none">
                   {compareBefore
                     ? `${formatShortDayMonth(compareBefore.dateISO)} · ${fmtWt(compareBefore.weight)}`
                     : startWeightKg !== null
                     ? fmtWt(startWeightKg)
                     : 'Not set'}
                 </span>
-                <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-on-surface text-surface font-mono text-xs font-semibold shadow-sm pointer-events-none">
+                <span className="absolute top-2.5 right-2.5 max-w-[44%] truncate px-2.5 py-0.5 rounded-full bg-on-surface text-surface font-mono text-xs font-semibold shadow-sm pointer-events-none">
                   {compareAfter
                     ? `${compareAfter.dateISO === todayISO ? 'Today' : formatShortDayMonth(compareAfter.dateISO)} · ${fmtWt(compareAfter.weight)}`
                     : latestWeight !== null

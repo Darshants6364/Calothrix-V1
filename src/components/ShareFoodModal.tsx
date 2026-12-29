@@ -5,10 +5,18 @@ import {
   Copy,
   Download,
   MoreHorizontal,
+  Share,
   X,
 } from 'lucide-react';
-import { saveImageToGallery } from '../utils/saveImage';
+import {
+  blobToDataUrl,
+  isIosDevice,
+  isNativeMobileWebView,
+  saveImageToGallery,
+  triggerBlobDownload,
+} from '../utils/saveImage';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { useAndroidBackHandler } from '../context/CalothrixContext';
 
 export interface ShareFoodPayload {
   name: string;
@@ -75,18 +83,32 @@ function drawWrappedText(
 export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
   const [slideIdx, setSlideIdx] = useState(0);
   const [caption, setCaption] = useState(DEFAULT_CAPTION);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const captionTimerRef = useRef<number | null>(null);
+  const previewBlobRef = useRef<Blob | null>(null);
 
   const pRound = Math.round(food.protein);
   const cRound = Math.round(food.carbs);
   const fRound = Math.round(food.fat);
   const kcalRound = Math.round(food.kcal);
 
+  useAndroidBackHandler(true, () => {
+    if (previewUrl) {
+      setPreviewUrl(null);
+    } else {
+      onClose();
+    }
+  });
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        if (previewUrl) {
+          setPreviewUrl(null);
+        } else {
+          onClose();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -96,7 +118,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
         window.clearTimeout(captionTimerRef.current);
       }
     };
-  }, [onClose]);
+  }, [onClose, previewUrl]);
 
   const flashCaption = (msg: string) => {
     setCaption(msg);
@@ -262,6 +284,15 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
       flashCaption('Share sheet opened — tap Save Image');
     } else if (result === 'downloaded') {
       flashCaption('Saved transparent PNG');
+    } else if (result === 'preview') {
+      previewBlobRef.current = blob;
+      try {
+        const dataUrl = await blobToDataUrl(blob);
+        setPreviewUrl(dataUrl);
+        flashCaption('Long-press the image to save to Photos');
+      } catch {
+        flashCaption('Could not save image — try More Share');
+      }
     } else if (result === 'cancelled') {
       setCaption(DEFAULT_CAPTION);
     } else {
@@ -360,7 +391,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
                 setSlideIdx((prev) => (prev - 1 + SHARE_SLIDE_COUNT) % SHARE_SLIDE_COUNT)
               }
               aria-label="Previous sticker layout"
-              className="w-9 h-9 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all duration-150"
+              className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all duration-150"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -518,7 +549,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
               type="button"
               onClick={() => setSlideIdx((prev) => (prev + 1) % SHARE_SLIDE_COUNT)}
               aria-label="Next sticker layout"
-              className="w-9 h-9 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all duration-150"
+              className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all duration-150"
             >
               <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -533,7 +564,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
                 onClick={() => setSlideIdx(idx)}
                 aria-label={`Sticker layout ${idx + 1}`}
                 aria-pressed={slideIdx === idx}
-                className="min-h-[38px] min-w-[28px] px-1.5 flex items-center justify-center"
+                className="min-h-[44px] min-w-[36px] px-1.5 flex items-center justify-center"
               >
                 <span
                   className={`w-2 h-2 rounded-full transition-opacity ${
@@ -608,6 +639,74 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
           </div>
         </main>
       </div>
+
+      {previewUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Save food sticker preview"
+          onClick={() => setPreviewUrl(null)}
+          className="fixed inset-0 z-60 bg-black/80 backdrop-blur-xs flex items-center justify-center p-5"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#1E2025] text-white p-4 flex flex-col gap-3 border border-white/15 shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col">
+                <span className="font-headline text-[16px] font-bold text-white">
+                  Save to {isIosDevice() ? 'Photos' : 'Gallery'}
+                </span>
+                <span className="font-body text-xs text-white/70">
+                  Press and hold the sticker to save directly
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Close save preview"
+                onClick={() => setPreviewUrl(null)}
+                className="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl overflow-hidden border border-white/15 checkerboard-dark">
+              <img
+                src={previewUrl}
+                alt={`${food.name} nutrition sticker`}
+                className="w-full h-auto block"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => void handleMoreShare()}
+                className="min-h-11 rounded-full bg-white text-[#141619] font-label text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+              >
+                <Share className="w-4 h-4" aria-hidden="true" />
+                <span>Share Sheet</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const filename = `calothrix-${food.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+                  if (isNativeMobileWebView() || !previewBlobRef.current || !triggerBlobDownload(previewBlobRef.current, filename)) {
+                    void handleMoreShare();
+                  } else {
+                    flashCaption('Saved transparent PNG');
+                  }
+                }}
+                className="min-h-11 rounded-full bg-white/10 border border-white/15 text-white font-label text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>Download File</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

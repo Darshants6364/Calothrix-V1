@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, ExternalLink, Minus, Play, Plus, X } from 'lucide-react';
-import { useCalothrix } from '../../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 import type { MealSlot } from '../../types/calothrix';
 import { normalizeExternalHttpUrl } from '../../utils/recipeMedia';
 import { openExternalUrlOnNative } from '../../utils/openExternalUrl';
@@ -222,6 +222,11 @@ export function FoodDetailView({
     }
     return undefined;
   }, [reportOpen]);
+
+  useAndroidBackHandler(reportOpen, () => {
+    setReportOpen(false);
+    return true;
+  });
 
   const pairedFoods = useMemo(() => {
     const currentLower = food.name.trim().toLowerCase();

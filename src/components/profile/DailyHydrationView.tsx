@@ -44,7 +44,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
     const nextIsOz = nextUnit === 'Fluid ounces (oz)';
     setUnitInput(nextUnit);
     if (prevIsOz === nextIsOz) return;
-    const numMatch = dailyGoalInput.replace(/,/g, '').match(/\d+/);
+    const numMatch = dailyGoalInput.replace(/,/g, '').match(/\d+(?:\.\d+)?/);
     if (numMatch) {
       const currentMl = prevIsOz ? flOzToMl(Number(numMatch[0])) : Number(numMatch[0]);
       setDailyGoalInput(formatVolume(currentMl, nextIsOz));
@@ -57,7 +57,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
       return;
     }
 
-    const match = dailyGoalInput.replace(/,/g, '').match(/\d+/);
+    const match = dailyGoalInput.replace(/,/g, '').match(/\d+(?:\.\d+)?/);
     const rawNum = match ? Number(match[0]) : NaN;
     const nextWaterGoal = Number.isFinite(rawNum)
       ? editingIsOz
@@ -94,7 +94,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           <button
             type="button"
             onClick={onBack}
@@ -104,7 +104,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface truncate">
+          <h1 className="justify-self-center font-title text-base sm:text-lg font-semibold text-on-surface truncate max-w-full text-center">
             Daily hydration
           </h1>
 
@@ -144,37 +144,37 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
             <h3 className="font-title text-lg font-semibold text-on-surface">Water target</h3>
 
             <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Daily goal
                 </span>
                 {isEditing ? (
                   <input
                     type="text"
-                    inputMode="numeric"
+                    inputMode={editingIsOz ? 'decimal' : 'numeric'}
                     value={dailyGoalInput}
                     onChange={(e) => setDailyGoalInput(e.target.value)}
                     aria-label="Daily goal"
-                    className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {formatVolume(goals.waterGoalMl, savedIsOz)}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Default cup size
                 </span>
                 {isEditing ? (
-                  <div className="relative min-w-0 max-w-[58%]">
+                  <div className="relative min-w-0 max-w-[55%] shrink-0">
                     <select
                       value={cupSizeInput}
                       onChange={(e) => setCupSizeInput(e.target.value)}
                       aria-label="Default cup size"
-                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="200">{editingIsOz ? `${mlToFlOz(200)} oz` : '200 ml'}</option>
                       <option value="250">{editingIsOz ? `${mlToFlOz(250)} oz` : '250 ml'}</option>
@@ -187,23 +187,23 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                     />
                   </div>
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {formatVolume(cupSizeMl, savedIsOz)}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Preferred unit
                 </span>
                 {isEditing ? (
-                  <div className="relative min-w-0 max-w-[58%]">
+                  <div className="relative min-w-0 max-w-[55%] shrink-0">
                     <select
                       value={unitInput}
                       onChange={(e) => handleUnitChange(e.target.value as HydrationUnit)}
                       aria-label="Preferred unit"
-                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Milliliters (ml)">Milliliters (ml)</option>
                       <option value="Fluid ounces (oz)">Fluid ounces (oz)</option>
@@ -214,23 +214,23 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                     />
                   </div>
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
                     {hydrationUnit}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Workout day boost
                 </span>
                 {isEditing ? (
-                  <div className="relative min-w-0 max-w-[58%]">
+                  <div className="relative min-w-0 max-w-[55%] shrink-0">
                     <select
                       value={boostInput}
                       onChange={(e) => setBoostInput(e.target.value)}
                       aria-label="Workout day boost"
-                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="0">Off</option>
                       <option value="250">{editingIsOz ? `+${mlToFlOz(250)} oz` : '+250 ml'}</option>
@@ -243,7 +243,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                     />
                   </div>
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {formatBoost(workoutDayBoostMl, savedIsOz)}
                   </span>
                 )}

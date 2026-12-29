@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Check, X } from 'lucide-react';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
+import { isAllowedImageFile } from '../utils/recipeMedia';
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -126,6 +127,8 @@ export function LogWeightPage() {
     }
   };
 
+  useAndroidBackHandler(true, handleCancel);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -152,7 +155,7 @@ export function LogWeightPage() {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
+    if (!isAllowedImageFile(file)) {
       showToast('Please choose an image file');
       return;
     }
@@ -181,7 +184,7 @@ export function LogWeightPage() {
     <div className="min-h-[100dvh] overflow-x-clip pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-surface-page text-on-surface flex flex-col max-w-md mx-auto lg:my-6 lg:min-h-[680px] lg:rounded-3xl lg:border lg:border-outline-variant lg:overflow-hidden lg:shadow-sm">
       {/* Top Header + Form */}
       <div>
-        <header className="sticky top-0 z-20 bg-surface px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-outline-variant">
+        <header className="sticky top-0 z-20 bg-surface px-4 sm:px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-outline-variant">
           <button
             type="button"
             onClick={handleCancel}
@@ -209,7 +212,7 @@ export function LogWeightPage() {
           {/* Weight Row */}
           <div
             onClick={() => weightInputRef.current?.focus()}
-            className="px-5 py-4 flex items-center justify-between gap-4 cursor-text"
+            className="px-4 sm:px-5 py-4 flex items-center justify-between gap-4 cursor-text"
           >
             <label htmlFor="log-weight-input" className="font-title text-[15px] font-medium text-on-surface cursor-text">
               Weight
@@ -247,7 +250,7 @@ export function LogWeightPage() {
           </div>
 
           {/* Date Row */}
-          <div className="px-5 py-4 flex items-center justify-between gap-4">
+          <div className="px-4 sm:px-5 py-4 flex items-center justify-between gap-4">
             <label htmlFor="log-weight-date" className="font-title text-[15px] font-medium text-on-surface">
               Date
             </label>
@@ -277,7 +280,7 @@ export function LogWeightPage() {
           </div>
 
           {/* Progress Photo Row */}
-          <div className="px-5 py-4 flex items-center justify-between gap-4">
+          <div className="px-4 sm:px-5 py-4 flex items-center justify-between gap-4">
             <label
               htmlFor="log-weight-photo"
               className="font-title text-[15px] font-medium text-on-surface cursor-pointer"
@@ -286,7 +289,7 @@ export function LogWeightPage() {
             </label>
             <label
               htmlFor="log-weight-photo"
-              className="inline-flex items-center gap-1.5 font-body text-[15px] font-medium text-brand-blue cursor-pointer hover:underline"
+              className="min-h-[40px] inline-flex items-center gap-1.5 font-body text-[15px] font-medium text-brand-blue cursor-pointer hover:underline"
             >
               <Camera className="w-[18px] h-[18px]" aria-hidden="true" />
               <span>{photoDataUrl ? 'Change photo' : 'Add photo'}</span>

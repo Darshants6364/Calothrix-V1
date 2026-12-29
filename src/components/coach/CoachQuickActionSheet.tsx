@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { CalothrixLogo } from '../Icons';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
 
 interface CoachQuickActionSheetProps {
   open: boolean;
@@ -34,6 +35,8 @@ export function CoachQuickActionSheet({
   onOpenCheckins,
   onOpenInvite,
 }: CoachQuickActionSheetProps) {
+  useAndroidBackHandler(open, onClose);
+
   useEffect(() => {
     if (!open) return;
     const handleEsc = (e: KeyboardEvent) => {
@@ -50,17 +53,17 @@ export function CoachQuickActionSheet({
       role="dialog"
       aria-modal="true"
       aria-labelledby="plus-modal-brand"
-      className="fixed inset-0 z-40 bg-black/40 flex items-end lg:items-center justify-center transition-opacity duration-150"
+      className="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center sm:p-4 transition-opacity duration-150"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md max-h-[90dvh] overflow-y-auto overflow-x-clip rounded-t-3xl lg:rounded-3xl bg-surface px-5 sm:px-6 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 sm:gap-5 border-t lg:border border-outline-variant shadow-[0_-12px_36px_rgba(20,22,25,0.14)]"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto overflow-x-clip rounded-t-3xl sm:rounded-3xl bg-surface px-4 sm:px-6 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 sm:gap-5 border-t sm:border border-outline-variant shadow-[0_-12px_36px_rgba(20,22,25,0.14)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-2 relative">
           <span
             aria-hidden="true"
-            className="w-10 h-1 rounded-full bg-surface-container-highest lg:hidden"
+            className="w-10 h-1 rounded-full bg-surface-container-highest sm:hidden"
           />
           <div className="flex items-center justify-center gap-2.5 pt-1">
             <CalothrixLogo className="w-8 h-8" />
@@ -93,7 +96,7 @@ export function CoachQuickActionSheet({
             <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
               <Dumbbell className="w-5 h-5" aria-hidden="true" />
             </span>
-            <span className="font-title text-[14px] font-semibold text-on-surface leading-tight">
+            <span className="font-title text-[14px] font-semibold text-on-surface leading-tight text-center">
               Workout Plan
             </span>
           </button>
@@ -109,7 +112,7 @@ export function CoachQuickActionSheet({
             <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-brand-coral text-white flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
               <Utensils className="w-5 h-5" aria-hidden="true" />
             </span>
-            <span className="font-title text-[14px] font-semibold text-on-surface leading-tight">
+            <span className="font-title text-[14px] font-semibold text-on-surface leading-tight text-center">
               Meal Plan
             </span>
           </button>
@@ -126,7 +129,7 @@ export function CoachQuickActionSheet({
               <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-brand-green text-white flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
                 <BookOpen className="w-5 h-5" aria-hidden="true" />
               </span>
-              <span className="font-title text-[14px] font-semibold text-on-surface leading-tight">
+              <span className="font-title text-[14px] font-semibold text-on-surface leading-tight text-center">
                 Coach Recipe
               </span>
             </button>
@@ -143,7 +146,7 @@ export function CoachQuickActionSheet({
             <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-brand-sky text-on-surface flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
               <UserPlus className="w-5 h-5" aria-hidden="true" />
             </span>
-            <span className="font-title text-[14px] font-semibold text-on-surface leading-tight">
+            <span className="font-title text-[14px] font-semibold text-on-surface leading-tight text-center">
               Invite Client
             </span>
           </button>
@@ -157,7 +160,7 @@ export function CoachQuickActionSheet({
                 onClose();
                 onCreateProgram();
               }}
-              className="w-full flex items-center justify-between gap-2 py-3 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
+              className="w-full min-h-[52px] flex items-center justify-between gap-2 py-3 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
             >
               <span className="flex items-center gap-3 min-w-0">
                 <Layers className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
@@ -165,7 +168,7 @@ export function CoachQuickActionSheet({
                   Program Template
                 </span>
               </span>
-              <span className="font-label text-xs text-on-surface-variant shrink-0">
+              <span className="font-label text-[11px] sm:text-xs text-on-surface-variant max-w-[44%] truncate text-right shrink-0">
                 Combine workout &amp; meals
               </span>
             </button>
@@ -177,7 +180,7 @@ export function CoachQuickActionSheet({
               onClose();
               onOpenPlans();
             }}
-            className="w-full flex items-center justify-between gap-2 py-3 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
+            className="w-full min-h-[52px] flex items-center justify-between gap-2 py-3 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
           >
             <span className="flex items-center gap-3 min-w-0">
               <ClipboardList className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
@@ -185,7 +188,7 @@ export function CoachQuickActionSheet({
                 Coaching Plans
               </span>
             </span>
-            <span className="font-label text-xs text-on-surface-variant shrink-0">Open library</span>
+            <span className="font-label text-[11px] sm:text-xs text-on-surface-variant shrink-0">Open library</span>
           </button>
 
           {onOpenCheckins && (
@@ -195,7 +198,7 @@ export function CoachQuickActionSheet({
                 onClose();
                 onOpenCheckins();
               }}
-              className="w-full flex items-center justify-between gap-2 py-3 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
+              className="w-full min-h-[52px] flex items-center justify-between gap-2 py-3 px-1 text-left hover:bg-surface-container-low rounded-lg transition-colors"
             >
               <span className="flex items-center gap-3 min-w-0">
                 <ClipboardCheck className="w-5 h-5 text-brand-coral shrink-0" aria-hidden="true" />
@@ -203,7 +206,7 @@ export function CoachQuickActionSheet({
                   Check-ins
                 </span>
               </span>
-              <span className="font-label text-xs text-on-surface-variant shrink-0">Review queue</span>
+              <span className="font-label text-[11px] sm:text-xs text-on-surface-variant shrink-0">Review queue</span>
             </button>
           )}
         </div>

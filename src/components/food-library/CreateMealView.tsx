@@ -8,9 +8,10 @@ import {
   QrCode,
   Trash2,
 } from 'lucide-react';
-import { useCalothrix } from '../../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 import type { MealComponentItem, MealSlot, SavedMeal } from '../../types/calothrix';
 import { MealNutritionSummary } from './MealNutritionSummary';
+import { isAllowedImageFile } from '../../utils/recipeMedia';
 
 const SLOT_CHOICES: Array<{ slot: MealSlot; label: string }> = [
   { slot: 'breakfast', label: 'Breakfast' },
@@ -63,6 +64,14 @@ export function CreateMealView({
   const nameInputRef = useRef<HTMLInputElement>(null);
   const slotMenuRef = useRef<HTMLDivElement>(null);
 
+  useAndroidBackHandler(true, () => {
+    if (slotMenuOpen) {
+      setSlotMenuOpen(false);
+    } else {
+      onBack();
+    }
+  });
+
   useEffect(() => {
     if (!slotMenuOpen) return;
     const onOutside = (e: MouseEvent) => {
@@ -101,13 +110,44 @@ export function CreateMealView({
 
   const handlePhotoPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (!isAllowedImageFile(file)) {
+      showToast('Please choose an image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Photo must be 10 MB or less');
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => showToast('Could not load selected photo');
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        const result = reader.result;
-        onDraftChange((prev) => ({ ...prev, photoDataUrl: result }));
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) {
+        showToast('Could not load selected photo');
+        return;
       }
+      const img = new Image();
+      img.onerror = () => onDraftChange((prev) => ({ ...prev, photoDataUrl: dataUrl }));
+      img.onload = () => {
+        const maxDim = 960;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          onDraftChange((prev) => ({ ...prev, photoDataUrl: dataUrl }));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        onDraftChange((prev) => ({
+          ...prev,
+          photoDataUrl: canvas.toDataURL('image/jpeg', 0.82),
+        }));
+      };
+      img.src = dataUrl;
     };
     reader.readAsDataURL(file);
   };
@@ -175,7 +215,7 @@ export function CreateMealView({
           </svg>
         )}
 
-        <header className="relative z-10 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
+        <header className="relative z-10 px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBack}
@@ -277,7 +317,7 @@ export function CreateMealView({
           <button
             type="button"
             onClick={() => setSlotMenuOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1 font-label text-sm font-semibold text-primary hover:opacity-80 min-h-[36px] px-2 -mr-2 rounded-lg"
+            className="inline-flex items-center gap-1 font-label text-sm font-semibold text-primary hover:opacity-80 min-h-[40px] px-2 -mr-2 rounded-lg"
           >
             <span>{activeSlotLabel}</span>
             <ChevronDown
@@ -420,7 +460,7 @@ export function CreateMealView({
               onClick={() =>
                 onDraftChange((prev) => ({ ...prev, directionsOpen: !prev.directionsOpen }))
               }
-              className="min-h-[36px] px-2 -mr-2 font-label text-sm font-semibold text-primary hover:underline"
+              className="min-h-[40px] px-2 -mr-2 font-label text-sm font-semibold text-primary hover:underline"
             >
               {directionsOpen ? 'Done' : directions.trim() ? 'Edit' : 'Add'}
             </button>

@@ -17,8 +17,10 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { isAllowedImageFile } from '../utils/recipeMedia';
+import { safeRandomUUID } from '../utils/uuid';
 
 type SpecialtyOption =
   | 'Strength & Muscle Gain'
@@ -179,7 +181,7 @@ export function TrainerOnboardingFlow() {
   const [copiedCode, setCopiedCode] = useState(false);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [authStep]);
 
   useEffect(() => {
@@ -193,6 +195,50 @@ export function TrainerOnboardingFlow() {
     }
   }, [isOAuthOnboarding, userProfile.name, userProfile.avatarUrl, fullName, photoPreviewUrl]);
 
+  useAndroidBackHandler(authStep.startsWith('trainer-'), () => {
+    if (legalDialog) {
+      setLegalDialog(null);
+      return;
+    }
+    if (authStep === 'trainer-login') {
+      if (portalMismatch) {
+        void clearPortalMismatch('welcome');
+      } else {
+        setAuthStep('welcome');
+      }
+      return;
+    }
+    if (authStep === 'trainer-signup') {
+      setAuthStep('trainer-login');
+      return;
+    }
+    if (authStep === 'trainer-create-account') {
+      setAuthStep('trainer-signup');
+      return;
+    }
+    if (authStep === 'trainer-onboarding-specialty') {
+      if (isOAuthOnboarding && accountRoles.includes('client')) {
+        void switchPortal('client');
+      } else if (isOAuthOnboarding) {
+        void cancelPendingOnboarding('trainer-signup');
+      } else {
+        setAuthStep(enteredViaSocial ? 'trainer-signup' : 'trainer-create-account');
+      }
+      return;
+    }
+    if (authStep === 'trainer-onboarding-clients') {
+      setAuthStep('trainer-onboarding-specialty');
+      return;
+    }
+    if (authStep === 'trainer-onboarding-certification') {
+      setAuthStep('trainer-onboarding-clients');
+      return;
+    }
+    if (authStep === 'trainer-onboarding-code') {
+      setAuthStep('trainer-onboarding-certification');
+    }
+  });
+
   useEffect(() => {
     if (!legalDialog) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -202,14 +248,14 @@ export function TrainerOnboardingFlow() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [legalDialog]);
 
-  const [generatedInviteCode] = useState(() => crypto.randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase());
+  const [generatedInviteCode] = useState(() => safeRandomUUID().replaceAll('-', '').slice(0, 8).toUpperCase());
   const activeInviteCode = isOAuthOnboarding && coachInfo.inviteCode ? coachInfo.inviteCode : generatedInviteCode;
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
+    if (!isAllowedImageFile(file)) {
       showToast('Please choose an image file');
       return;
     }
@@ -424,7 +470,7 @@ export function TrainerOnboardingFlow() {
 
     return (
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] pb-4 sm:pb-6">
           {/* Top Header */}
           <header className="grid grid-cols-3 items-center">
             <div className="justify-self-start">
@@ -573,7 +619,7 @@ export function TrainerOnboardingFlow() {
                 type="button"
                 disabled={resetSending}
                 onClick={() => void handleTrainerForgotPassword()}
-                className="self-center min-h-[36px] px-3 py-1 font-label text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors disabled:opacity-60"
+                className="self-center min-h-[40px] px-3 py-1 font-label text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors disabled:opacity-60"
               >
                 {resetSending ? 'Sending reset link…' : 'Forgot password?'}
               </button>
@@ -642,7 +688,7 @@ export function TrainerOnboardingFlow() {
   if (authStep === 'trainer-signup') {
     return (
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] pb-4 sm:pb-6">
           {/* Top Header */}
           <header className="grid grid-cols-3 items-center">
             <div className="justify-self-start">
@@ -791,7 +837,7 @@ export function TrainerOnboardingFlow() {
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
         <form
           onSubmit={handleCreateAccount}
-          className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-5"
+          className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:pt-[max(1.25rem,env(safe-area-inset-top))] pb-3.5 sm:pb-5"
         >
           <div className="flex flex-col gap-3 sm:gap-4">
             <header className="grid grid-cols-3 items-center">
@@ -859,7 +905,7 @@ export function TrainerOnboardingFlow() {
 
                 <label
                   htmlFor="trainer-photo-input"
-                  className="shrink-0 min-h-9 px-3 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold inline-flex items-center justify-center cursor-pointer hover:bg-surface-container transition-colors"
+                  className="shrink-0 min-h-10 px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold inline-flex items-center justify-center cursor-pointer hover:bg-surface-container transition-colors"
                 >
                   {photoPreviewUrl ? 'Change' : 'Upload'}
                 </label>
@@ -915,7 +961,7 @@ export function TrainerOnboardingFlow() {
               </div>
 
               <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="trainer-password-input"
                     className="font-label text-xs font-semibold text-on-surface"
@@ -1045,7 +1091,7 @@ export function TrainerOnboardingFlow() {
 
     return (
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-5">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:pt-[max(1.25rem,env(safe-area-inset-top))] pb-3.5 sm:pb-5">
           <div className="flex flex-col gap-3 sm:gap-4">
             <header className="grid grid-cols-3 items-center">
               <div className="justify-self-start">
@@ -1152,7 +1198,7 @@ export function TrainerOnboardingFlow() {
   if (authStep === 'trainer-onboarding-clients') {
     return (
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-5">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:pt-[max(1.25rem,env(safe-area-inset-top))] pb-3.5 sm:pb-5">
           <div className="flex flex-col gap-3 sm:gap-4">
             <header className="grid grid-cols-3 items-center">
               <div className="justify-self-start">
@@ -1261,7 +1307,7 @@ export function TrainerOnboardingFlow() {
 
     return (
       <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-5">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:pt-[max(1.25rem,env(safe-area-inset-top))] pb-3.5 sm:pb-5">
           <div className="flex flex-col gap-3 sm:gap-4">
             <header className="grid grid-cols-3 items-center">
               <div className="justify-self-start">
@@ -1417,7 +1463,7 @@ export function TrainerOnboardingFlow() {
 
   return (
     <div className="min-h-[100dvh] bg-surface text-on-surface flex flex-col overflow-x-clip">
-      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-5">
+      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:pt-[max(1.25rem,env(safe-area-inset-top))] pb-3.5 sm:pb-5">
         <div className="flex flex-col gap-3 sm:gap-4">
           <header className="grid grid-cols-3 items-center">
             <div className="justify-self-start">

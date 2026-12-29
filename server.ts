@@ -1363,6 +1363,60 @@ async function startServer() {
     }
   });
 
+  app.post('/api/account/delete', async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      return res.status(503).json({
+        error: 'SUPABASE_SERVICE_ROLE_KEY is not configured on the backend.',
+      });
+    }
+    const user = await verifyBearerUser(admin, req);
+    if (!user) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+    try {
+      // Remove private storage uploads owned by this user first so no orphaned objects remain
+      try {
+        const listed = await admin.storage.from('calothrix-private').list(user.id, { limit: 1000 });
+        const paths = (listed.data ?? [])
+          .filter((item) => item?.name)
+          .map((item) => `${user.id}/${item.name}`);
+        if (paths.length > 0) {
+          await admin.storage.from('calothrix-private').remove(paths);
+        }
+      } catch {
+        // Ignore storage cleanup errors if bucket has no files
+      }
+
+      await admin
+        .from('calothrix_messages')
+        .delete()
+        .or(`client_id.eq.${user.id},coach_id.eq.${user.id},sender_id.eq.${user.id}`);
+      await admin
+        .from('calothrix_assignments')
+        .delete()
+        .or(`client_id.eq.${user.id},coach_id.eq.${user.id}`);
+      await admin
+        .from('calothrix_links')
+        .delete()
+        .or(`client_id.eq.${user.id},coach_id.eq.${user.id}`);
+      await admin.from('calothrix_state').delete().eq('user_id', user.id);
+      await admin.from('calothrix_subscriptions').delete().eq('user_id', user.id);
+      await admin.from('calothrix_user_roles').delete().eq('user_id', user.id);
+      await admin.from('calothrix_accounts').delete().eq('user_id', user.id);
+
+      const { error: deleteErr } = await admin.auth.admin.deleteUser(user.id);
+      if (deleteErr) throw deleteErr;
+
+      return res.json({ ok: true });
+    } catch (err) {
+      console.error('[/api/account/delete]', err);
+      return res.status(500).json({
+        error: formatSupabaseApiError(err, 'Could not delete account right now.'),
+      });
+    }
+  });
+
   app.post('/api/account/admin/trainer-decision', async (req, res) => {
     const adminSecret = (process.env.TRAINER_ADMIN_SECRET || '').trim();
     const provided = (req.get('X-Admin-Secret') || '').trim();

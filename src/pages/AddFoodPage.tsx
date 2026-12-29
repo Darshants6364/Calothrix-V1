@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Browser } from '@capacitor/browser';
-import { Capacitor } from '@capacitor/core';
+import { openExternalUrlOnNative } from '../utils/openExternalUrl';
 import {
   AlertCircle,
   ArrowLeft,
@@ -44,7 +43,7 @@ import {
   MealScannerModal,
   type ScannerMode,
 } from '../components/food-library/MealScannerModal';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import { COMMON_FOODS } from '../data/foodCatalog';
 import type {
   FavoriteFood,
@@ -370,6 +369,49 @@ export function AddFoodPage() {
     return () => document.removeEventListener('keydown', onEsc);
   }, [mealMenuOpen, describeOpen, subView, pendingLog, mealDraftTarget]);
 
+  useAndroidBackHandler(
+    !scannerOpen &&
+      subView !== 'create-meal' &&
+      (Boolean(pendingLog) ||
+        mealMenuOpen ||
+        describeOpen ||
+        subView === 'food-detail' ||
+        subView === 'quick-add' ||
+        subView === 'connect-trainer' ||
+        Boolean(mealDraftTarget)),
+    () => {
+      if (pendingLog) {
+        setPendingLog(null);
+        return true;
+      }
+      if (mealMenuOpen) {
+        setMealMenuOpen(false);
+        return true;
+      }
+      if (describeOpen) {
+        setDescribeOpen(false);
+        describeInputRef.current?.blur();
+        return true;
+      }
+      if (subView === 'food-detail') {
+        setSelectedFoodDetail(null);
+        setSubView('add-food');
+        return true;
+      }
+      if (subView === 'quick-add' || subView === 'connect-trainer') {
+        setSubView('add-food');
+        return true;
+      }
+      if (mealDraftTarget) {
+        setSubView(mealDraftTarget);
+        setMealDraftTarget(null);
+        setActiveTab(1);
+        return true;
+      }
+      return false;
+    }
+  );
+
   useEffect(() => {
     if (!mealMenuOpen) return;
     const handleOutside = (e: MouseEvent) => {
@@ -470,7 +512,7 @@ export function AddFoodPage() {
     setQuery('');
     setSubView(target);
     showToast(`Added “${created.name}” to meal`);
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleOpenNormalPickerForMeal = (
@@ -482,7 +524,7 @@ export function AddFoodPage() {
     setQuery('');
     setDescribeOpen(false);
     setSubView('add-food');
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo({ top: 0, behavior: 'auto' });
     if (mode === 'barcode') {
       setScannerInitialMode('barcode');
       setScannerOpen(true);
@@ -984,7 +1026,7 @@ export function AddFoodPage() {
             }}
             aria-current={isActive ? 'page' : undefined}
             aria-pressed={isActive}
-            className={`h-9 px-0 border-b-2 -mb-px inline-flex items-center font-label text-xs font-semibold whitespace-nowrap transition-colors duration-100 ${
+            className={`min-h-[42px] px-0 border-b-2 -mb-px inline-flex items-center font-label text-xs font-semibold whitespace-nowrap transition-colors duration-100 ${
               isActive
                 ? 'border-primary text-on-surface'
                 : 'border-transparent text-on-surface-variant hover:text-on-surface'
@@ -1041,7 +1083,7 @@ export function AddFoodPage() {
   const openFoodDetail = (item: FoodDetailItem) => {
     setSelectedFoodDetail(item);
     setSubView('food-detail');
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   return (
@@ -1151,7 +1193,7 @@ export function AddFoodPage() {
                     ? `Added ${items.length} foods to meal`
                     : `Added “${items[0].name}” to meal`
                 );
-                window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                window.scrollTo({ top: 0, behavior: 'auto' });
                 return;
               }
 
@@ -1181,7 +1223,7 @@ export function AddFoodPage() {
               showToast(`Logged ${totalKcal} kcal to ${getSlotLabel(targetSlot)}`);
               setSelectedFoodDetail(null);
               setSubView('add-food');
-              window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+              window.scrollTo({ top: 0, behavior: 'auto' });
             }}
           />
         ) : (
@@ -1305,7 +1347,7 @@ export function AddFoodPage() {
                         type="button"
                         onClick={() => setQuery('')}
                         aria-label="Clear search"
-                        className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                        className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                       >
                         <X className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -1429,7 +1471,7 @@ export function AddFoodPage() {
                                             type="button"
                                             onClick={() => removeSavedMeal(meal.id)}
                                             aria-label={`Remove ${meal.name}`}
-                                            className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral"
+                                            className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral"
                                           >
                                             <Trash2 className="w-4 h-4" aria-hidden="true" />
                                           </button>
@@ -1615,7 +1657,7 @@ export function AddFoodPage() {
                           <button
                             type="button"
                             onClick={() => setTrainerSlotFilter('all')}
-                            className={`min-h-8 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                            className={`min-h-[38px] px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                               trainerSlotFilter === 'all'
                                 ? 'bg-primary text-on-primary'
                                 : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
@@ -1634,7 +1676,7 @@ export function AddFoodPage() {
                                 key={opt.slot}
                                 type="button"
                                 onClick={() => setTrainerSlotFilter(opt.slot)}
-                                className={`min-h-8 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                                className={`min-h-[38px] px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                                   active
                                     ? 'bg-primary text-on-primary'
                                     : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
@@ -1726,7 +1768,7 @@ export function AddFoodPage() {
                                       type="button"
                                       onClick={() => handleLogTrainerRecipe(recipe)}
                                       aria-label={`Log ${recipe.name}`}
-                                      className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                                      className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                         isJustAdded
                                           ? 'bg-primary text-brand-lime'
                                           : 'bg-surface-container-low text-on-surface hover:bg-primary hover:text-on-primary'
@@ -1745,12 +1787,7 @@ export function AddFoodPage() {
                                       href={safeYoutubeUrl}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      onClick={(e) => {
-                                        if (Capacitor.isNativePlatform()) {
-                                          e.preventDefault();
-                                          void Browser.open({ url: safeYoutubeUrl }).catch(() => {});
-                                        }
-                                      }}
+                                      onClick={(e) => openExternalUrlOnNative(e, safeYoutubeUrl)}
                                       className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline w-fit"
                                     >
                                       <Play className="w-3.5 h-3.5 text-brand-coral fill-current" aria-hidden="true" />
@@ -1851,7 +1888,7 @@ export function AddFoodPage() {
                                         type="button"
                                         onClick={() => handleLogFavoriteFood(food)}
                                         aria-label={`Log ${food.name}`}
-                                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                           isJustAdded
                                             ? 'bg-primary text-brand-lime'
                                             : 'bg-surface-container-low text-on-surface hover:bg-primary hover:text-on-primary'
@@ -1913,7 +1950,7 @@ export function AddFoodPage() {
                       type="button"
                       onClick={() => setQuery('')}
                       aria-label="Clear search"
-                      className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                      className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -1999,7 +2036,7 @@ export function AddFoodPage() {
                         disabled={transcribingVoice || analyzingVoiceMeal}
                         aria-label={recordingVoice ? 'Stop voice recording' : 'Start voice recording'}
                         aria-pressed={recordingVoice}
-                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all active:scale-95 ${
+                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all active:scale-95 ${
                           recordingVoice
                             ? 'bg-brand-coral text-white animate-pulse'
                             : 'bg-surface-container-low text-primary hover:bg-surface-container'
@@ -2042,7 +2079,7 @@ export function AddFoodPage() {
                         type="button"
                         onClick={() => setDescribeOpen(false)}
                         aria-label="Close voice log"
-                        className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                        className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                       >
                         <X className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -2130,14 +2167,14 @@ export function AddFoodPage() {
                             <button
                               type="button"
                               onClick={() => handleOpenAnalyzedDetail()}
-                              className="h-9 px-3.5 rounded-full border border-outline-variant bg-surface-container-low text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all duration-100"
+                              className="min-h-10 px-3.5 rounded-full border border-outline-variant bg-surface-container-low text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all duration-100"
                             >
                               Nutrition details
                             </button>
                             <button
                               type="button"
                               onClick={handleLogAnalyzed}
-                              className="h-9 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all duration-100"
+                              className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all duration-100"
                             >
                               {slot ? `Log to ${activeSlotLabel}` : 'Log meal'}
                             </button>
@@ -2222,7 +2259,7 @@ export function AddFoodPage() {
                                 })
                               }
                               aria-label={`Log ${recipe.name}`}
-                              className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                              className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                 isJustAdded
                                   ? 'bg-primary text-brand-lime'
                                   : 'bg-primary text-on-primary hover:bg-secondary'
@@ -2251,7 +2288,7 @@ export function AddFoodPage() {
                     onClick={() => setVerifiedOnly((prev) => !prev)}
                     aria-label="Filter verified foods"
                     aria-pressed={verifiedOnly}
-                    className={`w-9 h-9 rounded-full border flex items-center justify-center active:scale-95 transition-colors duration-100 shrink-0 ${
+                    className={`w-10 h-10 rounded-full border flex items-center justify-center active:scale-95 transition-colors duration-100 shrink-0 ${
                       verifiedOnly
                         ? 'bg-primary text-on-primary border-primary'
                         : 'bg-surface text-on-surface border-outline-variant hover:bg-surface-container-low'
@@ -2348,7 +2385,7 @@ export function AddFoodPage() {
                                     : `Save ${item.name} to favorites`
                                 }
                                 aria-pressed={isFav}
-                                className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors duration-100 active:scale-95 ${
+                                className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-100 active:scale-95 ${
                                   isFav
                                     ? 'text-brand-coral hover:bg-surface-container-low'
                                     : 'text-on-surface-variant hover:text-brand-coral hover:bg-surface-container-low'
@@ -2447,7 +2484,7 @@ export function AddFoodPage() {
                 type="button"
                 onClick={() => setPendingLog(null)}
                 aria-label="Cancel"
-                className="w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
+                className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>

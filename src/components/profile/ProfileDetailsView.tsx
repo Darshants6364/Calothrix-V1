@@ -8,6 +8,7 @@ import {
   getWeightUnit,
   unitToKg,
 } from '../../utils/units';
+import { isAllowedImageFile } from '../../utils/recipeMedia';
 
 interface ProfileDetailsViewProps {
   onBack: () => void;
@@ -147,7 +148,7 @@ export function ProfileDetailsView({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
+    if (!isAllowedImageFile(file)) {
       showToast('Please choose an image file');
       return;
     }
@@ -188,7 +189,7 @@ export function ProfileDetailsView({
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           <button
             type="button"
             onClick={onBack}
@@ -198,7 +199,7 @@ export function ProfileDetailsView({
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface truncate">
+          <h1 className="justify-self-center font-title text-base sm:text-lg font-semibold text-on-surface truncate max-w-full text-center">
             Personal details
           </h1>
 
@@ -286,8 +287,8 @@ export function ProfileDetailsView({
             <h3 className="font-title text-lg font-semibold text-on-surface">Account</h3>
 
             <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Name
                 </span>
                 {isEditing ? (
@@ -296,7 +297,7 @@ export function ProfileDetailsView({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     aria-label="Name"
-                    className="min-w-0 flex-1 max-w-[58%] min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="min-w-0 flex-1 max-w-[55%] min-h-[40px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
@@ -305,8 +306,8 @@ export function ProfileDetailsView({
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Username
                 </span>
                 {isEditing ? (
@@ -315,7 +316,7 @@ export function ProfileDetailsView({
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     aria-label="Username"
-                    className="min-w-0 flex-1 max-w-[58%] min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="min-w-0 flex-1 max-w-[55%] min-h-[40px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
@@ -324,8 +325,8 @@ export function ProfileDetailsView({
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Email
                 </span>
                 <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
@@ -333,8 +334,8 @@ export function ProfileDetailsView({
                 </span>
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Country
                 </span>
                 {isEditing ? (
@@ -344,7 +345,7 @@ export function ProfileDetailsView({
                     onChange={(e) => setCountry(e.target.value)}
                     placeholder="Country"
                     aria-label="Country"
-                    className="min-w-0 flex-1 max-w-[58%] min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="min-w-0 flex-1 max-w-[55%] min-h-[40px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
@@ -353,11 +354,11 @@ export function ProfileDetailsView({
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Member since
                 </span>
-                <span className="font-title text-[15px] font-semibold text-on-surface text-right">
+                <span className="font-title text-[15px] font-semibold text-on-surface text-right shrink-0">
                   {userProfile.memberSinceFull}
                 </span>
               </div>
@@ -371,17 +372,17 @@ export function ProfileDetailsView({
             </h3>
 
             <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Gender
                 </span>
                 {isEditing ? (
-                  <div className="relative max-w-[58%]">
+                  <div className="relative min-w-0 max-w-[55%] shrink-0">
                     <select
                       value={gender}
                       onChange={(e) => setGender(e.target.value as UserProfile['gender'])}
                       aria-label="Gender"
-                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Male">Male</option>
                       <option value="Female">Female</option>
@@ -393,14 +394,14 @@ export function ProfileDetailsView({
                     />
                   </div>
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right shrink-0">
                     {userProfile.gender}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Date of birth
                 </span>
                 {isEditing ? (
@@ -410,17 +411,17 @@ export function ProfileDetailsView({
                     onChange={(e) => setDob(e.target.value)}
                     placeholder="e.g. 14 Aug 1996"
                     aria-label="Date of birth"
-                    className="w-36 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-32 min-[380px]:w-36 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {userProfile.dob || 'Not set'}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Height
                 </span>
                 {isEditing ? (
@@ -430,17 +431,17 @@ export function ProfileDetailsView({
                     onChange={(e) => setHeight(e.target.value)}
                     placeholder="e.g. 178 cm"
                     aria-label="Height"
-                    className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {userProfile.height || 'Not set'}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Current weight
                 </span>
                 {isEditing ? (
@@ -451,26 +452,26 @@ export function ProfileDetailsView({
                     onChange={(e) => setWeight(e.target.value)}
                     placeholder={`Enter ${weightUnit}`}
                     aria-label="Current weight"
-                    className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {latestWeight !== null ? formatWeight(latestWeight, weightUnit) : 'Not set'}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Activity level
                 </span>
                 {isEditing ? (
-                  <div className="relative min-w-0 max-w-[58%]">
+                  <div className="relative min-w-0 max-w-[55%] shrink-0">
                     <select
                       value={activityLevel}
                       onChange={(e) => setActivityLevel(e.target.value)}
                       aria-label="Activity level"
-                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="">Not set</option>
                       {activityLevel && !ACTIVITY_OPTIONS.includes(activityLevel) && (
@@ -488,7 +489,7 @@ export function ProfileDetailsView({
                     />
                   </div>
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
                     {userProfile.activityLevel || 'Not set'}
                   </span>
                 )}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronDown, ChevronRight, X } from 'lucide-react';
-import { useCalothrix } from '../../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 import { copyTextToClipboard } from '../../utils/clipboard';
 
 interface HelpSupportViewProps {
@@ -35,6 +35,14 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [legalDialog, setLegalDialog] = useState<'terms' | 'privacy' | null>(null);
 
+  useAndroidBackHandler(true, () => {
+    if (legalDialog) {
+      setLegalDialog(null);
+    } else {
+      onBack();
+    }
+  });
+
   useEffect(() => {
     if (!legalDialog) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -57,7 +65,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           <button
             type="button"
             onClick={onBack}
@@ -67,7 +75,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface">
+          <h1 className="justify-self-center font-title text-base sm:text-lg font-semibold text-on-surface truncate max-w-full text-center">
             Help &amp; support
           </h1>
 
@@ -171,11 +179,11 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
           role="dialog"
           aria-modal="true"
           aria-label={legalDialog === 'terms' ? 'Terms of service' : 'Privacy policy'}
-          className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setLegalDialog(null)}
         >
           <div
-            className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3"
+            className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">

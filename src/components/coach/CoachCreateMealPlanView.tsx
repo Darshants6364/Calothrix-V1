@@ -12,7 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { toISODate } from '../../context/CalothrixContext';
+import { toISODate, useAndroidBackHandler } from '../../context/CalothrixContext';
 import { generateCoachPlanWithAI } from '../../services/coachAiService';
 import type { MealSlot } from '../../types/calothrix';
 import type {
@@ -82,6 +82,26 @@ export function CoachCreateMealPlanView({
   const [brokenImgMap, setBrokenImgMap] = useState<Record<string, boolean>>({});
   const [recipeSearch, setRecipeSearch] = useState('');
   const [recipeCategoryFilter, setRecipeCategoryFilter] = useState<'all' | CoachRecipeCategory>('all');
+
+  useAndroidBackHandler(
+    Boolean(inspectingMealId || selectingSlotKey || creatingRecipeForSlot),
+    () => {
+      if (creatingRecipeForSlot) {
+        setCreatingRecipeForSlot(false);
+        return true;
+      }
+      if (inspectingMealId) {
+        setInspectingMealId(null);
+        return true;
+      }
+      if (selectingSlotKey) {
+        setSelectingSlotKey(null);
+        setReplacingMealId(null);
+        return true;
+      }
+      return false;
+    }
+  );
 
   const pNum = Math.max(0, Number(protein) || 0);
   const cNum = Math.max(0, Number(carbs) || 0);
@@ -738,8 +758,8 @@ export function CoachCreateMealPlanView({
     return (
       <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
         <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
-          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-outline-variant/70">
-            <div className="justify-self-start">
+          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-outline-variant/70">
+            <div className="justify-self-start min-w-11">
               <button
                 type="button"
                 onClick={() => {
@@ -754,7 +774,7 @@ export function CoachCreateMealPlanView({
             </div>
 
             <div className="justify-self-center flex flex-col items-center text-center min-w-0 max-w-full">
-              <h1 className="font-headline text-[18px] sm:text-xl font-bold tracking-[-0.2px] text-on-surface truncate max-w-full">
+              <h1 className="font-headline text-[17px] sm:text-xl font-bold tracking-[-0.2px] text-on-surface truncate max-w-full">
                 {replacingMealId ? `Change ${slotLabel}` : `Add to ${slotLabel}`}
               </h1>
               <span className="font-label text-[11px] text-on-surface-variant truncate max-w-full">
@@ -775,7 +795,7 @@ export function CoachCreateMealPlanView({
           </header>
 
           <main
-            className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-3.5 ${
+            className={`flex-1 px-4 sm:px-5 lg:px-8 pt-4 flex flex-col gap-3.5 ${
               isSelectorEmpty ? 'pb-0' : 'pb-[max(1.75rem,env(safe-area-inset-bottom))]'
             }`}
           >
@@ -821,7 +841,7 @@ export function CoachCreateMealPlanView({
                     key={tab.id}
                     type="button"
                     onClick={() => setRecipeCategoryFilter(tab.id)}
-                    className={`min-h-9 px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-[38px] px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                       recipeCategoryFilter === tab.id
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
@@ -938,7 +958,7 @@ export function CoachCreateMealPlanView({
                         </div>
                       </div>
                       <span
-                        className={`inline-flex items-center gap-1 min-h-9 px-3 rounded-full font-label text-xs font-semibold shrink-0 ${
+                        className={`inline-flex items-center gap-1 min-h-[38px] px-3 rounded-full font-label text-xs font-semibold shrink-0 ${
                           isHighlighted
                             ? 'bg-primary text-on-primary'
                             : 'bg-surface-container-low border border-outline-variant text-on-surface'
@@ -968,8 +988,8 @@ export function CoachCreateMealPlanView({
     <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
         {/* Contextual Sticky Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-outline-variant/70">
-          <div className="justify-self-start">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-outline-variant/70">
+          <div className="justify-self-start min-w-11">
             <button
               type="button"
               onClick={onBack}
@@ -980,7 +1000,7 @@ export function CoachCreateMealPlanView({
             </button>
           </div>
 
-          <h1 className="justify-self-center font-headline text-[18px] sm:text-xl font-bold tracking-[-0.2px] text-on-surface truncate max-w-full">
+          <h1 className="justify-self-center font-headline text-[17px] sm:text-xl font-bold tracking-[-0.2px] text-on-surface truncate max-w-full">
             New Meal Plan
           </h1>
 
@@ -998,7 +1018,7 @@ export function CoachCreateMealPlanView({
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] flex flex-col gap-4">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] flex flex-col gap-4">
           {/* Collapsible AI Meal Plan Builder */}
           {aiOpen && (
             <section
@@ -1043,21 +1063,21 @@ export function CoachCreateMealPlanView({
                   <button
                     type="button"
                     onClick={() => applyAiPreset('fat-loss')}
-                    className="shrink-0 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
+                    className="shrink-0 min-h-9 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
                   >
                     1,850 Fat Loss
                   </button>
                   <button
                     type="button"
                     onClick={() => applyAiPreset('muscle-gain')}
-                    className="shrink-0 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
+                    className="shrink-0 min-h-9 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
                   >
                     2,850 Muscle Gain
                   </button>
                   <button
                     type="button"
                     onClick={() => applyAiPreset('balanced')}
-                    className="shrink-0 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
+                    className="shrink-0 min-h-9 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
                   >
                     2,200 Balanced
                   </button>
@@ -1266,7 +1286,7 @@ export function CoachCreateMealPlanView({
                         type="button"
                         onClick={() => openSlotSelector(slot)}
                         aria-label={`Add recipe to ${label}`}
-                        className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all"
+                        className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Add</span>
@@ -1283,12 +1303,12 @@ export function CoachCreateMealPlanView({
                           return (
                             <div
                               key={meal.id}
-                              className="rounded-2xl bg-surface-container-low px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                              className="rounded-2xl bg-surface-container-low px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 sm:gap-2.5"
                             >
                               <button
                                 type="button"
                                 onClick={() => setInspectingMealId(meal.id)}
-                                className="flex items-center gap-3 min-w-0 flex-1 text-left group"
+                                className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 text-left group"
                               >
                                 {hasPhoto ? (
                                   <img
@@ -1301,11 +1321,11 @@ export function CoachCreateMealPlanView({
                                         [meal.id]: true,
                                       }))
                                     }
-                                    className="w-14 h-14 rounded-2xl object-cover border border-outline-variant/70 shrink-0"
+                                    className="w-11 h-11 min-[360px]:w-14 min-[360px]:h-14 rounded-2xl object-cover border border-outline-variant/70 shrink-0"
                                   />
                                 ) : (
-                                  <span className="w-14 h-14 rounded-2xl bg-surface border border-outline-variant/70 flex items-center justify-center shrink-0">
-                                    <Icon className="w-6 h-6 text-primary" />
+                                  <span className="w-11 h-11 min-[360px]:w-14 min-[360px]:h-14 rounded-2xl bg-surface border border-outline-variant/70 flex items-center justify-center shrink-0">
+                                    <Icon className="w-5 h-5 min-[360px]:w-6 min-[360px]:h-6 text-primary" />
                                   </span>
                                 )}
 
@@ -1333,12 +1353,12 @@ export function CoachCreateMealPlanView({
                                 </div>
                               </button>
 
-                              <div className="flex items-center gap-1 shrink-0">
+                              <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
                                 <button
                                   type="button"
                                   onClick={() => openSlotSelector(slot, meal.id)}
                                   aria-label={`Change ${meal.title}`}
-                                  className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
+                                  className="w-9 h-10 min-[360px]:w-10 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
                                 >
                                   <Pencil className="w-4 h-4" aria-hidden="true" />
                                 </button>
@@ -1346,7 +1366,7 @@ export function CoachCreateMealPlanView({
                                   type="button"
                                   onClick={() => handleRemoveMeal(meal.id)}
                                   aria-label={`Remove ${meal.title}`}
-                                  className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
+                                  className="w-9 h-10 min-[360px]:w-10 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
                                 >
                                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                                 </button>
@@ -1384,7 +1404,7 @@ export function CoachCreateMealPlanView({
       </div>
 
       {/* Bottom Save Bar */}
-      <footer className="fixed bottom-0 left-0 right-0 lg:left-64 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-20">
+      <footer className="fixed bottom-0 left-0 right-0 lg:left-64 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-4 sm:px-5 lg:px-8 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-20">
         <div className="max-w-md lg:max-w-5xl mx-auto">
           <button
             type="button"

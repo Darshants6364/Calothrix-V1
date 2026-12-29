@@ -178,8 +178,8 @@ export function CoachClientProgressView({
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
       <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
         {/* Contextual Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-outline-variant/70">
-          <div className="justify-self-start">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-outline-variant/70">
+          <div className="justify-self-start min-w-11">
             <button
               type="button"
               onClick={onBack}
@@ -200,7 +200,7 @@ export function CoachClientProgressView({
           </div>
 
           <span
-            className={`justify-self-end text-right font-label text-xs font-semibold whitespace-nowrap ${
+            className={`justify-self-end text-right font-label text-xs font-semibold whitespace-nowrap max-w-[96px] truncate ${
               client.status === 'review'
                 ? 'text-brand-coral'
                 : client.status === 'ontrack'
@@ -213,7 +213,7 @@ export function CoachClientProgressView({
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5">
           {/* Goal & Phase Summary Card */}
           <section
             aria-label="Client fitness goal"
@@ -327,7 +327,7 @@ export function CoachClientProgressView({
                       key={key}
                       type="button"
                       onClick={() => setRange(key)}
-                      className={`min-h-9 px-2.5 py-1 rounded-full font-label text-xs font-semibold uppercase transition-colors ${
+                      className={`min-h-10 px-2.5 sm:px-3 py-1 rounded-full font-label text-xs font-semibold uppercase transition-colors ${
                         range === key
                           ? 'bg-primary text-on-primary'
                           : 'text-on-surface-variant hover:text-on-surface'
@@ -441,7 +441,7 @@ export function CoachClientProgressView({
                   <button
                     type="button"
                     onClick={() => onRequestPhoto(client.id)}
-                    className={`inline-flex items-center gap-1 min-h-9 px-3 rounded-full border font-label text-xs font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1 min-h-10 px-3 rounded-full border font-label text-xs font-semibold transition-colors ${
                       client.photoRequested
                         ? 'bg-primary border-primary text-on-primary'
                         : 'bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container'
@@ -463,7 +463,7 @@ export function CoachClientProgressView({
                   <button
                     type="button"
                     onClick={() => setShareOpen(true)}
-                    className="inline-flex items-center gap-1 min-h-9 px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+                    className="inline-flex items-center gap-1 min-h-10 px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
                   >
                     <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Share</span>
@@ -646,7 +646,7 @@ export function CoachClientProgressView({
                 <button
                   type="button"
                   onClick={onOpenWorkoutLog}
-                  className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
+                  className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
                 >
                   View Log
                 </button>

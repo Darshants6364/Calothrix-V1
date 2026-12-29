@@ -91,7 +91,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           <button
             type="button"
             onClick={onBack}
@@ -101,7 +101,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface truncate">
+          <h1 className="justify-self-center font-title text-base sm:text-lg font-semibold text-on-surface truncate max-w-full text-center">
             Weekly workout goal
           </h1>
 
@@ -141,17 +141,17 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
             <h3 className="font-title text-lg font-semibold text-on-surface">Session targets</h3>
 
             <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Workouts per week
                 </span>
                 {isEditing ? (
-                  <div className="relative min-w-0 max-w-[56%]">
+                  <div className="relative min-w-0 max-w-[55%] shrink-0">
                     <select
                       value={daysPerWeekInput}
                       onChange={(e) => setDaysPerWeekInput(e.target.value)}
                       aria-label="Workouts per week"
-                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="1 day / week">1 day / week</option>
                       <option value="2 days / week">2 days / week</option>
@@ -167,14 +167,14 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     />
                   </div>
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {formatDaysPerWeek(goals.weeklyWorkoutDays)}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Session duration
                 </span>
                 {isEditing ? (
@@ -184,17 +184,17 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     value={durationInput}
                     onChange={(e) => setDurationInput(e.target.value)}
                     aria-label="Session duration"
-                    className="w-24 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {`${goals.workoutMinutes} min`}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Active burn goal
                 </span>
                 {isEditing ? (
@@ -204,26 +204,26 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     value={burnInput}
                     onChange={(e) => setBurnInput(e.target.value)}
                     aria-label="Active burn goal"
-                    className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {`${goals.workoutBurnKcal} kcal`}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Preferred split
                 </span>
                 {isEditing ? (
-                  <div className="relative min-w-0 max-w-[56%]">
+                  <div className="relative min-w-0 max-w-[55%] shrink-0">
                     <select
                       value={splitInput}
                       onChange={(e) => setSplitInput(e.target.value as SplitOption)}
                       aria-label="Preferred split"
-                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="AI Hybrid Split">AI Hybrid Split</option>
                       <option value="Push / Pull / Legs">Push / Pull / Legs</option>
@@ -237,7 +237,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     />
                   </div>
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
                     {currentSplit}
                   </span>
                 )}
@@ -249,7 +249,7 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
           <section aria-label="Training days" className="flex flex-col gap-1.5">
             <h3 className="font-title text-lg font-semibold text-on-surface">Training days</h3>
 
-            <div className="rounded-[20px] bg-surface border border-outline-variant p-3 sm:p-4 grid grid-cols-7 gap-1">
+            <div className="rounded-[20px] bg-surface border border-outline-variant px-2.5 py-2.5 sm:p-4 grid grid-cols-7 gap-1">
               {DAY_LABELS.map((label, idx) => {
                 const active = trainingDays[idx];
                 return (
@@ -259,13 +259,17 @@ export function WeeklyWorkoutGoalView({ onBack }: WeeklyWorkoutGoalViewProps) {
                     onClick={() => handleToggleDay(idx)}
                     aria-label={`Toggle ${DAY_FULL_NAMES[idx]}`}
                     aria-pressed={active}
-                    className={`w-10 h-10 mx-auto rounded-full font-label text-xs font-semibold transition-colors ${
-                      active
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-low text-on-surface-variant border border-outline-variant hover:text-on-surface'
-                    }`}
+                    className="min-h-[44px] w-full flex items-center justify-center rounded-xl active:scale-95 transition-transform"
                   >
-                    {label}
+                    <span
+                      className={`w-8 h-8 min-[360px]:w-9 min-[360px]:h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-label text-xs font-semibold transition-colors ${
+                        active
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-surface-container-low text-on-surface-variant border border-outline-variant hover:text-on-surface'
+                      }`}
+                    >
+                      {label}
+                    </span>
                   </button>
                 );
               })}

@@ -1,15 +1,38 @@
-import React from 'react';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
-import { useCalothrix } from '../../context/CalothrixContext';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 import type { UserProfile } from '../../types/calothrix';
-import { isIosDevice, triggerBlobDownload } from '../../utils/saveImage';
+import { exportTextData } from '../../utils/saveImage';
 
 interface PrivacyViewProps {
   onBack: () => void;
 }
 
 export function PrivacyView({ onBack }: PrivacyViewProps) {
-  const { userProfile, updateUserProfile, goals, weightEntries, showToast } = useCalothrix();
+  const { userProfile, updateUserProfile, goals, weightEntries, showToast, deleteAccount } =
+    useCalothrix();
+
+  const [accountOptionsOpen, setAccountOptionsOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  useAndroidBackHandler(deleteModalOpen, () => {
+    if (!deleting) setDeleteModalOpen(false);
+    return true;
+  });
+
+  useEffect(() => {
+    if (!deleteModalOpen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !deleting) {
+        e.stopPropagation();
+        setDeleteModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onEsc, true);
+    return () => window.removeEventListener('keydown', onEsc, true);
+  }, [deleteModalOpen, deleting]);
 
   const shareNutritionWithTrainer = userProfile.shareNutritionWithTrainer ?? true;
   const shareWorkoutActivity = userProfile.shareWorkoutActivity ?? true;
@@ -33,29 +56,19 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
         goals,
         weightEntries,
       };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], {
-        type: 'application/json',
+      const result = await exportTextData({
+        content: JSON.stringify(payload, null, 2),
+        filename: 'calothrix-data-export.json',
+        mimeType: 'application/json',
+        title: 'Calothrix Data Export',
       });
-      const filename = 'calothrix-data-export.json';
-
-      if (isIosDevice() && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-        const file = new File([blob], filename, { type: 'application/json' });
-        const canShareFile =
-          typeof navigator.canShare === 'function' ? navigator.canShare({ files: [file] }) : false;
-        if (canShareFile) {
-          try {
-            await navigator.share({ files: [file], title: 'Calothrix Data Export' });
-            showToast('Data export ready to save');
-            return;
-          } catch (err) {
-            if (err instanceof DOMException && err.name === 'AbortError') return;
-          }
-        }
-      }
-
-      if (triggerBlobDownload(blob, filename)) {
+      if (result === 'downloaded') {
         showToast('Data export downloaded');
-      } else {
+      } else if (result === 'shared') {
+        showToast('Data export ready to save');
+      } else if (result === 'copied') {
+        showToast('Data export JSON copied to clipboard');
+      } else if (result === 'error') {
         showToast('Could not export data right now');
       }
     } catch {
@@ -63,11 +76,26 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
     }
   };
 
+  const handleConfirmDeleteAccount = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteAccount();
+      setDeleteModalOpen(false);
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'Could not delete account right now. Please try again.'
+      );
+      setDeleting(false);
+    }
+  };
+
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           <button
             type="button"
             onClick={onBack}
@@ -77,7 +105,7 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface">
+          <h1 className="justify-self-center font-title text-base sm:text-lg font-semibold text-on-surface truncate max-w-full text-center">
             Privacy
           </h1>
 
@@ -181,7 +209,7 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
                             showToast(`Profile visibility: ${option}`);
                           }
                         }}
-                        className={`min-h-[36px] px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap transition-all duration-100 ${
+                        className={`min-h-[38px] px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap transition-all duration-100 ${
                           active
                             ? 'bg-primary text-on-primary shadow-xs'
                             : 'text-on-surface-variant hover:text-on-surface'
@@ -213,8 +241,88 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
               </button>
             </div>
           </section>
+
+          <div className="mt-auto pt-4 flex flex-col items-center gap-1">
+            <button
+              type="button"
+              aria-expanded={accountOptionsOpen}
+              onClick={() => setAccountOptionsOpen((prev) => !prev)}
+              className="font-label text-[11px] font-medium text-on-surface-variant/75 hover:text-on-surface-variant py-1 px-2 transition-colors"
+            >
+              Manage account
+            </button>
+            {accountOptionsOpen && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteError(null);
+                  setDeleteModalOpen(true);
+                }}
+                className="font-label text-xs font-medium text-on-surface-variant hover:text-brand-coral py-1.5 px-3 transition-colors"
+              >
+                Request account deletion
+              </button>
+            )}
+          </div>
         </main>
       </div>
+
+      {deleteModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-account-title"
+          onClick={() => {
+            if (!deleting) setDeleteModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 border border-outline-variant shadow-2xl"
+          >
+            <div className="flex flex-col gap-1.5">
+              <h2
+                id="delete-account-title"
+                className="font-headline text-xl font-bold text-on-surface"
+              >
+                Delete your Calothrix account?
+              </h2>
+              <p className="font-body text-sm text-on-surface-variant leading-relaxed">
+                This permanently deletes your profile, nutrition logs, hydration history, weight
+                entries, workouts, uploaded photos, and any trainer connections. This cannot be
+                undone.
+              </p>
+            </div>
+
+            {deleteError && (
+              <p className="rounded-xl bg-brand-coral/10 border border-brand-coral/30 px-3 py-2 font-body text-xs text-brand-coral">
+                {deleteError}
+              </p>
+            )}
+
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteModalOpen(false)}
+                className="flex-1 min-h-12 px-4 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-sm font-semibold hover:bg-surface-container-low disabled:opacity-50"
+              >
+                Keep account
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => void handleConfirmDeleteAccount()}
+                className="flex-1 min-h-12 px-4 rounded-full bg-brand-coral text-white font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:brightness-95 active:scale-[0.98] disabled:opacity-60"
+              >
+                {deleting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                <span>{deleting ? 'Deleting...' : 'Delete permanently'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

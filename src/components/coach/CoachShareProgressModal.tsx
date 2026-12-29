@@ -16,10 +16,12 @@ import {
   canShareImageFile,
   isAndroidDevice,
   isIosDevice,
+  isNativeMobileWebView,
   saveImageToGallery,
   triggerBlobDownload,
 } from '../../utils/saveImage';
 import { copyTextToClipboard } from '../../utils/clipboard';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
 
 const CALOTHRIX_LOGO_SRC = '/assets/aistudio/calotrix-macro-c-app-icon_1x_1e4fec73.png';
 
@@ -937,6 +939,15 @@ export function CoachShareProgressModal({
     coachAvatarUrl || ''
   }-${(client.progressPhotos ?? []).map((p) => p.imageUrl).join('|')}`;
 
+  useAndroidBackHandler(open, () => {
+    if (previewUrl) {
+      setPreviewUrl(null);
+    } else {
+      onClose();
+    }
+    return true;
+  });
+
   useEffect(() => {
     if (!open) return;
     const handleEsc = (e: KeyboardEvent) => {
@@ -1153,11 +1164,17 @@ export function CoachShareProgressModal({
   };
 
   const handlePreviewDirectDownload = () => {
+    if (isNativeMobileWebView()) {
+      void handleNativeShare();
+      return;
+    }
     const blob =
       previewBlobRef.current ??
       (cachedBlobRef.current?.key === cacheKey ? cachedBlobRef.current.blob : null);
     if (blob && triggerBlobDownload(blob, filename)) {
       onShowToast('Downloaded progress image');
+    } else {
+      void handleNativeShare();
     }
   };
 
@@ -1168,7 +1185,7 @@ export function CoachShareProgressModal({
       aria-label="Share client progress"
       className="fixed inset-0 z-50 bg-surface-page text-on-surface flex flex-col overflow-y-auto overflow-x-clip"
     >
-      <div className="w-full max-w-md mx-auto flex-1 flex flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <div className="w-full max-w-md mx-auto flex-1 flex flex-col px-4 sm:px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
         {/* Top Header */}
         <header className="flex items-center justify-between gap-3">
           <button
@@ -1476,7 +1493,7 @@ export function CoachShareProgressModal({
                 aria-selected={slideIdx === idx}
                 aria-label={`Layout ${idx + 1}`}
                 onClick={() => setSlideIdx(idx)}
-                className="p-2 inline-flex items-center justify-center"
+                className="min-w-[36px] min-h-[44px] p-2 inline-flex items-center justify-center"
               >
                 <span
                   className={`block h-1.5 rounded-full transition-all ${
@@ -1561,7 +1578,7 @@ export function CoachShareProgressModal({
           aria-modal="true"
           aria-label="Save progress image preview"
           onClick={() => setPreviewUrl(null)}
-          className="fixed inset-0 z-60 bg-on-surface/75 backdrop-blur-xs flex items-center justify-center p-5"
+          className="fixed inset-0 z-60 bg-on-surface/75 backdrop-blur-xs flex items-center justify-center p-4 sm:p-5"
         >
           <div
             onClick={(e) => e.stopPropagation()}

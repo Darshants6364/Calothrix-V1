@@ -24,6 +24,7 @@ import {
   slotToRecipeCategory,
 } from '../../utils/recipeMedia';
 import { CoachRecipeDetailView } from './CoachRecipeDetailView';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
 
 const SLOT_ORDER: Array<{
   slot: MealSlot;
@@ -309,6 +310,18 @@ export function CoachEditNutritionPlanView({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [addingSlot]);
+
+  useAndroidBackHandler(Boolean(addingSlot || inspectingMealId), () => {
+    if (addingSlot) {
+      setAddingSlot(null);
+      return true;
+    }
+    if (inspectingMealId) {
+      setInspectingMealId(null);
+      return true;
+    }
+    return false;
+  });
 
   const macroCalc = useMemo(() => {
     const p = Math.max(0, protein);
@@ -600,8 +613,8 @@ export function CoachEditNutritionPlanView({
     <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
         {/* Contextual Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-outline-variant/70">
-          <div className="justify-self-start">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-outline-variant/70">
+          <div className="justify-self-start min-w-11">
             <button
               type="button"
               onClick={onBack}
@@ -613,7 +626,7 @@ export function CoachEditNutritionPlanView({
           </div>
 
           <div className="justify-self-center flex flex-col items-center text-center min-w-0 max-w-full">
-            <h1 className="font-title text-[17px] font-semibold text-on-surface truncate max-w-full">
+            <h1 className="font-title text-[16px] sm:text-[17px] font-semibold text-on-surface truncate max-w-full">
               Edit Nutrition Plan
             </h1>
             <span className="font-label text-xs text-on-surface-variant truncate max-w-full">
@@ -626,7 +639,7 @@ export function CoachEditNutritionPlanView({
               type="button"
               onClick={handleAiAdjust}
               disabled={aiLoading}
-              className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 min-h-10 px-3 sm:px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0 disabled:opacity-60"
             >
               {aiLoading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -639,7 +652,7 @@ export function CoachEditNutritionPlanView({
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-4 flex flex-col gap-3.5">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-4 flex flex-col gap-3.5">
           {/* Daily Macro & Calorie Targets */}
           <section
             aria-label="Daily targets"
@@ -715,26 +728,26 @@ export function CoachEditNutritionPlanView({
               ].map((row) => (
                 <div
                   key={row.key}
-                  className="flex items-center justify-between gap-2 rounded-2xl bg-surface-container-low border border-outline-variant/80 px-3.5 py-2"
+                  className="flex items-center justify-between gap-2 rounded-2xl bg-surface-container-low border border-outline-variant/80 px-3 sm:px-3.5 py-2"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <span className={`w-2.5 h-2.5 rounded-full ${row.dotClass} shrink-0`} />
                     <span className="font-label text-xs font-semibold text-on-surface truncate">
                       {row.label}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => row.onChange(Math.max(row.min, row.value - 5))}
                       aria-label={`Decrease ${row.label} by 5g`}
-                      className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                      className="w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
                     >
                       <Minus className="w-4 h-4" aria-hidden="true" />
                     </button>
 
-                    <div className="flex items-baseline gap-0.5 w-14 sm:w-16 justify-center">
+                    <div className="flex items-baseline gap-0.5 w-12 min-[360px]:w-14 sm:w-16 justify-center">
                       <input
                         type="number"
                         inputMode="numeric"
@@ -745,7 +758,7 @@ export function CoachEditNutritionPlanView({
                         onChange={(e) =>
                           row.onChange(Math.max(0, Number(e.target.value) || 0))
                         }
-                        className="w-11 sm:w-12 text-center bg-transparent border-0 p-0 font-mono text-[15px] font-semibold text-on-surface tabular-nums focus:ring-0 outline-none"
+                        className="w-9 min-[360px]:w-11 sm:w-12 text-center bg-transparent border-0 p-0 font-mono text-[15px] font-semibold text-on-surface tabular-nums focus:ring-0 outline-none"
                       />
                       <span className="font-label text-xs text-on-surface-variant">g</span>
                     </div>
@@ -754,7 +767,7 @@ export function CoachEditNutritionPlanView({
                       type="button"
                       onClick={() => row.onChange(Math.min(row.max, row.value + 5))}
                       aria-label={`Increase ${row.label} by 5g`}
-                      className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                      className="w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
                     >
                       <Plus className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -841,7 +854,7 @@ export function CoachEditNutritionPlanView({
                       <button
                         type="button"
                         onClick={() => setAddingSlot(slotMeta.slot)}
-                        className="inline-flex items-center gap-1 min-h-9 px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
+                        className="inline-flex items-center gap-1 min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Add</span>
@@ -944,7 +957,7 @@ export function CoachEditNutritionPlanView({
         </main>
 
         {/* Sticky Save Bar */}
-        <div className="sticky bottom-0 z-20 bg-surface/95 backdrop-blur-md border-t border-outline-variant/80 px-5 lg:px-8 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
+        <div className="sticky bottom-0 z-20 bg-surface/95 backdrop-blur-md border-t border-outline-variant/80 px-4 sm:px-5 lg:px-8 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
           <button
             type="button"
             onClick={onBack}
@@ -974,7 +987,7 @@ export function CoachEditNutritionPlanView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 border-t sm:border border-outline-variant shadow-xl max-h-[88dvh] overflow-y-auto"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface px-4 sm:px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 border-t sm:border border-outline-variant shadow-xl max-h-[88dvh] overflow-y-auto"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -989,7 +1002,7 @@ export function CoachEditNutritionPlanView({
                 type="button"
                 onClick={() => setAddingSlot(null)}
                 aria-label="Done"
-                className="min-h-9 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                className="min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
               >
                 Done ({optionsBySlot[addingSlot].length})
               </button>

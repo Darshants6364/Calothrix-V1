@@ -261,7 +261,7 @@ export function CoachPlansTabView({
               <span className="h-full bg-macro-carbs" style={{ width: `${cPct}%` }} />
               <span className="h-full bg-macro-fat rounded-r-full" style={{ width: `${fPct}%` }} />
             </div>
-            <div className="flex items-center justify-between gap-2 text-[11px] font-label font-medium text-on-surface-variant tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-label font-medium text-on-surface-variant tabular-nums">
               <div className="flex items-center gap-2.5">
                 <span className="text-macro-protein-text font-semibold">{plan.protein}g P</span>
                 <span className="text-macro-carbs-text font-semibold">{plan.carbs}g C</span>
@@ -284,7 +284,7 @@ export function CoachPlansTabView({
     const isWorkouts = subView === 'workout-plans';
     return (
       <div className="flex-1 flex flex-col overflow-x-clip">
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -315,7 +315,7 @@ export function CoachPlansTabView({
         </header>
 
         <main
-          className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-3 ${
+          className={`flex-1 px-4 sm:px-5 lg:px-8 pt-4 flex flex-col gap-3 ${
             filteredSubPlans.length === 0
               ? 'pb-0'
               : 'pb-[max(1.75rem,env(safe-area-inset-bottom))]'
@@ -352,7 +352,7 @@ export function CoachPlansTabView({
                 key={cat}
                 type="button"
                 onClick={() => setPlanCategoryFilter(cat)}
-                className={`min-h-9 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                className={`min-h-10 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
                   planCategoryFilter === cat
                     ? 'bg-primary text-on-primary'
                     : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
@@ -413,7 +413,7 @@ export function CoachPlansTabView({
   if (subView === 'coach-recipes') {
     return (
       <div className="flex-1 flex flex-col overflow-x-clip">
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -444,7 +444,7 @@ export function CoachPlansTabView({
         </header>
 
         <main
-          className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-3 ${
+          className={`flex-1 px-4 sm:px-5 lg:px-8 pt-4 flex flex-col gap-3 ${
             filteredRecipes.length === 0
               ? 'pb-0'
               : 'pb-[max(1.75rem,env(safe-area-inset-bottom))]'
@@ -496,7 +496,7 @@ export function CoachPlansTabView({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setRecipeFilter(tab.id)}
-                  className={`min-h-9 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                  className={`min-h-10 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
                     selected
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
@@ -582,7 +582,7 @@ export function CoachPlansTabView({
   // =====================================================================
   return (
     <main
-      className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-4 ${
+      className={`flex-1 px-4 sm:px-5 lg:px-8 pt-4 flex flex-col gap-4 ${
         activeCombinedPlans.length === 0
           ? 'pb-0'
           : 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-10'
@@ -681,7 +681,7 @@ export function CoachPlansTabView({
           <button
             type="button"
             onClick={() => onCreatePlan('program')}
-            className="min-h-9 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+            className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>New Plan</span>

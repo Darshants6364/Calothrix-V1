@@ -13,15 +13,18 @@ import {
   Flame,
   Footprints,
   HeartPulse,
+  Loader2,
   Star,
   Utensils,
   X,
   Zap,
 } from 'lucide-react';
-import type {
-  CoachCertification,
-  CoachProfileInfo,
+import {
+  useAndroidBackHandler,
+  type CoachCertification,
+  type CoachProfileInfo,
 } from '../../context/CalothrixContext';
+import { isAllowedCertificateFile, isAllowedImageFile } from '../../utils/recipeMedia';
 
 export const DEFAULT_COACH_TITLE = 'Coach';
 
@@ -150,6 +153,7 @@ interface CoachPersonalDetailsViewProps {
   email?: string;
   coachInfo: CoachProfileInfo;
   onUpdateCoachInfo: (patch: Partial<CoachProfileInfo>) => void;
+  onDeleteAccount?: () => Promise<void>;
   onBack: () => void;
   onShowToast: (msg: string) => void;
 }
@@ -161,6 +165,7 @@ export function CoachPersonalDetailsView({
   email,
   coachInfo,
   onUpdateCoachInfo,
+  onDeleteAccount,
   onBack,
   onShowToast,
 }: CoachPersonalDetailsViewProps) {
@@ -171,7 +176,28 @@ export function CoachPersonalDetailsView({
   const [phone, setPhone] = useState(coachInfo.phone ?? '');
   const [previewAvatar, setPreviewAvatar] = useState<string | undefined>(avatarUrl);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [accountOptionsOpen, setAccountOptionsOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const { toastLabel, showInlineToast } = useInlineToast();
+
+  useAndroidBackHandler(deleteModalOpen, () => {
+    if (!deleting) setDeleteModalOpen(false);
+    return true;
+  });
+
+  useEffect(() => {
+    if (!deleteModalOpen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !deleting) {
+        e.stopPropagation();
+        setDeleteModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onEsc, true);
+    return () => window.removeEventListener('keydown', onEsc, true);
+  }, [deleteModalOpen, deleting]);
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -181,8 +207,12 @@ export function CoachPersonalDetailsView({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      onShowToast('Choose an image under 4 MB');
+    if (!isAllowedImageFile(file)) {
+      onShowToast('Please choose an image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      onShowToast('Choose an image under 10 MB');
       return;
     }
     const reader = new FileReader();
@@ -244,9 +274,9 @@ export function CoachPersonalDetailsView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
-        <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <div className="justify-self-start">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
+        <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+          <div className="justify-self-start min-w-10">
             <button
               type="button"
               onClick={onBack}
@@ -261,7 +291,7 @@ export function CoachPersonalDetailsView({
           </h1>
           <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
             {toastLabel && (
-              <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
+              <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap max-w-[110px] truncate">
                 {toastLabel}
               </span>
             )}
@@ -272,7 +302,7 @@ export function CoachPersonalDetailsView({
       {/* Main Content */}
       <form
         onSubmit={handleSave}
-        className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5"
+        className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 px-4 sm:px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5"
       >
         <div className="flex flex-col gap-4">
           {/* Profile Photo Card */}
@@ -353,7 +383,7 @@ export function CoachPersonalDetailsView({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
               <div className="flex flex-col gap-1 min-w-0">
                 <label
                   htmlFor="coach-exp"
@@ -433,6 +463,102 @@ export function CoachPersonalDetailsView({
           <span>Save Details</span>
         </button>
       </form>
+
+      {onDeleteAccount && (
+        <div className="w-full max-w-md lg:max-w-3xl mx-auto px-4 sm:px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-1">
+          <button
+            type="button"
+            aria-expanded={accountOptionsOpen}
+            onClick={() => setAccountOptionsOpen((prev) => !prev)}
+            className="font-label text-[11px] font-medium text-on-surface-variant/75 hover:text-on-surface-variant py-1 px-2 transition-colors"
+          >
+            Manage account
+          </button>
+          {accountOptionsOpen && (
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteError(null);
+                setDeleteModalOpen(true);
+              }}
+              className="font-label text-xs font-medium text-on-surface-variant hover:text-brand-coral py-1.5 px-3 transition-colors"
+            >
+              Close and delete account
+            </button>
+          )}
+        </div>
+      )}
+
+      {deleteModalOpen && onDeleteAccount && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="coach-delete-account-title"
+          onClick={() => {
+            if (!deleting) setDeleteModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 border border-outline-variant shadow-2xl"
+          >
+            <div className="flex flex-col gap-1.5">
+              <h2
+                id="coach-delete-account-title"
+                className="font-headline text-xl font-bold text-on-surface"
+              >
+                Delete your Calothrix account?
+              </h2>
+              <p className="font-body text-sm text-on-surface-variant leading-relaxed">
+                This permanently deletes your coach profile, client links, plans, recipes, messages,
+                and any personal Member logs on this account. This cannot be undone.
+              </p>
+            </div>
+
+            {deleteError && (
+              <p className="rounded-xl bg-brand-coral/10 border border-brand-coral/30 px-3 py-2 font-body text-xs text-brand-coral">
+                {deleteError}
+              </p>
+            )}
+
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteModalOpen(false)}
+                className="flex-1 min-h-12 px-4 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-sm font-semibold hover:bg-surface-container-low disabled:opacity-50"
+              >
+                Keep account
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={async () => {
+                  if (deleting) return;
+                  setDeleting(true);
+                  setDeleteError(null);
+                  try {
+                    await onDeleteAccount();
+                    setDeleteModalOpen(false);
+                  } catch (err) {
+                    setDeleteError(
+                      err instanceof Error
+                        ? err.message
+                        : 'Could not delete account right now. Please try again.'
+                    );
+                    setDeleting(false);
+                  }
+                }}
+                className="flex-1 min-h-12 px-4 rounded-full bg-brand-coral text-white font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:brightness-95 active:scale-[0.98] disabled:opacity-60"
+              >
+                {deleting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                <span>{deleting ? 'Deleting...' : 'Delete permanently'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -450,9 +576,9 @@ export function CoachClientReviewsView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
-        <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <div className="justify-self-start">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
+        <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+          <div className="justify-self-start min-w-10">
             <button
               type="button"
               onClick={onBack}
@@ -470,7 +596,7 @@ export function CoachClientReviewsView({
       </header>
 
       {/* Main Content */}
-      <main className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+      <main className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 px-4 sm:px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
         {/* Rating Summary Card */}
         <section
           aria-label="Rating summary"
@@ -582,6 +708,12 @@ export function CoachCertificationsView({
   const [selectedFileName, setSelectedFileName] = useState('');
   const { toastLabel, showInlineToast } = useInlineToast();
 
+  useAndroidBackHandler(Boolean(viewingCert || uploadOpen), () => {
+    setViewingCert(null);
+    setUploadOpen(false);
+    return true;
+  });
+
   useEffect(() => {
     if (!viewingCert && !uploadOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -633,9 +765,9 @@ export function CoachCertificationsView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
-        <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <div className="justify-self-start">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
+        <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+          <div className="justify-self-start min-w-10">
             <button
               type="button"
               onClick={onBack}
@@ -650,7 +782,7 @@ export function CoachCertificationsView({
           </h1>
           <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
             {toastLabel && (
-              <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
+              <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap max-w-[110px] truncate">
                 {toastLabel}
               </span>
             )}
@@ -659,7 +791,7 @@ export function CoachCertificationsView({
       </header>
 
       {/* Main Content */}
-      <main className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5">
+      <main className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 px-4 sm:px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5">
         <div className="flex flex-col gap-3">
           <p className="font-body text-[14px] leading-5 text-on-surface-variant">
             View your verified certificates or upload a new credential to display on your
@@ -751,11 +883,11 @@ export function CoachCertificationsView({
           aria-modal="true"
           aria-labelledby="view-cert-modal-title"
           onClick={() => setViewingCert(null)}
-          className="fixed inset-0 z-40 bg-on-surface/45 flex items-center justify-center p-5"
+          className="fixed inset-0 z-40 bg-on-surface/45 flex items-center justify-center p-4 sm:p-5"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-[26px] bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4 border border-outline-variant shadow-[0_16px_40px_rgba(17,24,39,0.18)]"
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-[26px] bg-surface p-4 sm:p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4 border border-outline-variant shadow-[0_16px_40px_rgba(17,24,39,0.18)]"
           >
             <div className="flex items-center justify-between gap-2">
               <h2
@@ -844,12 +976,12 @@ export function CoachCertificationsView({
           aria-modal="true"
           aria-labelledby="upload-cert-modal-title"
           onClick={() => setUploadOpen(false)}
-          className="fixed inset-0 z-40 bg-on-surface/45 flex items-end justify-center"
+          className="fixed inset-0 z-40 bg-on-surface/45 flex items-end sm:items-center justify-center sm:p-4"
         >
           <form
             onSubmit={handleSubmitCert}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-[26px] bg-surface px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 border-t border-outline-variant shadow-[0_-12px_36px_rgba(20,22,25,0.14)]"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-[26px] sm:rounded-[26px] bg-surface px-4 sm:px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 border-t sm:border border-outline-variant shadow-[0_-12px_36px_rgba(20,22,25,0.14)]"
           >
             <div className="flex items-center justify-between">
               <h2
@@ -886,7 +1018,7 @@ export function CoachCertificationsView({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
                 <div className="flex flex-col gap-1 min-w-0">
                   <label
                     htmlFor="new-cert-issuer"
@@ -939,6 +1071,10 @@ export function CoachCertificationsView({
                     const file = e.target.files?.[0];
                     e.target.value = '';
                     if (!file) return;
+                    if (!isAllowedCertificateFile(file)) {
+                      onShowToast('Please select a PDF or image file');
+                      return;
+                    }
                     if (file.size > 10 * 1024 * 1024) {
                       onShowToast('Choose a file under 10 MB');
                       return;
@@ -1011,9 +1147,9 @@ export function CoachSpecialtiesView({
   return (
     <div className="min-h-[100dvh] bg-[#F4F6F9] text-on-surface flex flex-col overflow-x-clip">
       {/* Contextual Header */}
-      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
-        <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <div className="justify-self-start">
+      <header className="sticky top-0 z-20 bg-[#F4F6F9] px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
+        <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+          <div className="justify-self-start min-w-10">
             <button
               type="button"
               onClick={onBack}
@@ -1028,7 +1164,7 @@ export function CoachSpecialtiesView({
           </h1>
           <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
             {toastLabel && (
-              <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
+              <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap max-w-[110px] truncate">
                 {toastLabel}
               </span>
             )}
@@ -1039,7 +1175,7 @@ export function CoachSpecialtiesView({
       {/* Main Content */}
       <form
         onSubmit={handleSave}
-        className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5"
+        className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 px-4 sm:px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-5"
       >
         <div className="flex flex-col gap-4">
           {/* Selectable Specialties Card */}

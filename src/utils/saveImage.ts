@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { copyTextToClipboard } from './clipboard';
+
 export function isIosDevice(): boolean {
   if (typeof navigator === 'undefined') return false;
   const ua = navigator.userAgent || '';
@@ -9,6 +12,10 @@ export function isIosDevice(): boolean {
 export function isAndroidDevice(): boolean {
   if (typeof navigator === 'undefined') return false;
   return /Android/i.test(navigator.userAgent || '');
+}
+
+export function isNativeMobileWebView(): boolean {
+  return Capacitor.isNativePlatform();
 }
 
 export function blobToDataUrl(blob: Blob): Promise<string> {
@@ -27,6 +34,10 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
 }
 
 export function triggerBlobDownload(blob: Blob, filename: string): boolean {
+  // Native Android/iOS WebViews ignore or fail on `blob:` <a download> links.
+  if (Capacitor.isNativePlatform()) {
+    return false;
+  }
   try {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -63,10 +74,10 @@ export type SaveImageResult = 'shared' | 'downloaded' | 'preview' | 'cancelled' 
 
 /**
  * Saves a PNG/image Blob to the user's device gallery.
- * - On iOS (iPhone/iPad): uses the native Share Sheet with the image file so
- *   "Save Image" writes directly into Photos. Falls back to a long-press preview.
- * - On Android & Desktop: triggers a DOM-attached Blob download (which Android
- *   indexes straight into the Gallery / Downloads folder).
+ * - On iOS (iPhone/iPad) and native Android/iOS Capacitor WebViews: uses the native
+ *   Share Sheet with the image file so users can save directly to Photos / Gallery,
+ *   or falls back to an in-app long-press preview instead of broken `blob:` downloads.
+ * - On Desktop & mobile web browsers: triggers a DOM-attached Blob download.
  */
 export async function saveImageToGallery(
   blob: Blob,
@@ -75,9 +86,7 @@ export async function saveImageToGallery(
 ): Promise<SaveImageResult> {
   const file = new File([blob], filename, { type: blob.type || 'image/png' });
 
-  // iOS Safari/Chrome cannot save <a download> directly to the Photos library.
-  // Calling navigator.share synchronously before any awaits preserves user gesture.
-  if (isIosDevice()) {
+  if (isIosDevice() || Capacitor.isNativePlatform()) {
     if (canShareImageFile(file)) {
       try {
         await navigator.share({
@@ -95,7 +104,7 @@ export async function saveImageToGallery(
     return 'preview';
   }
 
-  // Android & Desktop: DOM-attached object URL download
+  // Android web browser & Desktop: DOM-attached object URL download
   const ok = triggerBlobDownload(blob, filename);
   if (ok) {
     return 'downloaded';
@@ -114,4 +123,57 @@ export async function saveImageToGallery(
   }
 
   return 'preview';
+}
+
+export type ExportTextResult = 'shared' | 'downloaded' | 'copied' | 'cancelled' | 'error';
+
+/**
+ * Exports CSV/JSON text across Desktop, Mobile Browsers, and Native Android/iOS WebViews.
+ * Native WebViews cannot save `blob:` URLs via `<a download>`, so we use the native
+ * Share Sheet (file first, then plain text) and fall back cleanly to clipboard copy.
+ */
+export async function exportTextData(params: {
+  content: string;
+  filename: string;
+  mimeType: string;
+  title: string;
+}): Promise<ExportTextResult> {
+  const { content, filename, mimeType, title } = params;
+  const blob = new Blob([content], { type: mimeType });
+
+  if (isIosDevice() || Capacitor.isNativePlatform()) {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      const file = new File([blob], filename, { type: mimeType.split(';')[0] || 'text/plain' });
+      try {
+        if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title });
+          return 'shared';
+        }
+        await navigator.share({ title, text: content });
+        return 'shared';
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return 'cancelled';
+        }
+      }
+    }
+    return (await copyTextToClipboard(content)) ? 'copied' : 'error';
+  }
+
+  if (triggerBlobDownload(blob, filename)) {
+    return 'downloaded';
+  }
+
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, text: content });
+      return 'shared';
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return 'cancelled';
+      }
+    }
+  }
+
+  return (await copyTextToClipboard(content)) ? 'copied' : 'error';
 }

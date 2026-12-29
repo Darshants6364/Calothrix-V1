@@ -151,9 +151,10 @@ function AppShell() {
               ? 'bottom-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))]'
               : 'bottom-[max(1.5rem,env(safe-area-inset-bottom))]'
           } lg:bottom-8 left-1/2 ${
-            !isMemberActive ||
-            (activePage === 'workout' && workoutSubView === 'active-session') ||
-            activePage === 'log-weight'
+            (!isMemberActive && !isCoachActive) ||
+            (isMemberActive &&
+              ((activePage === 'workout' && workoutSubView === 'active-session') ||
+                activePage === 'log-weight'))
               ? ''
               : 'lg:left-[calc(50%+8rem)]'
           } -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] truncate text-center rounded-full bg-primary text-on-primary px-4 py-2 font-label text-xs font-semibold shadow-lg pointer-events-none`}

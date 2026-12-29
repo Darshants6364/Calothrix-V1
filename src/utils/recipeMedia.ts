@@ -118,8 +118,37 @@ export function extractYouTubeVideoId(raw?: string): string | null {
   }
 }
 
+const ALLOWED_IMAGE_EXT_RE = /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i;
+const ALLOWED_CERT_EXT_RE = /\.(pdf|jpe?g|png|webp|gif|heic|heif|avif)$/i;
+
+export function isAllowedImageFile(file: Pick<File, 'type' | 'name'>): boolean {
+  const type = (file.type || '').trim().toLowerCase();
+  if (type.startsWith('image/')) return true;
+  if (!type || type === 'application/octet-stream') {
+    return ALLOWED_IMAGE_EXT_RE.test((file.name || '').trim());
+  }
+  return false;
+}
+
+export function isAllowedCertificateFile(file: Pick<File, 'type' | 'name'>): boolean {
+  const type = (file.type || '').trim().toLowerCase();
+  if (type === 'application/pdf' || type.startsWith('image/')) return true;
+  if (!type || type === 'application/octet-stream') {
+    return ALLOWED_CERT_EXT_RE.test((file.name || '').trim());
+  }
+  return false;
+}
+
 export function compressRecipeImageFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
+    if (!isAllowedImageFile(file)) {
+      reject(new Error('Please choose a valid image file.'));
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      reject(new Error('Choose an image under 12 MB.'));
+      return;
+    }
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Could not read the selected image.'));
     reader.onload = () => {

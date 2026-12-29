@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, Lock, X } from 'lucide-react';
 import { useCalothrix } from '../context/CalothrixContext';
 import { errorText } from '../services/supabase';
@@ -10,6 +10,15 @@ export function PasswordRecoveryModal() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isPasswordRecovery) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') cancelPasswordRecovery();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isPasswordRecovery, cancelPasswordRecovery]);
 
   if (!isPasswordRecovery) return null;
 
@@ -42,11 +51,11 @@ export function PasswordRecoveryModal() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="password-recovery-title"
-      className="fixed inset-0 z-[90] bg-primary/45 backdrop-blur-xs flex items-center justify-center p-5"
+      className="fixed inset-0 z-[90] bg-primary/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-5"
     >
-      <div className="w-full max-w-sm rounded-[24px] bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-4">
+      <div className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-t-[24px] sm:rounded-[24px] bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 min-w-0">
             <h2
               id="password-recovery-title"
               className="font-headline text-xl font-bold text-on-surface"
@@ -61,7 +70,7 @@ export function PasswordRecoveryModal() {
             type="button"
             onClick={cancelPasswordRecovery}
             aria-label="Close password reset"
-            className="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+            className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -86,7 +95,7 @@ export function PasswordRecoveryModal() {
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
             >
               {showPassword ? (
                 <EyeOff className="w-4 h-4" aria-hidden="true" />

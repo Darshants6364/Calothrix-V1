@@ -6,11 +6,19 @@ import {
   Download,
   Flame,
   MoreHorizontal,
+  Share,
   X,
 } from 'lucide-react';
-import { saveImageToGallery } from '../../utils/saveImage';
+import {
+  blobToDataUrl,
+  isIosDevice,
+  isNativeMobileWebView,
+  saveImageToGallery,
+  triggerBlobDownload,
+} from '../../utils/saveImage';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { formatWeight, type WeightUnit } from '../../utils/units';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
 
 interface ShareWorkoutModalProps {
   focusHeadline: string;
@@ -41,13 +49,27 @@ export function ShareWorkoutModal({
   const [shareCaption, setShareCaption] = useState(
     'Saves as a transparent PNG · drop it on any photo'
   );
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const shareCaptionTimerRef = useRef<number | null>(null);
+  const previewBlobRef = useRef<Blob | null>(null);
+
+  useAndroidBackHandler(true, () => {
+    if (previewUrl) {
+      setPreviewUrl(null);
+    } else {
+      onClose();
+    }
+  });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        if (previewUrl) {
+          setPreviewUrl(null);
+        } else {
+          onClose();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -57,7 +79,7 @@ export function ShareWorkoutModal({
         window.clearTimeout(shareCaptionTimerRef.current);
       }
     };
-  }, [onClose]);
+  }, [onClose, previewUrl]);
 
   const flashShareCaption = (msg: string) => {
     setShareCaption(msg);
@@ -220,6 +242,15 @@ export function ShareWorkoutModal({
       flashShareCaption('Share sheet opened — tap Save Image');
     } else if (result === 'downloaded') {
       flashShareCaption('Saved transparent PNG');
+    } else if (result === 'preview') {
+      previewBlobRef.current = blob;
+      try {
+        const dataUrl = await blobToDataUrl(blob);
+        setPreviewUrl(dataUrl);
+        flashShareCaption('Long-press the image to save to Photos');
+      } catch {
+        flashShareCaption('Could not save image — try More Share');
+      }
     } else if (result === 'cancelled') {
       setShareCaption('Saves as a transparent PNG · drop it on any photo');
     } else {
@@ -317,7 +348,7 @@ export function ShareWorkoutModal({
                   )
                 }
                 aria-label="Previous sticker layout"
-                className="w-9 h-9 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all"
+                className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all"
               >
                 <ChevronLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -492,7 +523,7 @@ export function ShareWorkoutModal({
                   setShareSlideIdx((prev) => (prev + 1) % SHARE_SLIDE_COUNT)
                 }
                 aria-label="Next sticker layout"
-                className="w-9 h-9 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all"
+                className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all"
               >
                 <ChevronRight className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -510,7 +541,7 @@ export function ShareWorkoutModal({
                   onClick={() => setShareSlideIdx(idx)}
                   aria-label={`Sticker layout ${idx + 1}`}
                   aria-pressed={shareSlideIdx === idx}
-                  className="min-h-[38px] min-w-[28px] px-1 flex items-center justify-center"
+                  className="min-h-[44px] min-w-[36px] px-1 flex items-center justify-center"
                 >
                   <span
                     className={`h-1.5 rounded-full transition-all ${
@@ -596,6 +627,74 @@ export function ShareWorkoutModal({
           </div>
         </main>
       </div>
+
+      {previewUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Save workout sticker preview"
+          onClick={() => setPreviewUrl(null)}
+          className="fixed inset-0 z-60 bg-black/80 backdrop-blur-xs flex items-center justify-center p-5"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#1E2025] text-white p-4 flex flex-col gap-3 border border-white/15 shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col">
+                <span className="font-headline text-[16px] font-bold text-white">
+                  Save to {isIosDevice() ? 'Photos' : 'Gallery'}
+                </span>
+                <span className="font-body text-xs text-white/70">
+                  Press and hold the sticker to save directly
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Close save preview"
+                onClick={() => setPreviewUrl(null)}
+                className="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl overflow-hidden border border-white/15 checkerboard-dark">
+              <img
+                src={previewUrl}
+                alt={`${focusHeadline} workout sticker`}
+                className="w-full h-auto block"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => void handleMoreShare()}
+                className="min-h-11 rounded-full bg-white text-[#141619] font-label text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+              >
+                <Share className="w-4 h-4" aria-hidden="true" />
+                <span>Share Sheet</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const filename = `calothrix-${focusHeadline.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+                  if (isNativeMobileWebView() || !previewBlobRef.current || !triggerBlobDownload(previewBlobRef.current, filename)) {
+                    void handleMoreShare();
+                  } else {
+                    flashShareCaption('Saved transparent PNG');
+                  }
+                }}
+                className="min-h-11 rounded-full bg-white/10 border border-white/15 text-white font-label text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>Download File</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

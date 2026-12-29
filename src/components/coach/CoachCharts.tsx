@@ -157,10 +157,10 @@ export function MacroConcentricRings({
   const fatArc = (innerArcMax * Math.min(1, fat / Math.max(1, fatGoal))).toFixed(2);
 
   return (
-    <div className="relative w-32 h-32 shrink-0 flex items-center justify-center">
+    <div className="relative w-28 h-28 min-[360px]:w-32 min-[360px]:h-32 shrink-0 flex items-center justify-center">
       <svg
         viewBox="0 0 120 120"
-        className="w-32 h-32"
+        className="w-28 h-28 min-[360px]:w-32 min-[360px]:h-32"
         style={{ transform: 'rotate(38deg)' }}
         role="img"
         aria-label="Macro rings"
@@ -235,7 +235,7 @@ export function MacroConcentricRings({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-2">
-        <span className="font-headline text-lg font-bold text-on-surface tabular-nums leading-none">
+        <span className="font-headline text-base min-[360px]:text-lg font-bold text-on-surface tabular-nums leading-none">
           {kcal.toLocaleString()}
         </span>
         <span className="font-label text-[10px] font-medium text-on-surface-variant mt-1 tabular-nums">

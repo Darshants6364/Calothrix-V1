@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, ChevronDown, Dumbbell, Flame, Plus, Timer, Trophy, X } from 'lucide-react';
 import { TrackerHeader } from '../components/TrackerHeader';
 import { WeekStreakStrip } from '../components/WeekStreakStrip';
-import { addDays, formatDatedSectionTitle, getSundayOfWeek, toISODate, useCalothrix } from '../context/CalothrixContext';
+import { addDays, formatDatedSectionTitle, getSundayOfWeek, toISODate, useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { ActivityTab, TimeframeRange } from '../types/calothrix';
 
 const ACTIVITY_TABS: Array<{ id: ActivityTab; label: string }> = [
@@ -65,6 +65,12 @@ export function ActivityPage() {
   const [logBurn, setLogBurn] = useState('210');
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(3);
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(5);
+
+  useAndroidBackHandler(Boolean(calendarOpen || trackModalOpen || logModalOpen), () => {
+    setCalendarOpen(false);
+    setTrackModalOpen(false);
+    setLogModalOpen(false);
+  });
 
   useEffect(() => {
     if (!calendarOpen && !trackModalOpen && !logModalOpen) return;
@@ -399,7 +405,7 @@ export function ActivityPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActivityTab(tab.id)}
-                className={`px-4 py-2 rounded-full font-label text-xs font-semibold shrink-0 active:scale-95 transition-all duration-100 ${
+                className={`px-4 min-h-[38px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center active:scale-95 transition-all duration-100 ${
                   isActive
                     ? 'bg-primary text-on-primary'
                     : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -424,7 +430,7 @@ export function ActivityPage() {
                   key={opt.id}
                   type="button"
                   onClick={() => setTimeframe(opt.id)}
-                  className={`px-2.5 sm:px-3 py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap active:scale-95 transition-all duration-100 ${
+                  className={`px-2.5 sm:px-3 min-h-[38px] py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap inline-flex items-center active:scale-95 transition-all duration-100 ${
                     isActive
                       ? 'bg-primary text-on-primary'
                       : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -449,7 +455,7 @@ export function ActivityPage() {
                 <button
                   type="button"
                   onClick={() => setTrackModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
+                  className="inline-flex items-center gap-1 px-3.5 min-h-[38px] py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Add</span>
@@ -622,7 +628,7 @@ export function ActivityPage() {
               <button
                 type="button"
                 onClick={() => setActivityTab('exercises')}
-                className="px-4 py-2 rounded-full bg-surface-container-low text-on-surface font-label text-xs font-semibold hover:bg-surface-container transition-colors shrink-0"
+                className="px-4 min-h-10 py-2 rounded-full bg-surface-container-low text-on-surface font-label text-xs font-semibold hover:bg-surface-container transition-colors shrink-0"
               >
                 View plan
               </button>
@@ -748,7 +754,7 @@ export function ActivityPage() {
                 <button
                   type="button"
                   onClick={() => setLogModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-brand-sky/20 text-brand-blue font-label text-xs font-semibold hover:bg-brand-sky/30 transition-colors shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-10 py-2 rounded-full bg-brand-sky/20 text-brand-blue font-label text-xs font-semibold hover:bg-brand-sky/30 transition-colors shrink-0"
                 >
                   <Plus className="w-4 h-4" aria-hidden="true" />
                   <span>Log exercise</span>
@@ -793,7 +799,7 @@ export function ActivityPage() {
                 <button
                   type="button"
                   onClick={() => setLogModalOpen(true)}
-                  className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                  className="px-4 min-h-10 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
                 >
                   Log exercise
                 </button>
@@ -934,7 +940,7 @@ export function ActivityPage() {
                     key={liftName}
                     type="button"
                     onClick={() => setCustomExName(liftName)}
-                    className={`rounded-2xl border px-3.5 py-3 text-left transition-colors ${
+                    className={`min-w-0 min-h-[44px] rounded-2xl border px-3.5 py-3 text-left transition-colors ${
                       customExName === liftName
                         ? 'border-primary bg-primary text-on-primary'
                         : 'border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
@@ -954,7 +960,7 @@ export function ActivityPage() {
                 value={customExName}
                 onChange={(e) => setCustomExName(e.target.value)}
                 required
-                className="w-full rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
+                className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
               />
               <input
                 type="text"
@@ -965,11 +971,11 @@ export function ActivityPage() {
                 }
                 value={customExBest}
                 onChange={(e) => setCustomExBest(e.target.value)}
-                className="w-full rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
+                className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
               />
               <button
                 type="submit"
-                className="w-full py-3 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all"
+                className="w-full min-h-[48px] py-3 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all"
               >
                 Add to Best & PRs
               </button>
@@ -1014,18 +1020,18 @@ export function ActivityPage() {
                   value={logName}
                   onChange={(e) => setLogName(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
+                  className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
                 />
               </label>
 
               <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1">
+                <label className="flex flex-col gap-1 min-w-0">
                   <span className="font-label text-xs font-semibold text-on-surface-variant">Muscle group</span>
                   <div className="relative">
                     <select
                       value={logMuscle}
                       onChange={(e) => setLogMuscle(e.target.value)}
-                      className="appearance-none w-full rounded-xl border border-outline-variant bg-surface-container-low px-3 pr-9 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+                      className="appearance-none w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3 pr-9 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Chest">Chest</option>
                       <option value="Back">Back</option>
@@ -1041,20 +1047,20 @@ export function ActivityPage() {
                   </div>
                 </label>
 
-                <label className="flex flex-col gap-1">
+                <label className="flex flex-col gap-1 min-w-0">
                   <span className="font-label text-xs font-semibold text-on-surface-variant">Sets & load</span>
                   <input
                     type="text"
                     placeholder="e.g. 3 sets × 10"
                     value={logSetsReps}
                     onChange={(e) => setLogSetsReps(e.target.value)}
-                    className="w-full rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
+                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
                   />
                 </label>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1">
+                <label className="flex flex-col gap-1 min-w-0">
                   <span className="font-label text-xs font-semibold text-on-surface-variant">Duration (min)</span>
                   <input
                     type="number"
@@ -1064,11 +1070,11 @@ export function ActivityPage() {
                     value={logMinutes}
                     onChange={(e) => setLogMinutes(e.target.value)}
                     required
-                    className="w-full rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 font-mono text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
+                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 font-mono text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
                   />
                 </label>
 
-                <label className="flex flex-col gap-1">
+                <label className="flex flex-col gap-1 min-w-0">
                   <span className="font-label text-xs font-semibold text-on-surface-variant">Calories burned</span>
                   <input
                     type="number"
@@ -1078,14 +1084,14 @@ export function ActivityPage() {
                     value={logBurn}
                     onChange={(e) => setLogBurn(e.target.value)}
                     required
-                    className="w-full rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 font-mono text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
+                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 font-mono text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
                   />
                 </label>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3 mt-1 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all"
+                className="w-full min-h-[48px] py-3 mt-1 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all"
               >
                 Save workout
               </button>

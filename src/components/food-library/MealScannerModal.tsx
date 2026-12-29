@@ -17,6 +17,8 @@ import {
 import { apiUrl, isNativeApiMissing } from '../../utils/apiUrl';
 import { getAuthHeaders } from '../../services/accountService';
 import type { MealSlot } from '../../types/calothrix';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
+import { isAllowedImageFile } from '../../utils/recipeMedia';
 
 export type ScannerMode = 'food' | 'label' | 'barcode';
 
@@ -226,8 +228,12 @@ export function MealScannerModal({
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setFlashOn(false);
+      return;
+    }
     setMode(initialMode);
+    setFlashOn(false);
     setPreviewImageUrl(null);
     setAnalyzing(false);
     setScanError(null);
@@ -254,6 +260,17 @@ export function MealScannerModal({
     document.addEventListener('keydown', onEsc, true);
     return () => document.removeEventListener('keydown', onEsc, true);
   }, [open, slotMenuOpen, manualBarcodeOpen, onClose]);
+
+  useAndroidBackHandler(open, () => {
+    if (slotMenuOpen) {
+      setSlotMenuOpen(false);
+    } else if (manualBarcodeOpen) {
+      setManualBarcodeOpen(false);
+    } else {
+      onClose();
+    }
+    return true;
+  });
 
   useEffect(() => {
     if (!slotMenuOpen) return;
@@ -542,7 +559,16 @@ export function MealScannerModal({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (!isAllowedImageFile(file)) {
+      setScanError('Please choose a valid image file (JPG, PNG, WEBP, or HEIC).');
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      setScanError('Selected photo is too large. Please choose an image under 12 MB.');
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => setScanError('Could not read the selected photo.');
     reader.onload = () => {
       if (typeof reader.result === 'string') {
         void executeScan({
@@ -938,9 +964,13 @@ export function MealScannerModal({
 
           <button
             type="button"
-            onClick={() =>
-              setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'))
-            }
+            onClick={() => {
+              setFacingMode((prev) => {
+                const next = prev === 'environment' ? 'user' : 'environment';
+                if (next === 'user') setFlashOn(false);
+                return next;
+              });
+            }}
             aria-label="Switch camera"
             className="w-12 h-12 rounded-full flex items-center justify-center text-white hover:bg-white/10 active:scale-95 transition-colors"
           >

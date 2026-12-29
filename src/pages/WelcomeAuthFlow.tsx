@@ -4,7 +4,7 @@ import { ArrowLeft, Dumbbell, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-re
 import { OnboardingWizard } from '../components/OnboardingWizard';
 import { PrivacyPolicyView } from '../components/PrivacyPolicyView';
 import { TrainerOnboardingFlow } from '../components/TrainerOnboardingFlow';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 
 const SLIDE_TITLES = [
   'Fuel your training and hit your daily protein',
@@ -49,6 +49,8 @@ export function WelcomeAuthFlow() {
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
     };
   }, []);
+
+  useAndroidBackHandler(privacyOpen, () => setPrivacyOpen(false));
 
   useEffect(() => {
     if (!privacyOpen) return;
@@ -169,7 +171,7 @@ export function WelcomeAuthFlow() {
 
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {/* Top Header */}
           <header className="grid grid-cols-3 items-center pt-1">
             <div className="justify-self-start">
@@ -284,7 +286,7 @@ export function WelcomeAuthFlow() {
   if (authStep === 'login') {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <header className="grid grid-cols-3 items-center pt-1">
             <div className="justify-self-start">
               <button
@@ -376,7 +378,7 @@ export function WelcomeAuthFlow() {
                 type="button"
                 disabled={resetSending}
                 onClick={() => void handleForgotPassword()}
-                className="self-center min-h-[36px] px-3 py-1 font-label text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors disabled:opacity-60"
+                className="self-center min-h-[40px] px-3 py-1 font-label text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors disabled:opacity-60"
               >
                 {resetSending ? 'Sending reset link…' : 'Forgot password?'}
               </button>
@@ -442,7 +444,7 @@ export function WelcomeAuthFlow() {
               <button
                 type="button"
                 onClick={() => setAuthStep('signup')}
-                className="font-label font-semibold text-primary hover:underline"
+                className="font-label font-semibold text-primary hover:underline inline-block py-1"
               >
                 Sign Up For Free
               </button>
@@ -456,7 +458,7 @@ export function WelcomeAuthFlow() {
   // Default Starting View: Welcome (Calothrix — Welcome)
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col pt-[max(4rem,calc(env(safe-area-inset-top)+2rem))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:pt-16 sm:pb-6">
+      <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col pt-[max(2.25rem,calc(env(safe-area-inset-top)+1rem))] sm:pt-[max(3.5rem,calc(env(safe-area-inset-top)+1.5rem))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {/* Top Brand Header */}
         <header className="flex flex-col items-center gap-0.5 px-5 pt-2 pb-2 shrink-0">
           <span className="font-label text-sm font-semibold text-on-surface-variant">

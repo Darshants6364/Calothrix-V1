@@ -11,7 +11,7 @@ import {
   Star,
   User,
 } from 'lucide-react';
-import type { CoachProfileInfo } from '../../context/CalothrixContext';
+import { useAndroidBackHandler, type CoachProfileInfo } from '../../context/CalothrixContext';
 import {
   CoachCertificationsView,
   CoachClientReviewsView,
@@ -48,6 +48,7 @@ interface CoachProfileTabViewProps {
   codeCopied: boolean;
   onSwitchToMember?: () => void;
   onSignOut: () => void;
+  onDeleteAccount?: () => Promise<void>;
   onShowToast: (msg: string) => void;
 }
 
@@ -68,6 +69,7 @@ export function CoachProfileTabView({
   codeCopied,
   onSwitchToMember,
   onSignOut,
+  onDeleteAccount,
   onShowToast,
 }: CoachProfileTabViewProps) {
   const [internalSubView, setInternalSubView] = useState<CoachProfileSubView>('hub');
@@ -82,6 +84,11 @@ export function CoachProfileTabView({
     }
   };
 
+  useAndroidBackHandler(!onSubViewChange && internalSubView !== 'hub', () => {
+    setInternalSubView('hub');
+    return true;
+  });
+
   useEffect(() => {
     setAvatarFailed(false);
   }, [avatarUrl]);
@@ -95,6 +102,7 @@ export function CoachProfileTabView({
         email={email}
         coachInfo={coachInfo}
         onUpdateCoachInfo={onUpdateCoachInfo}
+        onDeleteAccount={onDeleteAccount}
         onBack={() => setActiveSubView('hub')}
         onShowToast={onShowToast}
       />
@@ -148,16 +156,16 @@ export function CoachProfileTabView({
       avatarUrl!.startsWith('blob:'));
 
   return (
-    <main className="flex-1 px-5 lg:px-8 pt-3 pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
+    <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-3 pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4">
       {/* Elevated Coach Identity & Stats Card */}
       <section
         aria-label="Coach identity"
         className="rounded-[26px] bg-surface p-4 shadow-[0_8px_28px_rgba(17,24,39,0.06)] border border-outline-variant/70 flex flex-col gap-4"
       >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
             <div className="relative shrink-0">
-              <div className="w-14 h-14 rounded-full overflow-hidden border border-outline-variant/60 bg-primary text-on-primary font-headline text-base font-bold flex items-center justify-center">
+              <div className="w-12 h-12 min-[360px]:w-14 min-[360px]:h-14 rounded-full overflow-hidden border border-outline-variant/60 bg-primary text-on-primary font-headline text-base font-bold flex items-center justify-center">
                 {showImageAvatar ? (
                   <img
                     src={avatarUrl}

@@ -29,6 +29,7 @@ import {
   type EquipmentFilter,
   type MuscleCategory,
 } from './exerciseCatalog';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
 
 interface BrowseExercisesViewProps {
   day: WorkoutPlanDay;
@@ -243,6 +244,19 @@ export function BrowseExercisesView({
       ? planDays[currentPlanIdx + 1]
       : null;
 
+  useAndroidBackHandler(true, () => {
+    if (inspectedExercise) {
+      setInspectedExercise(null);
+      return true;
+    }
+    if (stepByStep && planDays && currentPlanIdx > 0 && onSelectPlanDay) {
+      onSelectPlanDay(planDays[currentPlanIdx - 1].dayIndex, buildCurrentExercises());
+      return true;
+    }
+    onClose();
+    return true;
+  });
+
   if (inspectedExercise) {
     return (
       <ExerciseGuideView
@@ -336,7 +350,7 @@ export function BrowseExercisesView({
                           onSelectPlanDay(pd.dayIndex, buildCurrentExercises());
                         }
                       }}
-                      className={`px-3 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                      className={`px-3 min-h-[38px] py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                         isActive
                           ? 'bg-primary text-on-primary'
                           : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -426,7 +440,7 @@ export function BrowseExercisesView({
                       setActiveCat(cat);
                     }}
                     aria-pressed={active}
-                    className={`px-3 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                    className={`px-3 min-h-[38px] py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -463,7 +477,7 @@ export function BrowseExercisesView({
                     type="button"
                     onClick={() => setActiveEq(eq)}
                     aria-pressed={active}
-                    className={`px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors ${
+                    className={`px-3.5 min-h-[38px] py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -484,12 +498,12 @@ export function BrowseExercisesView({
                       ? `${day.dayName} · Rest day`
                       : `Ticked for ${day.dayName} · ${day.focus} (${filteredSelected.length})`}
                   </span>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 shrink-0">
                     {stepByStep && filteredSelected.length > 0 && (
                       <button
                         type="button"
                         onClick={() => setSelectedList([])}
-                        className="font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+                        className="min-h-[36px] inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
                       >
                         Set as rest
                       </button>
@@ -503,7 +517,7 @@ export function BrowseExercisesView({
                           setSelectedMuscles(focusToBodyMuscles(day.focus));
                         }
                       }}
-                      className="font-label text-xs font-semibold text-primary hover:underline"
+                      className="min-h-[36px] inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
                     >
                       + Add more
                     </button>
@@ -526,7 +540,7 @@ export function BrowseExercisesView({
                     <button
                       type="button"
                       onClick={() => setViewMode('category')}
-                      className="mt-1 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+                      className="mt-1 px-4 min-h-10 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
                     >
                       Add workout exercises
                     </button>
@@ -594,7 +608,7 @@ export function BrowseExercisesView({
                       <button
                         type="button"
                         onClick={handleResetFilters}
-                        className="font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+                        className="min-h-[36px] inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
                       >
                         Show all
                       </button>
@@ -605,7 +619,7 @@ export function BrowseExercisesView({
                         setQuery('');
                         setViewMode('selected');
                       }}
-                      className="font-label text-xs font-semibold text-primary hover:underline"
+                      className="min-h-[36px] inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
                     >
                       {selectedList.length === 0
                         ? 'Rest day'
@@ -622,7 +636,7 @@ export function BrowseExercisesView({
                       <button
                         type="button"
                         onClick={handleResetFilters}
-                        className="px-4 py-1.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container"
+                        className="px-4 min-h-10 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container"
                       >
                         Reset filters
                       </button>
@@ -668,7 +682,7 @@ export function BrowseExercisesView({
                             aria-label={
                               selected ? `Deselect ${ex.name}` : `Select ${ex.name}`
                             }
-                            className={`min-h-9 px-3 rounded-full inline-flex items-center justify-center gap-1 font-label text-xs font-semibold shrink-0 active:scale-95 transition-all ${
+                            className={`min-h-10 px-3.5 rounded-full inline-flex items-center justify-center gap-1 font-label text-xs font-semibold shrink-0 active:scale-95 transition-all ${
                               selected
                                 ? 'bg-primary text-on-primary'
                                 : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -705,7 +719,7 @@ export function BrowseExercisesView({
                   key={item.name}
                   type="button"
                   onClick={() => handleRemoveChip(item.name)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface px-3 py-1 font-label text-xs font-semibold shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                  className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface px-3 py-1.5 font-label text-xs font-semibold shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                 >
                   <span>{item.shortName}</span>
                   <X className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />

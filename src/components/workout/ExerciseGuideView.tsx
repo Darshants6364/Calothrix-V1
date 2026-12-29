@@ -416,7 +416,7 @@ export function ExerciseGuideView({
                       role="tab"
                       aria-selected={gender === 'male'}
                       onClick={() => setGender('male')}
-                      className={`px-3 py-1 rounded-full font-label text-xs font-semibold transition-colors ${
+                      className={`px-3.5 min-h-[38px] rounded-full font-label text-xs font-semibold transition-colors ${
                         gender === 'male'
                           ? 'bg-primary text-on-primary'
                           : 'text-on-surface-variant hover:text-on-surface'
@@ -429,7 +429,7 @@ export function ExerciseGuideView({
                       role="tab"
                       aria-selected={gender === 'female'}
                       onClick={() => setGender('female')}
-                      className={`px-3 py-1 rounded-full font-label text-xs font-semibold transition-colors ${
+                      className={`px-3.5 min-h-[38px] rounded-full font-label text-xs font-semibold transition-colors ${
                         gender === 'female'
                           ? 'bg-primary text-on-primary'
                           : 'text-on-surface-variant hover:text-on-surface'
@@ -521,7 +521,7 @@ export function ExerciseGuideView({
                       type="button"
                       onClick={() => setPhase(0)}
                       aria-label={`Jump to ${guide.phase1}`}
-                      className="min-h-7 py-2 flex items-center"
+                      className="min-h-10 py-2 flex items-center"
                     >
                       <span
                         className={`w-full h-2.5 rounded-full transition-colors ${
@@ -533,7 +533,7 @@ export function ExerciseGuideView({
                       type="button"
                       onClick={() => setPhase(1)}
                       aria-label={`Jump to ${guide.phase2}`}
-                      className="min-h-7 py-2 flex items-center"
+                      className="min-h-10 py-2 flex items-center"
                     >
                       <span
                         className={`w-full h-2.5 rounded-full transition-colors ${

@@ -9,7 +9,7 @@ import {
   Utensils,
   Zap,
 } from 'lucide-react';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { AppPage } from '../types/calothrix';
 
 interface TrackerHeaderProps {
@@ -44,6 +44,8 @@ export function TrackerHeader({
   const { navigateTo } = useCalothrix();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement>(null);
+
+  useAndroidBackHandler(menuOpen, () => setMenuOpen(false));
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -80,7 +82,7 @@ export function TrackerHeader({
         {leftExtra}
       </div>
 
-      <div ref={menuContainerRef} className="relative flex items-center justify-center justify-self-center">
+      <div ref={menuContainerRef} className="relative flex items-center justify-center justify-self-center min-w-0">
         <button
           type="button"
           onClick={() => setMenuOpen((prev) => !prev)}
@@ -103,7 +105,7 @@ export function TrackerHeader({
           <nav
             role="menu"
             aria-label="Switch tracker"
-            className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-52 rounded-2xl bg-surface border border-outline-variant p-1.5 shadow-lg flex flex-col gap-0.5 z-30"
+            className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-52 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface border border-outline-variant p-1.5 shadow-lg flex flex-col gap-0.5 z-30"
           >
             {TRACKER_ITEMS.map((item) => {
               const Icon = item.icon;

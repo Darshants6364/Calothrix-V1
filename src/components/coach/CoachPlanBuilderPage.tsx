@@ -6,7 +6,7 @@ import {
   Sparkles,
   Utensils,
 } from 'lucide-react';
-import { toISODate } from '../../context/CalothrixContext';
+import { toISODate, useAndroidBackHandler } from '../../context/CalothrixContext';
 import { createScheduleFromPreset } from '../../data/coachSeedData';
 import { generateCoachPlanWithAI } from '../../services/coachAiService';
 import type { CoachClient, CoachPlanTemplate } from '../../types/coach';
@@ -66,6 +66,11 @@ export function CoachPlanBuilderPage({
   const [screen, setScreen] = useState<'form' | 'ai-helper'>(
     initialMode === 'ai' ? 'ai-helper' : 'form'
   );
+
+  useAndroidBackHandler(initialMode !== 'ai' && screen === 'ai-helper', () => {
+    setScreen('form');
+    return true;
+  });
 
   // AI prompt fields (only shown on 'ai-helper' page if coach requests AI)
   const [aiGoal, setAiGoal] = useState('Lean fat loss while preserving muscle');
@@ -329,8 +334,8 @@ export function CoachPlanBuilderPage({
     return (
       <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
         <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
-          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3 min-w-0">
+          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => (initialMode === 'ai' ? onBack() : setScreen('form'))}
@@ -340,7 +345,7 @@ export function CoachPlanBuilderPage({
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>
               <div className="flex flex-col min-w-0">
-                <h1 className="font-headline text-xl font-bold text-on-surface truncate">
+                <h1 className="font-headline text-lg sm:text-xl font-bold text-on-surface truncate">
                   AI Plan Helper
                 </h1>
                 <p className="font-body text-xs text-on-surface-variant truncate">
@@ -352,13 +357,13 @@ export function CoachPlanBuilderPage({
             <button
               type="button"
               onClick={() => setScreen('form')}
-              className="min-h-9 px-3.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low whitespace-nowrap shrink-0"
+              className="min-h-10 px-3.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low whitespace-nowrap shrink-0"
             >
               Skip to Manual
             </button>
           </header>
 
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+          <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
             <form
               onSubmit={handleGenerateWithAI}
               className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3.5"
@@ -491,8 +496,8 @@ export function CoachPlanBuilderPage({
   return (
     <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={onBack}
@@ -502,7 +507,7 @@ export function CoachPlanBuilderPage({
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
             <div className="flex flex-col min-w-0">
-              <h1 className="font-headline text-xl font-bold text-on-surface truncate">
+              <h1 className="font-headline text-lg sm:text-xl font-bold text-on-surface truncate">
                 New Coaching Plan
               </h1>
               <p className="font-body text-xs text-on-surface-variant truncate">
@@ -514,14 +519,14 @@ export function CoachPlanBuilderPage({
           <button
             type="button"
             onClick={() => setScreen('ai-helper')}
-            className="inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full bg-surface border border-outline-variant shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 min-h-10 px-3.5 rounded-full bg-surface border border-outline-variant shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low whitespace-nowrap shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
             <span>AI Draft</span>
           </button>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
           <form onSubmit={handleSaveManualOrGenerated} className="flex flex-col gap-4">
             <div className="rounded-3xl bg-surface border border-outline-variant/80 p-4 flex flex-col gap-3.5">
               <div className="flex items-center justify-between gap-2">
@@ -537,13 +542,13 @@ export function CoachPlanBuilderPage({
               </div>
 
               {!generatedPreview && (
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                   {PLAN_PRESETS.map((preset) => (
                     <button
                       key={preset.id}
                       type="button"
                       onClick={() => applyQuickPreset(preset.id)}
-                      className="min-h-10 rounded-xl bg-surface-container-low border border-outline-variant/70 font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors"
+                      className="min-h-10 px-1.5 rounded-xl bg-surface-container-low border border-outline-variant/70 font-label text-[11px] sm:text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors"
                     >
                       {preset.label}
                     </button>

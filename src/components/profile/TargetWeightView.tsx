@@ -175,7 +175,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           <button
             type="button"
             onClick={onBack}
@@ -185,7 +185,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="justify-self-center font-title text-base sm:text-lg font-semibold text-on-surface truncate">
+          <h1 className="justify-self-center font-title text-base sm:text-lg font-semibold text-on-surface truncate max-w-full text-center">
             Target weight
           </h1>
 
@@ -237,8 +237,8 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
             <h3 className="font-title text-lg font-semibold text-on-surface">Weight goal</h3>
 
             <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Target weight
                 </span>
                 {isEditing ? (
@@ -249,17 +249,17 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                     onChange={(e) => setTargetWeightInput(e.target.value)}
                     placeholder={`Enter ${editingUnit}`}
                     aria-label="Target weight"
-                    className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {formatWeightDisplay(goals.weightGoalKg)}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Current weight
                 </span>
                 {isEditing ? (
@@ -270,35 +270,35 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                     onChange={(e) => setCurrentWeightInput(e.target.value)}
                     placeholder={`Enter ${editingUnit}`}
                     aria-label="Current weight"
-                    className="w-28 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {formatWeightDisplay(latestWeight)}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Starting weight
                 </span>
-                <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                   {formatWeightDisplay(goals.weightStartKg)}
                 </span>
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Goal type
                 </span>
                 {isEditing ? (
-                  <div className="relative min-w-0 max-w-[58%]">
+                  <div className="relative min-w-0 max-w-[55%] shrink-0">
                     <select
                       value={goalTypeInput}
                       onChange={(e) => setGoalTypeInput(e.target.value as WeightGoalType)}
                       aria-label="Goal type"
-                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Lose weight">Lose weight</option>
                       <option value="Maintain weight">Maintain weight</option>
@@ -310,23 +310,23 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                     />
                   </div>
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right shrink-0">
                     {currentGoalType}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Weekly pace
                 </span>
                 {isEditing ? (
-                  <div className="relative min-w-0 max-w-[58%]">
+                  <div className="relative min-w-0 max-w-[55%] shrink-0">
                     <select
                       value={paceInput}
                       onChange={(e) => setPaceInput(e.target.value as WeeklyPace)}
                       aria-label="Weekly pace"
-                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="0.25 kg / week">
                         {editingUnit === 'lb' ? '0.6 lb / week' : '0.25 kg / week'}
@@ -347,7 +347,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                     />
                   </div>
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {formatPaceDisplay(currentPace)}
                   </span>
                 )}
@@ -360,17 +360,17 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
             <h3 className="font-title text-lg font-semibold text-on-surface">Tracking</h3>
 
             <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Preferred unit
                 </span>
                 {isEditing ? (
-                  <div className="relative min-w-0 max-w-[58%]">
+                  <div className="relative min-w-0 max-w-[55%] shrink-0">
                     <select
                       value={unitInput}
                       onChange={(e) => handleUnitChange(e.target.value as WeightUnitLabel)}
                       aria-label="Preferred unit"
-                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Kilograms (kg)">Kilograms (kg)</option>
                       <option value="Pounds (lb)">Pounds (lb)</option>
@@ -381,17 +381,17 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                     />
                   </div>
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
                     {currentUnitLabel}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Estimated goal date
                 </span>
-                <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                   {estimateGoalDate()}
                 </span>
               </div>

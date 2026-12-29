@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown } from 'lucide-react';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { MealSlot } from '../types/calothrix';
 
 const SLOT_OPTIONS: Array<{ slot: MealSlot; label: string }> = [
@@ -71,6 +71,11 @@ export function QuickAddView({
       document.removeEventListener('keydown', handleEsc);
     };
   }, [mealMenuOpen]);
+
+  useAndroidBackHandler(mealMenuOpen, () => {
+    setMealMenuOpen(false);
+    return true;
+  });
 
   const kcalNum = parseInt(calories, 10) || 0;
   const isValid = kcalNum > 0;
@@ -273,7 +278,7 @@ export function QuickAddView({
               className="px-4 py-3.5 flex items-center justify-between gap-2 cursor-text"
             >
               <label htmlFor="quick-add-fat" className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-macro-fat shrink-0" />
+                <span className="w-2.5 h-2.5 rounded-full bg-macro-fat shrink-0" aria-hidden="true" />
                 <span className="font-title text-[15px] font-semibold text-on-surface truncate">
                   Total Fat (g)
                 </span>
@@ -306,7 +311,7 @@ export function QuickAddView({
               className="px-4 py-3.5 flex items-center justify-between gap-2 cursor-text"
             >
               <label htmlFor="quick-add-carbs" className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-macro-carbs shrink-0" />
+                <span className="w-2.5 h-2.5 rounded-full bg-macro-carbs shrink-0" aria-hidden="true" />
                 <span className="font-title text-[15px] font-semibold text-on-surface truncate">
                   Total Carbohydrate (g)
                 </span>
@@ -339,7 +344,7 @@ export function QuickAddView({
               className="px-4 py-3.5 flex items-center justify-between gap-2 cursor-text"
             >
               <label htmlFor="quick-add-protein" className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-macro-protein shrink-0" />
+                <span className="w-2.5 h-2.5 rounded-full bg-macro-protein shrink-0" aria-hidden="true" />
                 <span className="font-title text-[15px] font-semibold text-on-surface truncate">
                   Protein (g)
                 </span>

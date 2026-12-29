@@ -19,6 +19,7 @@ import {
   resolveSplitPill,
   type SplitPillOption,
 } from './exerciseCatalog';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
 
 interface BuildDayViewProps {
   day: WorkoutPlanDay;
@@ -46,6 +47,15 @@ export function BuildDayView({
     setsReps?: string;
     muscleGroup?: string;
   } | null>(null);
+
+  useAndroidBackHandler(true, () => {
+    if (inspectedExercise) {
+      setInspectedExercise(null);
+      return true;
+    }
+    onBack();
+    return true;
+  });
 
   const coveredBodyMuscles = useMemo(
     () => getCoveredBodyMuscles(day.exercises),
@@ -243,7 +253,7 @@ export function BuildDayView({
                     type="button"
                     onClick={() => handleSelectSplit(pill)}
                     aria-pressed={active}
-                    className={`px-3.5 py-2 rounded-full font-label text-xs font-semibold shrink-0 transition-colors ${
+                    className={`px-3.5 min-h-[38px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -257,7 +267,7 @@ export function BuildDayView({
                 type="button"
                 onClick={handleSetRestDay}
                 aria-pressed={isRestDay}
-                className={`px-3.5 py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                className={`px-3.5 min-h-[38px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                   isRestDay
                     ? 'bg-primary text-on-primary'
                     : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -305,7 +315,7 @@ export function BuildDayView({
               <button
                 type="button"
                 onClick={handleAddAll}
-                className="px-3 py-1.5 min-h-[34px] rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+                className="px-3.5 py-1.5 min-h-[38px] rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
               >
                 Add all {suggestions.length}
               </button>
@@ -353,7 +363,7 @@ export function BuildDayView({
                       aria-label={
                         added ? `Remove ${item.name}` : `Add ${item.name}`
                       }
-                      className={`min-h-9 px-3 rounded-full inline-flex items-center justify-center gap-1 font-label text-xs font-semibold shrink-0 active:scale-95 transition-all ${
+                      className={`min-h-10 px-3.5 rounded-full inline-flex items-center justify-center gap-1 font-label text-xs font-semibold shrink-0 active:scale-95 transition-all ${
                         added
                           ? 'bg-primary text-on-primary'
                           : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'

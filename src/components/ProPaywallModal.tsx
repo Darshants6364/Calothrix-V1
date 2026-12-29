@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Camera, Check, Mic, QrCode, X } from 'lucide-react';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import { CalothrixLogo } from './Icons';
 
 import { errorText } from '../services/supabase';
@@ -38,6 +38,10 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
     setSelectedPlan(memberSubscription.planId === 'monthly' ? 'monthly' : 'annual');
     setSubmitError('');
   }, [isVisible, memberSubscription.planId]);
+
+  useAndroidBackHandler(isVisible && step === 'plans', () => {
+    setStep('intro');
+  });
 
   useEffect(() => {
     if (!isVisible || required) return;

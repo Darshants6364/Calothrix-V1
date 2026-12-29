@@ -502,7 +502,7 @@ export function WorkoutPage() {
                       setSelectedAiMode('edit-day');
                       setWorkoutSubView('ask-ai');
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold shrink-0 mt-1"
+                    className="inline-flex items-center gap-1.5 px-3.5 min-h-10 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold shrink-0 mt-1"
                   >
                     <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Edit</span>
@@ -602,7 +602,7 @@ export function WorkoutPage() {
                         returnTo: 'workout',
                       })
                     }
-                    className="min-h-[36px] text-center font-label text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors"
+                    className="min-h-[40px] flex items-center justify-center text-center font-label text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors"
                   >
                     View weekly activity &amp; volume
                   </button>

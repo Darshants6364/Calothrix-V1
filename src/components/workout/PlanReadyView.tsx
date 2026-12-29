@@ -149,7 +149,7 @@ export function PlanReadyView({
           <button
             type="button"
             onClick={onOpenMyPlan}
-            className="min-h-[36px] text-center font-label text-xs font-normal text-on-surface-variant hover:text-on-surface transition-colors"
+            className="min-h-[40px] flex items-center justify-center text-center font-label text-xs font-normal text-on-surface-variant hover:text-on-surface transition-colors"
           >
             You can change anything later from My plan
           </button>

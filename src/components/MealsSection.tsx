@@ -267,7 +267,7 @@ function MealSlotCard({
           <button
             type="button"
             onClick={onLog}
-            className="px-4 py-1.5 min-h-[38px] rounded-full bg-[#E3E6EC] text-primary border border-[#CFD3DC] hover:bg-[#D7DBE3] active:scale-95 transition-all duration-100 font-label text-xs font-semibold shrink-0"
+            className="px-4 py-1.5 min-h-[40px] rounded-full bg-[#E3E6EC] text-primary border border-[#CFD3DC] hover:bg-[#D7DBE3] active:scale-95 transition-all duration-100 font-label text-xs font-semibold shrink-0"
           >
             Log
           </button>
@@ -350,7 +350,7 @@ export function MealsSection() {
         <button
           type="button"
           onClick={() => navigateTo('diary')}
-          className="min-h-[38px] px-2 -mr-2 rounded-lg font-label text-sm font-semibold text-primary/80 hover:text-primary active:scale-95 transition-all duration-100"
+          className="min-h-[40px] px-2.5 -mr-2.5 rounded-lg inline-flex items-center font-label text-sm font-semibold text-primary/80 hover:text-primary active:scale-95 transition-all duration-100"
         >
           View diary
         </button>

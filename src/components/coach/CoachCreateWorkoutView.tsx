@@ -16,7 +16,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { toISODate } from '../../context/CalothrixContext';
+import { toISODate, useAndroidBackHandler } from '../../context/CalothrixContext';
 import {
   EQUIPMENT_FILTERS,
   EXERCISE_CATALOG,
@@ -171,6 +171,33 @@ export function CoachCreateWorkoutView({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [customModalOpen]);
+
+  useAndroidBackHandler(
+    customModalOpen || aiPanelOpen || Boolean(editingSetsId) || step !== 'overview',
+    () => {
+      if (customModalOpen) {
+        setCustomModalOpen(false);
+        return true;
+      }
+      if (aiPanelOpen) {
+        setAiPanelOpen(false);
+        return true;
+      }
+      if (editingSetsId) {
+        setEditingSetsId(null);
+        return true;
+      }
+      if (step === 'exercise-guide' && inspectedExercise) {
+        setStep(inspectedExercise.returnTo);
+        return true;
+      }
+      if (step === 'browse-exercises' || step === 'plan-ready') {
+        setStep('overview');
+        return true;
+      }
+      return false;
+    }
+  );
 
   const orderedDays = useMemo(
     () =>
@@ -617,7 +644,7 @@ export function CoachCreateWorkoutView({
       <form
         onSubmit={handleAddCustomExercise}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3.5"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-4 sm:p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-3.5"
       >
         <div className="flex items-center justify-between">
           <h2 className="font-title text-lg font-semibold text-on-surface">
@@ -658,7 +685,7 @@ export function CoachCreateWorkoutView({
                 key={m}
                 type="button"
                 onClick={() => setCustomMuscle(m)}
-                className={`min-h-8 px-3 py-1 rounded-full font-label text-xs font-semibold transition-colors ${
+                className={`min-h-9 px-3 py-1 rounded-full font-label text-xs font-semibold transition-colors ${
                   customMuscle === m
                     ? 'bg-primary text-on-primary'
                     : 'bg-surface-container-low border border-outline-variant text-on-surface'
@@ -751,7 +778,7 @@ export function CoachCreateWorkoutView({
 
     return (
       <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
-        <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col px-5 lg:px-8 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] justify-between gap-5">
+        <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto bg-surface flex flex-col px-4 sm:px-5 lg:px-8 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] justify-between gap-5">
           <div className="flex flex-col gap-4">
             <div className="flex flex-col items-center text-center gap-1.5 pt-2">
               <span className="w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm">
@@ -859,7 +886,7 @@ export function CoachCreateWorkoutView({
     return (
       <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
         <div className="w-full max-w-md lg:max-w-3xl mx-auto flex-1 flex flex-col">
-          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2 border-b border-outline-variant/80">
+          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2 border-b border-outline-variant/80">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
@@ -888,7 +915,7 @@ export function CoachCreateWorkoutView({
             </button>
           </header>
 
-          <main className="flex-1 px-5 lg:px-8 pt-4 pb-4 flex flex-col gap-3.5">
+          <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-4 flex flex-col gap-3.5">
             {/* Mon-Sun Quick Day Switcher right inside the Library */}
             <div className="grid grid-cols-7 gap-1 min-w-0" aria-label="Switch workout day">
               {orderedDays.map((dayObj) => {
@@ -978,7 +1005,7 @@ export function CoachCreateWorkoutView({
                       key={cat}
                       type="button"
                       onClick={() => setBrowseCategory(cat)}
-                      className={`px-3 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors ${
+                      className={`min-h-[36px] px-3 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors ${
                         active
                           ? 'bg-primary text-on-primary'
                           : 'border border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-on-surface'
@@ -1003,7 +1030,7 @@ export function CoachCreateWorkoutView({
                       type="button"
                       onClick={() => setBrowseEq(eq)}
                       aria-pressed={active}
-                      className={`px-3 py-1 rounded-full font-label text-[11px] font-semibold shrink-0 transition-colors ${
+                      className={`min-h-[36px] px-3 py-1 rounded-full font-label text-[11px] font-semibold shrink-0 transition-colors ${
                         active
                           ? 'bg-primary text-on-primary'
                           : 'border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface'
@@ -1034,7 +1061,7 @@ export function CoachCreateWorkoutView({
                       setBrowseEq('All');
                       setSelectedMuscles([]);
                     }}
-                    className="font-label text-[11px] font-semibold text-primary hover:underline shrink-0"
+                    className="min-h-8 px-2 -mr-2 rounded-lg font-label text-[11px] font-semibold text-primary hover:underline shrink-0 inline-flex items-center"
                   >
                     Show all
                   </button>
@@ -1056,7 +1083,7 @@ export function CoachCreateWorkoutView({
                           setBrowseEq('All');
                           setSelectedMuscles([]);
                         }}
-                        className="px-3.5 py-2 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface"
+                        className="min-h-10 px-3.5 py-2 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface"
                       >
                         Reset filters
                       </button>
@@ -1066,7 +1093,7 @@ export function CoachCreateWorkoutView({
                           setCustomName(browseQuery.trim());
                           setCustomModalOpen(true);
                         }}
-                        className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
+                        className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
                       >
                         + Create custom exercise
                       </button>
@@ -1121,7 +1148,7 @@ export function CoachCreateWorkoutView({
             </div>
           </main>
 
-          <footer className="sticky bottom-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md border-t border-outline-variant px-5 lg:px-8 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+          <footer className="sticky bottom-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md border-t border-outline-variant px-4 sm:px-5 lg:px-8 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setStep('overview')}
@@ -1157,7 +1184,7 @@ export function CoachCreateWorkoutView({
     <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-4xl mx-auto flex-1 flex flex-col">
         {/* Sticky App Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2 border-b border-outline-variant/80">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2 border-b border-outline-variant/80">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -1192,7 +1219,7 @@ export function CoachCreateWorkoutView({
           </button>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-4 flex flex-col gap-3.5">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-4 flex flex-col gap-3.5">
           {/* AI Workout Copilot Drawer */}
           {aiPanelOpen && (
             <section
@@ -1254,7 +1281,7 @@ export function CoachCreateWorkoutView({
                     type="button"
                     disabled={aiLoading}
                     onClick={() => runWorkoutAI(chip.mode, chip.prompt, chip.targetIdx)}
-                    className="px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container shrink-0 disabled:opacity-50"
+                    className="min-h-9 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container shrink-0 disabled:opacity-50"
                   >
                     {chip.label}
                   </button>
@@ -1380,8 +1407,8 @@ export function CoachCreateWorkoutView({
             className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3.5"
           >
             {/* Day Focus Header (Trainer can type custom day focus name) */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex-1 min-w-[160px]">
                 <input
                   type="text"
                   aria-label="Day workout name"
@@ -1404,7 +1431,7 @@ export function CoachCreateWorkoutView({
               <button
                 type="button"
                 onClick={handleToggleDayRest}
-                className={`min-h-9 px-3 py-1.5 rounded-full border font-label text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
+                className={`min-h-[38px] px-3 py-1.5 rounded-full border font-label text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
                   activeDay.isRest
                     ? 'bg-primary text-on-primary border-primary'
                     : 'bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container'
@@ -1466,16 +1493,16 @@ export function CoachCreateWorkoutView({
                   return (
                     <div
                       key={ex.id}
-                      className="rounded-2xl bg-surface-container-low px-3.5 py-2.5 flex flex-col gap-2"
+                      className="rounded-2xl bg-surface-container-low px-3 sm:px-3.5 py-2.5 flex flex-col gap-2"
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 sm:gap-2">
                         <div className="flex flex-col gap-0.5 shrink-0">
                           <button
                             type="button"
                             disabled={idx === 0}
                             onClick={() => handleMoveExercise(idx, -1)}
                             aria-label={`Move ${ex.name} up`}
-                            className="w-9 min-h-[28px] rounded-md flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface disabled:opacity-25 transition-colors"
+                            className="w-8 sm:w-9 min-h-[32px] rounded-md flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface disabled:opacity-25 transition-colors"
                           >
                             <ChevronUp className="w-4 h-4" aria-hidden="true" />
                           </button>
@@ -1484,7 +1511,7 @@ export function CoachCreateWorkoutView({
                             disabled={idx === activeDay.exercises.length - 1}
                             onClick={() => handleMoveExercise(idx, 1)}
                             aria-label={`Move ${ex.name} down`}
-                            className="w-9 min-h-[28px] rounded-md flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface disabled:opacity-25 transition-colors"
+                            className="w-8 sm:w-9 min-h-[32px] rounded-md flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface disabled:opacity-25 transition-colors"
                           >
                             <ChevronDown className="w-4 h-4" aria-hidden="true" />
                           </button>
@@ -1502,7 +1529,7 @@ export function CoachCreateWorkoutView({
                             setStep('exercise-guide');
                           }}
                           aria-label={`Open exercise guide for ${ex.name}`}
-                          className="flex-1 min-w-0 text-left group flex items-center gap-2 rounded-xl -mx-1 px-1.5 py-0.5 hover:bg-surface/70 transition-colors"
+                          className="flex-1 min-w-0 text-left group flex items-center gap-1.5 sm:gap-2 rounded-xl -mx-1 px-1.5 py-0.5 hover:bg-surface/70 transition-colors"
                         >
                           <div className="flex-1 min-w-0">
                             <p className="font-title text-sm font-semibold text-on-surface group-hover:text-brand-green transition-colors truncate">
@@ -1528,7 +1555,7 @@ export function CoachCreateWorkoutView({
                               setCustomSetsDraft(formatCompactSets(ex.setsReps));
                             }
                           }}
-                          className={`min-h-9 px-2.5 py-1 rounded-lg border font-mono text-xs font-semibold tabular-nums shrink-0 transition-colors ${
+                          className={`min-h-9 px-2 sm:px-2.5 py-1 rounded-lg border font-mono text-xs font-semibold tabular-nums shrink-0 transition-colors ${
                             isEditingSets
                               ? 'border-primary bg-primary text-on-primary'
                               : 'border-outline-variant/70 bg-surface text-on-surface hover:bg-surface-container'
@@ -1541,7 +1568,7 @@ export function CoachCreateWorkoutView({
                           type="button"
                           onClick={() => handleRemoveExercise(ex.id)}
                           aria-label={`Remove ${ex.name}`}
-                          className="w-10 h-10 rounded-lg text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center shrink-0 transition-colors"
+                          className="w-9 h-10 sm:w-10 rounded-lg text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center shrink-0 transition-colors"
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -1555,7 +1582,7 @@ export function CoachCreateWorkoutView({
                                 key={preset}
                                 type="button"
                                 onClick={() => handleSaveSets(ex.id, preset)}
-                                className={`min-h-8 px-2.5 py-1 rounded-full font-mono text-xs font-semibold tabular-nums ${
+                                className={`min-h-9 px-2.5 py-1 rounded-full font-mono text-xs font-semibold tabular-nums ${
                                   formatCompactSets(ex.setsReps) === preset
                                     ? 'bg-primary text-on-primary'
                                     : 'bg-surface border border-outline-variant/80 text-on-surface'
@@ -1570,7 +1597,7 @@ export function CoachCreateWorkoutView({
                               e.preventDefault();
                               handleSaveSets(ex.id, customSetsDraft);
                             }}
-                            className="flex items-center gap-2"
+                            className="flex items-center gap-2 flex-wrap"
                           >
                             <input
                               type="text"
@@ -1617,7 +1644,7 @@ export function CoachCreateWorkoutView({
             <button
               type="button"
               onClick={handleUndoRemove}
-              className="font-label text-xs font-semibold text-brand-sky underline underline-offset-4 shrink-0"
+              className="min-h-9 px-2 -mr-1 inline-flex items-center font-label text-xs font-semibold text-brand-sky underline underline-offset-4 shrink-0"
             >
               Undo
             </button>
@@ -1625,7 +1652,7 @@ export function CoachCreateWorkoutView({
         )}
 
         {/* Sticky Bottom Save Bar */}
-        <footer className="sticky bottom-0 z-20 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-5 lg:px-8 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+        <footer className="sticky bottom-0 z-20 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-4 sm:px-5 lg:px-8 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={handleSaveAndShowReady}

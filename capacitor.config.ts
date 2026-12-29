@@ -5,6 +5,13 @@ const config: CapacitorConfig = {
   appName: 'Calothrix',
   webDir: 'dist',
   backgroundColor: '#FFFFFF',
+  plugins: {
+    SystemBars: {
+      insetsHandling: 'css',
+      initialViewportFitValueHint: 'cover',
+      style: 'LIGHT',
+    },
+  },
 };
 
 export default config;

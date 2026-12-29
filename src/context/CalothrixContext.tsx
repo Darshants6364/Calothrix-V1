@@ -1,10 +1,12 @@
 import { rememberOnboarding, restoreOnboarding, clearOnboarding } from '../services/pendingOnboarding';
 import { backend, clearMediaCache, supabase, errorText, flushState, getNetwork, loadState, saveState, sendMessage, unpackMedia, uploadPrivate, useRemoteList } from '../services/supabase';
 import { encodeActivityMessage, isUuid, type ActivityEventPayload } from '../utils/activityFeed';
-import { formatShortDateNoComma } from '../utils/units';
+import { formatShortDateNoComma, formatWeight, getWeightUnit } from '../utils/units';
+import { safeRandomUUID } from '../utils/uuid';
 import {
   activateMemberRole,
   clearPortalIntent,
+  deleteMyAccount,
   fetchVerifiedAccountContext,
   readLastPortalPreference,
   readPortalIntent,
@@ -1472,6 +1474,7 @@ interface CalothrixContextValue {
   activateMemberTrial: (planId: 'annual' | 'monthly') => Promise<void>;
   refreshAccountContext: () => Promise<void>;
   signOut: () => void;
+  deleteAccount: () => Promise<void>;
 }
 
 type AuthOptions = {
@@ -1665,12 +1668,23 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       window.clearTimeout(timer);
       void saveState(savingUserId, 'client', latestClientStoreRef.current).catch((error) => setToastMessage(errorText(error)));
     };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') syncNow();
+    };
     window.addEventListener('online', syncNow);
     window.addEventListener('pagehide', syncNow);
+    document.addEventListener('visibilitychange', handleVisibility);
+    const nativeAppSubPromise = Capacitor.isNativePlatform()
+      ? CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+          if (!isActive) syncNow();
+        })
+      : null;
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('online', syncNow);
       window.removeEventListener('pagehide', syncNow);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      void nativeAppSubPromise?.then((handle) => handle.remove()).catch(() => {});
     };
   }, [store, userId, activePortal, accountRoles]);
 
@@ -1759,7 +1773,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       }
     }
     setActivePage(page);
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const setSelectedDateISO = (dateISO: string) => {
@@ -2579,6 +2593,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   }, [activeWeekWaterDays, selectedDateISO]);
 
   const addWater = (ml: number, dayNum?: number) => {
+    if (!Number.isFinite(ml) || ml <= 0) return;
     const targetISO =
       dayNum !== undefined
         ? activeWeekWaterDays.find((d) => d.dayNum === dayNum)?.dateISO ?? selectedDateISO
@@ -2637,7 +2652,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     const dateLabel = formatWeightDateLabel(dObj);
     const shortDate = `${dObj.getDate()}/${dObj.getMonth() + 1}`;
     const entry: WeightEntry = {
-      id: `w-${Date.now()}`,
+      id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       dateISO,
       dateLabel,
       shortDate,
@@ -2653,16 +2668,17 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
           ? { ...prev.goals, weightStartKg: weight }
           : prev.goals,
     }));
+    const weightText = formatWeight(weight, getWeightUnit(store.userProfile?.units));
     notifyLinkedCoach(
       {
         kind: 'client-weight',
         action: 'logged',
-        title: `${weight.toFixed(1)} kg`,
+        title: weightText,
         meta: dateLabel,
       },
       'nutrition'
     );
-    showToast(`Logged ${weight.toFixed(1)} kg`);
+    showToast(`Logged ${weightText}`);
   };
 
   const toggleWeightPhoto = (id: string) => {
@@ -2709,7 +2725,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       trackedExercises: [
         ...prev.trackedExercises,
         {
-          id: `ex-${Date.now()}`,
+          id: `ex-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           name,
           bestText: bestText.startsWith('Best:') ? bestText : `Best: ${bestText}`,
           rmText,
@@ -2737,7 +2753,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       const nextExercises = isTodayTarget
         ? [
             {
-              id: `log-${Date.now()}`,
+              id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
               name: input.name,
               muscleGroup: input.muscleGroup,
               setsReps: input.setsReps,
@@ -2825,12 +2841,12 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     setMealModalTab(options?.tab ?? 0);
     setMealReturnPage(activePage === 'add-food' ? mealReturnPage : activePage);
     setActivePage('add-food');
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const closeMealLogger = () => {
     setActivePage(mealReturnPage);
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const resetDemoData = () => showToast('Sample data is not available in a synced account');
@@ -2935,7 +2951,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
               const now = new Date();
               return [
                 {
-                  id: crypto.randomUUID(),
+                  id: safeRandomUUID(),
                   dateISO: base.lastTodayISO!,
                   dateLabel: formatShortDateNoComma(now),
                   shortDate: `${now.getDate()} ${MONTHS_SHORT[now.getMonth()]}`,
@@ -3726,7 +3742,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
             const now = new Date();
             return [
               {
-                id: crypto.randomUUID(),
+                id: safeRandomUUID(),
                 dateISO: current.lastTodayISO ?? todayISO,
                 dateLabel: formatShortDateNoComma(now),
                 shortDate: `${now.getDate()} ${MONTHS_SHORT[now.getMonth()]}`,
@@ -4014,14 +4030,14 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         setPlusSheetOpen(false);
         return;
       }
-      if (s.proModalOpen) {
-        setProModalOpen(false);
-        return;
-      }
       for (let i = backHandlersRef.current.length - 1; i >= 0; i -= 1) {
         if (backHandlersRef.current[i]()) {
           return;
         }
+      }
+      if (s.proModalOpen) {
+        setProModalOpen(false);
+        return;
       }
       if (s.profileOpen) {
         setProfileOpen(false);
@@ -4221,6 +4237,20 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     } catch (error) { showToast(errorText(error)); }
   };
 
+  const deleteAccount = async () => {
+    await deleteMyAccount();
+    clearMediaCache();
+    clearPortalIntent();
+    clearOAuthRedirectPending();
+    try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage. */ }
+    try { await backend().auth.signOut({ scope: 'local' }); } catch { /* Account was already deleted remotely. */ }
+    setPortalMismatch(null);
+    setPendingRoleOnboarding(null);
+    setAuthStep('welcome');
+    setActivePage('today');
+    showToast('Your account and data have been permanently deleted');
+  };
+
   const value: CalothrixContextValue = {
     activePage,
     activityReturnPage,
@@ -4373,6 +4403,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     refreshAccountContext,
     userId,
     signOut,
+    deleteAccount,
   };
 
   return <CalothrixContext.Provider value={value}>{children}</CalothrixContext.Provider>;

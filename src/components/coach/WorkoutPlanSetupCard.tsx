@@ -169,7 +169,7 @@ export function WorkoutPlanSetupCard({
               key={g}
               type="button"
               onClick={() => onGoalChange(g)}
-              className={`min-h-9 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[38px] px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 goal === g
                   ? 'bg-primary text-on-primary'
                   : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'
@@ -181,7 +181,7 @@ export function WorkoutPlanSetupCard({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 pt-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <span className="font-label text-xs font-semibold text-on-surface-variant">
           Days / Week
         </span>
@@ -213,7 +213,7 @@ export function WorkoutPlanSetupCard({
               key={eq}
               type="button"
               onClick={() => onEquipmentChange(eq)}
-              className={`min-w-0 min-h-10 px-2 rounded-xl font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap truncate transition-colors ${
+              className={`min-w-0 min-h-10 px-1.5 sm:px-2 rounded-xl font-label text-[10.5px] min-[360px]:text-xs font-semibold whitespace-nowrap truncate transition-colors ${
                 equipment === eq
                   ? 'bg-primary text-on-primary'
                   : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'

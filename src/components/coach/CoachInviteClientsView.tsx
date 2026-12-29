@@ -15,6 +15,7 @@ import {
 import { publicAppOrigin } from '../../utils/apiUrl';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { openExternalUrlOnNative } from '../../utils/openExternalUrl';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
 
 interface CoachInviteClientsViewProps {
   coachDisplayName: string;
@@ -98,6 +99,18 @@ export function CoachInviteClientsView({
     setShowQrView(initialShowQr && hasInviteCode);
   }, [hasInviteCode, initialShowQr]);
 
+  useAndroidBackHandler(isEditingMessage || (showQrView && !initialShowQr), () => {
+    if (isEditingMessage) {
+      setIsEditingMessage(false);
+      return true;
+    }
+    if (showQrView && !initialShowQr) {
+      setShowQrView(false);
+      return true;
+    }
+    return false;
+  });
+
   useEffect(() => {
     if (!toastText) return;
     const t = window.setTimeout(() => setToastText(''), 1600);
@@ -177,8 +190,8 @@ export function CoachInviteClientsView({
     <div className="min-h-[100dvh] bg-[#F4F6F9] lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-xl mx-auto bg-[#F4F6F9] lg:bg-transparent flex flex-col relative">
         {/* Contextual Header */}
-        <header className="sticky top-0 z-20 bg-[#F4F6F9]/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <div className="justify-self-start">
+        <header className="sticky top-0 z-20 bg-[#F4F6F9]/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+          <div className="justify-self-start min-w-10">
             <button
               type="button"
               onClick={onBack}
@@ -193,7 +206,7 @@ export function CoachInviteClientsView({
           </h1>
           <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
             {toastText && (
-              <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap">
+              <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap max-w-[110px] truncate">
                 {toastText}
               </span>
             )}
@@ -201,7 +214,7 @@ export function CoachInviteClientsView({
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-3.5">
+        <main className="flex-1 px-4 sm:px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-3.5">
           <div className="flex flex-col gap-4">
             {/* Value Prop Subtitle */}
             <p className="font-body text-sm leading-5 text-on-surface-variant text-center px-2">
@@ -305,7 +318,7 @@ export function CoachInviteClientsView({
                       type="button"
                       disabled={!hasInviteCode}
                       onClick={handleCopyCode}
-                      className="shrink-0 min-h-9 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold shadow-xs hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
+                      className="shrink-0 min-h-10 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold shadow-xs hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
                     >
                       {codeCopied ? (
                         <>
@@ -365,7 +378,7 @@ export function CoachInviteClientsView({
                   type="button"
                   disabled={!hasInviteCode}
                   onClick={() => setIsEditingMessage((prev) => !prev)}
-                  className="min-h-[38px] px-2.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline disabled:opacity-50 disabled:pointer-events-none"
+                  className="min-h-10 px-3 rounded-full font-label text-xs font-semibold text-brand-blue-dark hover:bg-surface-container-low disabled:opacity-50 disabled:pointer-events-none"
                 >
                   {isEditingMessage ? 'Done' : 'Edit'}
                 </button>

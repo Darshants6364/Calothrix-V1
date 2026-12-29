@@ -44,7 +44,7 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
   }, [isEditing, goals, proteinPct, carbsPct, fatPct]);
 
   const parseNum = (val: string, fallback: number, min: number, max: number) => {
-    const cleaned = val.replace(/,/g, '');
+    const cleaned = val.split('·')[0].replace(/,/g, '');
     const match = cleaned.match(/\d+(\.\d+)?/);
     if (!match) return fallback;
     const num = Math.round(Number(match[0]));
@@ -54,6 +54,11 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
 
   const handleToggleEdit = () => {
     if (!isEditing) {
+      setCaloriesInput(String(goals.kcal));
+      setProteinInput(String(goals.protein));
+      setCarbsInput(String(goals.carbs));
+      setFatInput(String(goals.fat));
+      setFiberInput(String(goals.fibre));
       setIsEditing(true);
       return;
     }
@@ -89,7 +94,7 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           <button
             type="button"
             onClick={onBack}
@@ -99,7 +104,7 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <h1 className="justify-self-center font-title text-lg font-semibold text-on-surface truncate">
+          <h1 className="justify-self-center font-title text-base sm:text-lg font-semibold text-on-surface truncate max-w-full text-center">
             Calorie &amp; macro targets
           </h1>
 
@@ -139,8 +144,8 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
             <h3 className="font-title text-lg font-semibold text-on-surface">Energy</h3>
 
             <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Daily calories
                 </span>
                 {isEditing ? (
@@ -150,26 +155,26 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                     value={caloriesInput}
                     onChange={(e) => setCaloriesInput(e.target.value)}
                     aria-label="Daily calories"
-                    className="w-32 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-28 min-[380px]:w-32 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {`${goals.kcal.toLocaleString()} kcal`}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Goal type
                 </span>
                 {isEditing ? (
-                  <div className="relative min-w-0 max-w-[58%]">
+                  <div className="relative min-w-0 max-w-[55%] shrink-0">
                     <select
                       value={goalTypeInput}
                       onChange={(e) => setGoalTypeInput(e.target.value as CalorieGoalType)}
                       aria-label="Goal type"
-                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Fat loss">Fat loss</option>
                       <option value="Maintenance">Maintenance</option>
@@ -181,23 +186,23 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                     />
                   </div>
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right shrink-0">
                     {currentGoalType}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Activity bonus
                 </span>
                 {isEditing ? (
-                  <div className="relative min-w-0 max-w-[58%]">
+                  <div className="relative min-w-0 max-w-[55%] shrink-0">
                     <select
                       value={bonusInput}
                       onChange={(e) => setBonusInput(e.target.value as ActivityBonusType)}
                       aria-label="Activity bonus"
-                      className="w-full min-h-[38px] appearance-none truncate font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Include workout burn">Include workout burn</option>
                       <option value="Fixed daily target">Fixed daily target</option>
@@ -208,7 +213,7 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                     />
                   </div>
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
                     {currentActivityBonus}
                   </span>
                 )}
@@ -221,8 +226,8 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
             <h3 className="font-title text-lg font-semibold text-on-surface">Macro targets</h3>
 
             <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Protein
                 </span>
                 {isEditing ? (
@@ -232,17 +237,17 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                     value={proteinInput}
                     onChange={(e) => setProteinInput(e.target.value)}
                     aria-label="Protein target"
-                    className="w-32 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-28 min-[380px]:w-32 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {`${goals.protein} g · ${proteinPct}%`}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Carbs
                 </span>
                 {isEditing ? (
@@ -252,17 +257,17 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                     value={carbsInput}
                     onChange={(e) => setCarbsInput(e.target.value)}
                     aria-label="Carbs target"
-                    className="w-32 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-28 min-[380px]:w-32 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {`${goals.carbs} g · ${carbsPct}%`}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Fat
                 </span>
                 {isEditing ? (
@@ -272,17 +277,17 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                     value={fatInput}
                     onChange={(e) => setFatInput(e.target.value)}
                     aria-label="Fat target"
-                    className="w-32 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-28 min-[380px]:w-32 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {`${goals.fat} g · ${fatPct}%`}
                   </span>
                 )}
               </div>
 
-              <div className="px-4 py-3 flex items-center justify-between gap-4">
-                <span className="font-title text-[15px] font-semibold text-on-surface-variant shrink-0">
+              <div className="px-4 py-3 flex items-center justify-between gap-3 sm:gap-4">
+                <span className="font-title text-[14px] sm:text-[15px] font-semibold text-on-surface-variant min-w-0">
                   Fiber
                 </span>
                 {isEditing ? (
@@ -292,10 +297,10 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                     value={fiberInput}
                     onChange={(e) => setFiberInput(e.target.value)}
                     aria-label="Fiber target"
-                    className="w-24 min-h-[38px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
-                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums">
+                  <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
                     {`${goals.fibre} g`}
                   </span>
                 )}

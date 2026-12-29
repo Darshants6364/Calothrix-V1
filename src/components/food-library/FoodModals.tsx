@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Calculator, X } from 'lucide-react';
 import type { CustomFood } from '../../types/calothrix';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
 
 interface CreateFoodModalProps {
   open: boolean;
@@ -45,6 +46,11 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
   }, [open, onClose]);
+
+  useAndroidBackHandler(open, () => {
+    onClose();
+    return true;
+  });
 
   if (!open) return null;
 
@@ -96,7 +102,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
     >
       <div className="w-full max-w-lg max-h-[90dvh] bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl flex flex-col overflow-hidden">
         <header className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
-          <div>
+          <div className="min-w-0">
             <h2 id="create-food-title" className="font-headline text-lg font-bold text-on-surface">
               Create a food
             </h2>
@@ -188,7 +194,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
                     setKcal(String(estimatedKcal));
                     setError('');
                   }}
-                  className="inline-flex items-center gap-1 font-label text-xs font-semibold text-primary hover:underline"
+                  className="min-h-[40px] inline-flex items-center gap-1 font-label text-xs font-semibold text-primary hover:underline shrink-0"
                 >
                   <Calculator className="w-3.5 h-3.5" />
                   <span>Use {estimatedKcal} kcal from macros</span>

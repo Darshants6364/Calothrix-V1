@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
@@ -36,6 +36,7 @@ import {
   unitToKg,
   type WeightUnit,
 } from '../../utils/units';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
 
 interface ActiveSessionViewProps {
   day: WorkoutPlanDay;
@@ -284,12 +285,15 @@ export function ActiveSessionView({
   const [exIdx, setExIdx] = useState(0);
   const [phase, setPhase] = useState<SessionPhase>('active-set');
 
-  // Elapsed workout duration (pauses on workout complete)
+  // Elapsed workout duration (pauses on workout complete; anchored to wall clock across screen lock)
   const [elapsedSec, setElapsedSec] = useState(0);
+  const sessionStartedAtRef = useRef<number | null>(Date.now());
+  const accumulatedElapsedMsRef = useRef<number>(0);
 
-  // Rest countdown state
+  // Rest countdown state (anchored to wall clock across screen lock)
   const [restSeconds, setRestSeconds] = useState(DEFAULT_REST_SECONDS);
   const [restTotalSeconds, setRestTotalSeconds] = useState(DEFAULT_REST_SECONDS);
+  const restEndsAtRef = useRef<number | null>(null);
   const [restNextTarget, setRestNextTarget] = useState<{
     groupIdx: number;
     exIdx: number;
@@ -343,13 +347,38 @@ export function ActiveSessionView({
     return () => window.clearTimeout(timer);
   }, [phase, demoPlaying, demoPhase, guideOpen, currentExercise?.id]);
 
-  // Live session timer
+  // Live session timer anchored to Date.now() so screen lock or app backgrounding stays accurate
   useEffect(() => {
-    if (phase === 'complete') return;
-    const timer = window.setInterval(() => {
-      setElapsedSec((prev) => prev + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
+    if (phase === 'complete') {
+      if (sessionStartedAtRef.current !== null) {
+        accumulatedActive();
+        sessionStartedAtRef.current = null;
+      }
+      return;
+    }
+    function accumulatedActive() {
+      if (sessionStartedAtRef.current === null) return;
+      accumulatedElapsedMsRef.current += Math.max(0, Date.now() - sessionStartedAtRef.current);
+      setElapsedSec(Math.floor(accumulatedElapsedMsRef.current / 1000));
+    }
+    if (sessionStartedAtRef.current === null) {
+      sessionStartedAtRef.current = Date.now();
+    }
+    const syncElapsed = () => {
+      if (sessionStartedAtRef.current === null) return;
+      const totalMs =
+        accumulatedElapsedMsRef.current + Math.max(0, Date.now() - sessionStartedAtRef.current);
+      setElapsedSec(Math.floor(totalMs / 1000));
+    };
+    const timer = window.setInterval(syncElapsed, 1000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncElapsed();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, [phase]);
 
   // Sync stepper defaults whenever current exercise or active set changes
@@ -368,10 +397,17 @@ export function ActiveSessionView({
     setRepsInput(activeSet.reps);
   }, [activeSet?.id, weightUnit]);
 
-  // Rest countdown timer
+  // Rest countdown timer anchored to wall clock
   useEffect(() => {
-    if (phase !== 'rest') return;
-    if (restSeconds <= 0) {
+    if (phase !== 'rest') {
+      restEndsAtRef.current = null;
+      return;
+    }
+    if (restEndsAtRef.current === null) {
+      restEndsAtRef.current = Date.now() + restSeconds * 1000;
+    }
+    const finishRest = () => {
+      restEndsAtRef.current = null;
       if (restNextTarget) {
         setGroupIdx(restNextTarget.groupIdx);
         setExIdx(restNextTarget.exIdx);
@@ -379,13 +415,26 @@ export function ActiveSessionView({
       }
       setEditingSetId(null);
       setPhase('active-set');
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setRestSeconds((prev) => Math.max(0, prev - 1));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [phase, restSeconds, restNextTarget]);
+    };
+    const tickRest = () => {
+      if (restEndsAtRef.current === null) return;
+      const remaining = Math.max(0, Math.ceil((restEndsAtRef.current - Date.now()) / 1000));
+      setRestSeconds(remaining);
+      if (remaining <= 0) {
+        finishRest();
+      }
+    };
+    tickRest();
+    const timer = window.setInterval(tickRest, 500);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') tickRest();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [phase, restNextTarget]);
 
   const flatExercises = useMemo(() => {
     const flat: Array<{
@@ -535,6 +584,7 @@ export function ActiveSessionView({
       setRestNextTarget(null);
       setRestTotalSeconds(DEFAULT_REST_SECONDS);
       setRestSeconds(DEFAULT_REST_SECONDS);
+      restEndsAtRef.current = Date.now() + DEFAULT_REST_SECONDS * 1000;
       setPhase('rest');
       return;
     }
@@ -545,6 +595,7 @@ export function ActiveSessionView({
       setRestNextTarget({ groupIdx, exIdx: exIdx + 1 });
       setRestTotalSeconds(DEFAULT_REST_SECONDS);
       setRestSeconds(DEFAULT_REST_SECONDS);
+      restEndsAtRef.current = Date.now() + DEFAULT_REST_SECONDS * 1000;
       setPhase('rest');
       return;
     }
@@ -702,6 +753,25 @@ export function ActiveSessionView({
       },
     });
   };
+
+  useAndroidBackHandler(
+    guideOpen || (phase === 'muscle-done' && addExerciseOpen) || (phase === 'complete' && !shareOpen),
+    () => {
+      if (guideOpen) {
+        setGuideOpen(false);
+        return true;
+      }
+      if (phase === 'muscle-done' && addExerciseOpen) {
+        setAddExerciseOpen(false);
+        return true;
+      }
+      if (phase === 'complete' && !shareOpen) {
+        handleCommitAndClose();
+        return true;
+      }
+      return false;
+    }
+  );
 
   // Phase 4: Workout Complete & Share Workout screen
   if (phase === 'complete') {
@@ -1254,7 +1324,7 @@ export function ActiveSessionView({
                   onClick={() => setDemoPlaying((prev) => !prev)}
                   aria-label={demoPlaying ? 'Pause form preview' : 'Play form preview'}
                   aria-pressed={demoPlaying}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/85 text-on-primary backdrop-blur-sm font-label text-xs font-semibold active:scale-95 transition-transform"
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full bg-primary/85 text-on-primary backdrop-blur-sm font-label text-xs font-semibold active:scale-95 transition-transform"
                 >
                   {demoPlaying ? (
                     <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
@@ -1268,7 +1338,7 @@ export function ActiveSessionView({
                   type="button"
                   onClick={() => setGuideOpen(true)}
                   aria-label={`Open full guide for ${currentExercise.name}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface/95 text-on-surface border border-outline-variant/80 backdrop-blur-sm font-label text-xs font-semibold active:scale-95 transition-transform hover:bg-surface"
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full bg-surface/95 text-on-surface border border-outline-variant/80 backdrop-blur-sm font-label text-xs font-semibold active:scale-95 transition-transform hover:bg-surface"
                 >
                   <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Full guide</span>
@@ -1292,7 +1362,7 @@ export function ActiveSessionView({
                   setPhase('active-set');
                 }}
                 aria-label={`Edit set ${s.setNumber}: ${formatDisplayWeight(s.weightKg, weightUnit)} ${weightUnit} by ${s.reps}`}
-                className="h-7 pl-1 pr-2 rounded-full bg-surface-container-low border border-outline-variant flex items-center gap-1.5 hover:bg-surface-container active:scale-95 transition-all"
+                className="min-h-[36px] pl-1.5 pr-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant flex items-center gap-1.5 hover:bg-surface-container active:scale-95 transition-all"
               >
                 <span className="w-[18px] h-[18px] rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
                   <Check className="w-3 h-3" strokeWidth={2.75} aria-hidden="true" />
@@ -1350,33 +1420,44 @@ export function ActiveSessionView({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() =>
-                    setRestSeconds((prev) => Math.max(0, prev - 15))
-                  }
-                  className="px-4 py-2.5 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                  onClick={() => {
+                    const currentRemaining =
+                      restEndsAtRef.current !== null
+                        ? Math.max(0, Math.ceil((restEndsAtRef.current - Date.now()) / 1000))
+                        : restSeconds;
+                    const nextVal = Math.max(0, currentRemaining - 15);
+                    restEndsAtRef.current = Date.now() + nextVal * 1000;
+                    setRestSeconds(nextVal);
+                  }}
+                  className="min-h-10 px-4 py-2 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
                 >
                   −15s
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    const nextVal = restSeconds + 15;
+                    const currentRemaining =
+                      restEndsAtRef.current !== null
+                        ? Math.max(0, Math.ceil((restEndsAtRef.current - Date.now()) / 1000))
+                        : restSeconds;
+                    const nextVal = currentRemaining + 15;
+                    restEndsAtRef.current = Date.now() + nextVal * 1000;
                     if (nextVal > restTotalSeconds) {
                       setRestTotalSeconds(nextVal);
                     }
                     setRestSeconds(nextVal);
                   }}
-                  className="px-4 py-2.5 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                  className="min-h-10 px-4 py-2 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
                 >
                   +15s
                 </button>
                 <button
                   type="button"
                   onClick={handleSkipRest}
-                  className="px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+                  className="min-h-10 px-5 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
                 >
                   Skip rest
                 </button>
@@ -1406,7 +1487,7 @@ export function ActiveSessionView({
                     <button
                       type="button"
                       onClick={() => setEditingSetId(null)}
-                      className="font-label text-[11px] font-medium text-on-surface-variant hover:text-on-surface"
+                      className="min-h-[36px] inline-flex items-center px-1 font-label text-[11px] font-medium text-on-surface-variant hover:text-on-surface"
                     >
                       Cancel edit
                     </button>
@@ -1509,7 +1590,7 @@ export function ActiveSessionView({
               <button
                 type="button"
                 onClick={handleAddSet}
-                className="h-7 inline-flex items-center gap-1 px-2.5 rounded-full border border-dashed border-outline-variant bg-surface-container-low font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1 rounded-full border border-dashed border-outline-variant bg-surface-container-low font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
               >
                 <Plus className="w-3 h-3" aria-hidden="true" />
                 <span>Add set</span>

@@ -64,14 +64,14 @@ export function ConnectTrainerView({
         <button
           type="button"
           onClick={onSkip}
-          className="px-2 py-1.5 font-label text-xs font-semibold tracking-[0.2px] text-on-surface-variant hover:text-on-surface transition-colors duration-100 min-h-[36px] inline-flex items-center"
+          className="px-2.5 py-1.5 font-label text-xs font-semibold tracking-[0.2px] text-on-surface-variant hover:text-on-surface transition-colors duration-100 min-h-[40px] inline-flex items-center"
         >
           Skip
         </button>
       </header>
 
       {/* Main Onboarding Surface */}
-      <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-between bg-surface rounded-t-[28px] border-t border-outline-variant px-5 lg:px-8 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] lg:pb-6 gap-2.5">
+      <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-between bg-surface rounded-t-[28px] border-t border-outline-variant px-4 sm:px-5 lg:px-8 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] lg:pb-6 gap-2.5">
         {/* Hero Illustration + Headline */}
         <section className="flex flex-col items-center text-center gap-1.5">
           <div className="w-full max-w-[116px] sm:max-w-[140px] flex items-center justify-center">

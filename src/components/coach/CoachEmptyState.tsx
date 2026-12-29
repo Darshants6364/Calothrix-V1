@@ -349,7 +349,7 @@ export function CoachEmptyState({
     <div
       className={
         isSheet
-          ? `relative flex-1 -mx-5 lg:-mx-8 mt-1 bg-surface rounded-t-[160px_48px] sm:rounded-t-[240px_52px] lg:rounded-t-[440px_60px] border-t border-outline-variant/80 px-6 lg:px-10 flex flex-col items-center justify-start text-center ${
+          ? `relative flex-1 -mx-4 sm:-mx-5 lg:-mx-8 mt-1 bg-surface rounded-t-[160px_48px] sm:rounded-t-[240px_52px] lg:rounded-t-[440px_60px] border-t border-outline-variant/80 px-5 sm:px-6 lg:px-10 flex flex-col items-center justify-start text-center ${
               compact
                 ? 'pt-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] gap-2.5'
                 : 'pt-7 sm:pt-10 pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-12 gap-3'

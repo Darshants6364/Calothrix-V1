@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { createClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
+import { safeRandomUUID } from '../utils/uuid';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -36,7 +37,7 @@ export function clearMediaCache() {
 }
 
 export async function uploadPrivate(file: Blob, userId: string) {
-  const path = `${userId}/${crypto.randomUUID()}`;
+  const path = `${userId}/${safeRandomUUID()}`;
   const { error } = await backend().storage.from(bucket).upload(path, file);
   if (error) throw error;
   return `${prefix}${path}`;

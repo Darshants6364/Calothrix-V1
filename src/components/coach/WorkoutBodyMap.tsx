@@ -470,7 +470,7 @@ export function WorkoutBodyMap({
               type="button"
               onClick={() => setViewMode(mode.id)}
               aria-pressed={viewMode === mode.id}
-              className={`min-h-8 px-2.5 rounded-full font-label text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 ${
+              className={`min-h-9 px-2.5 sm:px-3 rounded-full font-label text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 ${
                 viewMode === mode.id
                   ? 'bg-primary text-on-primary shadow-xs'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -490,7 +490,7 @@ export function WorkoutBodyMap({
                 type="button"
                 onClick={() => handleShortcutZone(zone.muscles)}
                 aria-pressed={active}
-                className={`min-h-8 px-2.5 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                className={`min-h-9 px-2.5 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   active
                     ? 'bg-primary border border-primary text-on-primary'
                     : 'bg-surface-container-low border border-outline-variant/70 text-on-surface-variant hover:text-on-surface'
@@ -834,7 +834,7 @@ export function WorkoutBodyMap({
                 key={m.id}
                 type="button"
                 onClick={() => onToggleMuscle(m.id)}
-                className="min-h-8 inline-flex items-center gap-1.5 rounded-full bg-primary border border-primary text-on-primary px-3 py-1 font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+                className="min-h-9 inline-flex items-center gap-1.5 rounded-full bg-primary border border-primary text-on-primary px-3 py-1 font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
               >
                 <span>{m.label}</span>
                 <X className="w-3.5 h-3.5 text-on-primary/80 shrink-0" aria-hidden="true" />

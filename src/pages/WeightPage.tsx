@@ -13,10 +13,11 @@ import {
   X,
 } from 'lucide-react';
 import { TrackerHeader } from '../components/TrackerHeader';
-import { addDays, toISODate, useCalothrix } from '../context/CalothrixContext';
+import { addDays, toISODate, useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { WeightRange } from '../types/calothrix';
-import { isIosDevice, triggerBlobDownload } from '../utils/saveImage';
+import { exportTextData } from '../utils/saveImage';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { isAllowedImageFile } from '../utils/recipeMedia';
 import {
   formatSignedWeightDelta,
   formatWeight,
@@ -48,6 +49,8 @@ export function WeightPage() {
   const [rangePickerOpen, setRangePickerOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const photoTargetIdRef = useRef<string | null>(null);
+
+  useAndroidBackHandler(rangePickerOpen, () => setRangePickerOpen(false));
 
   useEffect(() => {
     if (!rangePickerOpen) return;
@@ -217,24 +220,19 @@ export function WeightPage() {
       const rows = sortedNewest.map(
         (entry) => `${entry.dateISO},${formatWeightValue(entry.weight, weightUnit)}`
       );
-      const blob = new Blob([[header, ...rows].join('\n')], {
-        type: 'text/csv;charset=utf-8;',
+      const result = await exportTextData({
+        content: [header, ...rows].join('\n'),
+        filename: 'calothrix-weight-entries.csv',
+        mimeType: 'text/csv;charset=utf-8;',
+        title: 'Calothrix Weight Entries',
       });
-      const filename = 'calothrix-weight-entries.csv';
-      if (isIosDevice() && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-        const file = new File([blob], filename, { type: 'text/csv' });
-        if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file], title: 'Calothrix Weight Entries' });
-            return;
-          } catch (err) {
-            if (err instanceof DOMException && err.name === 'AbortError') return;
-          }
-        }
-      }
-      if (triggerBlobDownload(blob, filename)) {
+      if (result === 'downloaded') {
         showToast('Weight entries exported');
-      } else {
+      } else if (result === 'shared') {
+        showToast('Weight entries ready to save');
+      } else if (result === 'copied') {
+        showToast('Weight CSV copied to clipboard');
+      } else if (result === 'error') {
         showToast('Could not export entries right now');
       }
     } catch {
@@ -255,8 +253,12 @@ export function WeightPage() {
     const targetId = photoTargetIdRef.current;
     photoTargetIdRef.current = null;
     if (!file || !targetId) return;
-    if (!file.type.startsWith('image/')) {
+    if (!isAllowedImageFile(file)) {
       showToast('Please choose an image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Photo must be 10 MB or less');
       return;
     }
     const reader = new FileReader();
@@ -338,7 +340,7 @@ export function WeightPage() {
           <button
             type="button"
             onClick={() => setRangePickerOpen(true)}
-            className="flex items-center justify-between gap-2 px-4 py-2.5 text-left hover:bg-surface-container transition-colors"
+            className="min-h-[44px] flex items-center justify-between gap-2 px-4 py-2.5 text-left hover:bg-surface-container transition-colors"
           >
             <span className="flex items-center gap-2 min-w-0">
               <Calendar className="w-[18px] h-[18px] text-on-surface-variant shrink-0" aria-hidden="true" />
@@ -353,8 +355,8 @@ export function WeightPage() {
           aria-label="Weight summary"
           className="grid grid-cols-3 rounded-2xl border border-outline-variant bg-surface py-3.5 px-1 sm:px-2"
         >
-          <div className="flex flex-col items-start px-2.5 sm:px-3 border-r border-outline-variant min-w-0">
-            <span className="font-title text-[15px] sm:text-lg font-semibold text-on-surface tabular-nums whitespace-nowrap">
+          <div className="flex flex-col items-start px-2 sm:px-3 border-r border-outline-variant min-w-0">
+            <span className="font-title text-[15px] sm:text-lg font-semibold text-on-surface tabular-nums truncate max-w-full">
               {startKg !== null ? formatWeight(startKg, weightUnit) : 'Not set'}
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1">
@@ -362,8 +364,8 @@ export function WeightPage() {
             </span>
           </div>
 
-          <div className="flex flex-col items-start px-2.5 sm:px-3 border-r border-outline-variant min-w-0">
-            <span className="font-title text-[15px] sm:text-lg font-semibold text-on-surface tabular-nums whitespace-nowrap">
+          <div className="flex flex-col items-start px-2 sm:px-3 border-r border-outline-variant min-w-0">
+            <span className="font-title text-[15px] sm:text-lg font-semibold text-on-surface tabular-nums truncate max-w-full">
               {latestWeight !== null ? formatWeight(latestWeight, weightUnit) : 'Not set'}
             </span>
             <span className="font-label text-[11px] font-medium text-on-surface-variant uppercase tracking-wider mt-1">
@@ -371,7 +373,7 @@ export function WeightPage() {
             </span>
           </div>
 
-          <div className="flex flex-col items-start px-2.5 sm:px-3 min-w-0">
+          <div className="flex flex-col items-start px-2 sm:px-3 min-w-0">
             {(() => {
               const isGainGoal =
                 goals.weightGoalType === 'Gain weight' ||
@@ -381,7 +383,7 @@ export function WeightPage() {
                 diffKg === null ? false : isGainGoal ? diffKg >= 0 : diffKg <= 0;
               return (
                 <span
-                  className={`font-title text-[15px] sm:text-lg font-semibold tabular-nums whitespace-nowrap ${
+                  className={`font-title text-[15px] sm:text-lg font-semibold tabular-nums truncate max-w-full ${
                     diffKg === null
                       ? 'text-on-surface-variant'
                       : isOnGoalDirection
@@ -405,16 +407,16 @@ export function WeightPage() {
             aria-label="Weight trend chart"
             className="rounded-3xl border border-outline-variant bg-surface p-4 flex flex-col gap-4"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex flex-col">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-col min-w-0">
                 <span className="font-title text-[15px] font-semibold text-on-surface">Progress trend</span>
-                <span className="font-label text-xs text-on-surface-variant tabular-nums">
+                <span className="font-label text-xs text-on-surface-variant tabular-nums truncate">
                   {chartOrdered.length > 0
                     ? `${chartOrdered[0].shortDate} – ${chartOrdered[chartOrdered.length - 1].shortDate} · Goal ${goalKg !== null ? formatWeight(goalKg, weightUnit) : 'Not set'}`
                     : `Goal ${goalKg !== null ? formatWeight(goalKg, weightUnit) : 'Not set'}`}
                 </span>
               </div>
-              <span className="font-mono text-xs font-medium px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface tabular-nums">
+              <span className="font-mono text-xs font-medium px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface tabular-nums whitespace-nowrap shrink-0">
                 {activePoint
                   ? `${formatWeight(activePoint.weight, weightUnit)} · ${activePoint.shortDate}`
                   : latestWeight !== null
@@ -698,7 +700,7 @@ export function WeightPage() {
                       setSelectedPointId(null);
                       setRangePickerOpen(false);
                     }}
-                    className={`w-full rounded-xl px-4 py-3 flex items-center justify-between font-label text-sm font-semibold transition-colors ${
+                    className={`w-full min-h-[48px] rounded-xl px-4 py-3 flex items-center justify-between font-label text-sm font-semibold transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'

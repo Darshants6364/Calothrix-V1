@@ -3,7 +3,7 @@ import { errorText } from '../services/supabase';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, Eye, EyeOff, Loader2, User, X } from 'lucide-react';
 import { CountryPickerField } from './CountryPickerField';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { CalothrixGoals } from '../types/calothrix';
 
 type GoalOption = 'Lose Weight' | 'Maintain Weight' | 'Gain Weight' | 'Gain Muscle';
@@ -151,6 +151,52 @@ export function OnboardingWizard() {
     if (!candidate || candidate === 'Member' || candidate === 'New Member') return;
     setName((prev) => (prev.trim() ? prev : candidate));
   }, [isOAuthOnboarding, userProfile.name]);
+
+  useAndroidBackHandler(authStep.startsWith('onboarding-'), () => {
+    if (legalDialog) {
+      setLegalDialog(null);
+      return;
+    }
+    if (authStep === 'onboarding-name') {
+      if (isOAuthOnboarding) {
+        void cancelPendingOnboarding('signup');
+      } else {
+        setAuthStep('signup');
+      }
+      return;
+    }
+    if (authStep === 'onboarding-goals') {
+      setAuthStep('onboarding-name');
+      return;
+    }
+    if (authStep === 'onboarding-activity') {
+      setAuthStep('onboarding-goals');
+      return;
+    }
+    if (authStep === 'onboarding-trainer') {
+      setAuthStep('onboarding-activity');
+      return;
+    }
+    if (authStep === 'onboarding-about') {
+      setAuthStep('onboarding-trainer');
+      return;
+    }
+    if (authStep === 'onboarding-metrics') {
+      setAuthStep('onboarding-about');
+      return;
+    }
+    if (authStep === 'onboarding-training') {
+      setAuthStep('onboarding-metrics');
+      return;
+    }
+    if (authStep === 'onboarding-plan') {
+      setAuthStep('onboarding-training');
+      return;
+    }
+    if (authStep === 'onboarding-account') {
+      setAuthStep('onboarding-plan');
+    }
+  });
 
   useEffect(() => {
     if (!legalDialog) return;
@@ -400,7 +446,7 @@ export function OnboardingWizard() {
   if (authStep === 'onboarding-name') {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] pb-4 sm:pb-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -489,7 +535,7 @@ export function OnboardingWizard() {
     const displayName = name.trim() || 'there';
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] pb-4 sm:pb-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -571,7 +617,7 @@ export function OnboardingWizard() {
   if (authStep === 'onboarding-activity') {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] pb-4 sm:pb-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -657,7 +703,7 @@ export function OnboardingWizard() {
   if (authStep === 'onboarding-training') {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] pb-4 sm:pb-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -796,7 +842,7 @@ export function OnboardingWizard() {
     const hasCode = trainerCode.trim().length > 0;
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] pb-4 sm:pb-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -887,7 +933,7 @@ export function OnboardingWizard() {
   if (authStep === 'onboarding-about') {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] pb-4 sm:pb-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -998,7 +1044,7 @@ export function OnboardingWizard() {
   if (authStep === 'onboarding-metrics') {
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] pb-4 sm:pb-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
@@ -1011,8 +1057,8 @@ export function OnboardingWizard() {
             <ProgressSegments filled={5} />
 
             <main className="flex flex-col gap-6 pt-2">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <h2 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance min-w-0">
                   Just a few more questions
                 </h2>
                 <div
@@ -1076,7 +1122,7 @@ export function OnboardingWizard() {
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 min-[380px]:gap-2">
                     <input
                       id="onboarding-height-ft"
                       type="number"
@@ -1085,9 +1131,9 @@ export function OnboardingWizard() {
                       onChange={(e) => setHeightFt(e.target.value)}
                       placeholder="5"
                       aria-label="Height feet"
-                      className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                      className="flex-1 min-w-0 min-h-12 px-3 sm:px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
-                    <span className="font-label text-sm font-semibold text-on-surface-variant">
+                    <span className="font-label text-sm font-semibold text-on-surface-variant shrink-0">
                       ft
                     </span>
                     <input
@@ -1097,12 +1143,12 @@ export function OnboardingWizard() {
                       onChange={(e) => setHeightIn(e.target.value)}
                       placeholder="9"
                       aria-label="Height inches"
-                      className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                      className="flex-1 min-w-0 min-h-12 px-3 sm:px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
                     <button
                       type="button"
                       onClick={() => switchUnitMode(true)}
-                      className="min-h-12 min-w-20 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface font-label text-sm font-semibold hover:bg-surface-container transition-colors shrink-0"
+                      className="min-h-12 min-w-[68px] sm:min-w-20 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface font-label text-sm font-semibold hover:bg-surface-container transition-colors shrink-0"
                     >
                       ft / in
                     </button>
@@ -1142,7 +1188,7 @@ export function OnboardingWizard() {
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 min-[380px]:gap-2">
                     <input
                       id="onboarding-weight-st"
                       type="number"
@@ -1151,9 +1197,9 @@ export function OnboardingWizard() {
                       onChange={(e) => setWeightSt(e.target.value)}
                       placeholder="st"
                       aria-label="Weight stone"
-                      className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                      className="flex-1 min-w-0 min-h-12 px-3 sm:px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
-                    <span className="font-label text-sm font-semibold text-on-surface-variant">
+                    <span className="font-label text-sm font-semibold text-on-surface-variant shrink-0">
                       st
                     </span>
                     <input
@@ -1163,12 +1209,12 @@ export function OnboardingWizard() {
                       onChange={(e) => setWeightLb(e.target.value)}
                       placeholder="lb"
                       aria-label="Weight pounds"
-                      className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                      className="flex-1 min-w-0 min-h-12 px-3 sm:px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
                     <button
                       type="button"
                       onClick={() => switchUnitMode(true)}
-                      className="min-h-12 min-w-20 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface font-label text-sm font-semibold hover:bg-surface-container transition-colors shrink-0"
+                      className="min-h-12 min-w-[68px] sm:min-w-20 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface font-label text-sm font-semibold hover:bg-surface-container transition-colors shrink-0"
                     >
                       st / lb
                     </button>
@@ -1205,11 +1251,11 @@ export function OnboardingWizard() {
     const trimmedName = name.trim();
     return (
       <div className="min-h-[100dvh] overflow-x-clip bg-[#0E1116] text-on-primary flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-[#0E1116] text-on-primary flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-[#0E1116] text-on-primary flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] pb-4 sm:pb-6">
           <div className="flex flex-col gap-5">
             <header className="grid grid-cols-3 items-center pt-1">
               <div aria-hidden="true" />
-              <h1 className="justify-self-center font-title text-lg font-semibold text-on-primary">
+              <h1 className="justify-self-center font-title text-lg font-semibold text-on-primary whitespace-nowrap">
                 Your Plan
               </h1>
               <div aria-hidden="true" />
@@ -1234,8 +1280,8 @@ export function OnboardingWizard() {
                 aria-label="Daily calorie and macro targets"
                 className="rounded-[20px] bg-[#161B22] border border-on-primary/10 text-on-primary p-5 flex flex-col gap-5"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-start justify-between gap-2.5">
+                  <div className="flex flex-col gap-1 min-w-0">
                     <span className="font-label text-[11px] font-medium uppercase tracking-wider text-[#34D399]">
                       Daily Target
                     </span>
@@ -1243,10 +1289,10 @@ export function OnboardingWizard() {
                       <span className="font-headline text-4xl font-bold leading-10 tracking-[-0.75px] text-on-primary tabular-nums">
                         {computedPlan.kcal.toLocaleString()}
                       </span>
-                      <span className="font-body text-sm text-on-primary/70">kcal / day</span>
+                      <span className="font-body text-sm text-on-primary/70 whitespace-nowrap">kcal / day</span>
                     </div>
                   </div>
-                  <span className="px-3 py-1 rounded-full bg-[#0E1116] border border-on-primary/15 font-label text-[11px] font-medium text-[#34D399] whitespace-nowrap">
+                  <span className="px-3 py-1 rounded-full bg-[#0E1116] border border-on-primary/15 font-label text-[11px] font-medium text-[#34D399] whitespace-nowrap shrink-0">
                     {computedPlan.primaryGoal}
                   </span>
                 </div>
@@ -1369,7 +1415,7 @@ export function OnboardingWizard() {
 
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
-        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:py-6">
+        <div className="min-h-[100dvh] w-full max-w-md mx-auto bg-surface text-on-surface flex flex-col justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="flex flex-col gap-5">
           <header className="grid grid-cols-3 items-center pt-1">
             <div className="justify-self-start">

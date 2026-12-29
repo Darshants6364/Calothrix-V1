@@ -564,8 +564,8 @@ export function CoachCreateRecipeView({
     <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
         {/* Clean Full-Page Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-outline-variant/70">
-          <div className="justify-self-start">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-outline-variant/70">
+          <div className="justify-self-start min-w-11">
             <button
               type="button"
               onClick={onBack}
@@ -576,7 +576,7 @@ export function CoachCreateRecipeView({
             </button>
           </div>
 
-          <h1 className="justify-self-center font-headline text-[18px] sm:text-xl font-bold tracking-[-0.2px] text-on-surface truncate max-w-full">
+          <h1 className="justify-self-center font-headline text-[17px] sm:text-xl font-bold tracking-[-0.2px] text-on-surface truncate max-w-full">
             {isEditing ? 'Edit Recipe' : 'Create Recipe'}
           </h1>
 
@@ -594,7 +594,7 @@ export function CoachCreateRecipeView({
         </header>
 
         {/* Main Form Content */}
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] flex flex-col gap-4">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] flex flex-col gap-4">
           {/* Collapsible Gemini AI Recipe Assistant */}
           {aiOpen && (
             <section
@@ -651,7 +651,7 @@ export function CoachCreateRecipeView({
                         setAiPrompt(preset.prompt);
                         runRecipeAI('full', preset.prompt);
                       }}
-                      className="min-h-9 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+                      className="min-h-10 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
                     >
                       {preset.label}
                     </button>
@@ -771,7 +771,7 @@ export function CoachCreateRecipeView({
                               setPhotoUrlDraft('');
                               setImgError(false);
                             }}
-                            className="font-label text-[11px] font-semibold text-brand-coral hover:underline"
+                            className="min-h-8 px-2 -mr-2 rounded-lg font-label text-[11px] font-semibold text-brand-coral hover:underline"
                           >
                             Remove photo
                           </button>
@@ -814,12 +814,12 @@ export function CoachCreateRecipeView({
                           onChange={(e) => setPhotoUrlDraft(e.target.value)}
                           placeholder="Or paste image URL..."
                           aria-label="Image URL"
-                          className="flex-1 min-w-0 min-h-9 px-3 rounded-xl bg-surface border border-outline-variant text-xs text-on-surface outline-none focus:border-primary"
+                          className="flex-1 min-w-0 min-h-10 px-3 rounded-xl bg-surface border border-outline-variant text-xs text-on-surface outline-none focus:border-primary"
                         />
                         <button
                           type="button"
                           onClick={handleApplyPhotoUrl}
-                          className="min-h-9 px-3 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                          className="min-h-10 px-3.5 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
                         >
                           Use
                         </button>
@@ -850,7 +850,7 @@ export function CoachCreateRecipeView({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => openExternalUrlOnNative(e, safeYoutubePreviewUrl)}
-                        className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline w-fit"
+                        className="min-h-8 py-1 inline-flex items-center gap-1.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline w-fit"
                       >
                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Open pasted video link</span>
@@ -923,7 +923,7 @@ export function CoachCreateRecipeView({
                 </div>
 
                 {/* Prep Time & Serving */}
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5">
                   <div className="flex flex-col gap-1 min-w-0">
                     <span className="font-label text-xs font-semibold text-on-surface-variant flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1090,7 +1090,7 @@ export function CoachCreateRecipeView({
                         setAutoCalcKcal(true);
                       }
                     }}
-                    className="font-label text-xs font-semibold text-primary hover:underline"
+                    className="min-h-9 py-1 font-label text-xs font-semibold text-primary hover:underline"
                   >
                     {autoCalcKcal ? 'Edit kcal manually' : 'Auto-calculate kcal from macros'}
                   </button>
@@ -1128,7 +1128,7 @@ export function CoachCreateRecipeView({
                       <button
                         type="button"
                         onClick={() => setIngredients([])}
-                        className="font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
+                        className="min-h-9 px-2 -mr-2 rounded-lg font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
                       >
                         Clear
                       </button>
@@ -1281,7 +1281,7 @@ export function CoachCreateRecipeView({
                       <button
                         type="button"
                         onClick={() => setPrepSteps([])}
-                        className="font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
+                        className="min-h-9 px-2 -mr-2 rounded-lg font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
                       >
                         Clear
                       </button>
@@ -1440,15 +1440,19 @@ export function CoachCreateRecipeView({
                     aria-checked={publishToClients}
                     aria-label="Publish to recipe library"
                     onClick={() => setPublishToClients((prev) => !prev)}
-                    className={`w-12 h-7 rounded-full p-0.5 transition-colors shrink-0 ${
-                      publishToClients ? 'bg-primary' : 'bg-surface-container-highest'
-                    }`}
+                    className="min-h-11 inline-flex items-center justify-end shrink-0"
                   >
                     <span
-                      className={`block w-6 h-6 rounded-full bg-surface shadow-xs transition-transform ${
-                        publishToClients ? 'translate-x-5' : 'translate-x-0'
+                      className={`w-12 h-7 rounded-full p-0.5 transition-colors flex items-center ${
+                        publishToClients ? 'bg-primary' : 'bg-surface-container-highest'
                       }`}
-                    />
+                    >
+                      <span
+                        className={`block w-6 h-6 rounded-full bg-surface shadow-xs transition-transform ${
+                          publishToClients ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </span>
                   </button>
                 </div>
               </section>
@@ -1458,7 +1462,7 @@ export function CoachCreateRecipeView({
       </div>
 
       {/* Sticky Bottom Publish Bar */}
-      <footer className="fixed bottom-0 left-0 right-0 lg:left-64 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-20">
+      <footer className="fixed bottom-0 left-0 right-0 lg:left-64 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-4 sm:px-5 lg:px-8 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-20">
         <div className="max-w-md lg:max-w-5xl mx-auto flex items-center gap-2.5">
           <button
             type="button"

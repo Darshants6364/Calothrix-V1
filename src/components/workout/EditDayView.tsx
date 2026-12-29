@@ -27,6 +27,7 @@ import {
   summarizeMuscleGroups,
   type SplitPillOption,
 } from './exerciseCatalog';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
 
 interface EditDayViewProps {
   day: WorkoutPlanDay;
@@ -86,6 +87,27 @@ export function EditDayView({
   const [selectedMuscles, setSelectedMuscles] = useState<BodyMuscleId[]>(() =>
     focusToBodyMuscles(day.focus)
   );
+
+  useAndroidBackHandler(true, () => {
+    if (inspectedExercise) {
+      setInspectedExercise(null);
+      return true;
+    }
+    if (editingSetsId) {
+      setEditingSetsId(null);
+      return true;
+    }
+    if (revealedDeleteId) {
+      setRevealedDeleteId(null);
+      return true;
+    }
+    if (bodyMapOpen) {
+      setBodyMapOpen(false);
+      return true;
+    }
+    onBack();
+    return true;
+  });
 
   useEffect(() => {
     setActiveSplit(resolveSplitPill(day.focus));
@@ -324,7 +346,7 @@ export function EditDayView({
                     onClick={() => {
                       if (!isActive) onSelectPlanDay(pd.dayIndex);
                     }}
-                    className={`px-3 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                    className={`px-3 min-h-[38px] py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                       isActive
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -372,7 +394,7 @@ export function EditDayView({
                 type="button"
                 onClick={() => setBodyMapOpen((v) => !v)}
                 aria-expanded={bodyMapOpen}
-                className={`px-3 py-1.5 rounded-full font-label text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors ${
+                className={`px-3 min-h-[38px] py-1.5 rounded-full font-label text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors ${
                   bodyMapOpen
                     ? 'bg-primary text-on-primary'
                     : 'bg-surface border border-outline-variant text-on-surface hover:bg-surface-container'
@@ -439,7 +461,7 @@ export function EditDayView({
                   type="button"
                   onClick={() => handleSelectSplit(pill)}
                   aria-pressed={active}
-                  className={`px-3.5 py-2 rounded-full font-label text-xs font-semibold shrink-0 transition-colors ${
+                  className={`px-3.5 min-h-[38px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center transition-colors ${
                     active
                       ? 'bg-primary text-on-primary'
                       : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -453,7 +475,7 @@ export function EditDayView({
               type="button"
               onClick={handleSetRestDay}
               aria-pressed={isRestDay}
-              className={`px-3.5 py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+              className={`px-3.5 min-h-[38px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                 isRestDay
                   ? 'bg-primary text-on-primary'
                   : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -574,7 +596,7 @@ export function EditDayView({
                             setCustomSetsDraft(formatCompactSets(ex.setsReps));
                           }
                         }}
-                        className={`px-3 py-1.5 rounded-full border font-mono text-xs font-semibold tabular-nums shrink-0 transition-colors ${
+                        className={`px-3 min-h-[38px] py-1.5 rounded-full border font-mono text-xs font-semibold tabular-nums shrink-0 transition-colors ${
                           isEditingSets
                             ? 'border-primary bg-primary text-on-primary'
                             : 'border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -600,7 +622,7 @@ export function EditDayView({
                               key={preset}
                               type="button"
                               onClick={() => handleSaveSets(ex.id, preset)}
-                              className={`min-h-[36px] px-3 py-1.5 rounded-full font-mono text-xs font-semibold tabular-nums transition-colors ${
+                              className={`min-h-[38px] px-3 py-1.5 rounded-full font-mono text-xs font-semibold tabular-nums transition-colors ${
                                 formatCompactSets(ex.setsReps) === preset
                                   ? 'bg-primary text-on-primary'
                                   : 'bg-surface-container-low text-on-surface hover:bg-surface-container'
@@ -665,7 +687,7 @@ export function EditDayView({
             <button
               type="button"
               onClick={lastRemoved ? handleUndo : handleUndoSplitChange}
-              className="font-label text-sm font-semibold text-on-primary underline underline-offset-4 shrink-0"
+              className="min-h-10 inline-flex items-center px-1 font-label text-sm font-semibold text-on-primary underline underline-offset-4 shrink-0"
             >
               Undo
             </button>

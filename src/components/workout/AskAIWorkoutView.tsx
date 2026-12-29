@@ -9,7 +9,7 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import { toISODate, useCalothrix } from '../../context/CalothrixContext';
+import { toISODate, useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 import type {
   WorkoutPlan,
   WorkoutPlanDay,
@@ -683,6 +683,27 @@ export function AskAIWorkoutView({
       bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
   }, [messages.length, stage, panelMode, isDesigning]);
+
+  useAndroidBackHandler(
+    panelMode === 'chat' || panelMode === 'customize' || panelMode === 'plan-ready',
+    () => {
+      if (panelMode === 'chat') {
+        onBack();
+        return true;
+      }
+      if (panelMode === 'customize') {
+        if (customizeReturn === 'exit') onBack();
+        else setPanelMode(customizeReturn);
+        return true;
+      }
+      if (panelMode === 'plan-ready') {
+        if (isPlanFinalized) onSaved();
+        else setPanelMode('chat');
+        return true;
+      }
+      return false;
+    }
+  );
 
   const activeDraftDay =
     draftDays.find((d) => d.dayIndex === activeDayIdx) ?? draftDays[0];
@@ -1547,7 +1568,7 @@ export function AskAIWorkoutView({
               <button
                 type="button"
                 onClick={handleUsePlan}
-                className="px-3.5 h-9 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+                className="px-4 min-h-10 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
               >
                 Save
               </button>

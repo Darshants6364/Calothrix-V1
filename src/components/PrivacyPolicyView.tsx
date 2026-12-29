@@ -65,6 +65,7 @@ const POLICY_SECTIONS: Array<{
     body: [
       'We keep your data while your account remains active so you can view your history and trends over time.',
       'You may update or remove logged entries at any time inside the app, and you can disconnect from a trainer at any time (which also removes associated plan links and messages).',
+      'You can permanently delete your account and all associated logs, uploaded media, and trainer connections directly inside Profile → Privacy → Delete account.',
     ],
   },
   {

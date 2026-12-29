@@ -10,6 +10,7 @@ import {
   getSundayOfWeek,
   parseISODate,
   toISODate,
+  useAndroidBackHandler,
   useCalothrix,
 } from '../context/CalothrixContext';
 import type { NutritionTab, TimeframeRange } from '../types/calothrix';
@@ -105,6 +106,8 @@ export function NutritionPage() {
   const [draftDateISO, setDraftDateISO] = useState(selectedDateISO);
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(3); // 0=Wk 1 .. 3=This wk
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(5); // 0..5=current month
+
+  useAndroidBackHandler(calendarOpen, () => setCalendarOpen(false));
 
   useEffect(() => {
     if (!calendarOpen) return;
@@ -487,7 +490,7 @@ export function NutritionPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setNutritionTab(tab.id)}
-                className={`px-4 py-2 rounded-full font-label text-xs font-semibold shrink-0 active:scale-95 transition-all duration-100 ${
+                className={`px-4 min-h-[38px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center active:scale-95 transition-all duration-100 ${
                   isActive
                     ? 'bg-primary text-on-primary'
                     : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -512,7 +515,7 @@ export function NutritionPage() {
                   key={opt.id}
                   type="button"
                   onClick={() => setTimeframe(opt.id)}
-                  className={`px-2.5 sm:px-3 py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap active:scale-95 transition-all duration-100 ${
+                  className={`px-2.5 sm:px-3 min-h-[38px] py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap inline-flex items-center active:scale-95 transition-all duration-100 ${
                     isActive
                       ? 'bg-primary text-on-primary'
                       : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -531,8 +534,8 @@ export function NutritionPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Concentric Macro Rings Card */}
               <article className="rounded-3xl bg-surface p-4 border border-outline-variant grid grid-cols-[auto_1fr] items-center gap-3 min-[380px]:gap-4">
-                <div className="relative w-32 h-32 min-[380px]:w-36 min-[380px]:h-36 flex items-center justify-center shrink-0">
-                  <svg viewBox="0 0 120 120" className="w-32 h-32 min-[380px]:w-36 min-[380px]:h-36" style={{ transform: 'rotate(38deg)' }} aria-hidden="true">
+                <div className="relative w-28 h-28 min-[360px]:w-32 min-[360px]:h-32 min-[390px]:w-36 min-[390px]:h-36 flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 120 120" className="w-28 h-28 min-[360px]:w-32 min-[360px]:h-32 min-[390px]:w-36 min-[390px]:h-36" style={{ transform: 'rotate(38deg)' }} aria-hidden="true">
                     {/* Outer C-Ring: Carbs */}
                     <circle
                       cx="60"
@@ -610,17 +613,17 @@ export function NutritionPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2.5 min-w-0">
+                <div className="flex flex-col gap-1 min-w-0">
                   <button
                     type="button"
                     onClick={() => setNutritionTab('carbs')}
-                    className="flex items-center justify-between gap-2 text-left hover:opacity-80"
+                    className="min-h-[34px] flex items-center justify-between gap-2 text-left hover:opacity-80"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-macro-carbs shrink-0" />
-                      <span className="font-body text-sm text-on-surface">Carbs</span>
+                      <span className="font-body text-xs sm:text-sm text-on-surface truncate">Carbs</span>
                     </div>
-                    <span className="font-label text-xs font-semibold text-on-surface tabular-nums">
+                    <span className="font-label text-xs font-semibold text-on-surface tabular-nums whitespace-nowrap shrink-0">
                       {displayTotals.carbs}{' '}
                       <span className="text-on-surface-variant font-normal">/ {displayGoals.carbs}g</span>
                     </span>
@@ -628,13 +631,13 @@ export function NutritionPage() {
                   <button
                     type="button"
                     onClick={() => setNutritionTab('protein')}
-                    className="flex items-center justify-between gap-2 text-left hover:opacity-80"
+                    className="min-h-[34px] flex items-center justify-between gap-2 text-left hover:opacity-80"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-macro-protein shrink-0" />
-                      <span className="font-body text-sm text-on-surface">Protein</span>
+                      <span className="font-body text-xs sm:text-sm text-on-surface truncate">Protein</span>
                     </div>
-                    <span className="font-label text-xs font-semibold text-on-surface tabular-nums">
+                    <span className="font-label text-xs font-semibold text-on-surface tabular-nums whitespace-nowrap shrink-0">
                       {displayTotals.protein}{' '}
                       <span className="text-on-surface-variant font-normal">/ {displayGoals.protein}g</span>
                     </span>
@@ -642,13 +645,13 @@ export function NutritionPage() {
                   <button
                     type="button"
                     onClick={() => setNutritionTab('fat')}
-                    className="flex items-center justify-between gap-2 text-left hover:opacity-80"
+                    className="min-h-[34px] flex items-center justify-between gap-2 text-left hover:opacity-80"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-macro-fat shrink-0" />
-                      <span className="font-body text-sm text-on-surface">Fat</span>
+                      <span className="font-body text-xs sm:text-sm text-on-surface truncate">Fat</span>
                     </div>
-                    <span className="font-label text-xs font-semibold text-on-surface tabular-nums">
+                    <span className="font-label text-xs font-semibold text-on-surface tabular-nums whitespace-nowrap shrink-0">
                       {displayTotals.fat}{' '}
                       <span className="text-on-surface-variant font-normal">/ {displayGoals.fat}g</span>
                     </span>
@@ -727,7 +730,7 @@ export function NutritionPage() {
                   key={row.key}
                   type="button"
                   onClick={() => setNutritionTab(row.key)}
-                  className="grid grid-cols-[1fr_48px_48px_48px] sm:grid-cols-[1fr_64px_64px_64px] items-center gap-2 py-1.5 rounded-xl hover:bg-surface-container-low px-1 transition-colors text-left"
+                  className="min-h-[44px] grid grid-cols-[1fr_48px_48px_48px] sm:grid-cols-[1fr_64px_64px_64px] items-center gap-2 py-2 rounded-xl hover:bg-surface-container-low px-1 transition-colors text-left"
                 >
                   <div className="flex items-center gap-2">
                     <span className={`w-2.5 h-2.5 rounded-full ${row.dot} shrink-0`} />
@@ -742,7 +745,7 @@ export function NutritionPage() {
               <button
                 type="button"
                 onClick={() => setNutritionTab('fibre')}
-                className="border-t border-dashed border-outline-variant pt-2.5 mt-1 grid grid-cols-[1fr_48px_48px_48px] sm:grid-cols-[1fr_64px_64px_64px] items-center gap-2 rounded-xl hover:bg-surface-container-low px-1 py-1 transition-colors text-left"
+                className="min-h-[44px] border-t border-dashed border-outline-variant pt-2.5 mt-1 grid grid-cols-[1fr_48px_48px_48px] sm:grid-cols-[1fr_64px_64px_64px] items-center gap-2 rounded-xl hover:bg-surface-container-low px-1 py-2 transition-colors text-left"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-brand-green shrink-0" />
@@ -918,7 +921,7 @@ export function NutritionPage() {
                   <button
                     type="button"
                     onClick={() => openMealLogger({ title: 'Log food', slot: 'dinner', mode: 'log-food' })}
-                    className="font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+                    className="min-h-[38px] inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
                   >
                     + Add meal
                   </button>
@@ -932,7 +935,7 @@ export function NutritionPage() {
                     <button
                       type="button"
                       onClick={() => openMealLogger({ title: 'Log food', slot: 'breakfast', mode: 'log-food' })}
-                      className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                      className="px-4 min-h-10 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
                     >
                       Log meal
                     </button>
@@ -1018,7 +1021,7 @@ export function NutritionPage() {
                   key={m}
                   type="button"
                   onClick={() => setCalMode(m)}
-                  className={`py-2 rounded-full font-label text-xs font-semibold capitalize transition-colors ${
+                  className={`min-h-[38px] py-2 rounded-full font-label text-xs font-semibold capitalize transition-colors ${
                     calMode === m
                       ? 'bg-primary text-on-primary'
                       : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -1048,7 +1051,7 @@ export function NutritionPage() {
                     setCalYear((y) => y - 12);
                   }
                 }}
-                className="w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low"
+                className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1060,7 +1063,7 @@ export function NutritionPage() {
                     prev === 'days' ? 'months' : prev === 'months' ? 'years' : 'days'
                   )
                 }
-                className="font-title text-[15px] font-semibold text-on-surface text-center px-3 py-1 rounded-full hover:bg-surface-container-low"
+                className="min-h-10 font-title text-[15px] font-semibold text-on-surface text-center px-3 py-1 rounded-full hover:bg-surface-container-low"
               >
                 {calMode === 'days'
                   ? `${MONTHS_LONG[calMonth]} ${calYear}`
@@ -1097,7 +1100,7 @@ export function NutritionPage() {
                         setCalYear((y) => Math.min(todayDate.getFullYear(), y + 12));
                       }
                     }}
-                    className="w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low disabled:opacity-35 disabled:pointer-events-none"
+                    className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low disabled:opacity-35 disabled:pointer-events-none"
                   >
                     <ChevronRight className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -1130,7 +1133,7 @@ export function NutritionPage() {
                         onClick={() => {
                           if (!isFutureCell) setDraftDateISO(cellISO);
                         }}
-                        className={`w-9 h-9 mx-auto rounded-full font-mono text-xs tabular-nums flex items-center justify-center transition-colors ${
+                        className={`w-10 h-10 mx-auto rounded-full font-mono text-xs tabular-nums flex items-center justify-center transition-colors ${
                           isSelected
                             ? 'bg-primary text-on-primary font-semibold'
                             : isFutureCell
@@ -1162,7 +1165,7 @@ export function NutritionPage() {
                         setCalMonth(idx);
                         setCalMode('days');
                       }}
-                      className={`py-2.5 rounded-xl font-label text-xs font-semibold transition-colors ${
+                      className={`min-h-10 py-2.5 rounded-xl font-label text-xs font-semibold transition-colors ${
                         idx === calMonth
                           ? 'bg-primary text-on-primary'
                           : isFutureMonth
@@ -1194,7 +1197,7 @@ export function NutritionPage() {
                         }
                         setCalMode('months');
                       }}
-                      className={`py-2.5 rounded-xl font-mono text-xs font-semibold tabular-nums transition-colors ${
+                      className={`min-h-10 py-2.5 rounded-xl font-mono text-xs font-semibold tabular-nums transition-colors ${
                         yr === calYear
                           ? 'bg-primary text-on-primary'
                           : isFutureYear
@@ -1219,7 +1222,7 @@ export function NutritionPage() {
               <button
                 type="button"
                 onClick={handleApplyCalendar}
-                className="px-6 py-2.5 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-95 transition-all duration-100"
+                className="px-6 min-h-[44px] py-2.5 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-95 transition-all duration-100"
               >
                 Apply
               </button>

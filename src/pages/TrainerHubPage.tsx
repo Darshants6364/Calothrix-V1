@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
-import { Browser } from '@capacitor/browser';
-import { Capacitor } from '@capacitor/core';
 import { AnimatePresence, motion } from 'motion/react';
+import { openExternalUrlOnNative } from '../utils/openExternalUrl';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -530,7 +529,7 @@ export function TrainerHubPage() {
                 type="button"
                 aria-pressed={activeTab === 'workouts'}
                 onClick={() => goToTab('workouts')}
-                className={`py-2 px-3 rounded-full font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-100 ${
+                className={`min-h-[40px] py-2 px-3 rounded-full font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-100 ${
                   activeTab === 'workouts'
                     ? 'bg-primary text-on-primary'
                     : 'text-on-surface-variant hover:text-on-surface'
@@ -543,7 +542,7 @@ export function TrainerHubPage() {
                 type="button"
                 aria-pressed={activeTab === 'recipes'}
                 onClick={() => goToTab('recipes')}
-                className={`py-2 px-3 rounded-full font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-100 ${
+                className={`min-h-[40px] py-2 px-3 rounded-full font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-100 ${
                   activeTab === 'recipes'
                     ? 'bg-primary text-on-primary'
                     : 'text-on-surface-variant hover:text-on-surface'
@@ -797,7 +796,7 @@ export function TrainerHubPage() {
                     type="button"
                     aria-pressed={slotFilter === 'all'}
                     onClick={() => setSlotFilter('all')}
-                    className={`px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 ${
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 ${
                       slotFilter === 'all'
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -817,7 +816,7 @@ export function TrainerHubPage() {
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => setSlotFilter(opt.slot)}
-                        className={`px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 ${
+                        className={`min-h-[38px] px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 ${
                           isSelected
                             ? 'bg-primary text-on-primary'
                             : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -930,12 +929,7 @@ export function TrainerHubPage() {
                               href={safeYoutubeUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              onClick={(e) => {
-                                if (Capacitor.isNativePlatform()) {
-                                  e.preventDefault();
-                                  void Browser.open({ url: safeYoutubeUrl }).catch(() => {});
-                                }
-                              }}
+                              onClick={(e) => openExternalUrlOnNative(e, safeYoutubeUrl)}
                               className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline w-fit"
                             >
                               <Play className="w-3.5 h-3.5 text-brand-coral fill-current" aria-hidden="true" />

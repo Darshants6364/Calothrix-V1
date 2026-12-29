@@ -163,7 +163,7 @@ export function ProfilePage() {
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md border-b border-outline-variant px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => navigateTo('today')}
@@ -258,7 +258,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setActiveSubView('calorie-macros')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">
                   Calorie &amp; macro targets
@@ -269,7 +269,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setActiveSubView('target-weight')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">
                   Target weight
@@ -280,7 +280,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setActiveSubView('weekly-workout')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">
                   Weekly workout goal
@@ -291,7 +291,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setActiveSubView('daily-hydration')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">
                   Daily hydration
@@ -312,7 +312,7 @@ export function ProfilePage() {
                   <button
                     type="button"
                     onClick={() => navigateTo('trainer')}
-                    className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                    className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
                   >
                     <div className="flex flex-col min-w-0">
                       <span className="font-title text-[15px] font-semibold text-on-surface truncate">
@@ -327,7 +327,7 @@ export function ProfilePage() {
                   <button
                     type="button"
                     onClick={() => setActiveSubView('trainer-connect')}
-                    className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                    className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
                   >
                     <span className="font-title text-[15px] font-semibold text-on-surface">
                       Change trainer code
@@ -339,7 +339,7 @@ export function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => setActiveSubView('trainer-connect')}
-                  className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                  className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
                 >
                   <span className="font-title text-[15px] font-semibold text-on-surface">
                     Connect with a trainer
@@ -358,7 +358,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setActiveSubView('settings')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">
                   Settings
@@ -369,7 +369,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setActiveSubView('privacy')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">
                   Privacy
@@ -380,7 +380,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setActiveSubView('help')}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">Help</span>
                 <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
@@ -396,7 +396,7 @@ export function ProfilePage() {
                   const ok = await flushState(userId);
                   showToast(ok ? 'Data is synced' : 'Some latest changes could not sync');
                 }}
-                className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">Sync</span>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -411,7 +411,7 @@ export function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => void switchPortal('coach')}
-                  className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                  className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
                 >
                   <div className="flex flex-col min-w-0">
                     <span className="font-title text-[15px] font-semibold text-on-surface">

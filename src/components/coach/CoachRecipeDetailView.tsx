@@ -23,6 +23,7 @@ import {
   RECIPE_GALLERY_OPTIONS,
 } from '../../utils/recipeMedia';
 import { openExternalUrlOnNative } from '../../utils/openExternalUrl';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
 
 interface CoachRecipeDetailViewProps {
   recipe: CoachRecipeItem;
@@ -72,6 +73,18 @@ export function CoachRecipeDetailView({
     setEditingLink(false);
     setAiError(null);
   }, [recipe.id, recipe.imageUrl, recipe.youtubeUrl]);
+
+  useAndroidBackHandler(photoEditorOpen || editingLink, () => {
+    if (photoEditorOpen) {
+      setPhotoEditorOpen(false);
+      return true;
+    }
+    if (editingLink) {
+      setEditingLink(false);
+      return true;
+    }
+    return false;
+  });
 
   const safeYoutubeUrl = useMemo(
     () => normalizeExternalHttpUrl(recipe.youtubeUrl),
@@ -192,7 +205,7 @@ export function CoachRecipeDetailView({
     <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
         {/* Sticky Separate-Page Top Bar */}
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2.5 border-b border-outline-variant/80">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2.5 border-b border-outline-variant/80">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -224,7 +237,7 @@ export function CoachRecipeDetailView({
           )}
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           {/* Left Column: Hero Photo & Macros */}
           <div className="lg:col-span-5 flex flex-col gap-4">
             {/* Recipe Image Card */}
@@ -275,7 +288,7 @@ export function CoachRecipeDetailView({
                     type="button"
                     disabled={uploadingPhoto}
                     onClick={() => fileInputRef.current?.click()}
-                    className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0"
+                    className="min-h-10 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0"
                   >
                     {uploadingPhoto ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -289,7 +302,7 @@ export function CoachRecipeDetailView({
                     type="button"
                     onClick={() => setPhotoEditorOpen((v) => !v)}
                     aria-expanded={photoEditorOpen}
-                    className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0"
+                    className="min-h-10 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0"
                   >
                     <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Gallery</span>
@@ -313,7 +326,7 @@ export function CoachRecipeDetailView({
                           setPhotoEditorOpen(false);
                           onShowToast?.('Removed photo');
                         }}
-                        className="font-label text-[11px] font-semibold text-brand-coral inline-flex items-center gap-1 hover:underline"
+                        className="min-h-8 px-2 font-label text-[11px] font-semibold text-brand-coral inline-flex items-center gap-1 hover:underline"
                       >
                         <Trash2 className="w-3 h-3" aria-hidden="true" />
                         <span>Remove</span>
@@ -359,11 +372,11 @@ export function CoachRecipeDetailView({
                       onChange={(e) => setPhotoUrlInput(e.target.value)}
                       placeholder="https://example.com/meal.jpg"
                       aria-label="Paste image URL"
-                      className="flex-1 min-w-0 min-h-9 px-3 rounded-xl bg-surface border border-outline-variant text-xs text-on-surface outline-none focus:border-primary"
+                      className="flex-1 min-w-0 min-h-10 px-3 rounded-xl bg-surface border border-outline-variant text-xs text-on-surface outline-none focus:border-primary"
                     />
                     <button
                       type="submit"
-                      className="min-h-9 px-3 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                      className="min-h-10 px-3.5 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
                     >
                       Save
                     </button>
@@ -453,7 +466,7 @@ export function CoachRecipeDetailView({
                     setLinkDraft(recipe.youtubeUrl ?? '');
                     setEditingLink((v) => !v);
                   }}
-                  className="min-h-8 px-2 font-label text-xs font-semibold text-primary hover:underline shrink-0"
+                  className="min-h-9 px-2.5 rounded-full font-label text-xs font-semibold text-primary hover:bg-surface-container-low shrink-0"
                 >
                   {editingLink ? 'Cancel' : safeYoutubeUrl ? 'Edit Link' : '+ Add Link'}
                 </button>
@@ -518,7 +531,7 @@ export function CoachRecipeDetailView({
               aria-label="Ingredients and preparation"
               className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-4"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-col min-w-0">
                   <h2 className="font-title text-[16px] font-semibold text-on-surface truncate">
                     Ingredients &amp; Preparation
@@ -532,7 +545,7 @@ export function CoachRecipeDetailView({
                   type="button"
                   disabled={aiLoading}
                   onClick={handleAiWriteIngredientsAndPrep}
-                  className="min-h-9 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                  className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
                 >
                   {aiLoading ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" aria-hidden="true" />

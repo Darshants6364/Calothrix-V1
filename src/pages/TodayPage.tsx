@@ -26,6 +26,7 @@ import {
   formatRelativeDateLabel,
   parseISODate,
   toISODate,
+  useAndroidBackHandler,
   useCalothrix,
 } from '../context/CalothrixContext';
 import {
@@ -129,6 +130,8 @@ export function TodayPage() {
       if (programmaticTimerRef.current) window.clearTimeout(programmaticTimerRef.current);
     };
   }, []);
+
+  useAndroidBackHandler(calendarOpen, () => setCalendarOpen(false));
 
   useEffect(() => {
     if (!calendarOpen && !todayTrainerOpen) return;
@@ -411,7 +414,7 @@ export function TodayPage() {
         <button
           type="button"
           onClick={() => navigateTo('activity', { activityTab: 'volume', todaySlide: 1 })}
-          className="min-h-[36px] px-2 -mr-2 rounded-full inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface shrink-0"
+          className="min-h-[40px] px-2.5 -mr-2.5 rounded-full inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface shrink-0"
         >
           Open activity
         </button>
@@ -613,7 +616,7 @@ export function TodayPage() {
       aria-label="Open water tracker"
       className="w-full h-full rounded-3xl bg-surface p-4 min-[380px]:p-5 border border-outline-variant flex items-center justify-center text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
     >
-      <div className="flex items-center justify-center gap-4 min-[380px]:gap-5 sm:gap-7 max-w-full">
+      <div className="flex items-center justify-center gap-3 min-[380px]:gap-5 sm:gap-7 max-w-full min-w-0">
         <div className="relative w-28 h-28 min-[380px]:w-36 min-[380px]:h-36 sm:w-40 sm:h-40 rounded-full bg-water-tint overflow-hidden flex items-center justify-center shrink-0">
           <svg
             viewBox="0 0 120 120"
@@ -641,7 +644,7 @@ export function TodayPage() {
           <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
             Water Intake
           </span>
-          <div className="flex items-baseline gap-1.5 mt-1.5 whitespace-nowrap">
+          <div className="flex items-baseline gap-1.5 mt-1.5 flex-wrap min-w-0">
             <span className="font-display text-3xl min-[380px]:text-4xl font-bold text-on-surface tabular-nums leading-none">
               {waterDisplayValue}
             </span>
@@ -939,7 +942,7 @@ export function TodayPage() {
                 navigateTo('trainer');
               } else {
                 setTodayTrainerOpen(true);
-                window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                window.scrollTo({ top: 0, behavior: 'auto' });
               }
             }}
             className="w-full rounded-2xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 active:scale-[0.99] transition-all duration-100"
@@ -1018,7 +1021,7 @@ export function TodayPage() {
             >
               <span
                 aria-hidden="true"
-                className="absolute -top-2 left-8 w-4 h-4 rotate-45 bg-surface/95 border-l border-t border-outline-variant"
+                className="hidden lg:block absolute -top-2 left-8 w-4 h-4 rotate-45 bg-surface/95 border-l border-t border-outline-variant"
               />
 
               <div className="flex items-center justify-between gap-2 pt-1">
@@ -1089,7 +1092,7 @@ export function TodayPage() {
                   <button
                     type="button"
                     onClick={() => setCalViewMode('days')}
-                    className="px-3 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container font-label text-xs font-semibold text-brand-blue active:scale-95 transition-all"
+                    className="min-h-10 px-3.5 rounded-full bg-surface-container-low hover:bg-surface-container font-label text-xs font-semibold text-brand-blue active:scale-95 transition-all"
                   >
                     Done
                   </button>
@@ -1148,7 +1151,7 @@ export function TodayPage() {
                               const clampedMonth = Math.min(calMonthDate.getMonth(), maxMonth);
                               setCalMonthDate(new Date(yr, clampedMonth, 1));
                             }}
-                            className={`h-9 rounded-xl text-sm tabular-nums transition-all ${
+                            className={`min-h-10 rounded-xl text-sm tabular-nums transition-all ${
                               isSelectedYear
                                 ? 'bg-brand-blue text-on-primary font-semibold'
                                 : isFutureYear
@@ -1280,7 +1283,7 @@ export function TodayPage() {
                     setCalViewMode('days');
                     setCalendarOpen(false);
                   }}
-                  className="w-full h-9 rounded-xl bg-surface-container-low hover:bg-surface-container text-brand-blue font-label text-xs font-semibold active:scale-[0.98] transition-all"
+                  className="w-full min-h-10 rounded-xl bg-surface-container-low hover:bg-surface-container text-brand-blue font-label text-xs font-semibold active:scale-[0.98] transition-all"
                 >
                   Jump to Today
                 </button>

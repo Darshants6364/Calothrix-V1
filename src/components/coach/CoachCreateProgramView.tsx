@@ -9,7 +9,7 @@ import {
   Utensils,
   X,
 } from 'lucide-react';
-import { toISODate } from '../../context/CalothrixContext';
+import { toISODate, useAndroidBackHandler } from '../../context/CalothrixContext';
 import { formatMuscleBreakdown } from '../workout/exerciseCatalog';
 import type { WorkoutPlanDay } from '../../types/calothrix';
 import type {
@@ -91,6 +91,11 @@ export function CoachCreateProgramView({
   onShowToast,
 }: CoachCreateProgramViewProps) {
   const [screen, setScreen] = useState<BuilderScreen>('overview');
+
+  useAndroidBackHandler(screen !== 'overview', () => {
+    setScreen('overview');
+    return true;
+  });
 
   // Template identity
   const [name, setName] = useState('');
@@ -673,7 +678,7 @@ export function CoachCreateProgramView({
                   setKcal(protein * 4 + carbs * 4 + fat * 9);
                   setNutritionCustomized(true);
                 }}
-                className="min-h-8 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container whitespace-nowrap"
+                className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container whitespace-nowrap shrink-0"
               >
                 Auto kcal
               </button>
@@ -999,7 +1004,7 @@ export function CoachCreateProgramView({
                       setIsCustomCategory(false);
                       setSelectedCategory(cat);
                     }}
-                    className={`min-h-9 px-3 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
+                    className={`min-h-[38px] px-3 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
@@ -1012,7 +1017,7 @@ export function CoachCreateProgramView({
               <button
                 type="button"
                 onClick={() => setIsCustomCategory(true)}
-                className={`min-h-9 px-3 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
+                className={`min-h-[38px] px-3 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
                   isCustomCategory
                     ? 'bg-primary text-on-primary'
                     : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
@@ -1218,7 +1223,7 @@ function BuilderShell({
   return (
     <div className="min-h-[100dvh] bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col overflow-x-clip">
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
-        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 border-b border-outline-variant/70 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
@@ -1240,7 +1245,7 @@ function BuilderShell({
         </header>
 
         <main
-          className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-4 ${
+          className={`flex-1 px-4 sm:px-5 lg:px-8 pt-4 flex flex-col gap-4 ${
             flushBottom ? 'pb-0' : 'pb-[max(1.75rem,env(safe-area-inset-bottom))]'
           }`}
         >

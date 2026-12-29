@@ -59,7 +59,7 @@ export function AuthTransitionScreen({
             <button
               type="button"
               onClick={onCancel}
-              className="mt-3 px-4 py-1.5 rounded-full font-label text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+              className="mt-3 min-h-10 px-5 py-2 rounded-full font-label text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
             >
               Cancel
             </button>

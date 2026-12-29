@@ -139,7 +139,7 @@ export function WaterPage() {
             <button
               type="button"
               onClick={() => setSelectedDateISO(todayISO)}
-              className="min-h-[32px] px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 hover:bg-secondary active:scale-95 transition-all"
+              className="min-h-[38px] px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 hover:bg-secondary active:scale-95 transition-all"
             >
               Today
             </button>
@@ -384,7 +384,7 @@ export function WaterPage() {
                     key={val}
                     type="button"
                     onClick={() => (useOz ? setSipOz(val) : setSipMl(val))}
-                    className={`rounded-full py-2 px-3 font-label text-xs font-semibold tabular-nums active:scale-95 transition-all duration-100 ${
+                    className={`min-h-10 rounded-full py-2 px-3 font-label text-xs font-semibold tabular-nums active:scale-95 transition-all duration-100 ${
                       active
                         ? 'border border-brand-sky bg-brand-sky text-on-surface'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -400,7 +400,7 @@ export function WaterPage() {
             <button
               type="button"
               onClick={() => addWater(useOz ? flOzToMl(sipOz) : sipMl, activeWaterDay.dayNum)}
-              className="w-full rounded-full bg-primary text-on-primary py-3.5 font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all duration-100"
+              className="w-full min-h-[48px] rounded-full bg-primary text-on-primary py-3.5 font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all duration-100"
             >
               Add water
             </button>
@@ -416,7 +416,7 @@ export function WaterPage() {
                 <button
                   type="button"
                   onClick={() => undoWater(activeWaterDay.dayNum)}
-                  className="min-h-[36px] px-2.5 rounded-full font-label text-sm font-semibold text-brand-blue hover:underline active:scale-95 transition-transform duration-100"
+                  className="min-h-[40px] inline-flex items-center px-3 rounded-full font-label text-sm font-semibold text-brand-blue hover:underline active:scale-95 transition-transform duration-100"
                 >
                   Undo
                 </button>
@@ -472,7 +472,7 @@ export function WaterPage() {
               </label>
               <button
                 type="submit"
-                className="w-full rounded-full bg-primary text-on-primary py-3 font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all duration-100"
+                className="w-full min-h-[48px] rounded-full bg-primary text-on-primary py-3 font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all duration-100"
               >
                 Update goal
               </button>
@@ -487,7 +487,7 @@ export function WaterPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="weekly-history-title"
-          className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center"
+          className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setHistoryOpen(false)}
         >
           <div
@@ -550,7 +550,7 @@ export function WaterPage() {
                       setSelectedDateISO(item.dateISO);
                       setHistoryOpen(false);
                     }}
-                    className="grid grid-cols-[3.25rem_1fr_auto] items-center gap-2 text-left hover:opacity-85"
+                    className="min-h-[38px] grid grid-cols-[3.25rem_1fr_auto] items-center gap-2 text-left hover:opacity-85"
                   >
                     <span
                       className={`font-label text-xs font-semibold ${

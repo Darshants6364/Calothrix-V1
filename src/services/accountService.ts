@@ -119,6 +119,13 @@ export function startMemberSubscriptionTrial(
   });
 }
 
+export function deleteMyAccount(accessToken?: string): Promise<{ ok: boolean }> {
+  return requestAccountApi<{ ok: boolean }>('/api/account/delete', {
+    method: 'POST',
+    accessToken,
+  });
+}
+
 export async function refreshSupabaseSession(): Promise<string | undefined> {
   const { data } = await backend().auth.getSession();
   return data.session?.access_token;

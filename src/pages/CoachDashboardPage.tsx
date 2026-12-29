@@ -1,3 +1,5 @@
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { backend, errorText, flushState, getNetwork, listMessages, loadState, packMedia, saveState, sendMessage, useRemoteList } from '../services/supabase';
 import { encodeActivityMessage, isUuid, type ActivityEventPayload } from '../utils/activityFeed';
 import { formatShortDateTimeNoComma } from '../utils/units';
@@ -48,6 +50,7 @@ import { CalothrixLogo } from '../components/Icons';
 import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { hasDualPortalAccess, shouldAllowCoachWorkspaceSync } from '../utils/authArchitecture';
+import { safeRandomUUID } from '../utils/uuid';
 import {
   buildLiveUserClient,
   createClientFromRequest,
@@ -225,6 +228,7 @@ export function CoachDashboardPage() {
     syncTrainerWorkoutPlan,
     showToast,
     signOut,
+    deleteAccount,
     todayDate,
     todayISO,
     goals,
@@ -288,7 +292,8 @@ export function CoachDashboardPage() {
     (activeTab === 'profile' && profileSubView !== 'hub') ||
     activeTab !== 'clients';
 
-  useAndroidBackHandler(hasCoachBackTarget, () => {
+  useAndroidBackHandler(true, () => {
+    if (!hasCoachBackTarget) return false;
     if (quickSheetOpen) {
       setQuickSheetOpen(false);
       return true;
@@ -414,12 +419,23 @@ export function CoachDashboardPage() {
       window.clearTimeout(timer);
       void saveState(userId, 'workspace', buildWorkspacePayload()).catch((error) => showToast(errorText(error)));
     };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') syncNow();
+    };
     window.addEventListener('online', syncNow);
     window.addEventListener('pagehide', syncNow);
+    document.addEventListener('visibilitychange', handleVisibility);
+    const nativeAppSubPromise = Capacitor.isNativePlatform()
+      ? CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+          if (!isActive) syncNow();
+        })
+      : null;
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('online', syncNow);
       window.removeEventListener('pagehide', syncNow);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      void nativeAppSubPromise?.then((handle) => handle.remove()).catch(() => {});
     };
   }, [userId, canSyncCoachWorkspace, workspace, workspaceReady, coachInfo]);
 
@@ -579,7 +595,7 @@ export function CoachDashboardPage() {
       );
     if (error) throw error;
   };
-  const makeAssignedWorkout = (title: string, days: WorkoutPlanDay[], id = `wp-${crypto.randomUUID()}`): WorkoutPlan => ({
+  const makeAssignedWorkout = (title: string, days: WorkoutPlanDay[], id = `wp-${safeRandomUUID()}`): WorkoutPlan => ({
     id, level: 'Intermediate', goal: 'Build muscle', split: /push/i.test(title) ? 'Push / Pull / Legs' : /upper/i.test(title) ? 'Upper / Lower' : /full/i.test(title) ? 'Full body' : 'AI Hybrid Split',
     equipment: 'Full gym', daysPerWeek: days.filter((day) => !day.isRest && day.exercises.length).length, sessionMinutes: inferSessionDuration(days), days, updatedAtISO: new Date().toISOString(),
   });
@@ -1046,14 +1062,18 @@ export function CoachDashboardPage() {
     }
     setWorkspace((prev) => ({
       ...prev,
-      rosterClients: withClientOverlay(prev, clientId).map((c) =>
-        c.id === clientId
-          ? {
-              ...c,
-              days7: [...c.days7.filter((d) => d.dateISO !== dateISO), { dateISO, weekdayShort: '', shortDate: '', meals: [], waterMl: 0, coachDayComment: comment }],
-            }
-          : c
-      ),
+      rosterClients: withClientOverlay(prev, clientId).map((c) => {
+        if (c.id !== clientId) return c;
+        const existingDay = c.days7.find((d) => d.dateISO === dateISO);
+        const updatedDay = {
+          ...(existingDay ?? { dateISO, weekdayShort: '', shortDate: '', meals: [], waterMl: 0 }),
+          coachDayComment: comment,
+        };
+        return {
+          ...c,
+          days7: [...c.days7.filter((d) => d.dateISO !== dateISO), updatedDay],
+        };
+      }),
     }));
     showToast('Saved dietitian feedback for day');
   };
@@ -1952,7 +1972,7 @@ export function CoachDashboardPage() {
       <div className="w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col">
         {/* Sticky App Header (hidden when Plans or Profile sub-pages render their own contextual back header) */}
         {!hideChromeForSubPage && (
-          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
+          <header className="sticky top-0 z-20 bg-surface-page/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2 border-b border-outline-variant/70">
             <div className="flex items-center gap-2.5 min-w-0">
               <CalothrixLogo className="w-8 h-8 shrink-0 lg:hidden" />
               <div className="flex flex-col min-w-0">
@@ -2000,7 +2020,7 @@ export function CoachDashboardPage() {
         {/* CLIENTS TAB (COACH HUB - Screen 1) */}
         {activeTab === 'clients' && (
           <main
-            className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-4 ${
+            className={`flex-1 px-4 sm:px-5 lg:px-8 pt-4 flex flex-col gap-4 ${
               filteredClients.length === 0
                 ? 'pb-0'
                 : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-10'
@@ -2113,7 +2133,7 @@ export function CoachDashboardPage() {
                   role="tab"
                   aria-selected={statusFilter === 'all'}
                   onClick={() => setStatusFilter('all')}
-                  className={`min-h-9 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                  className={`min-h-10 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
                     statusFilter === 'all'
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
@@ -2126,7 +2146,7 @@ export function CoachDashboardPage() {
                   role="tab"
                   aria-selected={statusFilter === 'review'}
                   onClick={() => setStatusFilter('review')}
-                  className={`min-h-9 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                  className={`min-h-10 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
                     statusFilter === 'review'
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
@@ -2139,7 +2159,7 @@ export function CoachDashboardPage() {
                   role="tab"
                   aria-selected={statusFilter === 'ontrack'}
                   onClick={() => setStatusFilter('ontrack')}
-                  className={`min-h-9 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                  className={`min-h-10 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
                     statusFilter === 'ontrack'
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
@@ -2153,7 +2173,7 @@ export function CoachDashboardPage() {
                     role="tab"
                     aria-selected={statusFilter === 'rest'}
                     onClick={() => setStatusFilter('rest')}
-                    className={`min-h-9 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                    className={`min-h-10 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
                       statusFilter === 'rest'
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
@@ -2170,7 +2190,7 @@ export function CoachDashboardPage() {
               aria-label="Client roster"
               className={`flex flex-col gap-2.5 ${filteredClients.length === 0 ? 'flex-1' : ''}`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-title text-[15px] font-semibold text-on-surface">
                   Today&apos;s Roster
                 </h2>
@@ -2264,7 +2284,7 @@ export function CoachDashboardPage() {
         {/* CHECK-INS TAB */}
         {activeTab === 'checkins' && (
           <main
-            className={`flex-1 px-5 lg:px-8 pt-4 flex flex-col gap-5 ${
+            className={`flex-1 px-4 sm:px-5 lg:px-8 pt-4 flex flex-col gap-5 ${
               allClients.length === 0
                 ? 'pb-0'
                 : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-10'
@@ -2278,7 +2298,7 @@ export function CoachDashboardPage() {
                 <button
                   type="button"
                   onClick={handleUndoDeclinedRequest}
-                  className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-primary hover:bg-surface-container shrink-0"
+                  className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-primary hover:bg-surface-container shrink-0"
                 >
                   Undo
                 </button>
@@ -2293,7 +2313,7 @@ export function CoachDashboardPage() {
                 <button
                   type="button"
                   onClick={handleUndoReviewed}
-                  className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-primary hover:bg-surface-container shrink-0"
+                  className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-primary hover:bg-surface-container shrink-0"
                 >
                   Undo
                 </button>
@@ -2302,7 +2322,7 @@ export function CoachDashboardPage() {
 
             {/* Incoming Client Requests */}
             <section className="flex flex-col gap-2.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-title text-[15px] font-semibold text-on-surface">
                   Client Requests ({pendingRequests.length})
                 </h2>
@@ -2342,7 +2362,7 @@ export function CoachDashboardPage() {
                     onScroll={pendingRequests.length > 1 ? handleRequestsScroll : undefined}
                     className={
                       pendingRequests.length > 1
-                        ? 'flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 -mx-5 px-5 lg:mx-0 lg:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-px-5 lg:scroll-px-0'
+                        ? 'flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 -mx-4 px-4 sm:-mx-5 sm:px-5 lg:mx-0 lg:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-px-4 sm:scroll-px-5 lg:scroll-px-0'
                         : 'flex flex-col'
                     }
                   >
@@ -2453,7 +2473,7 @@ export function CoachDashboardPage() {
                 allClients.length === 0 ? 'flex-1' : ''
               }`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-title text-[15px] font-semibold text-on-surface">
                   Needs Check-in ({rosterMetrics.review})
                 </h2>
@@ -2589,7 +2609,7 @@ export function CoachDashboardPage() {
             {/* Recent Progress & PR Feed */}
             {allClients.length > 0 && (
               <section className="flex flex-col gap-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-title text-[15px] font-semibold text-on-surface">
                     Recent Progress &amp; PRs
                   </h2>
@@ -2696,6 +2716,7 @@ export function CoachDashboardPage() {
             onSignOut={() => {
               void flushCoachWorkspace().then(() => signOut());
             }}
+            onDeleteAccount={deleteAccount}
             onShowToast={showToast}
           />
         )}
@@ -2781,7 +2802,7 @@ function CoachBottomNav({
   return (
     <nav
       aria-label="Trainer navigation"
-      className="lg:hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-full max-w-md z-20 px-5 pointer-events-none"
+      className="lg:hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-full max-w-md z-20 px-4 sm:px-5 pointer-events-none"
     >
       <div className="pointer-events-auto relative grid grid-cols-5 items-center p-1.5 rounded-full bg-surface/95 backdrop-blur-md border border-outline-variant shadow-[0_8px_24px_rgba(17,24,39,0.08)]">
         <button

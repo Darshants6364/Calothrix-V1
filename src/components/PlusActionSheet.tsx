@@ -9,7 +9,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { QuickActionMode } from '../types/calothrix';
 import { CalothrixLogo } from './Icons';
 
@@ -31,6 +31,11 @@ export function PlusActionSheet() {
     return () => document.removeEventListener('keydown', handleEsc);
   }, [plusSheetOpen, setPlusSheetOpen]);
 
+  useAndroidBackHandler(plusSheetOpen, () => {
+    setPlusSheetOpen(false);
+    return true;
+  });
+
   if (!plusSheetOpen) return null;
 
   const handleQuickAction = (mode: QuickActionMode, title: string) => {
@@ -43,15 +48,15 @@ export function PlusActionSheet() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="plus-modal-brand"
-      className="fixed inset-0 z-40 bg-black/40 flex items-end lg:items-center justify-center transition-opacity duration-150"
+      className="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center sm:p-4 transition-opacity duration-150"
       onClick={() => setPlusSheetOpen(false)}
     >
       <div
-        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-surface px-5 sm:px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 sm:gap-5 border border-outline-variant shadow-[0_-12px_36px_rgba(20,22,25,0.14)]"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface px-5 sm:px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 sm:gap-5 border border-outline-variant shadow-[0_-12px_36px_rgba(20,22,25,0.14)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-col items-center gap-2 relative">
-          <span aria-hidden="true" className="w-10 h-1 rounded-full bg-surface-container-highest lg:hidden" />
+          <span aria-hidden="true" className="w-10 h-1 rounded-full bg-surface-container-highest sm:hidden" />
           <div className="flex items-center justify-center gap-2.5 pt-1">
             <CalothrixLogo className="w-8 h-8" />
             <span

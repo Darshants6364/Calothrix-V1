@@ -353,7 +353,7 @@ export function CoachMessagesView({
               <button
                 type="button"
                 onClick={() => onViewPlan({ tab: entry.targetTab ?? 'recipes' })}
-                className="px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container inline-flex items-center justify-center"
               >
                 {entry.actionLabel}
               </button>
@@ -414,7 +414,7 @@ export function CoachMessagesView({
               onClick={() =>
                 onViewPlan({ tab: 'workouts', dayIndex: entry.targetDayIndex })
               }
-              className="px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container inline-flex items-center justify-center"
             >
               {entry.actionLabel ?? 'Open'}
             </button>
@@ -533,7 +533,7 @@ export function CoachMessagesView({
             <button
               type="button"
               onClick={() => onViewPlan()}
-              className="px-3 py-1.5 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container-low"
+              className="min-h-10 px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container-low inline-flex items-center justify-center"
             >
               View Plan
             </button>
@@ -552,7 +552,7 @@ export function CoachMessagesView({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setFilter(btn.id)}
-                  className={`px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 ${
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 inline-flex items-center ${
                     isSelected
                       ? 'bg-primary text-on-primary'
                       : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -623,7 +623,7 @@ export function CoachMessagesView({
                 type="button"
                 disabled={sending}
                 onClick={() => appendUserMessage(text)}
-                className="px-3 py-1.5 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container disabled:opacity-60"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container inline-flex items-center disabled:opacity-60"
               >
                 {text}
               </button>

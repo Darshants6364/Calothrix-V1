@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import {
   flOzToMl,
   formatWeightValue,
@@ -58,6 +58,11 @@ export function ProfileGoalsModal() {
     return () => window.removeEventListener('keydown', onEsc);
   }, [profileOpen, setProfileOpen]);
 
+  useAndroidBackHandler(profileOpen, () => {
+    setProfileOpen(false);
+    return true;
+  });
+
   if (!profileOpen) return null;
 
   const handleSave = (e: React.FormEvent) => {
@@ -77,7 +82,7 @@ export function ProfileGoalsModal() {
       carbs: Math.max(20, Number(carbs) || 220),
       fat: Math.max(15, Number(fat) || 70),
       weightGoalKg:
-        parsedGoalKg !== null && parsedGoalKg >= 30
+        parsedGoalKg !== null && parsedGoalKg >= 20
           ? Number(parsedGoalKg.toFixed(1))
           : null,
       waterGoalMl: nextWaterMl,
@@ -91,15 +96,15 @@ export function ProfileGoalsModal() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="profile-goals-title"
-      className="fixed inset-0 z-40 bg-black/50 flex items-end lg:items-center justify-center p-0 lg:p-4"
+      className="fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={() => setProfileOpen(false)}
     >
       <div
-        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-surface p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-5 border border-outline-variant"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-5 border border-outline-variant"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <h2 id="profile-goals-title" className="font-headline text-xl font-bold text-on-surface">
               Daily Targets
             </h2>
@@ -198,7 +203,7 @@ export function ProfileGoalsModal() {
 
           <button
             type="submit"
-            className="w-full py-3 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all"
+            className="w-full min-h-12 py-3 rounded-full bg-primary text-on-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-secondary active:scale-[0.98] transition-all"
           >
             Save targets
           </button>
