@@ -1782,9 +1782,13 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       }
     }
     if (page === 'outdoor') {
-      if (options?.returnTo) {
+      if (
+        options?.returnTo &&
+        options.returnTo !== 'outdoor' &&
+        options.returnTo !== 'outdoor-history'
+      ) {
         setOutdoorReturnPage(options.returnTo);
-      } else if (activePage !== 'outdoor') {
+      } else if (activePage !== 'outdoor' && activePage !== 'outdoor-history') {
         setOutdoorReturnPage(activePage);
       }
     }
@@ -4099,100 +4103,142 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     mealReturnPage,
   };
 
+  const performInAppBack = useCallback((): boolean => {
+    const s = backStateRef.current;
+    if (s.isPasswordRecovery) {
+      setIsPasswordRecovery(false);
+      return true;
+    }
+    if (s.pendingTrainerConsent) {
+      return true;
+    }
+    if (s.plusSheetOpen) {
+      setPlusSheetOpen(false);
+      return true;
+    }
+    for (let i = backHandlersRef.current.length - 1; i >= 0; i -= 1) {
+      if (backHandlersRef.current[i]()) {
+        return true;
+      }
+    }
+    if (s.proModalOpen) {
+      setProModalOpen(false);
+      return true;
+    }
+    if (s.profileOpen) {
+      setProfileOpen(false);
+      return true;
+    }
+    if (!s.isAuthenticated) {
+      if (s.authStep === 'login' || s.authStep === 'signup' || s.authStep === 'trainer-login') {
+        setAuthStep('welcome');
+        return true;
+      }
+      if (s.authStep === 'trainer-signup' || s.authStep === 'trainer-create-account') {
+        setAuthStep('trainer-login');
+        return true;
+      }
+      if (s.authStep.startsWith('trainer-onboarding-')) {
+        setAuthStep('trainer-signup');
+        return true;
+      }
+      if (s.authStep.startsWith('onboarding-')) {
+        setAuthStep('signup');
+        return true;
+      }
+      return false;
+    }
+    if (s.activePage === 'today' && s.todayTrainerOpen) {
+      setTodayTrainerOpen(false);
+      return true;
+    }
+    if (s.activePage === 'workout' && s.workoutSubView !== 'setup') {
+      setWorkoutSubView('setup');
+      return true;
+    }
+    if (s.activePage === 'add-food') {
+      setActivePage(s.mealReturnPage);
+      return true;
+    }
+    if (s.activePage === 'activity') {
+      setActivePage(s.activityReturnPage);
+      return true;
+    }
+    if (s.activePage === 'nutrition') {
+      setActivePage(s.nutritionReturnPage);
+      return true;
+    }
+    if (s.activePage === 'weight') {
+      setActivePage(s.weightReturnPage);
+      return true;
+    }
+    if (s.activePage === 'log-weight') {
+      setActivePage(s.logWeightReturnPage);
+      return true;
+    }
+    if (s.activePage === 'outdoor') {
+      const safeReturn =
+        s.outdoorReturnPage === 'outdoor' || s.outdoorReturnPage === 'outdoor-history'
+          ? 'today'
+          : s.outdoorReturnPage;
+      setActivePage(safeReturn);
+      return true;
+    }
+    if (s.activePage === 'outdoor-history') {
+      setActivePage('outdoor');
+      return true;
+    }
+    if (s.activePage !== 'today') {
+      setActivePage('today');
+      return true;
+    }
+    return false;
+  }, []);
+
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const listener = CapacitorApp.addListener('backButton', () => {
-      const s = backStateRef.current;
-      if (s.isPasswordRecovery) {
-        setIsPasswordRecovery(false);
-        return;
-      }
-      if (s.pendingTrainerConsent) {
-        return;
-      }
-      if (s.plusSheetOpen) {
-        setPlusSheetOpen(false);
-        return;
-      }
-      for (let i = backHandlersRef.current.length - 1; i >= 0; i -= 1) {
-        if (backHandlersRef.current[i]()) {
-          return;
-        }
-      }
-      if (s.proModalOpen) {
-        setProModalOpen(false);
-        return;
-      }
-      if (s.profileOpen) {
-        setProfileOpen(false);
-        return;
-      }
-      if (!s.isAuthenticated) {
-        if (s.authStep === 'login' || s.authStep === 'signup' || s.authStep === 'trainer-login') {
-          setAuthStep('welcome');
-          return;
-        }
-        if (s.authStep === 'trainer-signup' || s.authStep === 'trainer-create-account') {
-          setAuthStep('trainer-login');
-          return;
-        }
-        if (s.authStep.startsWith('trainer-onboarding-')) {
-          setAuthStep('trainer-signup');
-          return;
-        }
-        if (s.authStep.startsWith('onboarding-')) {
-          setAuthStep('signup');
-          return;
-        }
+      if (!performInAppBack()) {
         void CapacitorApp.exitApp();
-        return;
       }
-      if (s.activePage === 'today' && s.todayTrainerOpen) {
-        setTodayTrainerOpen(false);
-        return;
-      }
-      if (s.activePage === 'workout' && s.workoutSubView !== 'setup') {
-        setWorkoutSubView('setup');
-        return;
-      }
-      if (s.activePage === 'add-food') {
-        setActivePage(s.mealReturnPage);
-        return;
-      }
-      if (s.activePage === 'activity') {
-        setActivePage(s.activityReturnPage);
-        return;
-      }
-      if (s.activePage === 'nutrition') {
-        setActivePage(s.nutritionReturnPage);
-        return;
-      }
-      if (s.activePage === 'weight') {
-        setActivePage(s.weightReturnPage);
-        return;
-      }
-      if (s.activePage === 'log-weight') {
-        setActivePage(s.logWeightReturnPage);
-        return;
-      }
-      if (s.activePage === 'outdoor') {
-        setActivePage(s.outdoorReturnPage);
-        return;
-      }
-      if (s.activePage === 'outdoor-history') {
-        setActivePage('outdoor');
-        return;
-      }
-      if (s.activePage !== 'today') {
-        setActivePage('today');
-        return;
-      }
-      void CapacitorApp.exitApp();
     });
     return () => {
       void listener.then((h) => h.remove()).catch(() => {});
     };
-  }, []);
+  }, [performInAppBack]);
+
+  const isAtBackRoot =
+    !isPasswordRecovery &&
+    !plusSheetOpen &&
+    !proModalOpen &&
+    !profileOpen &&
+    (!isAuthenticated
+      ? authStep === 'welcome'
+      : activePage === 'today' && !todayTrainerOpen);
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform() || typeof window === 'undefined') return;
+    if (!authReady || isOAuthReturning || isAtBackRoot) return;
+    if (hasOAuthCallbackParams(window.location.search, window.location.hash)) return;
+    try {
+      const state = window.history.state as { calothrixNavGuard?: boolean } | null;
+      if (!state?.calothrixNavGuard) {
+        window.history.pushState({ calothrixNavGuard: true }, '');
+      }
+    } catch {
+      // Ignore sandboxed history restrictions
+    }
+  }, [authReady, isOAuthReturning, isAtBackRoot, activePage, workoutSubView, authStep]);
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform() || typeof window === 'undefined') return;
+    const onPopState = () => {
+      if (hasOAuthCallbackParams(window.location.search, window.location.hash)) return;
+      performInAppBack();
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [performInAppBack]);
 
   const oauth = async (
     provider: 'Google' | 'Apple',

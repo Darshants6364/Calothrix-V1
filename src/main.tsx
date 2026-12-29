@@ -3,7 +3,14 @@ import App from './App.tsx';
 import './index.css';
 
 if (typeof window !== 'undefined') {
-  (window as Window & { gm_authFailure?: () => void }).gm_authFailure = () => {
+  const win = window as Window & { gm_authFailure?: () => void };
+  const prevAuthFailure = win.gm_authFailure;
+  win.gm_authFailure = () => {
+    try {
+      prevAuthFailure?.();
+    } catch {
+      // ignore pre-existing handler error
+    }
     window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
   };
   const origError = console.error;

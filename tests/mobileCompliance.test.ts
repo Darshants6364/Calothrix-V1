@@ -87,14 +87,26 @@ test('Outdoor Activity tracker (Walking/Jogging/Running), Google Maps GPS, Timel
   assert.match(outdoorCode, /Running/);
   assert.ok(!outdoorCode.includes('GPS Ready'), 'GPS Ready header badge must be removed');
   assert.match(outdoorCode, /navigateTo\('outdoor-history'\)/);
+  assert.match(outdoorCode, /safeOutdoorReturnPage/);
+  assert.match(outdoorCode, /h-\[320px\]/);
   assert.match(liveMapCode, /@vis\.gl\/react-google-maps/);
   assert.match(liveMapCode, /gmp_mcp_codeassist_v1_aistudio/);
+  assert.match(liveMapCode, /absolute inset-0/);
+  assert.match(liveMapCode, /Zoom in map/);
+  assert.match(liveMapCode, /Zoom out map/);
+  assert.match(liveMapCode, /gmp-quota-exceeded/);
   assert.match(historyCode, /Activity Timeline/);
   assert.match(historyCode, /ShareOutdoorModal/);
   assert.match(historyCode, /useAndroidBackHandler/);
   assert.match(shareOutdoorCode, /navigator\.share/);
   assert.match(outdoorCode, /useAndroidBackHandler/);
   assert.match(hiitCode, /useAndroidBackHandler/);
+
+  const mainCode = readProjectFile('src/main.tsx');
+  const contextCode = readProjectFile('src/context/CalothrixContext.tsx');
+  assert.match(mainCode, /prevAuthFailure/);
+  assert.match(contextCode, /activePage !== 'outdoor' && activePage !== 'outdoor-history'/);
+  assert.match(contextCode, /addEventListener\('popstate'/);
 
   for (const code of [outdoorCode, historyCode, shareOutdoorCode, hiitCode]) {
     assert.ok(!code.includes('window.confirm') && !code.includes('window.alert') && !code.includes('window.open'));

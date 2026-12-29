@@ -291,6 +291,11 @@ export function OutdoorActivityPage() {
     }
   }, [stopGpsWatch]);
 
+  const safeOutdoorReturnPage =
+    outdoorReturnPage === 'outdoor' || outdoorReturnPage === 'outdoor-history'
+      ? 'today'
+      : outdoorReturnPage;
+
   const handleBackRequest = useCallback(() => {
     if (shareSession) {
       setShareSession(null);
@@ -309,7 +314,7 @@ export function OutdoorActivityPage() {
       return true;
     }
     stopGpsWatch();
-    navigateTo(outdoorReturnPage);
+    navigateTo(safeOutdoorReturnPage);
     return true;
   }, [
     shareSession,
@@ -319,7 +324,7 @@ export function OutdoorActivityPage() {
     elapsedSeconds,
     stopGpsWatch,
     navigateTo,
-    outdoorReturnPage,
+    safeOutdoorReturnPage,
   ]);
 
   useAndroidBackHandler(true, handleBackRequest);
@@ -538,7 +543,7 @@ export function OutdoorActivityPage() {
           {/* Live Google Maps Route Card */}
           <section
             aria-label="Live route map"
-            className="relative rounded-[20px] overflow-hidden bg-[#0C0D10] border border-[#2C3038] min-h-[260px] sm:min-h-[310px] flex-1 flex flex-col"
+            className="relative rounded-[20px] overflow-hidden bg-[#0C0D10] border border-[#2C3038] h-[320px] sm:h-[360px] min-h-[300px] lg:min-h-[380px] lg:flex-1"
           >
             <OutdoorLiveMap
               activityType={selectedActivity}
@@ -791,7 +796,7 @@ export function OutdoorActivityPage() {
                   const target = confirmLeaveTarget;
                   setConfirmLeaveTarget(null);
                   resetSessionState();
-                  navigateTo(target === 'history' ? 'outdoor-history' : outdoorReturnPage);
+                  navigateTo(target === 'history' ? 'outdoor-history' : safeOutdoorReturnPage);
                 }}
                 className="min-h-12 rounded-full border border-[#2C3038] bg-[#202328] text-white font-label text-sm font-semibold"
               >
@@ -804,7 +809,7 @@ export function OutdoorActivityPage() {
                   setConfirmLeaveTarget(null);
                   handleFinish();
                   setJustFinishedSession(null);
-                  navigateTo(target === 'history' ? 'outdoor-history' : outdoorReturnPage);
+                  navigateTo(target === 'history' ? 'outdoor-history' : safeOutdoorReturnPage);
                 }}
                 className="min-h-12 rounded-full bg-[#C2E846] text-[#121316] font-label text-sm font-bold"
               >
