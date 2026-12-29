@@ -12,6 +12,9 @@ const config: CapacitorConfig = {
       style: 'LIGHT',
     },
   },
+  android: {
+    useLegacyBridge: true,
+  },
 };
 
 export default config;

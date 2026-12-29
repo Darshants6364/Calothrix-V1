@@ -9,5 +9,8 @@
 			"initialViewportFitValueHint": "cover",
 			"style": "LIGHT"
 		}
+	},
+	"android": {
+		"useLegacyBridge": true
 	}
 }

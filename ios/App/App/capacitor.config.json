@@ -10,8 +10,13 @@
 			"style": "LIGHT"
 		}
 	},
+	"android": {
+		"useLegacyBridge": true
+	},
 	"packageClassList": [
+		"BackgroundGeolocation",
 		"AppPlugin",
-		"CAPBrowserPlugin"
+		"CAPBrowserPlugin",
+		"GeolocationPlugin"
 	]
 }

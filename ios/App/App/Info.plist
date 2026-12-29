@@ -32,6 +32,12 @@
 	<string>Calothrix saves progress photos and meal cards you choose to export to your photo library.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Calothrix uses your location while tracking to map your route and calculate real-time distance, speed, and calories burned during walks, jogs, and runs.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Calothrix needs background location access to keep tracking your walk, jog, or run accurately even when your screen is locked or the app runs in the background.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

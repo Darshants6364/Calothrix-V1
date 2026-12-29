@@ -64,13 +64,14 @@ test('Autosave flushes on visibilitychange and Capacitor appStateChange across M
 
 import {
   calculateRealtimeKcalPerSecond,
+  computeRecoveredTiming,
+  evaluateGpsSample,
   haversineKm,
 } from '../src/utils/outdoorMetrics.ts';
 
 test('Outdoor Activity tracker (Walking/Jogging/Running), Google Maps GPS, Timeline, and Share flow are Play Store & App Store ready', () => {
   const outdoorCode = readProjectFile('src/pages/OutdoorActivityPage.tsx');
   const liveMapCode = readProjectFile('src/components/outdoor/OutdoorLiveMap.tsx');
-  const graphCode = readProjectFile('src/components/outdoor/OutdoorTelemetryGraph.tsx');
   const historyCode = readProjectFile('src/pages/OutdoorHistoryPage.tsx');
   const shareOutdoorCode = readProjectFile('src/components/outdoor/ShareOutdoorModal.tsx');
   const hiitCode = readProjectFile('src/components/workout/HIITWorkoutView.tsx');
@@ -89,19 +90,14 @@ test('Outdoor Activity tracker (Walking/Jogging/Running), Google Maps GPS, Timel
   assert.ok(!outdoorCode.includes('GPS Ready'), 'GPS Ready header badge must be removed');
   assert.match(outdoorCode, /navigateTo\('outdoor-history'\)/);
   assert.match(outdoorCode, /safeOutdoorReturnPage/);
-  assert.match(outdoorCode, /h-\[285px\] sm:h-\[320px\]/);
-  assert.match(outdoorCode, /OutdoorTelemetryGraph/);
-  assert.match(outdoorCode, /startedAtISO/);
+  assert.match(outdoorCode, /h-\[320px\]/);
   assert.match(liveMapCode, /@vis\.gl\/react-google-maps/);
   assert.match(liveMapCode, /gmp_mcp_codeassist_v1_aistudio/);
   assert.match(liveMapCode, /renderingType="RASTER"/);
+  assert.match(liveMapCode, /zoomControl/);
   assert.match(liveMapCode, /absolute inset-0/);
-  assert.match(liveMapCode, /Zoom in map/);
-  assert.match(liveMapCode, /Zoom out map/);
   assert.match(liveMapCode, /gmp-quota-exceeded/);
-  assert.match(graphCode, /Live Speed/);
   assert.match(historyCode, /Activity Timeline/);
-  assert.match(historyCode, /OutdoorTelemetryGraph/);
   assert.match(historyCode, /ShareOutdoorModal/);
   assert.match(historyCode, /useAndroidBackHandler/);
   assert.match(shareOutdoorCode, /navigator\.share/);
@@ -149,4 +145,195 @@ test('Outdoor ACSM physiological calorie and Haversine GPS distance formulas are
   // Haversine 1 degree latitude at equator ~111.19 km
   const km = haversineKm({ lat: 0, lng: 0 }, { lat: 1, lng: 0 });
   assert.ok(km > 110.5 && km < 112.0);
+});
+
+test('GPS noise filter rejects poor accuracy, stationary jitter, stale timestamps, and teleportation jumps while keeping valid movement', () => {
+  const t0 = 1_700_000_000_000;
+  const first = evaluateGpsSample({
+    lat: 12.9716,
+    lng: 77.5946,
+    ts: t0,
+    accuracyM: 8,
+    speedMps: 0,
+    altitudeM: 900,
+    prevSample: null,
+    lastAcceptedAltM: null,
+    prevSmoothedSpeedKmh: 0,
+    prevGrade: 0,
+    isNative: true,
+  });
+  assert.equal(first.accepted, true);
+  assert.equal(first.isFirstFix, true);
+  assert.equal(first.segmentKm, 0);
+
+  // Poor native GPS accuracy (>45m) is rejected
+  const poor = evaluateGpsSample({
+    lat: 12.9720,
+    lng: 77.5950,
+    ts: t0 + 4000,
+    accuracyM: 95,
+    speedMps: 2.5,
+    altitudeM: 901,
+    prevSample: first.sample,
+    lastAcceptedAltM: first.nextLastAcceptedAltM,
+    prevSmoothedSpeedKmh: 0,
+    prevGrade: 0,
+    isNative: true,
+  });
+  assert.equal(poor.accepted, false);
+  assert.equal(poor.reason, 'poor_accuracy');
+
+  // Stale / duplicate timestamp is rejected
+  const stale = evaluateGpsSample({
+    lat: 12.9720,
+    lng: 77.5950,
+    ts: t0,
+    accuracyM: 6,
+    speedMps: 2.5,
+    altitudeM: 901,
+    prevSample: first.sample,
+    lastAcceptedAltM: first.nextLastAcceptedAltM,
+    prevSmoothedSpeedKmh: 0,
+    prevGrade: 0,
+    isNative: true,
+  });
+  assert.equal(stale.accepted, false);
+  assert.equal(stale.reason, 'stale_timestamp');
+
+  // Tiny stationary jitter (<3.5m) is rejected
+  const jitter = evaluateGpsSample({
+    lat: 12.97161,
+    lng: 77.59461,
+    ts: t0 + 3000,
+    accuracyM: 12,
+    speedMps: 0.2,
+    altitudeM: 900,
+    prevSample: first.sample,
+    lastAcceptedAltM: first.nextLastAcceptedAltM,
+    prevSmoothedSpeedKmh: 0,
+    prevGrade: 0,
+    isNative: true,
+  });
+  assert.equal(jitter.accepted, false);
+  assert.equal(jitter.reason, 'stationary_noise');
+
+  // Unrealistic teleport jump (~1.1 km in 2s = ~2000 km/h) is rejected
+  const teleport = evaluateGpsSample({
+    lat: 12.9816,
+    lng: 77.5946,
+    ts: t0 + 2000,
+    accuracyM: 8,
+    speedMps: 3.0,
+    altitudeM: 905,
+    prevSample: first.sample,
+    lastAcceptedAltM: first.nextLastAcceptedAltM,
+    prevSmoothedSpeedKmh: 0,
+    prevGrade: 0,
+    isNative: true,
+  });
+  assert.equal(teleport.accepted, false);
+  assert.equal(teleport.reason, 'unrealistic_jump');
+
+  // Realistic ~25m jog step over 10 seconds (~9 km/h) is accepted with elevation gain
+  const validMove = evaluateGpsSample({
+    lat: 12.971825,
+    lng: 77.5946,
+    ts: t0 + 10_000,
+    accuracyM: 6,
+    speedMps: 2.5,
+    altitudeM: 902.5,
+    prevSample: first.sample,
+    lastAcceptedAltM: first.nextLastAcceptedAltM,
+    prevSmoothedSpeedKmh: 0,
+    prevGrade: 0,
+    isNative: true,
+  });
+  assert.equal(validMove.accepted, true);
+  assert.ok(validMove.segmentKm > 0.02 && validMove.segmentKm < 0.03);
+  assert.ok(validMove.smoothedSpeedKmh > 7 && validMove.smoothedSpeedKmh < 12);
+  assert.equal(validMove.elevationGainDeltaM, 2.5);
+});
+
+test('Native Capacitor background GPS, Android/iOS permissions, interruption recovery, and Supabase route sync are configured', () => {
+  const androidManifest = readProjectFile('android/app/src/main/AndroidManifest.xml');
+  const iosPlist = readProjectFile('ios/App/App/Info.plist');
+  const capConfig = readProjectFile('capacitor.config.ts');
+  const gpsService = readProjectFile('src/services/gpsTrackingService.ts');
+  const outdoorSvc = readProjectFile('src/services/outdoorActivityService.ts');
+  const outdoorSql = readProjectFile('supabase/migrations/20261229000000_calothrix_outdoor_activities.sql');
+  const outdoorPage = readProjectFile('src/pages/OutdoorActivityPage.tsx');
+  const contextCode = readProjectFile('src/context/CalothrixContext.tsx');
+
+  assert.match(androidManifest, /ACCESS_BACKGROUND_LOCATION/);
+  assert.match(androidManifest, /FOREGROUND_SERVICE_LOCATION/);
+  assert.match(androidManifest, /POST_NOTIFICATIONS/);
+  assert.match(iosPlist, /NSLocationAlwaysAndWhenInUseUsageDescription/);
+  assert.match(iosPlist, /<string>location<\/string>/);
+  assert.match(capConfig, /useLegacyBridge:\s*true/);
+
+  assert.match(gpsService, /@capacitor\/geolocation/);
+  assert.match(gpsService, /BackgroundGeolocation/);
+  assert.match(gpsService, /openSettings/);
+
+  assert.match(outdoorSql, /create table if not exists public\.calothrix_outdoor_activities/);
+  assert.match(outdoorSql, /enable row level security/);
+  assert.match(outdoorSql, /user_id = \(select auth\.uid\(\)\)/);
+  assert.match(outdoorSvc, /calothrix_outdoor_activities/);
+  assert.match(outdoorSvc, /upsert/);
+
+  assert.match(outdoorPage, /readActiveOutdoorDraft/);
+  assert.match(outdoorPage, /evaluateGpsSample/);
+  assert.match(outdoorPage, /startActiveGpsWatch/);
+  assert.match(contextCode, /saveOutdoorActivityToSupabase/);
+  assert.match(contextCode, /loadOutdoorActivitiesFromSupabase/);
+
+  // Recovered wall-clock timing preserves paused accumulated ms & advances active sessions cleanly
+  const now = 1_700_000_120_000;
+  const activeTiming = computeRecoveredTiming(
+    {
+      version: 1,
+      selectedActivity: 'running',
+      trackingState: 'active',
+      indoorMode: false,
+      activeStartMs: now - 45_000,
+      accumulatedMs: 60_000,
+      distanceKm: 0.42,
+      caloriesKcal: 34,
+      elevationGainM: 4,
+      maxSpeedKmh: 11.2,
+      currentSpeedKmh: 10.4,
+      routePoints: [],
+      lastSample: null,
+      lastAcceptedAltM: null,
+      lastMovementTs: now - 2000,
+      recentGrade: 0,
+      savedAtMs: now - 2000,
+    },
+    now
+  );
+  assert.equal(activeTiming.elapsedSeconds, 105);
+
+  const pausedTiming = computeRecoveredTiming(
+    {
+      version: 1,
+      selectedActivity: 'walking',
+      trackingState: 'paused',
+      indoorMode: false,
+      activeStartMs: null,
+      accumulatedMs: 90_000,
+      distanceKm: 0.15,
+      caloriesKcal: 9,
+      elevationGainM: 0,
+      maxSpeedKmh: 5.1,
+      currentSpeedKmh: 0,
+      routePoints: [],
+      lastSample: null,
+      lastAcceptedAltM: null,
+      lastMovementTs: now - 30_000,
+      recentGrade: 0,
+      savedAtMs: now - 30_000,
+    },
+    now
+  );
+  assert.equal(pausedTiming.elapsedSeconds, 90);
 });

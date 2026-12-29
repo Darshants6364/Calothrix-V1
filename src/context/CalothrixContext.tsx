@@ -1,5 +1,11 @@
 import { rememberOnboarding, restoreOnboarding, clearOnboarding } from '../services/pendingOnboarding';
 import { backend, clearMediaCache, supabase, errorText, flushState, getNetwork, loadState, saveState, sendMessage, unpackMedia, uploadPrivate, useRemoteList } from '../services/supabase';
+import {
+  flushPendingOutdoorActivities,
+  loadOutdoorActivitiesFromSupabase,
+  mergeOutdoorActivitySessions,
+  saveOutdoorActivityToSupabase,
+} from '../services/outdoorActivityService';
 import { encodeActivityMessage, isUuid, type ActivityEventPayload } from '../utils/activityFeed';
 import { formatShortDateNoComma, formatWeight, getWeightUnit } from '../utils/units';
 import { safeRandomUUID } from '../utils/uuid';
@@ -1676,6 +1682,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     const syncNow = () => {
       window.clearTimeout(timer);
       void saveState(savingUserId, 'client', latestClientStoreRef.current).catch((error) => setToastMessage(errorText(error)));
+      void flushPendingOutdoorActivities(savingUserId);
     };
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') syncNow();
@@ -2859,7 +2866,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
       return {
         ...prev,
-        outdoorSessions: [session, ...(prev.outdoorSessions ?? [])],
+        outdoorSessions: [
+          session,
+          ...(prev.outdoorSessions ?? []).filter((existing) => existing.id !== session.id),
+        ],
         workoutMinutesByDate: {
           ...(prev.workoutMinutesByDate ?? {}),
           [targetISO]: prevMins + mins,
@@ -2879,6 +2889,11 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         todayExercises: nextExercises,
       };
     });
+
+    const activeUid = currentId.current || userId;
+    if (activeUid) {
+      void saveOutdoorActivityToSupabase(activeUid, session);
+    }
 
     notifyLinkedCoach(
       {
@@ -3081,8 +3096,15 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
           ? hydratedSavedHandle
           : `@${resolvedHydratedName.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`;
 
+    await flushPendingOutdoorActivities(user.id).catch(() => {});
+    const remoteOutdoorSessions = await loadOutdoorActivitiesFromSupabase(user.id).catch(() => null);
+    const mergedOutdoorSessions = remoteOutdoorSessions
+      ? mergeOutdoorActivitySessions(remoteOutdoorSessions, hydratedBase.outdoorSessions ?? [])
+      : (hydratedBase.outdoorSessions ?? []);
+
       const next: CalothrixStoreState = {
       ...hydratedBase,
+      outdoorSessions: mergedOutdoorSessions,
       userProfile: {
         ...hydratedBase.userProfile!,
         email: hydratedBase.userProfile?.email || email,
