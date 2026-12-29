@@ -315,6 +315,13 @@ export interface OutdoorLatLng {
   lng: number;
 }
 
+export interface OutdoorTelemetrySample {
+  elapsedSec: number;
+  distanceKm: number;
+  speedKmh: number;
+  elevationM?: number;
+}
+
 export interface OutdoorActivitySession {
   id: string;
   dateISO: string;
@@ -324,8 +331,11 @@ export interface OutdoorActivitySession {
   avgSpeedKmh: number;
   maxSpeedKmh?: number;
   elevationGainM?: number;
+  stepsEstimate?: number;
   caloriesBurned: number;
   gpsMode: 'gps' | 'indoor' | 'simulated';
   routePoints?: OutdoorLatLng[];
+  telemetrySamples?: OutdoorTelemetrySample[];
+  startedAtISO?: string;
   completedAtISO: string;
 }

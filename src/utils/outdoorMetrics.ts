@@ -1,4 +1,8 @@
-import type { OutdoorActivityType, OutdoorLatLng } from '../types/calothrix';
+import type {
+  OutdoorActivityType,
+  OutdoorLatLng,
+  OutdoorTelemetrySample,
+} from '../types/calothrix';
 import { kmToMiles } from './units';
 
 export const ACTIVITY_PROFILES: Record<
@@ -7,6 +11,7 @@ export const ACTIVITY_PROFILES: Record<
     label: string;
     speedKmh: number;
     met: number;
+    stepsPerKm: number;
     accentColor: string;
     routeName: string;
   }
@@ -15,21 +20,24 @@ export const ACTIVITY_PROFILES: Record<
     label: 'Walking',
     speedKmh: 5.2,
     met: 3.8,
-    accentColor: '#C2E846',
+    stepsPerKm: 1320,
+    accentColor: '#6BBF1A',
     routeName: 'Outdoor Walk',
   },
   jogging: {
     label: 'Jogging',
     speedKmh: 8.6,
     met: 7.5,
-    accentColor: '#54BEF7',
+    stepsPerKm: 1140,
+    accentColor: '#0284C7',
     routeName: 'Outdoor Jog',
   },
   running: {
     label: 'Running',
     speedKmh: 11.4,
     met: 10.2,
-    accentColor: '#FC7059',
+    stepsPerKm: 980,
+    accentColor: '#FC4C02',
     routeName: 'Outdoor Run',
   },
 };
@@ -80,12 +88,30 @@ export function calculateRealtimeKcalPerSecond(params: {
   return (vo2MlKgMin * safeWeightKg) / 200 / 60;
 }
 
+export function estimateStepsForActivity(
+  distanceKm: number,
+  activityType: OutdoorActivityType
+): number {
+  if (!Number.isFinite(distanceKm) || distanceKm <= 0) return 0;
+  return Math.max(0, Math.round(distanceKm * ACTIVITY_PROFILES[activityType].stepsPerKm));
+}
+
 export function formatDurationHMS(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
   const hrs = String(Math.floor(safe / 3600)).padStart(2, '0');
   const mins = String(Math.floor((safe % 3600) / 60)).padStart(2, '0');
   const secs = String(safe % 60).padStart(2, '0');
   return `${hrs}:${mins}:${secs}`;
+}
+
+export function formatShortTime(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 }
 
 export function formatPace(speedKmh: number, isImperial: boolean): string {
@@ -132,6 +158,23 @@ export function downsampleRoutePoints(points: OutdoorLatLng[], maxPoints = 180):
   }
   sampled.push(points[points.length - 1]);
   return sampled;
+}
+
+/**
+ * Downsamples live telemetry speed/elevation points for persistent Strava-style charts.
+ */
+export function downsampleTelemetrySamples(
+  samples: OutdoorTelemetrySample[],
+  maxSamples = 72
+): OutdoorTelemetrySample[] {
+  if (samples.length <= maxSamples) return samples;
+  const step = (samples.length - 1) / (maxSamples - 1);
+  const out: OutdoorTelemetrySample[] = [];
+  for (let i = 0; i < maxSamples - 1; i += 1) {
+    out.push(samples[Math.round(i * step)]);
+  }
+  out.push(samples[samples.length - 1]);
+  return out;
 }
 
 /**

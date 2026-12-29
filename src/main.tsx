@@ -17,8 +17,16 @@ if (typeof window !== 'undefined') {
   console.error = (...args: unknown[]) => {
     origError.apply(console, args);
     const msg = args.map((a) => String(a)).join(' ');
-    if (msg.includes('OverQuotaMapError') || msg.includes('QuotaExceededError')) {
-      window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+    if (
+      msg.includes('OverQuotaMapError') ||
+      msg.includes('QuotaExceededError') ||
+      msg.includes('RefererNotAllowedMapError') ||
+      msg.includes('ApiNotActivatedMapError') ||
+      msg.includes('ApiProjectMapError') ||
+      msg.includes('InvalidKeyMapError') ||
+      msg.includes('BillingNotEnabledMapError')
+    ) {
+      window.dispatchEvent(new CustomEvent('gmp-quota-exceeded', { detail: msg }));
     }
   };
 }

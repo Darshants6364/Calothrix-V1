@@ -70,6 +70,7 @@ import {
 test('Outdoor Activity tracker (Walking/Jogging/Running), Google Maps GPS, Timeline, and Share flow are Play Store & App Store ready', () => {
   const outdoorCode = readProjectFile('src/pages/OutdoorActivityPage.tsx');
   const liveMapCode = readProjectFile('src/components/outdoor/OutdoorLiveMap.tsx');
+  const graphCode = readProjectFile('src/components/outdoor/OutdoorTelemetryGraph.tsx');
   const historyCode = readProjectFile('src/pages/OutdoorHistoryPage.tsx');
   const shareOutdoorCode = readProjectFile('src/components/outdoor/ShareOutdoorModal.tsx');
   const hiitCode = readProjectFile('src/components/workout/HIITWorkoutView.tsx');
@@ -88,14 +89,19 @@ test('Outdoor Activity tracker (Walking/Jogging/Running), Google Maps GPS, Timel
   assert.ok(!outdoorCode.includes('GPS Ready'), 'GPS Ready header badge must be removed');
   assert.match(outdoorCode, /navigateTo\('outdoor-history'\)/);
   assert.match(outdoorCode, /safeOutdoorReturnPage/);
-  assert.match(outdoorCode, /h-\[320px\]/);
+  assert.match(outdoorCode, /h-\[285px\] sm:h-\[320px\]/);
+  assert.match(outdoorCode, /OutdoorTelemetryGraph/);
+  assert.match(outdoorCode, /startedAtISO/);
   assert.match(liveMapCode, /@vis\.gl\/react-google-maps/);
   assert.match(liveMapCode, /gmp_mcp_codeassist_v1_aistudio/);
+  assert.match(liveMapCode, /renderingType="RASTER"/);
   assert.match(liveMapCode, /absolute inset-0/);
   assert.match(liveMapCode, /Zoom in map/);
   assert.match(liveMapCode, /Zoom out map/);
   assert.match(liveMapCode, /gmp-quota-exceeded/);
+  assert.match(graphCode, /Live Speed/);
   assert.match(historyCode, /Activity Timeline/);
+  assert.match(historyCode, /OutdoorTelemetryGraph/);
   assert.match(historyCode, /ShareOutdoorModal/);
   assert.match(historyCode, /useAndroidBackHandler/);
   assert.match(shareOutdoorCode, /navigator\.share/);
