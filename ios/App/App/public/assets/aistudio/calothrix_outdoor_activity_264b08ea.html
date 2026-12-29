@@ -1,0 +1,456 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calothrix — Outdoor Activity</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-obsidian': '#0E1116',
+        'brand-lime': '#C2E846',
+        'brand-coral': '#FC7059',
+        'brand-sky': '#54BEF7',
+        'primary': '#FFFFFF',
+        'on-primary': '#121316',
+        'primary-container': '#FFFFFF',
+        'on-primary-container': '#121316',
+        'secondary': '#E4E6EB',
+        'on-secondary': '#121316',
+        'secondary-container': '#2A2D34',
+        'on-secondary-container': '#FFFFFF',
+        'tertiary': '#B8BDC7',
+        'on-tertiary': '#121316',
+        'tertiary-container': '#24272E',
+        'on-tertiary-container': '#FFFFFF',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#121316',
+        'on-background': '#FFFFFF',
+        'surface': '#121316',
+        'surface-dim': '#121316',
+        'surface-bright': '#343841',
+        'surface-container-lowest': '#0C0D10',
+        'surface-container-low': '#191B1F',
+        'surface-container': '#202328',
+        'surface-container-high': '#2A2D34',
+        'surface-container-highest': '#343841',
+        'on-surface': '#FFFFFF',
+        'surface-variant': '#2A2D34',
+        'on-surface-variant': '#A1A6B0',
+        'outline': '#737882',
+        'outline-variant': '#2C3038',
+        'inverse-surface': '#FFFFFF',
+        'inverse-on-surface': '#121316',
+        'inverse-primary': '#121316',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '28px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-brand-obsidian text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-brand-obsidian text-on-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-brand-obsidian px-page-margin pt-gutter-md pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <a href="SessionHome.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Back to Today&#39;s Workout" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container text-on-surface border border-outline-variant active:scale-95 transition-transform duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+        </a>
+        <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface">Outdoor Activity</h1>
+      </div>
+
+      <!-- Small GPS Connection Status Indicator -->
+      <div id="gps-badge" class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded-full bg-surface-container border border-outline-variant shrink-0">
+        <span class="w-2 h-2 rounded-full bg-brand-lime" aria-hidden="true"></span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">GPS Ready</span>
+      </div>
+    </header>
+
+    <!-- Main Single-Page Content -->
+    <main class="flex-1 px-page-margin pt-gutter-xs pb-gutter-lg flex flex-col gap-gutter-md">
+
+      <!-- Activity Selection: Walking, Jogging, Running -->
+      <section aria-label="Activity type" class="grid grid-cols-3 gap-gutter-sm bg-surface-container-low p-1 rounded-full border border-outline-variant">
+        <button type="button" data-activity="walking" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" onclick="selectActivity(&#39;walking&#39;)" aria-pressed="false" class="activity-btn py-2 px-gutter-sm rounded-full flex items-center justify-center gap-1.5 text-on-surface-variant transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">directions_walk</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Walking</span>
+        </button>
+
+        <button type="button" data-activity="jogging" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" onclick="selectActivity(&#39;jogging&#39;)" aria-pressed="true" class="activity-btn py-2 px-gutter-sm rounded-full flex items-center justify-center gap-1.5 bg-primary text-on-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">directions_run</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Jogging</span>
+        </button>
+
+        <button type="button" data-activity="running" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" onclick="selectActivity(&#39;running&#39;)" aria-pressed="false" class="activity-btn py-2 px-gutter-sm rounded-full flex items-center justify-center gap-1.5 text-on-surface-variant transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">sprint</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Running</span>
+        </button>
+      </section>
+
+      <!-- Large Map Section -->
+      <section aria-label="Live route map" class="relative rounded-lg overflow-hidden bg-surface-container-lowest border border-outline-variant min-h-72 flex-1 flex flex-col">
+        <!-- Mock Dark Vector Map -->
+        <svg id="route-map" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice" class="w-full h-full min-h-72 flex-1 block select-none" role="img" aria-label="Outdoor GPS route map">
+          <rect width="360" height="300" fill="#12151B"></rect>
+
+          <!-- Park & Waterfront Zones -->
+          <path d="M0 190 Q90 165 180 205 T360 185 L360 300 L0 300 Z" fill="#161D26"></path>
+          <path d="M220 0 L360 0 L360 120 Q285 110 245 65 Z" fill="#151E1B"></path>
+
+          <!-- Street Grid -->
+          <g stroke="#232832" stroke-width="2" fill="none">
+            <path d="M0 54 L360 36"></path>
+            <path d="M0 118 L360 102"></path>
+            <path d="M0 178 L360 168"></path>
+            <path d="M48 0 L68 300"></path>
+            <path d="M142 0 L152 300"></path>
+            <path d="M258 0 L244 300"></path>
+          </g>
+          <g stroke="#1B1F27" stroke-width="1" fill="none">
+            <path d="M0 86 L360 72"></path>
+            <path d="M0 148 L360 135"></path>
+            <path d="M98 0 L108 300"></path>
+            <path d="M202 0 L196 300"></path>
+            <path d="M312 0 L302 300"></path>
+          </g>
+
+          <!-- Planned / Sample GPS Route Shadow -->
+          <path d="M 74 232 L 104 196 L 138 176 L 166 134 L 214 114 L 246 82 L 284 94" fill="none" stroke="#2C3038" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"></path>
+
+          <!-- Sample GPS Route (Lime) -->
+          <path id="gps-route-path" d="M 74 232 L 104 196 L 138 176 L 166 134 L 214 114 L 246 82 L 284 94" fill="none" stroke="#C2E846" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+
+          <!-- Route Start Point -->
+          <circle cx="74" cy="232" r="5" fill="#121316" stroke="#FFFFFF" stroke-width="2.5"></circle>
+
+          <!-- Current Location Marker -->
+          <g id="current-marker" transform="translate(284, 94)">
+            <circle cx="0" cy="0" r="16" fill="#54BEF7" fill-opacity="0.22"></circle>
+            <circle cx="0" cy="0" r="7" fill="#54BEF7" stroke="#FFFFFF" stroke-width="2.5"></circle>
+          </g>
+        </svg>
+
+        <!-- Top-Left Route Context Pill -->
+        <div class="absolute top-gutter-sm left-gutter-sm inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded-full bg-surface-container-low border border-outline-variant">
+          <span class="material-symbols-outlined text-label-md text-brand-lime" aria-hidden="true">route</span>
+          <span id="map-route-label" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Waterfront Loop · Sample</span>
+        </div>
+
+        <!-- Recenter-Location Button -->
+        <button type="button" id="recenter-btn" onclick="recenterMap()" aria-label="Recenter map to current location" class="absolute bottom-gutter-sm right-gutter-sm w-10 h-10 rounded-full bg-surface-container text-on-surface border border-outline-variant flex items-center justify-center active:scale-95 transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-title-lg text-brand-sky" aria-hidden="true">my_location</span>
+        </button>
+      </section>
+
+      <!-- Live Activity Metrics -->
+      <section aria-label="Live activity metrics" class="bg-surface-container-low rounded-lg border border-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+
+        <!-- Prominent Primary Metrics: Distance & Duration -->
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Distance</span>
+            <div class="flex items-baseline gap-1">
+              <span id="metric-distance" data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface tabular-nums">0.00</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-brand-lime">km</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-0.5 min-w-0 pl-gutter-md border-l border-outline-variant">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Duration</span>
+            <span id="metric-duration" data-design-text-token="headline-lg-mobile" class="font-mono text-headline-lg-mobile text-on-surface tabular-nums">00:00:00</span>
+          </div>
+        </div>
+
+        <!-- Secondary Metrics Strip: Average Pace, Speed, Calories -->
+        <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-md border-t border-outline-variant">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Avg Pace</span>
+            <span id="metric-pace" data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">-- min/km</span>
+          </div>
+
+          <div class="flex flex-col gap-0.5 min-w-0 pl-gutter-sm border-l border-outline-variant">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Speed</span>
+            <span id="metric-speed" data-design-text-token="mono-md" class="font-mono text-mono-md text-brand-sky tabular-nums">0.0 km/h</span>
+          </div>
+
+          <div class="flex flex-col gap-0.5 min-w-0 pl-gutter-sm border-l border-outline-variant">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Calories</span>
+            <span id="metric-calories" data-design-text-token="mono-md" class="font-mono text-mono-md text-brand-coral tabular-nums">0 kcal</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tracking Controls (Dynamic State) -->
+      <section aria-label="Tracking controls" class="pt-gutter-xs">
+        <!-- State: Idle -->
+        <div id="controls-idle">
+          <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" onclick="startTracking()" class="w-full min-h-12 py-3 px-gutter-lg rounded-full bg-brand-lime text-on-primary flex items-center justify-center gap-gutter-sm active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase tracking-wider">Start</span>
+          </button>
+        </div>
+
+        <!-- State: Active -->
+        <div id="controls-active" hidden class="grid grid-cols-2 gap-gutter-sm">
+          <button type="button" onclick="pauseTracking()" class="min-h-12 py-3 px-gutter-md rounded-full bg-surface-container-high text-on-surface border border-outline-variant flex items-center justify-center gap-gutter-sm active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">pause</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase tracking-wider">Pause</span>
+          </button>
+
+          <button type="button" onclick="finishTracking()" class="min-h-12 py-3 px-gutter-md rounded-full bg-brand-coral text-on-primary flex items-center justify-center gap-gutter-sm active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">stop</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase tracking-wider">Finish</span>
+          </button>
+        </div>
+
+        <!-- State: Paused -->
+        <div id="controls-paused" hidden class="grid grid-cols-2 gap-gutter-sm">
+          <button type="button" onclick="resumeTracking()" class="min-h-12 py-3 px-gutter-md rounded-full bg-brand-lime text-on-primary flex items-center justify-center gap-gutter-sm active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase tracking-wider">Resume</span>
+          </button>
+
+          <button type="button" onclick="finishTracking()" class="min-h-12 py-3 px-gutter-md rounded-full bg-brand-coral text-on-primary flex items-center justify-center gap-gutter-sm active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">stop</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase tracking-wider">Finish</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Inline Status Toast -->
+    <div id="toast" hidden role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 bg-surface-container-high text-on-surface border border-outline-variant px-4 py-2 rounded-full font-label text-label-md whitespace-nowrap">
+      Centered on current GPS location
+    </div>
+  </div>
+
+  <script>
+    const ACTIVITY_PROFILES = {
+      walking: { label: 'Walking', speedKmh: 5.2, kcalPerMin: 4.5 },
+      jogging: { label: 'Jogging', speedKmh: 8.6, kcalPerMin: 9.2 },
+      running: { label: 'Running', speedKmh: 11.4, kcalPerMin: 12.8 }
+    };
+
+    const ROUTE_WAYPOINTS = [
+      [74, 232], [104, 196], [138, 176], [166, 134], [214, 114], [246, 82], [284, 94]
+    ];
+
+    let selectedActivity = 'jogging';
+    let trackingState = 'idle'; // 'idle' | 'active' | 'paused'
+    let elapsedSeconds = 0;
+    let distanceKm = 0;
+    let caloriesKcal = 0;
+    let timerId = null;
+
+    function formatDuration(totalSec) {
+      const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+      return hrs + ':' + mins + ':' + secs;
+    }
+
+    function formatPace(speedKmh) {
+      if (!speedKmh || speedKmh <= 0) return '-- min/km';
+      const minPerKm = 60 / speedKmh;
+      const mins = Math.floor(minPerKm);
+      const secs = String(Math.round((minPerKm - mins) * 60)).padStart(2, '0');
+      return mins + ':' + secs + ' min/km';
+    }
+
+    function selectActivity(type) {
+      selectedActivity = type;
+      document.querySelectorAll('.activity-btn').forEach((btn) => {
+        const active = btn.dataset.activity === type;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = active
+          ? 'activity-btn py-2 px-gutter-sm rounded-full flex items-center justify-center gap-1.5 bg-primary text-on-primary transition-colors duration-state-change'
+          : 'activity-btn py-2 px-gutter-sm rounded-full flex items-center justify-center gap-1.5 text-on-surface-variant transition-colors duration-state-change';
+      });
+    }
+
+    function updateControlsUI() {
+      document.getElementById('controls-idle').hidden = trackingState !== 'idle';
+      document.getElementById('controls-active').hidden = trackingState !== 'active';
+      document.getElementById('controls-paused').hidden = trackingState !== 'paused';
+
+      const gpsBadge = document.getElementById('gps-badge');
+      const dot = gpsBadge.querySelector('span:first-child');
+      const label = gpsBadge.querySelector('span:last-child');
+      if (trackingState === 'active') {
+        dot.className = 'w-2 h-2 rounded-full bg-brand-lime';
+        label.textContent = 'GPS Live';
+      } else if (trackingState === 'paused') {
+        dot.className = 'w-2 h-2 rounded-full bg-brand-coral';
+        label.textContent = 'Paused';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-brand-lime';
+        label.textContent = 'GPS Ready';
+      }
+    }
+
+    function updateMetricsUI(currentSpeed) {
+      document.getElementById('metric-distance').textContent = distanceKm.toFixed(2);
+      document.getElementById('metric-duration').textContent = formatDuration(elapsedSeconds);
+      document.getElementById('metric-pace').textContent = elapsedSeconds > 0 ? formatPace(currentSpeed) : '-- min/km';
+      document.getElementById('metric-speed').textContent = (elapsedSeconds > 0 ? currentSpeed : 0).toFixed(1) + ' km/h';
+      document.getElementById('metric-calories').textContent = Math.round(caloriesKcal) + ' kcal';
+    }
+
+    function tick() {
+      elapsedSeconds += 1;
+      const profile = ACTIVITY_PROFILES[selectedActivity];
+      const jitter = ((elapsedSeconds % 5) - 2) * 0.1;
+      const currentSpeed = Math.max(2.0, profile.speedKmh + jitter);
+      distanceKm += currentSpeed / 3600;
+      caloriesKcal += profile.kcalPerMin / 60;
+
+      const idx = elapsedSeconds % ROUTE_WAYPOINTS.length;
+      const pt = ROUTE_WAYPOINTS[idx];
+      const marker = document.getElementById('current-marker');
+      if (marker) {
+        marker.setAttribute('transform', 'translate(' + pt[0] + ', ' + pt[1] + ')');
+      }
+
+      updateMetricsUI(currentSpeed);
+    }
+
+    function startTracking() {
+      trackingState = 'active';
+      elapsedSeconds = 0;
+      distanceKm = 0;
+      caloriesKcal = 0;
+      updateControlsUI();
+      tick();
+      clearInterval(timerId);
+      timerId = setInterval(tick, 1000);
+    }
+
+    function pauseTracking() {
+      trackingState = 'paused';
+      clearInterval(timerId);
+      updateControlsUI();
+    }
+
+    function resumeTracking() {
+      trackingState = 'active';
+      updateControlsUI();
+      clearInterval(timerId);
+      timerId = setInterval(tick, 1000);
+    }
+
+    function finishTracking() {
+      clearInterval(timerId);
+      const summaryDist = distanceKm.toFixed(2);
+      const summaryTime = formatDuration(elapsedSeconds);
+      trackingState = 'idle';
+      elapsedSeconds = 0;
+      distanceKm = 0;
+      caloriesKcal = 0;
+      updateControlsUI();
+      updateMetricsUI(0);
+      const marker = document.getElementById('current-marker');
+      if (marker) marker.setAttribute('transform', 'translate(284, 94)');
+      showToast(ACTIVITY_PROFILES[selectedActivity].label + ' saved · ' + summaryDist + ' km in ' + summaryTime);
+    }
+
+    function recenterMap() {
+      const map = document.getElementById('route-map');
+      if (map) map.setAttribute('viewBox', '0 0 360 300');
+      showToast('Centered on current GPS location');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.hidden = true; }, 2400);
+    }
+  </script>
+
+
+</body></html>

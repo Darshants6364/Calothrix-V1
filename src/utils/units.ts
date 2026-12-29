@@ -1,5 +1,10 @@
 export const KG_TO_LB = 2.20462;
 export const ML_TO_FL_OZ = 0.033814;
+export const KM_TO_MILES = 0.621371;
+
+export function kmToMiles(km: number): number {
+  return km * KM_TO_MILES;
+}
 
 export type WeightUnit = 'kg' | 'lb';
 

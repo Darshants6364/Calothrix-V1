@@ -130,7 +130,7 @@ export function WaterPage() {
         }
       />
 
-      <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-4 lg:gap-6 max-w-md lg:max-w-4xl w-full mx-auto">
+      <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] min-[380px]:pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:pb-10 flex flex-col gap-3.5 lg:gap-6 max-w-md lg:max-w-4xl w-full mx-auto">
         {activeWaterDay.dateISO !== todayISO && (
           <div className="rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-2.5 flex items-center justify-between gap-3">
             <span className="font-label text-xs font-medium text-on-surface-variant truncate">
@@ -145,18 +145,18 @@ export function WaterPage() {
             </button>
           </div>
         )}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-center">
+        <div className="flex-1 flex flex-col justify-between gap-4 lg:flex-initial lg:my-auto lg:grid lg:grid-cols-2 lg:gap-6 lg:items-center">
           {/* Hero Bottle + Stats Split */}
           <section
             aria-label="Daily hydration progress"
-            className="flex flex-col gap-3 lg:bg-surface lg:p-6 lg:rounded-3xl lg:border lg:border-outline-variant"
+            className="flex-1 flex flex-col justify-center gap-3.5 lg:flex-initial lg:bg-surface lg:p-6 lg:rounded-3xl lg:border lg:border-outline-variant"
           >
-            <div className="grid grid-cols-[auto_1fr] items-center gap-4 min-[380px]:gap-5 py-1">
+            <div className="grid grid-cols-[auto_1fr] items-center gap-3 min-[380px]:gap-5 py-1">
               {/* Left: Calothrix Bottle Graphic */}
-              <div className="flex items-center justify-center pl-1">
+              <div className="flex items-center justify-center pl-0.5 min-[380px]:pl-1">
                 <svg
                   viewBox="0 0 156 300"
-                  className="w-28 h-52 min-[380px]:w-36 min-[380px]:h-64"
+                  className="aspect-[156/300] h-[clamp(13.75rem,36dvh,22rem)] w-auto max-w-[46vw] lg:max-w-none"
                   role="img"
                   aria-label="Calothrix water bottle level"
                 >
@@ -284,7 +284,7 @@ export function WaterPage() {
               </div>
 
               {/* Right: Stacked Hydration Stats */}
-              <div className="flex flex-col items-end text-right gap-4 pr-1">
+              <div className="flex flex-col items-end text-right gap-4 min-[380px]:gap-5 pr-1">
                 <div className="flex flex-col items-end">
                   <div className="flex items-baseline gap-1">
                     <span className="font-display text-[32px] font-bold text-on-surface tabular-nums leading-none">
@@ -337,7 +337,7 @@ export function WaterPage() {
           {/* Sip Selector & Add Water Card */}
           <section
             aria-label="Add water intake"
-            className="rounded-3xl border border-outline-variant bg-surface-container-low lg:bg-surface p-4 sm:p-5 flex flex-col gap-3.5"
+            className="shrink-0 rounded-3xl border border-outline-variant bg-surface-container-low lg:bg-surface p-4 min-[380px]:p-5 flex flex-col gap-3 min-[380px]:gap-4"
           >
             <div className="flex items-baseline justify-center gap-1">
               <span className="font-display text-[32px] font-bold text-brand-blue tabular-nums leading-none">
@@ -400,7 +400,7 @@ export function WaterPage() {
             <button
               type="button"
               onClick={() => addWater(useOz ? flOzToMl(sipOz) : sipMl, activeWaterDay.dayNum)}
-              className="w-full min-h-[48px] rounded-full bg-primary text-on-primary py-3.5 font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all duration-100"
+              className="w-full min-h-[48px] min-[380px]:min-h-[52px] rounded-full bg-primary text-on-primary py-3.5 font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all duration-100"
             >
               Add water
             </button>

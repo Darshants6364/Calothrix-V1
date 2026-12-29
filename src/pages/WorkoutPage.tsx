@@ -9,10 +9,12 @@ import {
   SlidersHorizontal,
   Sparkles,
   UserPlus,
+  Zap,
 } from 'lucide-react';
 import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
 import { ActiveSessionView } from '../components/workout/ActiveSessionView';
 import { AskAIWorkoutView } from '../components/workout/AskAIWorkoutView';
+import { HIITWorkoutView } from '../components/workout/HIITWorkoutView';
 import { ShareWorkoutModal } from '../components/workout/ShareWorkoutModal';
 import {
   groupExercisesByMuscle,
@@ -163,6 +165,15 @@ export function WorkoutPage() {
           setSelectedWeekdayIdx(todayDate.getDay());
           setWorkoutSubView('setup');
         }}
+      />
+    );
+  }
+
+  if (workoutSubView === 'hiit') {
+    return (
+      <HIITWorkoutView
+        onBack={() => setWorkoutSubView('setup')}
+        onFinished={() => setWorkoutSubView('setup')}
       />
     );
   }
@@ -609,6 +620,31 @@ export function WorkoutPage() {
                 </div>
               </>
             )}
+
+            {/* Quick Cardio & HIIT Box */}
+            <button
+              type="button"
+              onClick={() => setWorkoutSubView('hiit')}
+              className="rounded-[20px] border border-outline-variant bg-surface p-4 flex items-center gap-3.5 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all"
+            >
+              <span className="w-11 h-11 rounded-2xl bg-[#141619] text-brand-lime flex items-center justify-center shrink-0">
+                <Zap className="w-5 h-5 fill-brand-lime/25" aria-hidden="true" />
+              </span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
+                    HIIT Conditioning
+                  </p>
+                  <span className="px-2 py-0.5 rounded-full bg-brand-lime/25 text-brand-green font-label text-[10px] font-semibold shrink-0">
+                    Intervals
+                  </span>
+                </div>
+                <p className="font-label text-xs leading-4 text-on-surface-variant font-normal mt-0.5 truncate">
+                  Tabata, EMOM &amp; custom work/rest circuit timer
+                </p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+            </button>
           </main>
         </div>
 
@@ -744,6 +780,34 @@ export function WorkoutPage() {
                   {trainerConnected
                     ? `${trainerProfile.name} linked · Enter a new coach code anytime.`
                     : "Use your coach's code to load your plan."}
+                </p>
+              </div>
+              <ChevronRight
+                className="w-5 h-5 text-on-surface-variant shrink-0"
+                aria-hidden="true"
+              />
+            </button>
+
+            {/* Standalone HIIT Box */}
+            <button
+              type="button"
+              onClick={() => setWorkoutSubView('hiit')}
+              className="lg:col-span-2 rounded-[20px] bg-surface border border-outline-variant p-5 flex items-center gap-4 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all min-h-[84px]"
+            >
+              <span className="w-11 h-11 rounded-2xl bg-[#141619] text-brand-lime flex items-center justify-center shrink-0">
+                <Zap className="w-[22px] h-[22px] fill-brand-lime/25" aria-hidden="true" />
+              </span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
+                    HIIT Conditioning
+                  </p>
+                  <span className="px-2 py-0.5 rounded-full bg-brand-lime/25 text-brand-green font-label text-[10px] font-semibold shrink-0">
+                    Intervals
+                  </span>
+                </div>
+                <p className="font-label text-xs leading-4 text-on-surface-variant font-normal mt-0.5">
+                  Start Tabata, EMOM, or custom interval circuits anytime without a weekly split.
                 </p>
               </div>
               <ChevronRight

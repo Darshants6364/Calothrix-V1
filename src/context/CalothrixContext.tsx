@@ -55,6 +55,7 @@ import type {
   MealEntry,
   MealSlot,
   NutritionTab,
+  OutdoorActivitySession,
   ProgressTab,
   QuickActionMode,
   SavedMeal,
@@ -138,6 +139,7 @@ interface CalothrixStoreState {
   streakDays: number;
   workoutPlan?: WorkoutPlan | null;
   completedWorkoutsByDate?: Record<string, CompletedWorkoutSummary>;
+  outdoorSessions?: OutdoorActivitySession[];
   userProfile?: UserProfile;
   authCompleted?: boolean;
   accountRole?: 'client' | 'coach';
@@ -1012,6 +1014,7 @@ function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreSta
     caloriesBurnedByDay,
     completedWorkoutDays: 6,
     streakDays: 7,
+    outdoorSessions: [],
     userProfile: DEFAULT_USER_PROFILE,
     authCompleted: false,
   };
@@ -1075,6 +1078,7 @@ function buildFreshClientState(today: Date = getLocalTodayDate()): CalothrixStor
     streakDays: 0,
     workoutPlan: null,
     completedWorkoutsByDate: {},
+    outdoorSessions: [],
     userProfile: {
       ...DEFAULT_USER_PROFILE,
       name: '',
@@ -1188,6 +1192,7 @@ function rollStoreToToday(
     weightEntries,
     workoutMinutesByDate,
     caloriesBurnedByDate,
+    outdoorSessions: parsed.outdoorSessions ?? seed.outdoorSessions ?? [],
     todayExercises: isSameCalendarDay ? parsed.todayExercises ?? seed.todayExercises : [],
     trainerConnected: parsed.trainerConnected ?? seed.trainerConnected,
     trainerProfile: parsed.trainerProfile ?? seed.trainerProfile,
@@ -1262,6 +1267,7 @@ interface CalothrixContextValue {
   nutritionReturnPage: AppPage;
   weightReturnPage: AppPage;
   logWeightReturnPage: AppPage;
+  outdoorReturnPage: AppPage;
   navigateTo: (page: AppPage, options?: NavigationOptions) => void;
   progressTab: ProgressTab;
   setProgressTab: (tab: ProgressTab) => void;
@@ -1394,6 +1400,8 @@ interface CalothrixContextValue {
     completedSummary?: CompletedWorkoutSummary;
   }) => void;
   completedWorkoutsByDate: Record<string, CompletedWorkoutSummary>;
+  outdoorSessions: OutdoorActivitySession[];
+  logOutdoorSession: (session: OutdoorActivitySession) => void;
   workoutMinutesByDate: Record<string, number>;
   caloriesBurnedByDate: Record<string, number>;
   workoutMinutesByDay: Record<number, number>;
@@ -1402,8 +1410,8 @@ interface CalothrixContextValue {
   streakDays: number;
   workoutPlan: WorkoutPlan | null;
   saveWorkoutPlan: (plan: WorkoutPlan, options?: { silent?: boolean }) => void;
-  workoutSubView: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session';
-  setWorkoutSubView: (view: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session') => void;
+  workoutSubView: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session' | 'hiit';
+  setWorkoutSubView: (view: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session' | 'hiit') => void;
   todayTrainerOpen: boolean;
   setTodayTrainerOpen: (open: boolean) => void;
 
@@ -1538,7 +1546,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [nutritionReturnPage, setNutritionReturnPage] = useState<AppPage>('today');
   const [weightReturnPage, setWeightReturnPage] = useState<AppPage>('today');
   const [logWeightReturnPage, setLogWeightReturnPage] = useState<AppPage>('progress');
-  const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer' | 'active-session'>('setup');
+  const [outdoorReturnPage, setOutdoorReturnPage] = useState<AppPage>('today');
+  const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer' | 'active-session' | 'hiit'>('setup');
   const [todayTrainerOpen, setTodayTrainerOpen] = useState(false);
   const [pendingTrainerConsent, setPendingTrainerConsent] = useState(false);
   const [progressTab, setProgressTab] = useState<ProgressTab>('overview');
@@ -1770,6 +1779,13 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         setLogWeightReturnPage(options.returnTo);
       } else if (activePage !== 'log-weight') {
         setLogWeightReturnPage(activePage);
+      }
+    }
+    if (page === 'outdoor') {
+      if (options?.returnTo) {
+        setOutdoorReturnPage(options.returnTo);
+      } else if (activePage !== 'outdoor') {
+        setOutdoorReturnPage(activePage);
       }
     }
     setActivePage(page);
@@ -2803,6 +2819,72 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       'workout'
     );
     showToast(`Logged ${input.name} (+${input.minutes} min)`);
+  };
+
+  const logOutdoorSession = (session: OutdoorActivitySession) => {
+    const labelMap: Record<OutdoorActivitySession['type'], string> = {
+      walking: 'Walking',
+      jogging: 'Jogging',
+      running: 'Running',
+    };
+    const mins = Math.max(1, Math.round(session.durationSeconds / 60));
+    const targetISO = session.dateISO || todayISO;
+    const day = parseISODate(targetISO).getDate();
+    const isTodayTarget = targetISO === todayISO;
+    const label = labelMap[session.type];
+    const unitDist =
+      userProfile.units === 'imperial'
+        ? `${(session.distanceKm * 0.621371).toFixed(2)} mi`
+        : `${session.distanceKm.toFixed(2)} km`;
+
+    setStore((prev) => {
+      const prevMins = prev.workoutMinutesByDate?.[targetISO] ?? 0;
+      const prevCals = prev.caloriesBurnedByDate?.[targetISO] ?? 0;
+      const nextExercises = isTodayTarget
+        ? [
+            {
+              id: session.id,
+              name: `${label} · ${unitDist}`,
+              muscleGroup: 'Outdoor Cardio',
+              setsReps: `${mins} min · ${session.caloriesBurned} kcal`,
+              volumeText: unitDist,
+            },
+            ...prev.todayExercises,
+          ]
+        : prev.todayExercises;
+
+      return {
+        ...prev,
+        outdoorSessions: [session, ...(prev.outdoorSessions ?? [])],
+        workoutMinutesByDate: {
+          ...(prev.workoutMinutesByDate ?? {}),
+          [targetISO]: prevMins + mins,
+        },
+        caloriesBurnedByDate: {
+          ...(prev.caloriesBurnedByDate ?? {}),
+          [targetISO]: prevCals + session.caloriesBurned,
+        },
+        workoutMinutesByDay: {
+          ...prev.workoutMinutesByDay,
+          [day]: prevMins + mins,
+        },
+        caloriesBurnedByDay: {
+          ...prev.caloriesBurnedByDay,
+          [day]: prevCals + session.caloriesBurned,
+        },
+        todayExercises: nextExercises,
+      };
+    });
+
+    notifyLinkedCoach(
+      {
+        kind: 'client-workout',
+        action: 'logged',
+        title: `Outdoor ${label}`,
+        meta: `${unitDist} · ${mins} min · ${session.caloriesBurned} kcal`,
+      },
+      'workout'
+    );
   };
 
   const saveWorkoutPlan = (plan: WorkoutPlan, options?: { silent?: boolean }) => {
@@ -3995,6 +4077,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     nutritionReturnPage,
     weightReturnPage,
     logWeightReturnPage,
+    outdoorReturnPage,
     mealReturnPage,
   });
   backStateRef.current = {
@@ -4012,6 +4095,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     nutritionReturnPage,
     weightReturnPage,
     logWeightReturnPage,
+    outdoorReturnPage,
     mealReturnPage,
   };
 
@@ -4089,6 +4173,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       }
       if (s.activePage === 'log-weight') {
         setActivePage(s.logWeightReturnPage);
+        return;
+      }
+      if (s.activePage === 'outdoor') {
+        setActivePage(s.outdoorReturnPage);
         return;
       }
       if (s.activePage !== 'today') {
@@ -4257,6 +4345,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     nutritionReturnPage,
     weightReturnPage,
     logWeightReturnPage,
+    outdoorReturnPage,
     navigateTo,
     progressTab,
     setProgressTab,
@@ -4336,6 +4425,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     todayExercises: store.todayExercises,
     logWorkoutSession,
     completedWorkoutsByDate: store.completedWorkoutsByDate ?? {},
+    outdoorSessions: store.outdoorSessions ?? [],
+    logOutdoorSession,
     workoutMinutesByDate,
     caloriesBurnedByDate,
     workoutMinutesByDay,

@@ -9,6 +9,7 @@ export type AppPage =
   | 'log-weight'
   | 'weight'
   | 'water'
+  | 'outdoor'
   | 'profile'
   | 'trainer';
 
@@ -305,3 +306,17 @@ export interface DaySummary {
 }
 
 export type StreakCircleStatus = 'complete' | 'over' | 'partial' | 'empty';
+
+export type OutdoorActivityType = 'walking' | 'jogging' | 'running';
+
+export interface OutdoorActivitySession {
+  id: string;
+  dateISO: string;
+  type: OutdoorActivityType;
+  distanceKm: number;
+  durationSeconds: number;
+  avgSpeedKmh: number;
+  caloriesBurned: number;
+  gpsMode: 'gps' | 'simulated';
+  completedAtISO: string;
+}

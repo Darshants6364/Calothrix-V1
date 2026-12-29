@@ -61,3 +61,24 @@ test('Autosave flushes on visibilitychange and Capacitor appStateChange across M
   assert.match(activeSessionCode, /sessionStartedAtRef/);
   assert.match(activeSessionCode, /restEndsAtRef/);
 });
+
+test('Outdoor Activity tracker (Walking/Jogging/Running) and HIIT Conditioning are wired safely for mobile', () => {
+  const outdoorCode = readProjectFile('src/pages/OutdoorActivityPage.tsx');
+  const hiitCode = readProjectFile('src/components/workout/HIITWorkoutView.tsx');
+  const todayCode = readProjectFile('src/pages/TodayPage.tsx');
+  const workoutCode = readProjectFile('src/pages/WorkoutPage.tsx');
+
+  assert.match(todayCode, /Outdoor Activity/);
+  assert.match(todayCode, /navigateTo\('outdoor'/);
+  assert.match(workoutCode, /HIIT Conditioning/);
+  assert.match(workoutCode, /setWorkoutSubView\('hiit'\)/);
+  assert.match(outdoorCode, /Walking/);
+  assert.match(outdoorCode, /Jogging/);
+  assert.match(outdoorCode, /Running/);
+  assert.match(outdoorCode, /useAndroidBackHandler/);
+  assert.match(hiitCode, /useAndroidBackHandler/);
+  assert.ok(!outdoorCode.includes('window.confirm') && !outdoorCode.includes('window.alert'));
+  assert.ok(!hiitCode.includes('window.confirm') && !hiitCode.includes('window.alert'));
+  assert.ok(!outdoorCode.includes('100vh') && !outdoorCode.includes('h-screen'));
+  assert.ok(!hiitCode.includes('100vh') && !hiitCode.includes('h-screen'));
+});

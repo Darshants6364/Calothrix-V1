@@ -9,6 +9,7 @@ import {
   Dumbbell,
   Flag,
   Flame,
+  Footprints,
   Gem,
   History,
   Scale,
@@ -34,6 +35,7 @@ import {
   formatWeight,
   formatWeightValue,
   getWeightUnit,
+  kmToMiles,
   mlToFlOz,
 } from '../utils/units';
 
@@ -51,6 +53,7 @@ export function TodayPage() {
     latestWeight,
     workoutMinutesByDate,
     caloriesBurnedByDate,
+    outdoorSessions,
     completedWorkoutDays,
     streakDays,
     navigateTo,
@@ -164,6 +167,21 @@ export function TodayPage() {
 
   const todayMins = workoutMinutesByDate[selectedDateISO] ?? 0;
   const todayBurn = caloriesBurnedByDate[selectedDateISO] ?? 0;
+  const todayOutdoorList = outdoorSessions.filter((s) => s.dateISO === selectedDateISO);
+  const todayOutdoorDistanceKm = todayOutdoorList.reduce((acc, s) => acc + s.distanceKm, 0);
+  const todayOutdoorMins = Math.round(
+    todayOutdoorList.reduce((acc, s) => acc + s.durationSeconds, 0) / 60
+  );
+  const todayOutdoorCalories = todayOutdoorList.reduce((acc, s) => acc + s.caloriesBurned, 0);
+  const isImperialUnits = userProfile.units === 'imperial';
+  const outdoorHabitSubtitle =
+    todayOutdoorList.length > 0
+      ? `${
+          isImperialUnits
+            ? `${kmToMiles(todayOutdoorDistanceKm).toFixed(2)} mi`
+            : `${todayOutdoorDistanceKm.toFixed(2)} km`
+        } · ${Math.max(1, todayOutdoorMins)} min · ${todayOutdoorCalories} kcal`
+      : 'Walking, jogging & running';
   const workoutPct = Math.min(100, Math.round((completedWorkoutDays / safeWeeklyWorkoutDays) * 100));
   const workoutTimePct = Math.min(100, Math.round((todayMins / safeWorkoutMinutes) * 100));
   const burnPct = Math.min(100, Math.round((todayBurn / safeWorkoutBurnKcal) * 100));
@@ -864,7 +882,7 @@ export function TodayPage() {
         <section aria-label="Healthy habits" className="flex flex-col gap-2.5">
           <h2 className="font-title text-lg font-semibold text-on-surface">Healthy Habits</h2>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => navigateTo('water', { todaySlide: 3 })}
@@ -901,6 +919,27 @@ export function TodayPage() {
                   </span>
                   <span className="font-body text-xs text-on-surface-variant truncate mt-0.5 tabular-nums">
                     {todayMins} / {goals.workoutMinutes} min · {todayBurn} kcal burned
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateTo('outdoor', { returnTo: 'today' })}
+              className="w-full rounded-2xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 active:scale-[0.99] transition-all duration-100"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-xl bg-[#141619] border border-[#2C3038] flex items-center justify-center shrink-0">
+                  <Footprints className="w-5 h-5 text-brand-lime" aria-hidden="true" />
+                </span>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-[16px] font-semibold text-on-surface leading-tight">
+                    Outdoor Activity
+                  </span>
+                  <span className="font-body text-xs text-on-surface-variant truncate mt-0.5 tabular-nums">
+                    {outdoorHabitSubtitle}
                   </span>
                 </div>
               </div>

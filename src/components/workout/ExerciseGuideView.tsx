@@ -407,7 +407,7 @@ export function ExerciseGuideView({
                   )}
 
                   <div
-                    className="inline-flex items-center rounded-full bg-surface-container-low p-1 border border-outline-variant shrink-0"
+                    className="inline-flex items-center rounded-full bg-surface-container-low p-0.5 border border-outline-variant shrink-0"
                     role="tablist"
                     aria-label="Demonstrator"
                   >
@@ -416,7 +416,7 @@ export function ExerciseGuideView({
                       role="tab"
                       aria-selected={gender === 'male'}
                       onClick={() => setGender('male')}
-                      className={`px-3.5 min-h-[38px] rounded-full font-label text-xs font-semibold transition-colors ${
+                      className={`relative px-2.5 py-1 rounded-full font-label text-[11px] leading-[14px] font-semibold transition-colors after:content-[''] after:absolute after:-inset-y-1.5 after:inset-x-0 ${
                         gender === 'male'
                           ? 'bg-primary text-on-primary'
                           : 'text-on-surface-variant hover:text-on-surface'
@@ -429,7 +429,7 @@ export function ExerciseGuideView({
                       role="tab"
                       aria-selected={gender === 'female'}
                       onClick={() => setGender('female')}
-                      className={`px-3.5 min-h-[38px] rounded-full font-label text-xs font-semibold transition-colors ${
+                      className={`relative px-2.5 py-1 rounded-full font-label text-[11px] leading-[14px] font-semibold transition-colors after:content-[''] after:absolute after:-inset-y-1.5 after:inset-x-0 ${
                         gender === 'female'
                           ? 'bg-primary text-on-primary'
                           : 'text-on-surface-variant hover:text-on-surface'
