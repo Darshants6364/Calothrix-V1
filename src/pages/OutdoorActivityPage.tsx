@@ -20,6 +20,7 @@ import {
   probeCurrentGpsFix,
   requestLocationPermission,
   startActiveGpsWatch,
+  startIdleLocationPreview,
   type GpsPositionFix,
   type LocationPermissionStatus,
 } from '../services/gpsTrackingService';
@@ -197,7 +198,7 @@ export function OutdoorActivityPage() {
       lastMovementTsRef.current = Date.now();
 
       if (evaluation.isFirstFix) {
-        if (routePointsRef.current.length === 0) {
+        if (routePointsRef.current.length <= 1) {
           routePointsRef.current = [evaluation.coord];
           setRoutePoints([evaluation.coord]);
         }
@@ -360,6 +361,39 @@ export function OutdoorActivityPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Keep user's current blue dot locked to real-time location while idle on the map screen
+  useEffect(() => {
+    if (trackingState !== 'idle' || indoorMode) return;
+    let disposed = false;
+    let stopFn: (() => Promise<void>) | null = null;
+
+    void startIdleLocationPreview({
+      onPermissionChange: (status) => {
+        if (!disposed) setPermissionState(status);
+      },
+      onFix: (fix) => {
+        if (disposed) return;
+        setPermissionState('granted');
+        if (Number.isFinite(fix.lat) && Number.isFinite(fix.lng)) {
+          setCurrentPosition({ lat: fix.lat, lng: fix.lng });
+        }
+      },
+    }).then((handle) => {
+      if (disposed) {
+        void handle.stop();
+      } else {
+        stopFn = handle.stop;
+      }
+    });
+
+    return () => {
+      disposed = true;
+      if (stopFn) {
+        void stopFn();
+      }
+    };
+  }, [trackingState, indoorMode]);
 
   useEffect(() => {
     if (trackingState !== 'active') return;

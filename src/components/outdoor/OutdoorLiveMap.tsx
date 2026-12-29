@@ -9,19 +9,26 @@ import {
   useMap,
   useMapsLibrary,
 } from '@vis.gl/react-google-maps';
-import { LocateFixed, MapPinOff, Minus, Plus } from 'lucide-react';
+import { LocateFixed, MapPinOff, Minus, Plus, RefreshCw } from 'lucide-react';
 import type { OutdoorActivityType, OutdoorLatLng } from '../../types/calothrix';
+import { apiUrl } from '../../utils/apiUrl';
 import { ACTIVITY_PROFILES, projectRoutePointsToCanvas } from '../../utils/outdoorMetrics';
 
-const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || '';
-const MAPS_MAP_ID = (import.meta.env.VITE_GOOGLE_MAPS_MAP_ID as string | undefined)?.trim() || 'DEMO_MAP_ID';
-const MAPS_LIBRARIES: Array<'maps' | 'marker' | 'core'> = ['maps', 'marker', 'core'];
+const BUILD_TIME_MAPS_API_KEY =
+  (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || '';
+const BUILD_TIME_MAPS_MAP_ID =
+  (import.meta.env.VITE_GOOGLE_MAPS_MAP_ID as string | undefined)?.trim() || 'DEMO_MAP_ID';
+const MAPS_LIBRARIES: Array<'maps' | 'marker'> = ['maps', 'marker'];
 
-// Initial city center before geolocation locks on user coordinates
+// Neutral world-friendly fallback before geolocation locks on user coordinates
 const DEFAULT_CENTER: OutdoorLatLng = { lat: 12.9716, lng: 77.5946 };
 const MIN_ZOOM = 3;
 const MAX_ZOOM = 20;
 const DEFAULT_GPS_ZOOM = 16;
+
+let cachedPublicMapsConfig: { apiKey: string; mapId: string } | null = BUILD_TIME_MAPS_API_KEY
+  ? { apiKey: BUILD_TIME_MAPS_API_KEY, mapId: BUILD_TIME_MAPS_MAP_ID }
+  : null;
 
 interface OutdoorLiveMapProps {
   activityType: OutdoorActivityType;
@@ -154,13 +161,15 @@ function CameraController({
   useEffect(() => {
     if (!map || recenterSignal === lastRecenterSignalRef.current) return;
     lastRecenterSignalRef.current = recenterSignal;
-    if (currentPosition) {
-      map.panTo(currentPosition);
-      const currZoom = map.getZoom() ?? 15;
-      if (currZoom < 15) map.setZoom(DEFAULT_GPS_ZOOM);
-    } else if (routePoints.length > 0) {
-      map.panTo(routePoints[routePoints.length - 1]);
-      map.setZoom(DEFAULT_GPS_ZOOM);
+    const target =
+      currentPosition ?? (routePoints.length > 0 ? routePoints[routePoints.length - 1] : null);
+    if (target) {
+      hasCenteredInitialRef.current = true;
+      map.panTo(target);
+      const currZoom = map.getZoom() ?? 14;
+      if (currZoom < DEFAULT_GPS_ZOOM) {
+        map.setZoom(DEFAULT_GPS_ZOOM);
+      }
     }
   }, [map, recenterSignal, currentPosition, routePoints]);
 
@@ -173,12 +182,14 @@ function FallbackVectorMap({
   accentColor,
   zoomLevel,
   statusLabel,
+  onRetry,
 }: {
   points: OutdoorLatLng[];
   currentPosition: OutdoorLatLng | null;
   accentColor: string;
   zoomLevel: number;
   statusLabel?: string;
+  onRetry?: () => void;
 }) {
   const projected = useMemo(() => {
     const source =
@@ -273,9 +284,23 @@ function FallbackVectorMap({
           </g>
         </g>
       </svg>
-      {statusLabel && (
-        <div className="pointer-events-none absolute top-3 left-3 rounded-full bg-white/95 border border-black/10 px-3 py-1 font-label text-[11px] font-medium text-[#141619] shadow-sm">
-          {statusLabel}
+      {(statusLabel || onRetry) && (
+        <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
+          {statusLabel && (
+            <div className="pointer-events-none rounded-full bg-white/95 border border-black/10 px-3 py-1 font-label text-[11px] font-medium text-[#141619] shadow-sm">
+              {statusLabel}
+            </div>
+          )}
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="rounded-full bg-white/95 border border-black/10 px-2.5 py-1 font-label text-[11px] font-semibold text-[#0284C7] shadow-sm hover:bg-white active:scale-95 transition-all inline-flex items-center gap-1"
+            >
+              <RefreshCw className="w-3 h-3" aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -330,6 +355,60 @@ function FallbackZoomControls({
   );
 }
 
+function PermissionBanner({
+  permissionState,
+  isManualMode,
+  onRequestLocation,
+  onUseManualMode,
+}: {
+  permissionState: OutdoorLiveMapProps['permissionState'];
+  isManualMode?: boolean;
+  onRequestLocation: () => void;
+  onUseManualMode?: () => void;
+}) {
+  if ((permissionState !== 'denied' && permissionState !== 'unsupported') || isManualMode) {
+    return null;
+  }
+
+  return (
+    <div className="absolute inset-x-3 bottom-12 z-20 rounded-2xl bg-[#191B1F]/95 backdrop-blur-md border border-[#2C3038] p-3 flex items-center justify-between gap-2.5 shadow-lg">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <MapPinOff className="w-4 h-4 text-[#FC7059] shrink-0" aria-hidden="true" />
+        <div className="min-w-0">
+          <p className="font-label text-xs font-semibold text-white truncate">
+            {permissionState === 'unsupported'
+              ? 'GPS unavailable on this device'
+              : 'Location access needed for live GPS'}
+          </p>
+          <p className="font-body text-[11px] text-[#A1A6B0] truncate">
+            Allow location or switch to indoor pace mode
+          </p>
+        </div>
+      </div>
+      <div className="flex items-center gap-1.5 shrink-0">
+        {permissionState === 'denied' && (
+          <button
+            type="button"
+            onClick={onRequestLocation}
+            className="min-h-8 px-2.5 rounded-full bg-white text-[#121316] font-label text-[11px] font-semibold"
+          >
+            Retry GPS
+          </button>
+        )}
+        {onUseManualMode && (
+          <button
+            type="button"
+            onClick={onUseManualMode}
+            className="min-h-8 px-2.5 rounded-full bg-[#2A2D34] text-white font-label text-[11px] font-semibold border border-[#3A3F4A]"
+          >
+            Indoor
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function GoogleMapInner({
   activityType,
   trackingState,
@@ -341,8 +420,18 @@ function GoogleMapInner({
   onRecenter,
   onUseManualMode,
   isManualMode,
+  apiKey,
+  mapId,
   externalError,
-}: OutdoorLiveMapProps & { externalError?: boolean }) {
+  isOnline,
+  onRetryMap,
+}: OutdoorLiveMapProps & {
+  apiKey: string;
+  mapId: string;
+  externalError?: boolean;
+  isOnline: boolean;
+  onRetryMap: () => void;
+}) {
   const status = useApiLoadingStatus();
   const [followUser, setFollowUser] = useState(true);
   const [authFailureTriggered, setAuthFailureTriggered] = useState(false);
@@ -371,15 +460,25 @@ function GoogleMapInner({
   };
 
   const mapFailed =
-    !MAPS_API_KEY ||
+    !apiKey ||
     Boolean(externalError) ||
     authFailureTriggered ||
     status === APILoadingStatus.FAILED ||
     status === APILoadingStatus.AUTH_FAILURE;
 
+  const isLoadingApi =
+    !mapFailed &&
+    (status === APILoadingStatus.LOADING || status === APILoadingStatus.NOT_LOADED);
+
   const startPoint = routePoints.length >= 2 ? routePoints[0] : null;
   const activePoint =
     currentPosition ?? (routePoints.length > 0 ? routePoints[routePoints.length - 1] : null);
+
+  const failureLabel = authFailureTriggered || status === APILoadingStatus.AUTH_FAILURE
+    ? 'Map key quota reached'
+    : !isOnline
+      ? 'Offline map view'
+      : 'Map temporarily unavailable';
 
   return (
     <div className="relative w-full h-full min-h-[300px] sm:min-h-[340px] bg-[#EFECE6]">
@@ -390,7 +489,8 @@ function GoogleMapInner({
             currentPosition={currentPosition}
             accentColor={accentColor}
             zoomLevel={fallbackZoom}
-            statusLabel={authFailureTriggered ? 'Map key quota reached' : 'Offline map view'}
+            statusLabel={failureLabel}
+            onRetry={isOnline ? onRetryMap : undefined}
           />
           <FallbackZoomControls
             onZoomIn={() => setFallbackZoom((z) => Math.min(MAX_ZOOM, z + 1))}
@@ -403,7 +503,7 @@ function GoogleMapInner({
       ) : (
         <div className="absolute inset-0 w-full h-full">
           <GoogleMap
-            mapId={MAPS_MAP_ID}
+            mapId={mapId}
             renderingType="RASTER"
             defaultCenter={activePoint ?? DEFAULT_CENTER}
             defaultZoom={activePoint ? DEFAULT_GPS_ZOOM : 14}
@@ -447,6 +547,12 @@ function GoogleMapInner({
             )}
           </GoogleMap>
 
+          {isLoadingApi && (
+            <div className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-white/95 border border-black/10 px-3 py-1 font-label text-[11px] font-medium text-[#141619] shadow-sm">
+              Loading Google Maps...
+            </div>
+          )}
+
           {/* Top-right single Recenter button — leaves Google's bottom-right +/- zoom & top-left Map/Satellite unobstructed */}
           <button
             type="button"
@@ -459,44 +565,12 @@ function GoogleMapInner({
         </div>
       )}
 
-      {/* Non-intrusive location access banner only when permission denied or unsupported */}
-      {(permissionState === 'denied' || permissionState === 'unsupported') && !isManualMode && (
-        <div className="absolute inset-x-3 bottom-12 z-20 rounded-2xl bg-[#191B1F]/95 backdrop-blur-md border border-[#2C3038] p-3 flex items-center justify-between gap-2.5 shadow-lg">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <MapPinOff className="w-4 h-4 text-[#FC7059] shrink-0" aria-hidden="true" />
-            <div className="min-w-0">
-              <p className="font-label text-xs font-semibold text-white truncate">
-                {permissionState === 'unsupported'
-                  ? 'GPS unavailable on this device'
-                  : 'Location access needed for live GPS'}
-              </p>
-              <p className="font-body text-[11px] text-[#A1A6B0] truncate">
-                Allow location or switch to indoor pace mode
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            {permissionState === 'denied' && (
-              <button
-                type="button"
-                onClick={onRequestLocation}
-                className="min-h-8 px-2.5 rounded-full bg-white text-[#121316] font-label text-[11px] font-semibold"
-              >
-                Retry GPS
-              </button>
-            )}
-            {onUseManualMode && (
-              <button
-                type="button"
-                onClick={onUseManualMode}
-                className="min-h-8 px-2.5 rounded-full bg-[#2A2D34] text-white font-label text-[11px] font-semibold border border-[#3A3F4A]"
-              >
-                Indoor
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+      <PermissionBanner
+        permissionState={permissionState}
+        isManualMode={isManualMode}
+        onRequestLocation={onRequestLocation}
+        onUseManualMode={onUseManualMode}
+      />
     </div>
   );
 }
@@ -504,12 +578,88 @@ function GoogleMapInner({
 export function OutdoorLiveMap(props: OutdoorLiveMapProps) {
   const [fallbackZoom, setFallbackZoom] = useState(15);
   const [providerError, setProviderError] = useState(false);
+  const [retryCounter, setRetryCounter] = useState(0);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
+  const [publicConfig, setPublicConfig] = useState<{ apiKey: string; mapId: string } | null>(
+    () => cachedPublicMapsConfig
+  );
+  const [configResolved, setConfigResolved] = useState<boolean>(() =>
+    Boolean(cachedPublicMapsConfig?.apiKey)
+  );
+
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      setProviderError(false);
+      setRetryCounter((c) => c + 1);
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (publicConfig?.apiKey) {
+      setConfigResolved(true);
+      return;
+    }
+
+    let cancelled = false;
+    void fetch(apiUrl('/api/public-config'))
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json().catch(() => null)) as {
+          googleMapsApiKey?: string;
+          googleMapsMapId?: string;
+        } | null;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        const apiKey = (data?.googleMapsApiKey || '').trim();
+        const mapId = (data?.googleMapsMapId || '').trim() || BUILD_TIME_MAPS_MAP_ID;
+        if (apiKey) {
+          cachedPublicMapsConfig = { apiKey, mapId };
+          setPublicConfig(cachedPublicMapsConfig);
+        }
+      })
+      .catch(() => {
+        // Offline or unreachable backend; resolved state handles clean fallback
+      })
+      .finally(() => {
+        if (!cancelled) setConfigResolved(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [publicConfig?.apiKey, retryCounter]);
 
   const handleProviderError = useCallback(() => {
     setProviderError(true);
   }, []);
 
-  if (!MAPS_API_KEY) {
+  const handleRetryMap = useCallback(() => {
+    setProviderError(false);
+    setConfigResolved(Boolean(publicConfig?.apiKey));
+    setRetryCounter((c) => c + 1);
+  }, [publicConfig?.apiKey]);
+
+  const resolvedApiKey = publicConfig?.apiKey || BUILD_TIME_MAPS_API_KEY;
+  const resolvedMapId = publicConfig?.mapId || BUILD_TIME_MAPS_MAP_ID;
+
+  if (!resolvedApiKey) {
+    const statusLabel = !configResolved
+      ? 'Loading Google Maps...'
+      : !isOnline
+        ? 'Offline map view'
+        : 'Google Maps key not configured';
+
     return (
       <div className="relative w-full h-full min-h-[300px] sm:min-h-[340px]">
         <FallbackVectorMap
@@ -517,7 +667,8 @@ export function OutdoorLiveMap(props: OutdoorLiveMapProps) {
           currentPosition={props.currentPosition}
           accentColor={ACTIVITY_PROFILES[props.activityType].accentColor}
           zoomLevel={fallbackZoom}
-          statusLabel="Offline map view"
+          statusLabel={statusLabel}
+          onRetry={configResolved && isOnline ? handleRetryMap : undefined}
         />
         <FallbackZoomControls
           onZoomIn={() => setFallbackZoom((z) => Math.min(MAX_ZOOM, z + 1))}
@@ -526,19 +677,33 @@ export function OutdoorLiveMap(props: OutdoorLiveMapProps) {
           canZoomIn={fallbackZoom < MAX_ZOOM}
           canZoomOut={fallbackZoom > MIN_ZOOM}
         />
+        <PermissionBanner
+          permissionState={props.permissionState}
+          isManualMode={props.isManualMode}
+          onRequestLocation={props.onRequestLocation}
+          onUseManualMode={props.onUseManualMode}
+        />
       </div>
     );
   }
 
   return (
     <APIProvider
-      apiKey={MAPS_API_KEY}
+      key={retryCounter}
+      apiKey={resolvedApiKey}
       libraries={MAPS_LIBRARIES}
       language="en"
       region="IN"
       onError={handleProviderError}
     >
-      <GoogleMapInner {...props} externalError={providerError} />
+      <GoogleMapInner
+        {...props}
+        apiKey={resolvedApiKey}
+        mapId={resolvedMapId}
+        externalError={providerError}
+        isOnline={isOnline}
+        onRetryMap={handleRetryMap}
+      />
     </APIProvider>
   );
 }

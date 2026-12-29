@@ -1000,6 +1000,20 @@ async function startServer() {
     });
   });
 
+  app.get('/api/public-config', (_req, res) => {
+    const googleMapsApiKey = (
+      process.env.VITE_GOOGLE_MAPS_API_KEY ||
+      process.env.GOOGLE_MAPS_API_KEY ||
+      ''
+    ).trim();
+    const googleMapsMapId = (process.env.VITE_GOOGLE_MAPS_MAP_ID || '').trim();
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      googleMapsApiKey,
+      ...(googleMapsMapId ? { googleMapsMapId } : {}),
+    });
+  });
+
   // Trusted Multi-Role Account, Trainer Approval & Subscription Verification Endpoints
   app.get('/api/account/context', async (req, res) => {
     const admin = getSupabaseAdmin();

@@ -267,7 +267,7 @@ export function evaluateGpsSample(params: {
     };
   }
 
-  const maxAllowedAccuracyM = prevSample === null ? (isNative ? 65 : 150) : isNative ? 45 : 120;
+  const maxAllowedAccuracyM = prevSample === null ? (isNative ? 80 : 200) : isNative ? 45 : 140;
   if (safeAcc !== null && safeAcc > maxAllowedAccuracyM) {
     return {
       accepted: false,
@@ -336,7 +336,7 @@ export function evaluateGpsSample(params: {
   // Dynamic drift threshold scaled with reported horizontal accuracy
   const baseMinMoveKm = safeAcc !== null ? Math.max(0.0035, Math.min(0.024, (safeAcc * 0.35) / 1000)) : 0.004;
   const isLikelyStationaryMultipath =
-    dopplerKmh !== null && dopplerKmh < 1.0 && segKm < 0.009;
+    dopplerKmh !== null && dopplerKmh < 0.8 && segKm < 0.0075;
 
   if (segKm < baseMinMoveKm || isLikelyStationaryMultipath) {
     return {

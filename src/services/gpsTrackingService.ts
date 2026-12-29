@@ -31,6 +31,16 @@ function mapNativePermissionState(state?: string): LocationPermissionStatus {
   return 'prompt';
 }
 
+function isDeniedError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const record = err as { code?: unknown; message?: unknown };
+  if (record.code === 'NOT_AUTHORIZED' || record.code === 1) return true;
+  if (typeof record.message === 'string') {
+    return /denied|not authorized|permission/i.test(record.message);
+  }
+  return false;
+}
+
 export async function checkLocationPermission(): Promise<LocationPermissionStatus> {
   if (Capacitor.isNativePlatform()) {
     try {
@@ -71,7 +81,34 @@ export async function requestLocationPermission(): Promise<LocationPermissionSta
       return 'denied';
     }
   }
-  return checkLocationPermission();
+
+  const current = await checkLocationPermission();
+  if (current === 'granted' || current === 'denied' || current === 'unsupported') {
+    return current;
+  }
+
+  // Trigger browser geolocation prompt explicitly when state is 'prompt'
+  return new Promise<LocationPermissionStatus>((resolve) => {
+    try {
+      navigator.geolocation.getCurrentPosition(
+        () => resolve('granted'),
+        (err) => {
+          if (err.code === err.PERMISSION_DENIED) {
+            resolve('denied');
+          } else {
+            resolve('granted');
+          }
+        },
+        {
+          enableHighAccuracy: false,
+          maximumAge: 60000,
+          timeout: 6000,
+        }
+      );
+    } catch {
+      resolve('unsupported');
+    }
+  });
 }
 
 export async function openAppLocationSettings(): Promise<boolean> {
@@ -217,14 +254,195 @@ export async function probeCurrentGpsFix(options: {
   }
 }
 
-function isDeniedError(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false;
-  const record = err as { code?: unknown; message?: unknown };
-  if (record.code === 'NOT_AUTHORIZED' || record.code === 1) return true;
-  if (typeof record.message === 'string') {
-    return /denied|not authorized|permission/i.test(record.message);
+function startWebWatchWithCoarseFallback(params: {
+  onFix: (fix: GpsPositionFix) => void;
+  onPermissionChange?: (status: LocationPermissionStatus) => void;
+  timeoutMs: number;
+  maximumAgeMs: number;
+}): ActiveGpsWatchHandle {
+  const { onFix, onPermissionChange, timeoutMs, maximumAgeMs } = params;
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    onPermissionChange?.('unsupported');
+    return { mode: 'web', stop: async () => {} };
   }
-  return false;
+
+  let stopped = false;
+  let lastHighAccAt = 0;
+  let coarseWatchId: number | null = null;
+  let fallbackTimer: number | null = null;
+
+  const ensureCoarseFallback = () => {
+    if (stopped || coarseWatchId !== null) return;
+    coarseWatchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (stopped) return;
+        // Skip coarse updates if a fresh high-accuracy fix arrived within 15s
+        if (lastHighAccAt > 0 && Date.now() - lastHighAccAt < 15_000) return;
+        onPermissionChange?.('granted');
+        onFix({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          ts: pos.timestamp || Date.now(),
+          accuracyM: pos.coords.accuracy ?? null,
+          speedMps: pos.coords.speed ?? null,
+          altitudeM: pos.coords.altitude ?? null,
+          source: 'web',
+        });
+      },
+      (err) => {
+        if (stopped) return;
+        if (err.code === err.PERMISSION_DENIED) {
+          onPermissionChange?.('denied');
+        }
+      },
+      {
+        enableHighAccuracy: false,
+        maximumAge: Math.max(maximumAgeMs, 10_000),
+        timeout: timeoutMs,
+      }
+    );
+  };
+
+  fallbackTimer = window.setTimeout(() => {
+    if (!stopped && lastHighAccAt === 0) {
+      ensureCoarseFallback();
+    }
+  }, 5000);
+
+  const highAccWatchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      if (stopped) return;
+      lastHighAccAt = Date.now();
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      onPermissionChange?.('granted');
+      onFix({
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        ts: pos.timestamp || Date.now(),
+        accuracyM: pos.coords.accuracy ?? null,
+        speedMps: pos.coords.speed ?? null,
+        altitudeM: pos.coords.altitude ?? null,
+        source: 'web',
+      });
+    },
+    (err) => {
+      if (stopped) return;
+      if (err.code === err.PERMISSION_DENIED) {
+        onPermissionChange?.('denied');
+      } else {
+        ensureCoarseFallback();
+      }
+    },
+    {
+      enableHighAccuracy: true,
+      maximumAge: maximumAgeMs,
+      timeout: timeoutMs,
+    }
+  );
+
+  return {
+    mode: 'web',
+    stop: async () => {
+      stopped = true;
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      navigator.geolocation.clearWatch(highAccWatchId);
+      if (coarseWatchId !== null) {
+        navigator.geolocation.clearWatch(coarseWatchId);
+        coarseWatchId = null;
+      }
+    },
+  };
+}
+
+/**
+ * Lightweight foreground-only watch used while on the map screen BEFORE pressing Start,
+ * so the user's current blue dot stays locked on their real-time location.
+ */
+export async function startIdleLocationPreview(params: {
+  onFix: (fix: GpsPositionFix) => void;
+  onPermissionChange?: (status: LocationPermissionStatus) => void;
+}): Promise<ActiveGpsWatchHandle> {
+  const { onFix, onPermissionChange } = params;
+  let stopped = false;
+
+  void probeCurrentGpsFix({
+    onPermissionChange,
+    onFix: (fix) => {
+      if (!stopped) onFix(fix);
+    },
+  });
+
+  if (Capacitor.isNativePlatform()) {
+    let status = await checkLocationPermission();
+    if (status === 'prompt') {
+      status = await requestLocationPermission();
+    }
+    onPermissionChange?.(status);
+    if (status === 'denied') {
+      return { mode: 'foreground-native', stop: async () => { stopped = true; } };
+    }
+
+    try {
+      const watchId = await Geolocation.watchPosition(
+        {
+          enableHighAccuracy: true,
+          maximumAge: 4000,
+          timeout: 12000,
+          minimumUpdateInterval: 2000,
+          interval: 3000,
+          enableLocationFallback: true,
+        },
+        (pos, err) => {
+          if (stopped) return;
+          if (err) {
+            if (isDeniedError(err)) onPermissionChange?.('denied');
+            return;
+          }
+          if (!pos) return;
+          onPermissionChange?.('granted');
+          onFix({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            ts: pos.timestamp || Date.now(),
+            accuracyM: pos.coords.accuracy ?? null,
+            speedMps: pos.coords.speed ?? null,
+            altitudeM: pos.coords.altitude ?? null,
+            source: 'foreground-native',
+          });
+        }
+      );
+
+      if (stopped) {
+        await Geolocation.clearWatch({ id: watchId }).catch(() => {});
+        return { mode: 'foreground-native', stop: async () => {} };
+      }
+
+      return {
+        mode: 'foreground-native',
+        stop: async () => {
+          stopped = true;
+          await Geolocation.clearWatch({ id: watchId }).catch(() => {});
+        },
+      };
+    } catch {
+      return { mode: 'foreground-native', stop: async () => { stopped = true; } };
+    }
+  }
+
+  return startWebWatchWithCoarseFallback({
+    onFix: (fix) => {
+      if (!stopped) onFix(fix);
+    },
+    onPermissionChange,
+    timeoutMs: 12000,
+    maximumAgeMs: 4000,
+  });
 }
 
 export async function startActiveGpsWatch(params: {
@@ -337,43 +555,10 @@ export async function startActiveGpsWatch(params: {
     }
   }
 
-  if (typeof navigator === 'undefined' || !navigator.geolocation) {
-    onPermissionChange?.('unsupported');
-    return { mode: 'web', stop: async () => { stopped = true; } };
-  }
-
-  const webWatchId = navigator.geolocation.watchPosition(
-    (pos) => {
-      if (stopped) return;
-      onPermissionChange?.('granted');
-      onFix({
-        lat: pos.coords.latitude,
-        lng: pos.coords.longitude,
-        ts: pos.timestamp || Date.now(),
-        accuracyM: pos.coords.accuracy ?? null,
-        speedMps: pos.coords.speed ?? null,
-        altitudeM: pos.coords.altitude ?? null,
-        source: 'web',
-      });
-    },
-    (err) => {
-      if (stopped) return;
-      if (err.code === err.PERMISSION_DENIED) {
-        onPermissionChange?.('denied');
-      }
-    },
-    {
-      enableHighAccuracy: true,
-      maximumAge: 2000,
-      timeout: 12000,
-    }
-  );
-
-  return {
-    mode: 'web',
-    stop: async () => {
-      stopped = true;
-      navigator.geolocation.clearWatch(webWatchId);
-    },
-  };
+  return startWebWatchWithCoarseFallback({
+    onFix,
+    onPermissionChange,
+    timeoutMs: 12000,
+    maximumAgeMs: 2000,
+  });
 }

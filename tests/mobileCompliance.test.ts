@@ -274,6 +274,7 @@ test('Native Capacitor background GPS, Android/iOS permissions, interruption rec
   assert.match(gpsService, /@capacitor\/geolocation/);
   assert.match(gpsService, /BackgroundGeolocation/);
   assert.match(gpsService, /openSettings/);
+  assert.match(gpsService, /startIdleLocationPreview/);
 
   assert.match(outdoorSql, /create table if not exists public\.calothrix_outdoor_activities/);
   assert.match(outdoorSql, /enable row level security/);
@@ -284,8 +285,13 @@ test('Native Capacitor background GPS, Android/iOS permissions, interruption rec
   assert.match(outdoorPage, /readActiveOutdoorDraft/);
   assert.match(outdoorPage, /evaluateGpsSample/);
   assert.match(outdoorPage, /startActiveGpsWatch/);
+  assert.match(outdoorPage, /startIdleLocationPreview/);
   assert.match(contextCode, /saveOutdoorActivityToSupabase/);
   assert.match(contextCode, /loadOutdoorActivitiesFromSupabase/);
+
+  const serverCode = readProjectFile('server.ts');
+  assert.ok(serverCode.includes("'/api/public-config'"), 'Missing GET /api/public-config endpoint');
+  assert.match(readProjectFile('src/components/outdoor/OutdoorLiveMap.tsx'), /\/api\/public-config/);
 
   // Recovered wall-clock timing preserves paused accumulated ms & advances active sessions cleanly
   const now = 1_700_000_120_000;
