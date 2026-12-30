@@ -374,10 +374,10 @@ export function OutdoorSummaryPage({
             </>
           ) : (
             <>
-              <circle cx="240" cy="164" r="136" fill="url(#summaryIndoorGlow)" />
+              <circle cx="240" cy="160" r="136" fill="url(#summaryIndoorGlow)" />
               <circle
                 cx="240"
-                cy="164"
+                cy="160"
                 r="92"
                 fill="none"
                 stroke={profile.accentColor}
@@ -386,7 +386,7 @@ export function OutdoorSummaryPage({
               />
               <circle
                 cx="240"
-                cy="164"
+                cy="160"
                 r="66"
                 fill="none"
                 stroke={profile.accentColor}
@@ -396,7 +396,7 @@ export function OutdoorSummaryPage({
               />
               <circle
                 cx="240"
-                cy="164"
+                cy="160"
                 r="44"
                 fill="#141820"
                 stroke={profile.accentColor}
@@ -408,16 +408,18 @@ export function OutdoorSummaryPage({
         </svg>
 
         {!hasRoute && (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pt-2 gap-3">
-            <div
-              className="w-16 h-16 flex items-center justify-center"
-              style={{ color: profile.accentColor }}
-            >
-              <OutdoorActivityIcon type={session.type} className="w-10 h-10" strokeWidth={2.2} />
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="relative flex items-center justify-center">
+              <div
+                className="w-16 h-16 flex items-center justify-center"
+                style={{ color: profile.accentColor }}
+              >
+                <OutdoorActivityIcon type={session.type} className="w-10 h-10" strokeWidth={2.2} />
+              </div>
+              <span className="absolute top-[calc(100%+18px)] left-1/2 -translate-x-1/2 whitespace-nowrap font-label text-xs font-medium text-[#9CA3AF] tracking-wide">
+                {modeCaption}
+              </span>
             </div>
-            <span className="font-label text-xs font-medium text-[#9CA3AF] tracking-wide mt-7">
-              {modeCaption}
-            </span>
           </div>
         )}
 
@@ -496,18 +498,18 @@ export function OutdoorSummaryPage({
         {/* Primary Focal Metrics: Total Distance & Calories Burned */}
         <section
           aria-label="Primary workout totals"
-          className="grid grid-cols-2 gap-6 py-7 border-b border-white/10"
+          className="grid grid-cols-2 gap-4 sm:gap-6 py-7 border-b border-white/10"
         >
           <div className="flex flex-col gap-1.5 min-w-0">
             <span className="font-label text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9CA3AF]">
               Distance
             </span>
             <div className="flex items-baseline gap-1.5 min-w-0">
-              <span className="font-headline text-[42px] sm:text-[52px] leading-none font-bold tracking-[-0.03em] text-white tabular-nums">
+              <span className="font-headline text-[32px] min-[390px]:text-[40px] sm:text-[52px] leading-none font-bold tracking-[-0.03em] text-white tabular-nums">
                 {distValue}
               </span>
               <span
-                className="font-headline text-lg sm:text-xl font-bold"
+                className="font-headline text-base min-[390px]:text-lg sm:text-xl font-bold whitespace-nowrap shrink-0"
                 style={{ color: profile.accentColor }}
               >
                 {distUnit}
@@ -515,16 +517,16 @@ export function OutdoorSummaryPage({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5 min-w-0 pl-6 border-l border-white/10">
+          <div className="flex flex-col gap-1.5 min-w-0 pl-4 sm:pl-6 border-l border-white/10">
             <span className="font-label text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9CA3AF] inline-flex items-center gap-1.5">
               <Flame className="w-3.5 h-3.5 text-[#FC7059]" aria-hidden="true" />
-              <span>Calories</span>
+              <span>Est. Calories</span>
             </span>
             <div className="flex items-baseline gap-1.5 min-w-0">
-              <span className="font-headline text-[42px] sm:text-[52px] leading-none font-bold tracking-[-0.03em] text-[#FC7059] tabular-nums">
+              <span className="font-headline text-[32px] min-[390px]:text-[40px] sm:text-[52px] leading-none font-bold tracking-[-0.03em] text-[#FC7059] tabular-nums">
                 {session.caloriesBurned}
               </span>
-              <span className="font-label text-sm sm:text-base font-semibold text-[#9CA3AF]">
+              <span className="font-label text-xs min-[390px]:text-sm sm:text-base font-semibold text-[#9CA3AF] whitespace-nowrap shrink-0">
                 kcal
               </span>
             </div>
@@ -587,7 +589,9 @@ export function OutdoorSummaryPage({
               Elevation Gain
             </span>
             <span className="font-mono text-lg font-semibold text-white/95 tabular-nums truncate">
-              {(session.elevationGainM ?? 0) >= 1 ? `+${session.elevationGainM} m` : '0 m'}
+              {(session.elevationGainM ?? 0) >= 1
+                ? `+${Math.round(session.elevationGainM ?? 0)} m`
+                : '0 m'}
             </span>
           </div>
 
@@ -636,8 +640,8 @@ export function OutdoorSummaryPage({
           </div>
 
           <p className="font-body text-xs text-[#9CA3AF] leading-relaxed pt-1">
-            Calories burned are calculated using your body weight, recorded speed profile, and
-            elevation climb.
+            Estimated calories burned are calculated using your body weight, recorded speed
+            profile, and elevation climb.
           </p>
 
           {onOpenTimeline && (

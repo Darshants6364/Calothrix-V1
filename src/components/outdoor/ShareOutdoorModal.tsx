@@ -776,7 +776,7 @@ export function ShareOutdoorModal({
           </div>
 
           {/* Subtle Pagination Dots */}
-          <div className="flex items-center justify-center gap-2" aria-label="Share card indicator">
+          <div className="flex items-center justify-center gap-1" aria-label="Share card indicator">
             {SLIDES.map((s) => {
               const active = slideIdx === s.id;
               return (
@@ -786,10 +786,14 @@ export function ShareOutdoorModal({
                   onClick={() => setSlideIdx(s.id)}
                   aria-label={s.label}
                   aria-current={active ? 'true' : undefined}
-                  className={`h-1.5 rounded-full transition-all duration-150 ${
-                    active ? 'w-5 bg-white' : 'w-1.5 bg-white/25 hover:bg-white/45'
-                  }`}
-                />
+                  className="min-w-[32px] min-h-[36px] flex items-center justify-center rounded-full"
+                >
+                  <span
+                    className={`h-1.5 rounded-full transition-all duration-150 ${
+                      active ? 'w-5 bg-white' : 'w-1.5 bg-white/25'
+                    }`}
+                  />
+                </button>
               );
             })}
           </div>
@@ -839,7 +843,7 @@ export function ShareOutdoorModal({
           aria-modal="true"
           aria-label="Save outdoor card preview"
           onClick={() => setPreviewUrl(null)}
-          className="fixed inset-0 z-60 bg-black/80 backdrop-blur-xs flex items-center justify-center p-5"
+          className="fixed inset-0 z-60 bg-black/80 backdrop-blur-xs flex items-center justify-center px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
         >
           <div
             onClick={(e) => e.stopPropagation()}

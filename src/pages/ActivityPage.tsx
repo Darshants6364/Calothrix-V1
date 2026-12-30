@@ -738,6 +738,8 @@ export function ActivityPage() {
     });
     setLogName('');
     setLogWeight('');
+    setLogSets('3');
+    setLogReps('10');
     setLogSetsReps('');
     setLogModalOpen(false);
   };
@@ -1172,7 +1174,7 @@ export function ActivityPage() {
                   </div>
                   <div className="flex flex-col">
                     <span className="font-label text-[11px] text-on-surface-variant">
-                      {timeframe === 'month' ? 'Daily avg' : 'Weekly avg'}
+                      Daily avg
                     </span>
                     <span className="font-mono text-[15px] font-semibold text-on-surface tabular-nums">
                       {displayMins} min
@@ -1541,7 +1543,7 @@ export function ActivityPage() {
                         type="button"
                         aria-pressed={effectiveOutdoorMetric === m.id}
                         onClick={() => setOutdoorTrendMetric(m.id)}
-                        className={`px-2.5 min-h-[32px] rounded-full font-label text-[11px] font-semibold shrink-0 transition-colors ${
+                        className={`px-3 min-h-[38px] rounded-full font-label text-[11px] font-semibold shrink-0 transition-colors ${
                           effectiveOutdoorMetric === m.id
                             ? 'bg-primary text-on-primary'
                             : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'

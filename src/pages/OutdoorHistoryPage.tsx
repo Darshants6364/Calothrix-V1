@@ -392,15 +392,19 @@ export function OutdoorHistoryPage() {
                               </div>
                               <div className="flex flex-col gap-0.5 min-w-0 pl-2 border-l border-[#2C3038]">
                                 <span className="font-label text-[10px] text-[#A1A6B0]">
-                                  Avg Pace
+                                  {item.type === 'walking' || item.type === 'cycling'
+                                    ? 'Avg Speed'
+                                    : 'Avg Pace'}
                                 </span>
                                 <span className="font-mono text-xs font-semibold text-white tabular-nums truncate">
-                                  {formatPace(item.avgSpeedKmh, isImperial)}
+                                  {item.type === 'walking' || item.type === 'cycling'
+                                    ? formatSpeedWithUnit(item.avgSpeedKmh, isImperial)
+                                    : formatPace(item.avgSpeedKmh, isImperial)}
                                 </span>
                               </div>
                               <div className="flex flex-col gap-0.5 min-w-0 pl-2 border-l border-[#2C3038]">
                                 <span className="font-label text-[10px] text-[#A1A6B0]">
-                                  Calories
+                                  Est. Calories
                                 </span>
                                 <span className="font-mono text-xs font-semibold text-[#FC7059] tabular-nums truncate">
                                   {item.caloriesBurned} kcal
@@ -408,13 +412,20 @@ export function OutdoorHistoryPage() {
                               </div>
                             </div>
 
-                            {(item.avgSpeedKmh > 0 || (item.elevationGainM ?? 0) >= 1) && (
+                            {((item.type !== 'walking' && item.type !== 'cycling' && item.avgSpeedKmh > 0) ||
+                              (item.elevationGainM ?? 0) >= 1) && (
                               <div className="flex items-center gap-2 text-[11px] font-mono text-[#A1A6B0] tabular-nums">
-                                <span>Avg {formatSpeedWithUnit(item.avgSpeedKmh, isImperial)}</span>
+                                {item.type !== 'walking' &&
+                                  item.type !== 'cycling' &&
+                                  item.avgSpeedKmh > 0 && (
+                                    <span>Avg {formatSpeedWithUnit(item.avgSpeedKmh, isImperial)}</span>
+                                  )}
                                 {(item.elevationGainM ?? 0) >= 1 && (
                                   <>
-                                    <span aria-hidden="true">·</span>
-                                    <span>+{item.elevationGainM} m elev</span>
+                                    {item.type !== 'walking' &&
+                                      item.type !== 'cycling' &&
+                                      item.avgSpeedKmh > 0 && <span aria-hidden="true">·</span>}
+                                    <span>+{Math.round(item.elevationGainM ?? 0)} m elev</span>
                                   </>
                                 )}
                               </div>

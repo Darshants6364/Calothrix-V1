@@ -255,7 +255,7 @@ export function ExerciseHistoryModal({
                 type="button"
                 aria-pressed={metric === opt.id}
                 onClick={() => setMetric(opt.id)}
-                className={`px-3 min-h-[34px] rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`px-3 min-h-[38px] rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
                   metric === opt.id
                     ? 'bg-primary text-on-primary'
                     : 'text-on-surface-variant hover:text-on-surface'
@@ -277,7 +277,7 @@ export function ExerciseHistoryModal({
                 type="button"
                 aria-pressed={range === opt.id}
                 onClick={() => setRange(opt.id)}
-                className={`px-2.5 min-h-[34px] rounded-full font-label text-[11px] font-semibold transition-colors ${
+                className={`px-3 min-h-[38px] rounded-full font-label text-[11px] font-semibold transition-colors ${
                   range === opt.id
                     ? 'bg-surface-container text-on-surface'
                     : 'text-on-surface-variant hover:text-on-surface'

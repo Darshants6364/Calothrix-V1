@@ -622,6 +622,99 @@ export function CoachRecipeDetailView({
                 </p>
               </div>
             </section>
+
+            {/* Recipe Visibility Switches (Client Library & Public Library) */}
+            <section
+              aria-label="Recipe visibility"
+              className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-[15px] font-semibold text-on-surface">
+                    Available in Meal Plans &amp; Client Library
+                  </span>
+                  <span className="font-body text-xs text-on-surface-variant">
+                    Share this recipe with your connected coaching clients
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={recipe.publishedToClients !== false}
+                  aria-label="Toggle client library visibility"
+                  onClick={() => {
+                    const nextVal = recipe.publishedToClients === false;
+                    onUpdateRecipe({
+                      ...recipe,
+                      publishedToClients: nextVal,
+                    });
+                    onShowToast?.(
+                      nextVal
+                        ? 'Added to Client Library'
+                        : 'Removed from Client Library'
+                    );
+                  }}
+                  className="min-h-11 inline-flex items-center justify-end shrink-0"
+                >
+                  <span
+                    className={`w-12 h-7 rounded-full p-0.5 transition-colors flex items-center ${
+                      recipe.publishedToClients !== false
+                        ? 'bg-primary'
+                        : 'bg-surface-container-highest'
+                    }`}
+                  >
+                    <span
+                      className={`block w-6 h-6 rounded-full bg-surface shadow-xs transition-transform ${
+                        recipe.publishedToClients !== false ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </span>
+                </button>
+              </div>
+
+              <div className="pt-3 border-t border-outline-variant/70 flex items-center justify-between gap-3">
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-[15px] font-semibold text-on-surface">
+                    Publish to Public Recipe Library
+                  </span>
+                  <span className="font-body text-xs text-on-surface-variant">
+                    Let all users discover this recipe, view your coach profile &amp; request coaching
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(recipe.publishedToPublic)}
+                  aria-label="Toggle public library visibility"
+                  onClick={() => {
+                    const nextVal = !recipe.publishedToPublic;
+                    onUpdateRecipe({
+                      ...recipe,
+                      publishedToPublic: nextVal,
+                      publishedAtISO: recipe.publishedAtISO ?? new Date().toISOString(),
+                    });
+                    onShowToast?.(
+                      nextVal
+                        ? 'Published to Public Library'
+                        : 'Removed from Public Library'
+                    );
+                  }}
+                  className="min-h-11 inline-flex items-center justify-end shrink-0"
+                >
+                  <span
+                    className={`w-12 h-7 rounded-full p-0.5 transition-colors flex items-center ${
+                      recipe.publishedToPublic ? 'bg-primary' : 'bg-surface-container-highest'
+                    }`}
+                  >
+                    <span
+                      className={`block w-6 h-6 rounded-full bg-surface shadow-xs transition-transform ${
+                        recipe.publishedToPublic ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </span>
+                </button>
+              </div>
+            </section>
           </div>
         </main>
       </div>

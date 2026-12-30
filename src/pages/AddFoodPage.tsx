@@ -34,6 +34,12 @@ import {
   FoodDetailView,
   type FoodDetailItem,
 } from '../components/food-library/FoodDetailView';
+import { CoachPublicProfileView } from '../components/nutrition/CoachPublicProfileView';
+import {
+  PUBLIC_CATALOG_EVENT,
+  getPublicCoachProfile,
+  listPublicCoachRecipes,
+} from '../services/publicCatalogService';
 import {
   CreateMealView,
   type CreateMealDraft,
@@ -45,6 +51,7 @@ import {
 } from '../components/food-library/MealScannerModal';
 import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import { COMMON_FOODS } from '../data/foodCatalog';
+import type { PublicCoachProfile, PublicCoachRecipe } from '../types/coach';
 import type {
   FavoriteFood,
   FoodLibraryTab,
@@ -65,6 +72,14 @@ interface LibraryFood {
   fibre: number;
   verified: boolean;
   brand?: string;
+  imageUrl?: string;
+  ingredientsSummary?: string;
+  prepSteps?: string[];
+  youtubeUrl?: string;
+  coachId?: string;
+  coachName?: string;
+  coachInitials?: string;
+  coachAvatarUrl?: string;
 }
 
 const SLOT_OPTIONS: Array<{ slot: MealSlot; label: string }> = [
@@ -285,6 +300,12 @@ export function AddFoodPage() {
 
   const [subView, setSubView] = useState<'add-food' | 'quick-add' | 'create-meal' | 'connect-trainer' | 'food-detail'>('add-food');
   const [selectedFoodDetail, setSelectedFoodDetail] = useState<FoodDetailItem | null>(null);
+  const [publicRecipes, setPublicRecipes] = useState<PublicCoachRecipe[]>([]);
+  const [viewingCoachState, setViewingCoachState] = useState<{
+    profile: PublicCoachProfile;
+    recipes: PublicCoachRecipe[];
+    sourceRecipe: PublicCoachRecipe | null;
+  } | null>(null);
   const [mealDraftTarget, setMealDraftTarget] = useState<'create-meal' | null>(null);
   const [createMealDraft, setCreateMealDraft] = useState<CreateMealDraft>(() =>
     createInitialMealDraft(mealModalSlot)
@@ -369,8 +390,24 @@ export function AddFoodPage() {
     return () => document.removeEventListener('keydown', onEsc);
   }, [mealMenuOpen, describeOpen, subView, pendingLog, mealDraftTarget]);
 
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const list = await listPublicCoachRecipes();
+      if (active) setPublicRecipes(list);
+    };
+    void load();
+    const onCatalogChange = () => void load();
+    window.addEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+    return () => {
+      active = false;
+      window.removeEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+    };
+  }, []);
+
   useAndroidBackHandler(
     !scannerOpen &&
+      !viewingCoachState &&
       subView !== 'create-meal' &&
       (Boolean(pendingLog) ||
         mealMenuOpen ||
@@ -596,9 +633,39 @@ export function AddFoodPage() {
           fibre: r.fibre,
           verified: true,
           brand: 'Trainer recipe',
+          imageUrl: r.imageUrl,
+          ingredientsSummary: r.ingredientsSummary,
+          prepSteps: r.prepSteps,
+          youtubeUrl: r.youtubeUrl,
         }))
       : [];
-    const baseCandidates = [...fromFavorites, ...fromMeals, ...fromTrainer, ...ALL_RECENT_FOODS];
+    const fromPublicCoach: LibraryFood[] = publicRecipes.map((r) => ({
+      id: `pub-cr-${r.id}`,
+      name: r.name,
+      kcal: r.kcal,
+      serving: r.serving,
+      p: r.protein,
+      c: r.carbs,
+      f: r.fat,
+      fibre: r.fibre,
+      verified: true,
+      brand: r.coachName,
+      imageUrl: r.imageUrl,
+      ingredientsSummary: r.ingredientsSummary,
+      prepSteps: r.prepSteps,
+      youtubeUrl: r.youtubeUrl,
+      coachId: r.coachId,
+      coachName: r.coachName,
+      coachInitials: r.coachInitials,
+      coachAvatarUrl: r.coachAvatarUrl,
+    }));
+    const baseCandidates = [
+      ...fromFavorites,
+      ...fromMeals,
+      ...fromTrainer,
+      ...fromPublicCoach,
+      ...ALL_RECENT_FOODS,
+    ];
     const baseItems: LibraryFood[] = [];
     const seenNames = new Set<string>();
     for (const item of baseCandidates) {
@@ -623,7 +690,7 @@ export function AddFoodPage() {
       brand: c.verified ? 'Verified' : 'Catalog',
     }));
     return [...baseItems, ...fromCatalog];
-  }, [favoriteFoods, savedMeals, trainerConnected, trainerRecipes]);
+  }, [favoriteFoods, savedMeals, trainerConnected, trainerRecipes, publicRecipes]);
 
   const filteredAllItems = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -1086,6 +1153,23 @@ export function AddFoodPage() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
+  const handleOpenCoachProfileFromFood = async (food: FoodDetailItem) => {
+    if (!food.coachId) return;
+    const coachRecipes = publicRecipes.filter((r) => r.coachId === food.coachId);
+    const sourceRecipe =
+      publicRecipes.find((r) => `pub-cr-${r.id}` === food.id || r.id === food.id) ?? null;
+    const profile = await getPublicCoachProfile(food.coachId, {
+      name: food.coachName,
+      initials: food.coachInitials,
+      avatarUrl: food.coachAvatarUrl,
+    });
+    setViewingCoachState({
+      profile,
+      recipes: coachRecipes,
+      sourceRecipe,
+    });
+  };
+
   return (
     <div
       className={`${
@@ -1154,12 +1238,18 @@ export function AddFoodPage() {
             }}
           />
         ) : subView === 'food-detail' && selectedFoodDetail ? (
+          <>
           <FoodDetailView
             food={selectedFoodDetail}
             initialSlot={slot ?? 'breakfast'}
             targetMealName={
               mealDraftTarget === 'create-meal'
                 ? createMealDraft.name || 'New meal'
+                : undefined
+            }
+            onOpenCoachProfile={
+              selectedFoodDetail.coachId
+                ? () => void handleOpenCoachProfileFromFood(selectedFoodDetail)
                 : undefined
             }
             onBack={() => {
@@ -1226,6 +1316,38 @@ export function AddFoodPage() {
               window.scrollTo({ top: 0, behavior: 'auto' });
             }}
           />
+          {viewingCoachState && (
+            <CoachPublicProfileView
+              profile={viewingCoachState.profile}
+              recipes={viewingCoachState.recipes}
+              sourceRecipe={viewingCoachState.sourceRecipe}
+              onBack={() => setViewingCoachState(null)}
+              onSelectRecipe={(recipe) => {
+                setViewingCoachState(null);
+                openFoodDetail({
+                  id: `pub-cr-${recipe.id}`,
+                  name: recipe.name,
+                  serving: recipe.serving,
+                  kcal: recipe.kcal,
+                  protein: recipe.protein,
+                  carbs: recipe.carbs,
+                  fat: recipe.fat,
+                  fibre: recipe.fibre,
+                  verified: true,
+                  brand: recipe.coachName,
+                  imageUrl: recipe.imageUrl,
+                  ingredientsSummary: recipe.ingredientsSummary,
+                  prepSteps: recipe.prepSteps,
+                  youtubeUrl: recipe.youtubeUrl,
+                  coachId: recipe.coachId,
+                  coachName: recipe.coachName,
+                  coachInitials: recipe.coachInitials,
+                  coachAvatarUrl: recipe.coachAvatarUrl,
+                });
+              }}
+            />
+          )}
+          </>
         ) : (
           <>
             {/* Top Header */}
@@ -2340,6 +2462,14 @@ export function AddFoodPage() {
                                   fibre: item.fibre,
                                   verified: item.verified,
                                   brand: item.brand ?? (item.verified ? 'Verified' : 'Recent'),
+                                  imageUrl: item.imageUrl,
+                                  ingredientsSummary: item.ingredientsSummary,
+                                  prepSteps: item.prepSteps,
+                                  youtubeUrl: item.youtubeUrl,
+                                  coachId: item.coachId,
+                                  coachName: item.coachName,
+                                  coachInitials: item.coachInitials,
+                                  coachAvatarUrl: item.coachAvatarUrl,
                                 })
                               }
                               className="flex flex-col min-w-0 flex-1 text-left rounded-xl hover:opacity-80 active:scale-[0.99] transition-all duration-100"
@@ -2362,6 +2492,7 @@ export function AddFoodPage() {
                                   {item.kcal}
                                 </strong>{' '}
                                 kcal · {item.serving}
+                                {item.coachName ? ` · by ${item.coachName}` : ''}
                               </span>
                             </button>
 

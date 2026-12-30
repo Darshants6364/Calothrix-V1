@@ -242,13 +242,13 @@ export function ExercisesPerformancePanel({
       {/* SECTION B: STRENGTH PERFORMANCE OVERVIEW */}
       <article className="rounded-3xl bg-surface p-4 sm:p-5 border border-outline-variant flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex flex-col gap-0.5">
+          <div className="min-w-0 flex-1 flex flex-col gap-0.5">
             <div className="flex items-center gap-2 font-label text-xs font-medium text-on-surface-variant">
-              <span>{heroStatus}</span>
+              <span className="shrink-0">{heroStatus}</span>
               <span aria-hidden="true">·</span>
               <span className="truncate">{splitSubtitle}</span>
             </div>
-            <h3 className="font-headline text-2xl sm:text-[26px] leading-tight font-bold text-on-surface tracking-[-0.02em] truncate">
+            <h3 className="font-headline text-[21px] min-[380px]:text-2xl sm:text-[26px] leading-tight font-bold text-on-surface tracking-[-0.02em] truncate">
               {heroTitle}
             </h3>
           </div>
@@ -416,7 +416,7 @@ export function ExercisesPerformancePanel({
                 type="button"
                 onClick={() => onSelectDate(d.dateISO)}
                 title={`${d.weekdayShort} ${d.dayNum}: ${d.splitFocus} (${statusLabel})`}
-                className={`flex flex-col items-center gap-1 py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`flex flex-col items-center justify-center gap-1 min-h-[44px] py-1 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   isSelected ? 'bg-surface-container-low' : 'hover:bg-surface-container-low/50'
                 }`}
               >
@@ -607,7 +607,7 @@ export function ExercisesPerformancePanel({
               <button
                 type="button"
                 onClick={onLogExercise}
-                className="font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface inline-flex items-center gap-1"
+                className="min-h-[36px] px-2 -mr-2 font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface inline-flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Add lift</span>
