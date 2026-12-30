@@ -14,6 +14,8 @@ import type {
   PublicCoachingInquiry,
 } from '../../types/coach';
 import { copyTextToClipboard } from '../../utils/clipboard';
+import { sendMessage } from '../../services/supabase';
+import { isUuid } from '../../utils/activityFeed';
 import { CoachInquiryChatPage } from './CoachInquiryChatPage';
 
 interface CoachPublicProfileViewProps {
@@ -31,7 +33,7 @@ export function CoachPublicProfileView({
   onBack,
   onSelectRecipe,
 }: CoachPublicProfileViewProps) {
-  const { userId, userProfile, showToast } = useCalothrix();
+  const { userId, userProfile, trainerConnected, trainerProfile, showToast } = useCalothrix();
   const [chatOpen, setChatOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [failedRecipeImgIds, setFailedRecipeImgIds] = useState<Record<string, boolean>>({});
@@ -105,6 +107,19 @@ export function CoachPublicProfileView({
       recipeName: sourceRecipe?.name,
     });
     setInquiry(updated);
+    if (
+      updated.status === 'connected' &&
+      trainerConnected &&
+      trainerProfile.id === profile.coachId &&
+      isUuid(currentUserId) &&
+      isUuid(profile.coachId)
+    ) {
+      try {
+        await sendMessage(currentUserId, profile.coachId, body);
+      } catch {
+        // Inquiry message was saved; direct coach inbox sync can retry on next send.
+      }
+    }
     showToast(`Message sent to ${profile.name}`);
   };
 

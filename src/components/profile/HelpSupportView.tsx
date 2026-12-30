@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 import { copyTextToClipboard } from '../../utils/clipboard';
+import { PrivacyPolicyView } from '../PrivacyPolicyView';
 
 interface HelpSupportViewProps {
   onBack: () => void;
@@ -26,7 +27,7 @@ const FAQ_TOPICS = [
     id: 'export',
     question: 'Exporting your data',
     answer:
-      'You can download your profile, targets, and weight history anytime from Profile → Privacy → Download my data.',
+      'You can download your profile, targets, meals, hydration, workouts, outdoor activities, weight history, and saved items anytime from Profile → Privacy → Download my data.',
   },
 ] as const;
 
@@ -60,6 +61,15 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
     const copied = await copyTextToClipboard(SUPPORT_EMAIL);
     showToast(copied ? `Copied ${SUPPORT_EMAIL}` : `Email: ${SUPPORT_EMAIL}`);
   };
+
+  if (legalDialog === 'privacy') {
+    return (
+      <PrivacyPolicyView
+        onBack={() => setLegalDialog(null)}
+        backLabel="Back to Help & support"
+      />
+    );
+  }
 
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">

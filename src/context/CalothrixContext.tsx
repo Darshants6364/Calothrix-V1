@@ -1,11 +1,15 @@
 import { rememberOnboarding, restoreOnboarding, clearOnboarding } from '../services/pendingOnboarding';
 import { backend, clearMediaCache, supabase, errorText, flushState, getNetwork, loadState, saveState, sendMessage, unpackMedia, uploadPrivate, useRemoteList } from '../services/supabase';
 import {
+  clearPendingOutdoorQueue,
+  deleteOutdoorActivityFromSupabase,
   flushPendingOutdoorActivities,
   loadOutdoorActivitiesFromSupabase,
   mergeOutdoorActivitySessions,
   saveOutdoorActivityToSupabase,
 } from '../services/outdoorActivityService';
+import { clearUserLocalCatalogData } from '../services/publicCatalogService';
+import { clearActiveOutdoorDraft } from '../utils/outdoorMetrics';
 import { encodeActivityMessage, isUuid, type ActivityEventPayload } from '../utils/activityFeed';
 import { formatShortDateNoComma, formatWeight, getWeightUnit } from '../utils/units';
 import { safeRandomUUID } from '../utils/uuid';
@@ -1408,6 +1412,7 @@ interface CalothrixContextValue {
   completedWorkoutsByDate: Record<string, CompletedWorkoutSummary>;
   outdoorSessions: OutdoorActivitySession[];
   logOutdoorSession: (session: OutdoorActivitySession) => void;
+  deleteOutdoorSession: (sessionId: string) => void;
   workoutMinutesByDate: Record<string, number>;
   caloriesBurnedByDate: Record<string, number>;
   workoutMinutesByDay: Record<number, number>;
@@ -2907,6 +2912,44 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const deleteOutdoorSession = (sessionId: string) => {
+    setStore((prev) => {
+      const target = (prev.outdoorSessions ?? []).find((s) => s.id === sessionId);
+      if (!target) return prev;
+      const mins = Math.max(1, Math.round(target.durationSeconds / 60));
+      const targetISO = target.dateISO || todayISO;
+      const day = parseISODate(targetISO).getDate();
+      const nextMins = Math.max(0, (prev.workoutMinutesByDate?.[targetISO] ?? 0) - mins);
+      const nextCals = Math.max(0, (prev.caloriesBurnedByDate?.[targetISO] ?? 0) - target.caloriesBurned);
+      return {
+        ...prev,
+        outdoorSessions: (prev.outdoorSessions ?? []).filter((s) => s.id !== sessionId),
+        workoutMinutesByDate: {
+          ...(prev.workoutMinutesByDate ?? {}),
+          [targetISO]: nextMins,
+        },
+        caloriesBurnedByDate: {
+          ...(prev.caloriesBurnedByDate ?? {}),
+          [targetISO]: nextCals,
+        },
+        workoutMinutesByDay: {
+          ...prev.workoutMinutesByDay,
+          [day]: Math.max(0, (prev.workoutMinutesByDay[day] ?? 0) - mins),
+        },
+        caloriesBurnedByDay: {
+          ...prev.caloriesBurnedByDay,
+          [day]: Math.max(0, (prev.caloriesBurnedByDay[day] ?? 0) - target.caloriesBurned),
+        },
+        todayExercises: prev.todayExercises.filter((ex) => ex.id !== sessionId),
+      };
+    });
+
+    const activeUid = currentId.current || userId;
+    if (activeUid) {
+      void deleteOutdoorActivityFromSupabase(activeUid, sessionId);
+    }
+  };
+
   const saveWorkoutPlan = (plan: WorkoutPlan, options?: { silent?: boolean }) => {
     // WeeklyWorkoutGoalView and plan.days both use Sun..Sat [0..6]
     const trainingDaysSunSat = [0, 1, 2, 3, 4, 5, 6].map((sunIdx) => {
@@ -4399,10 +4442,21 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteAccount = async () => {
+    const deletingUid = currentId.current || userId;
     await deleteMyAccount();
     clearMediaCache();
     clearPortalIntent();
     clearOAuthRedirectPending();
+    clearActiveOutdoorDraft();
+    if (deletingUid) {
+      clearUserLocalCatalogData(deletingUid);
+      clearPendingOutdoorQueue(deletingUid);
+      try {
+        localStorage.removeItem(`calothrix_last_portal_v1_${deletingUid}`);
+      } catch {
+        /* Restricted browser storage. */
+      }
+    }
     try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage. */ }
     try { await backend().auth.signOut({ scope: 'local' }); } catch { /* Account was already deleted remotely. */ }
     setPortalMismatch(null);
@@ -4500,6 +4554,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     completedWorkoutsByDate: store.completedWorkoutsByDate ?? {},
     outdoorSessions: store.outdoorSessions ?? [],
     logOutdoorSession,
+    deleteOutdoorSession,
     workoutMinutesByDate,
     caloriesBurnedByDate,
     workoutMinutesByDay,

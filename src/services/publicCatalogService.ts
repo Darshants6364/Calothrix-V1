@@ -150,6 +150,70 @@ function rowToInquiry(row: Record<string, unknown>): PublicCoachingInquiry {
   };
 }
 
+async function resolvePublicMediaUrl(
+  rawUrl: string | undefined,
+  coachId: string,
+  folder: 'avatar' | 'recipe',
+  assetKey: string
+): Promise<string | null> {
+  if (!rawUrl || !rawUrl.trim()) return null;
+  const trimmed = rawUrl.trim();
+  // Already a permanent public URL (avoid caching signed private URLs that expire in 1h)
+  const isSignedPrivate =
+    /\/storage\/v1\/object\/sign\/calothrix-private\//i.test(trimmed);
+  if (
+    !isSignedPrivate &&
+    (trimmed.startsWith('https://') || trimmed.startsWith('http://'))
+  ) {
+    return trimmed;
+  }
+
+  if (!supabase || !isUuid(coachId)) {
+    return trimmed.startsWith('http') ? trimmed : null;
+  }
+
+  try {
+    let blob: Blob | null = null;
+    if (trimmed.startsWith('data:image/')) {
+      const res = await fetch(trimmed);
+      blob = await res.blob();
+    } else if (trimmed.startsWith('calothrix-media:')) {
+      const privatePath = trimmed.slice('calothrix-media:'.length);
+      const { data } = await supabase.storage.from('calothrix-private').download(privatePath);
+      blob = data ?? null;
+    } else if (isSignedPrivate) {
+      const res = await fetch(trimmed);
+      if (res.ok) blob = await res.blob();
+    }
+    if (!blob || blob.size === 0 || blob.size > 5 * 1024 * 1024) {
+      return isSignedPrivate ? null : trimmed.startsWith('http') ? trimmed : null;
+    }
+    const ext =
+      blob.type === 'image/png'
+        ? 'png'
+        : blob.type === 'image/webp'
+        ? 'webp'
+        : blob.type === 'image/gif'
+        ? 'gif'
+        : blob.type === 'image/avif'
+        ? 'avif'
+        : 'jpg';
+    const safeKey = assetKey.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || safeRandomUUID();
+    const publicPath = `${coachId}/${folder}-${safeKey}.${ext}`;
+    const { error } = await supabase.storage
+      .from('calothrix-public')
+      .upload(publicPath, blob, { upsert: true, contentType: blob.type || 'image/jpeg' });
+    if (error) {
+      // Bucket may not be created yet in older DBs; fall back cleanly
+      return isSignedPrivate ? null : trimmed.startsWith('http') ? trimmed : null;
+    }
+    const { data: pub } = supabase.storage.from('calothrix-public').getPublicUrl(publicPath);
+    return pub?.publicUrl || null;
+  } catch {
+    return isSignedPrivate ? null : trimmed.startsWith('http') ? trimmed : null;
+  }
+}
+
 export async function upsertPublicCoachProfile(profile: PublicCoachProfile): Promise<void> {
   const local = readJson<Record<string, PublicCoachProfile>>(PUBLIC_COACHES_KEY, {});
   local[profile.coachId] = profile;
@@ -157,11 +221,17 @@ export async function upsertPublicCoachProfile(profile: PublicCoachProfile): Pro
 
   if (!supabase || !isUuid(profile.coachId)) return;
   try {
+    const publicAvatarUrl = await resolvePublicMediaUrl(
+      profile.avatarUrl,
+      profile.coachId,
+      'avatar',
+      'profile'
+    );
     const { error } = await supabase.from('calothrix_public_coaches').upsert({
       coach_id: profile.coachId,
       name: profile.name,
       initials: profile.initials,
-      avatar_url: profile.avatarUrl && !profile.avatarUrl.startsWith('data:') ? profile.avatarUrl : null,
+      avatar_url: publicAvatarUrl,
       headline: profile.headline,
       location: profile.location,
       online_coaching: profile.onlineCoaching,
@@ -214,15 +284,16 @@ export async function publishPublicCoachRecipe(
 
   if (supabase && isUuid(entry.coachId)) {
     try {
+      const [publicAvatarUrl, publicRecipeImgUrl] = await Promise.all([
+        resolvePublicMediaUrl(entry.coachAvatarUrl, entry.coachId, 'avatar', 'profile'),
+        resolvePublicMediaUrl(entry.imageUrl, entry.coachId, 'recipe', entry.id),
+      ]);
       const { error } = await supabase.from('calothrix_public_recipes').upsert({
         id: entry.id,
         coach_id: entry.coachId,
         coach_name: entry.coachName,
         coach_initials: entry.coachInitials,
-        coach_avatar_url:
-          entry.coachAvatarUrl && !entry.coachAvatarUrl.startsWith('data:')
-            ? entry.coachAvatarUrl
-            : null,
+        coach_avatar_url: publicAvatarUrl,
         name: entry.name,
         category: entry.category,
         prep_minutes: entry.prepMinutes,
@@ -230,8 +301,7 @@ export async function publishPublicCoachRecipe(
         ingredients_summary: entry.ingredientsSummary,
         prep_steps: entry.prepSteps ?? [],
         coach_note: entry.coachNote,
-        image_url:
-          entry.imageUrl && !entry.imageUrl.startsWith('data:') ? entry.imageUrl : null,
+        image_url: publicRecipeImgUrl,
         youtube_url: entry.youtubeUrl ?? null,
         kcal: entry.kcal,
         protein: entry.protein,
@@ -480,25 +550,88 @@ export async function sendCoachingInquiryMessage(params: {
 
   if (supabase && isUuid(updated.coachId) && isUuid(updated.userId)) {
     try {
-      const { error } = await supabase.from('calothrix_coaching_inquiries').upsert(
-        {
-          id: isUuid(updated.id) ? updated.id : safeRandomUUID(),
-          coach_id: updated.coachId,
-          coach_name: updated.coachName,
-          user_id: updated.userId,
-          user_name: updated.userName,
-          user_initials: updated.userInitials,
-          recipe_id: updated.recipeId ?? null,
-          recipe_name: updated.recipeName ?? null,
-          goal_summary: updated.goalSummary ?? null,
-          status: updated.status,
-          messages: updated.messages,
-          updated_at: updated.updatedAtISO,
-        },
-        { onConflict: 'coach_id,user_id' }
-      );
-      if (error && !isMissingRelationError(error)) {
-        // Keep local message saved; ignore remote schema gap gracefully
+      // Check for an existing remote thread so coach replies and follow-ups use UPDATE
+      // (avoiding Postgres INSERT RLS checks triggered by INSERT ... ON CONFLICT DO UPDATE).
+      const { data: existingRow, error: lookupErr } = await supabase
+        .from('calothrix_coaching_inquiries')
+        .select('id, status, messages, recipe_id, recipe_name, goal_summary')
+        .eq('coach_id', updated.coachId)
+        .eq('user_id', updated.userId)
+        .maybeSingle();
+
+      if (!lookupErr && existingRow) {
+        const remoteMsgs = Array.isArray(existingRow.messages)
+          ? (existingRow.messages as PublicInquiryMessage[])
+          : [];
+        const byMsgId = new Map<string, PublicInquiryMessage>();
+        for (const m of remoteMsgs) {
+          if (m?.id) byMsgId.set(m.id, m);
+        }
+        for (const m of updated.messages) {
+          if (m?.id) byMsgId.set(m.id, m);
+        }
+        const mergedMessages = Array.from(byMsgId.values()).sort((a, b) =>
+          (a.createdAtISO || '').localeCompare(b.createdAtISO || '')
+        );
+        const mergedStatus: PublicCoachingInquiry['status'] =
+          existingRow.status === 'connected' || existingRow.status === 'closed'
+            ? existingRow.status
+            : updated.status;
+
+        const { error: updateErr } = await supabase
+          .from('calothrix_coaching_inquiries')
+          .update({
+            coach_name: updated.coachName,
+            user_name: updated.userName,
+            user_initials: updated.userInitials,
+            recipe_id: existingRow.recipe_id ?? updated.recipeId ?? null,
+            recipe_name: existingRow.recipe_name ?? updated.recipeName ?? null,
+            goal_summary: updated.goalSummary ?? existingRow.goal_summary ?? null,
+            status: mergedStatus,
+            messages: mergedMessages,
+            updated_at: updated.updatedAtISO,
+          })
+          .eq('id', existingRow.id);
+
+        if (!updateErr) {
+          updated = {
+            ...updated,
+            id: String(existingRow.id),
+            status: mergedStatus,
+            messages: mergedMessages,
+          };
+          const refreshLocal = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
+          const idx = refreshLocal.findIndex(
+            (inq) => inq.coachId === updated.coachId && inq.userId === updated.userId
+          );
+          if (idx >= 0) {
+            refreshLocal[idx] = updated;
+          } else {
+            refreshLocal.unshift(updated);
+          }
+          writeJson(PUBLIC_INQUIRIES_KEY, refreshLocal);
+        }
+      } else if (!lookupErr && params.senderRole === 'user') {
+        const { error: insertErr } = await supabase
+          .from('calothrix_coaching_inquiries')
+          .insert({
+            id: isUuid(updated.id) ? updated.id : safeRandomUUID(),
+            coach_id: updated.coachId,
+            coach_name: updated.coachName,
+            user_id: updated.userId,
+            user_name: updated.userName,
+            user_initials: updated.userInitials,
+            recipe_id: updated.recipeId ?? null,
+            recipe_name: updated.recipeName ?? null,
+            goal_summary: updated.goalSummary ?? null,
+            status: updated.status,
+            messages: updated.messages,
+            updated_at: updated.updatedAtISO,
+          });
+        if (insertErr && !isMissingRelationError(insertErr)) {
+          // Keep local copy saved; surface in dev console only
+          console.error('[sendCoachingInquiryMessage:insert]', insertErr.message);
+        }
       }
     } catch {
       // Keep local message saved
@@ -506,6 +639,31 @@ export async function sendCoachingInquiryMessage(params: {
   }
 
   return updated;
+}
+
+export function clearUserLocalCatalogData(userId: string) {
+  if (!userId) return;
+  try {
+    const coaches = readJson<Record<string, PublicCoachProfile>>(PUBLIC_COACHES_KEY, {});
+    if (userId in coaches) {
+      delete coaches[userId];
+      localStorage.setItem(PUBLIC_COACHES_KEY, JSON.stringify(coaches));
+    }
+    const recipes = readJson<PublicCoachRecipe[]>(PUBLIC_RECIPES_KEY, []);
+    const remainingRecipes = recipes.filter((r) => r.coachId !== userId);
+    if (remainingRecipes.length !== recipes.length) {
+      localStorage.setItem(PUBLIC_RECIPES_KEY, JSON.stringify(remainingRecipes));
+    }
+    const inquiries = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
+    const remainingInquiries = inquiries.filter(
+      (inq) => inq.userId !== userId && inq.coachId !== userId
+    );
+    if (remainingInquiries.length !== inquiries.length) {
+      localStorage.setItem(PUBLIC_INQUIRIES_KEY, JSON.stringify(remainingInquiries));
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export async function updateCoachingInquiryStatus(

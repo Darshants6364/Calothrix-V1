@@ -105,6 +105,7 @@ export function ActivityPage() {
     workoutMinutesByDate,
     caloriesBurnedByDate,
     outdoorSessions,
+    deleteOutdoorSession,
     workoutPlan,
     nutritionTotals,
     activeWaterDay,
@@ -112,6 +113,7 @@ export function ActivityPage() {
     activityReturnPage,
     navigateTo,
     userProfile,
+    showToast,
   } = useCalothrix();
 
   const isImperial = userProfile.units === 'imperial';
@@ -764,6 +766,11 @@ export function ActivityPage() {
           onOpenTimeline={() => {
             setSelectedOutdoorSession(null);
             navigateTo('outdoor-history');
+          }}
+          onDelete={(session) => {
+            deleteOutdoorSession(session.id);
+            setSelectedOutdoorSession(null);
+            showToast('Activity deleted');
           }}
         />
         {shareOutdoorSession && (

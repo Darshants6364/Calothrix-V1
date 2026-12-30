@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   History,
   Home,
   Share2,
+  Trash2,
 } from 'lucide-react';
 import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { OutdoorActivitySession } from '../types/calothrix';
@@ -32,6 +33,7 @@ interface OutdoorSummaryPageProps {
   onBackHome: () => void;
   onShare: (session: OutdoorActivitySession) => void;
   onOpenTimeline?: () => void;
+  onDelete?: (session: OutdoorActivitySession) => void;
 }
 
 interface FlowArrow {
@@ -138,11 +140,30 @@ export function OutdoorSummaryPage({
   onBackHome,
   onShare,
   onOpenTimeline,
+  onDelete,
 }: OutdoorSummaryPageProps) {
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+
   useAndroidBackHandler(true, () => {
+    if (confirmDeleteOpen) {
+      setConfirmDeleteOpen(false);
+      return true;
+    }
     onClose();
     return true;
   });
+
+  useEffect(() => {
+    if (!confirmDeleteOpen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setConfirmDeleteOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onEsc, true);
+    return () => window.removeEventListener('keydown', onEsc, true);
+  }, [confirmDeleteOpen]);
 
   const profile = ACTIVITY_PROFILES[session.type];
   const isCycling = session.type === 'cycling';
@@ -455,14 +476,26 @@ export function OutdoorSummaryPage({
             </span>
           )}
 
-          <button
-            type="button"
-            onClick={() => onShare(session)}
-            aria-label="Share activity"
-            className="w-11 h-11 rounded-full bg-[#141820]/88 backdrop-blur-md border border-white/12 text-white flex items-center justify-center hover:bg-[#1E2430] active:scale-95 transition-all shrink-0"
-          >
-            <Share2 className="w-[18px] h-[18px]" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {onDelete && (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(true)}
+                aria-label="Delete activity"
+                className="w-11 h-11 rounded-full bg-[#141820]/88 backdrop-blur-md border border-white/12 text-white/85 flex items-center justify-center hover:bg-[#3A1C1A] hover:border-[#FC7059]/40 hover:text-[#FC7059] active:scale-95 transition-all shrink-0"
+              >
+                <Trash2 className="w-[18px] h-[18px]" aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onShare(session)}
+              aria-label="Share activity"
+              className="w-11 h-11 rounded-full bg-[#141820]/88 backdrop-blur-md border border-white/12 text-white flex items-center justify-center hover:bg-[#1E2430] active:scale-95 transition-all shrink-0"
+            >
+              <Share2 className="w-[18px] h-[18px]" aria-hidden="true" />
+            </button>
+          </div>
         </header>
       </div>
 
@@ -682,6 +715,53 @@ export function OutdoorSummaryPage({
           </button>
         </div>
       </footer>
+
+      {confirmDeleteOpen && onDelete && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-outdoor-title"
+          onClick={() => setConfirmDeleteOpen(false)}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#141820] border border-white/12 p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
+          >
+            <div className="flex flex-col gap-1.5">
+              <h2
+                id="delete-outdoor-title"
+                className="font-headline text-xl font-bold text-white"
+              >
+                Delete this activity?
+              </h2>
+              <p className="font-body text-sm text-[#9CA3AF] leading-relaxed">
+                This removes {title.toLowerCase()} from your history and daily totals. This cannot
+                be undone.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(false)}
+                className="flex-1 min-h-12 px-4 rounded-full border border-white/15 bg-[#1B212C] text-white font-label text-sm font-semibold hover:bg-[#252D3C]"
+              >
+                Keep activity
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmDeleteOpen(false);
+                  onDelete(session);
+                }}
+                className="flex-1 min-h-12 px-4 rounded-full bg-[#FC7059] text-[#121316] font-label text-sm font-bold hover:brightness-95 active:scale-[0.98]"
+              >
+                Delete activity
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </motion.div>
   );
 }

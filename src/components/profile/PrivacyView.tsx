@@ -9,8 +9,24 @@ interface PrivacyViewProps {
 }
 
 export function PrivacyView({ onBack }: PrivacyViewProps) {
-  const { userProfile, updateUserProfile, goals, weightEntries, showToast, deleteAccount } =
-    useCalothrix();
+  const {
+    userProfile,
+    updateUserProfile,
+    goals,
+    weightEntries,
+    mealsByDate,
+    waterDays,
+    completedWorkoutsByDate,
+    workoutPlan,
+    outdoorSessions,
+    trackedExercises,
+    favoriteFoods,
+    savedMeals,
+    savedRecipes,
+    customFoods,
+    showToast,
+    deleteAccount,
+  } = useCalothrix();
 
   const [accountOptionsOpen, setAccountOptionsOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -55,6 +71,16 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
         userProfile,
         goals,
         weightEntries,
+        mealsByDate,
+        waterDays,
+        completedWorkoutsByDate,
+        workoutPlan,
+        outdoorSessions,
+        trackedExercises,
+        favoriteFoods,
+        savedMeals,
+        savedRecipes,
+        customFoods,
       };
       const result = await exportTextData({
         content: JSON.stringify(payload, null, 2),

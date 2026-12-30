@@ -58,6 +58,7 @@ export function OutdoorActivityPage() {
     latestWeight,
     outdoorSessions,
     logOutdoorSession,
+    deleteOutdoorSession,
     showToast,
   } = useCalothrix();
 
@@ -749,6 +750,11 @@ export function OutdoorActivityPage() {
           onOpenTimeline={() => {
             setJustFinishedSession(null);
             navigateTo('outdoor-history');
+          }}
+          onDelete={(session) => {
+            deleteOutdoorSession(session.id);
+            setJustFinishedSession(null);
+            showToast('Activity deleted');
           }}
         />
         {shareSession && (

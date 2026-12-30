@@ -47,7 +47,8 @@ function formatCompletedTime(iso: string): string {
 }
 
 export function OutdoorHistoryPage() {
-  const { navigateTo, outdoorSessions, todayISO, userProfile } = useCalothrix();
+  const { navigateTo, outdoorSessions, deleteOutdoorSession, showToast, todayISO, userProfile } =
+    useCalothrix();
   const isImperial = userProfile.units === 'imperial';
 
   const [filter, setFilter] = useState<ActivityFilter>('all');
@@ -130,6 +131,11 @@ export function OutdoorHistoryPage() {
             navigateTo('today');
           }}
           onShare={(session) => setShareSession(session)}
+          onDelete={(session) => {
+            deleteOutdoorSession(session.id);
+            setSelectedSession(null);
+            showToast('Activity deleted');
+          }}
         />
         {shareSession && (
           <ShareOutdoorModal

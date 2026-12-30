@@ -82,14 +82,106 @@ drop policy if exists "public_coaches_write_own" on public.calothrix_public_coac
 create policy "public_coaches_read" on public.calothrix_public_coaches
   for select to authenticated using (true);
 create policy "public_coaches_write_own" on public.calothrix_public_coaches
-  for all to authenticated using (auth.uid() = coach_id) with check (auth.uid() = coach_id);
+  for all to authenticated
+  using (
+    auth.uid() = coach_id
+    and exists (
+      select 1
+      from public.calothrix_user_roles r
+      join public.calothrix_accounts a on a.user_id = r.user_id
+      where r.user_id = (select auth.uid())
+        and r.role = 'coach'
+        and a.trainer_status = 'approved'
+    )
+  )
+  with check (
+    auth.uid() = coach_id
+    and exists (
+      select 1
+      from public.calothrix_user_roles r
+      join public.calothrix_accounts a on a.user_id = r.user_id
+      where r.user_id = (select auth.uid())
+        and r.role = 'coach'
+        and a.trainer_status = 'approved'
+    )
+  );
 
 drop policy if exists "public_recipes_read" on public.calothrix_public_recipes;
 drop policy if exists "public_recipes_write_own" on public.calothrix_public_recipes;
 create policy "public_recipes_read" on public.calothrix_public_recipes
   for select to authenticated using (true);
 create policy "public_recipes_write_own" on public.calothrix_public_recipes
-  for all to authenticated using (auth.uid() = coach_id) with check (auth.uid() = coach_id);
+  for all to authenticated
+  using (
+    auth.uid() = coach_id
+    and exists (
+      select 1
+      from public.calothrix_user_roles r
+      join public.calothrix_accounts a on a.user_id = r.user_id
+      where r.user_id = (select auth.uid())
+        and r.role = 'coach'
+        and a.trainer_status = 'approved'
+    )
+  )
+  with check (
+    auth.uid() = coach_id
+    and exists (
+      select 1
+      from public.calothrix_user_roles r
+      join public.calothrix_accounts a on a.user_id = r.user_id
+      where r.user_id = (select auth.uid())
+        and r.role = 'coach'
+        and a.trainer_status = 'approved'
+    )
+  );
+
+-- Public storage bucket for non-expiring public recipe thumbnails and coach avatars
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'calothrix-public',
+  'calothrix-public',
+  true,
+  5242880,
+  array['image/jpeg','image/png','image/webp','image/gif','image/avif']
+)
+on conflict (id) do nothing;
+
+drop policy if exists "calothrix_public_media_read" on storage.objects;
+drop policy if exists "calothrix_public_media_write_own" on storage.objects;
+create policy "calothrix_public_media_read"
+  on storage.objects
+  for select
+  to public
+  using (bucket_id = 'calothrix-public');
+
+create policy "calothrix_public_media_write_own"
+  on storage.objects
+  for all
+  to authenticated
+  using (
+    bucket_id = 'calothrix-public'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+    and exists (
+      select 1
+      from public.calothrix_user_roles r
+      join public.calothrix_accounts a on a.user_id = r.user_id
+      where r.user_id = (select auth.uid())
+        and r.role = 'coach'
+        and a.trainer_status = 'approved'
+    )
+  )
+  with check (
+    bucket_id = 'calothrix-public'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+    and exists (
+      select 1
+      from public.calothrix_user_roles r
+      join public.calothrix_accounts a on a.user_id = r.user_id
+      where r.user_id = (select auth.uid())
+        and r.role = 'coach'
+        and a.trainer_status = 'approved'
+    )
+  );
 
 -- Pre-connection coaching inquiries are private to the user and coach only
 drop policy if exists "inquiries_read_participants" on public.calothrix_coaching_inquiries;
@@ -124,6 +216,16 @@ begin
   end if;
   if inq.coach_id <> auth.uid() then
     raise exception 'Only the target coach can accept this request';
+  end if;
+  if not exists (
+    select 1
+    from public.calothrix_user_roles r
+    join public.calothrix_accounts a on a.user_id = r.user_id
+    where r.user_id = auth.uid()
+      and r.role = 'coach'
+      and a.trainer_status = 'approved'
+  ) then
+    raise exception 'Approved trainer account required';
   end if;
 
   select coach_id into existing_coach from public.calothrix_links where client_id = inq.user_id;
@@ -161,3 +263,5 @@ $$;
 
 revoke all on function public.calothrix_accept_inquiry(uuid) from public, anon;
 grant execute on function public.calothrix_accept_inquiry(uuid) to authenticated;
+
+notify pgrst, 'reload schema';
