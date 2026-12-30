@@ -637,6 +637,10 @@ export function AddFoodPage() {
           ingredientsSummary: r.ingredientsSummary,
           prepSteps: r.prepSteps,
           youtubeUrl: r.youtubeUrl,
+          coachId: trainerProfile.id || undefined,
+          coachName: trainerProfile.name || undefined,
+          coachInitials: trainerProfile.initials || undefined,
+          coachAvatarUrl: trainerProfile.avatarUrl || undefined,
         }))
       : [];
     const fromPublicCoach: LibraryFood[] = publicRecipes.map((r) => ({
@@ -690,7 +694,7 @@ export function AddFoodPage() {
       brand: c.verified ? 'Verified' : 'Catalog',
     }));
     return [...baseItems, ...fromCatalog];
-  }, [favoriteFoods, savedMeals, trainerConnected, trainerRecipes, publicRecipes]);
+  }, [favoriteFoods, savedMeals, trainerConnected, trainerRecipes, trainerProfile, publicRecipes]);
 
   const filteredAllItems = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -1859,6 +1863,10 @@ export function AddFoodPage() {
                                           ingredientsSummary: recipe.ingredientsSummary,
                                           prepSteps: recipe.prepSteps,
                                           youtubeUrl: recipe.youtubeUrl,
+                                          coachId: trainerProfile.id || undefined,
+                                          coachName: trainerProfile.name || undefined,
+                                          coachInitials: trainerProfile.initials || undefined,
+                                          coachAvatarUrl: trainerProfile.avatarUrl || undefined,
                                         })
                                       }
                                       className="flex items-start gap-3 min-w-0 flex-1 text-left rounded-xl hover:opacity-85 active:scale-[0.99] transition-all duration-100"

@@ -2087,7 +2087,7 @@ export function CoachClientDetailView({
               value={messageDraft}
               onChange={(e) => setMessageDraft(e.target.value)}
               placeholder={`Message ${client.name}...`}
-              className="flex-1 min-w-0 min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+              className="flex-1 min-w-0 min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
             />
             <button
               type="submit"

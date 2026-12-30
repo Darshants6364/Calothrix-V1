@@ -121,6 +121,7 @@ export function NutritionPage() {
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(3); // 0=Wk 1 .. 3=This wk
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(5); // 0..5=current month
   const [publicRecipes, setPublicRecipes] = useState<PublicCoachRecipe[]>([]);
+  const [failedRecipeImgIds, setFailedRecipeImgIds] = useState<Record<string, boolean>>({});
   const [selectedPublicRecipe, setSelectedPublicRecipe] = useState<PublicCoachRecipe | null>(null);
   const [viewingCoachState, setViewingCoachState] = useState<{
     profile: PublicCoachProfile;
@@ -1089,11 +1090,14 @@ export function NutritionPage() {
                     className="w-44 shrink-0 rounded-2xl border border-outline-variant bg-surface overflow-hidden text-left flex flex-col hover:bg-surface-container-low active:scale-[0.98] transition-all"
                   >
                     <div className="w-full h-24 bg-surface-container-low flex items-center justify-center overflow-hidden">
-                      {recipe.imageUrl ? (
+                      {recipe.imageUrl && !failedRecipeImgIds[recipe.id] ? (
                         <img
                           src={recipe.imageUrl}
                           alt={recipe.name}
                           referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedRecipeImgIds((prev) => ({ ...prev, [recipe.id]: true }))
+                          }
                           className="w-full h-full object-cover"
                         />
                       ) : (

@@ -638,7 +638,7 @@ export function CoachMessagesView({
               onChange={(e) => setDraft(e.target.value)}
               placeholder={`Message ${displayName}...`}
               aria-label={`Message ${displayName}`}
-              className="flex-1 min-w-0 rounded-full border border-outline-variant bg-surface-container-low px-4 py-2.5 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none"
+              className="flex-1 min-w-0 rounded-full border border-outline-variant bg-surface-container-low px-4 py-2.5 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none"
             />
             <button
               type="submit"

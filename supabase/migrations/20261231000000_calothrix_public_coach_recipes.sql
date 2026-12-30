@@ -1,5 +1,5 @@
 -- Public Coach Profiles, Public Coach Recipes & Pre-Connection Coaching Inquiries
--- Food logs remain private until a user explicitly connects to a coach.
+-- Food logs remain private until a coach accepts the request / user explicitly connects.
 
 create table if not exists public.calothrix_public_coaches (
   coach_id uuid primary key references auth.users(id) on delete cascade,
@@ -58,26 +58,106 @@ create table if not exists public.calothrix_coaching_inquiries (
   unique (coach_id, user_id)
 );
 
+create index if not exists calothrix_public_recipes_coach_idx
+  on public.calothrix_public_recipes(coach_id, published_at desc);
+
+create index if not exists calothrix_coaching_inquiries_coach_idx
+  on public.calothrix_coaching_inquiries(coach_id, updated_at desc);
+
+create index if not exists calothrix_coaching_inquiries_user_idx
+  on public.calothrix_coaching_inquiries(user_id, updated_at desc);
+
 alter table public.calothrix_public_coaches enable row level security;
 alter table public.calothrix_public_recipes enable row level security;
 alter table public.calothrix_coaching_inquiries enable row level security;
 
--- Everyone signed in can browse public coach profiles and public recipes
-create policy "public_coaches_read" on public.calothrix_public_coaches
-  for select using (true);
-create policy "public_coaches_write_own" on public.calothrix_public_coaches
-  for all using (auth.uid() = coach_id) with check (auth.uid() = coach_id);
+revoke all on public.calothrix_public_coaches, public.calothrix_public_recipes, public.calothrix_coaching_inquiries from anon, authenticated;
+grant select, insert, update on public.calothrix_public_coaches to authenticated;
+grant select, insert, update, delete on public.calothrix_public_recipes to authenticated;
+grant select, insert, update on public.calothrix_coaching_inquiries to authenticated;
 
+-- Everyone signed in can browse public coach profiles and public recipes
+drop policy if exists "public_coaches_read" on public.calothrix_public_coaches;
+drop policy if exists "public_coaches_write_own" on public.calothrix_public_coaches;
+create policy "public_coaches_read" on public.calothrix_public_coaches
+  for select to authenticated using (true);
+create policy "public_coaches_write_own" on public.calothrix_public_coaches
+  for all to authenticated using (auth.uid() = coach_id) with check (auth.uid() = coach_id);
+
+drop policy if exists "public_recipes_read" on public.calothrix_public_recipes;
+drop policy if exists "public_recipes_write_own" on public.calothrix_public_recipes;
 create policy "public_recipes_read" on public.calothrix_public_recipes
-  for select using (true);
+  for select to authenticated using (true);
 create policy "public_recipes_write_own" on public.calothrix_public_recipes
-  for all using (auth.uid() = coach_id) with check (auth.uid() = coach_id);
+  for all to authenticated using (auth.uid() = coach_id) with check (auth.uid() = coach_id);
 
 -- Pre-connection coaching inquiries are private to the user and coach only
+drop policy if exists "inquiries_read_participants" on public.calothrix_coaching_inquiries;
+drop policy if exists "inquiries_insert_user" on public.calothrix_coaching_inquiries;
+drop policy if exists "inquiries_update_participants" on public.calothrix_coaching_inquiries;
 create policy "inquiries_read_participants" on public.calothrix_coaching_inquiries
-  for select using (auth.uid() = user_id or auth.uid() = coach_id);
+  for select to authenticated using (auth.uid() = user_id or auth.uid() = coach_id);
 create policy "inquiries_insert_user" on public.calothrix_coaching_inquiries
-  for insert with check (auth.uid() = user_id);
+  for insert to authenticated with check (auth.uid() = user_id);
 create policy "inquiries_update_participants" on public.calothrix_coaching_inquiries
-  for update using (auth.uid() = user_id or auth.uid() = coach_id)
+  for update to authenticated using (auth.uid() = user_id or auth.uid() = coach_id)
   with check (auth.uid() = user_id or auth.uid() = coach_id);
+
+-- Accepting a coaching inquiry connects the user & coach and copies inquiry chat into calothrix_messages
+create or replace function public.calothrix_accept_inquiry(p_inquiry_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  inq public.calothrix_coaching_inquiries%rowtype;
+  existing_coach uuid;
+  msg jsonb;
+  msg_sender uuid;
+  msg_body text;
+  msg_at timestamptz;
+begin
+  select * into inq from public.calothrix_coaching_inquiries where id = p_inquiry_id;
+  if not found then
+    raise exception 'Coaching inquiry not found';
+  end if;
+  if inq.coach_id <> auth.uid() then
+    raise exception 'Only the target coach can accept this request';
+  end if;
+
+  select coach_id into existing_coach from public.calothrix_links where client_id = inq.user_id;
+  if existing_coach is not null and existing_coach <> inq.coach_id then
+    raise exception 'This member is currently connected to another coach';
+  end if;
+
+  -- Ensure link exists if both accounts are registered in calothrix_accounts
+  if exists (select 1 from public.calothrix_accounts where user_id = inq.user_id)
+     and exists (select 1 from public.calothrix_accounts where user_id = inq.coach_id) then
+    insert into public.calothrix_links(client_id, coach_id)
+    values (inq.user_id, inq.coach_id)
+    on conflict do nothing;
+
+    -- Carry over inquiry messages once when moving from open -> connected
+    if inq.status <> 'connected' and jsonb_typeof(inq.messages) = 'array' then
+      for msg in select value from jsonb_array_elements(inq.messages)
+      loop
+        msg_body := btrim(coalesce(msg->>'body', ''));
+        if char_length(msg_body) between 1 and 4000 then
+          msg_sender := case when (msg->>'senderRole') = 'coach' then inq.coach_id else inq.user_id end;
+          msg_at := coalesce(nullif(msg->>'createdAtISO', '')::timestamptz, now());
+          insert into public.calothrix_messages(client_id, coach_id, sender_id, body, created_at)
+          values (inq.user_id, inq.coach_id, msg_sender, msg_body, msg_at);
+        end if;
+      end loop;
+    end if;
+  end if;
+
+  update public.calothrix_coaching_inquiries
+  set status = 'connected', updated_at = now()
+  where id = p_inquiry_id;
+end;
+$$;
+
+revoke all on function public.calothrix_accept_inquiry(uuid) from public, anon;
+grant execute on function public.calothrix_accept_inquiry(uuid) to authenticated;

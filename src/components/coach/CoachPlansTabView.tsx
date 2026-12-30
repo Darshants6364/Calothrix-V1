@@ -558,12 +558,14 @@ export function CoachPlansTabView({
                         <span className="text-macro-protein-text font-semibold">{recipe.protein}g P</span>
                         <span className="text-macro-carbs-text font-semibold">{recipe.carbs}g C</span>
                         <span className="text-macro-fat-text font-semibold">{recipe.fat}g F</span>
-                        {recipe.publishedToPublic ? (
+                        {recipe.publishedToPublic && recipe.publishedToClients !== false ? (
+                          <span className="text-brand-green font-semibold">· Clients &amp; Public</span>
+                        ) : recipe.publishedToPublic ? (
                           <span className="text-brand-green font-semibold">· Public</span>
                         ) : recipe.publishedToClients !== false ? (
-                          <span className="text-on-surface-variant">· Clients</span>
+                          <span className="text-on-surface-variant font-medium">· Clients</span>
                         ) : (
-                          <span className="text-on-surface-variant/70">· Draft</span>
+                          <span className="text-on-surface-variant/75">· Draft</span>
                         )}
                         {recipe.youtubeUrl && (
                           <span className="inline-flex items-center gap-0.5 text-brand-coral font-semibold">

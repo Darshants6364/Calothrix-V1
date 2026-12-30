@@ -19,7 +19,6 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
-import { toISODate } from '../../context/CalothrixContext';
 import { openExternalUrlOnNative } from '../../utils/openExternalUrl';
 import {
   generateOrAssistRecipeWithAI,
@@ -554,7 +553,9 @@ export function CoachCreateRecipeView({
       fibre: fibNum,
       publishedToClients: publishToClients,
       publishedToPublic: publishToPublic,
-      publishedAtISO: toISODate(new Date()),
+      publishedAtISO: publishToPublic
+        ? initialRecipe?.publishedAtISO ?? new Date().toISOString()
+        : initialRecipe?.publishedAtISO,
       accentTone: TONE_MAP[category],
     };
 

@@ -8,6 +8,7 @@ import type {
   PublicInquiryMessage,
 } from '../types/coach';
 import { supabase } from './supabase';
+import { isUuid } from '../utils/activityFeed';
 import { safeRandomUUID } from '../utils/uuid';
 
 const PUBLIC_COACHES_KEY = 'calothrix_public_coaches_v1';
@@ -154,7 +155,7 @@ export async function upsertPublicCoachProfile(profile: PublicCoachProfile): Pro
   local[profile.coachId] = profile;
   writeJson(PUBLIC_COACHES_KEY, local);
 
-  if (!supabase) return;
+  if (!supabase || !isUuid(profile.coachId)) return;
   try {
     const { error } = await supabase.from('calothrix_public_coaches').upsert({
       coach_id: profile.coachId,
@@ -211,7 +212,7 @@ export async function publishPublicCoachRecipe(
   const next = [entry, ...local.filter((r) => r.id !== entry.id)];
   writeJson(PUBLIC_RECIPES_KEY, next);
 
-  if (supabase) {
+  if (supabase && isUuid(entry.coachId)) {
     try {
       const { error } = await supabase.from('calothrix_public_recipes').upsert({
         id: entry.id,
@@ -294,15 +295,24 @@ export async function listPublicCoachRecipes(): Promise<PublicCoachRecipe[]> {
       return local;
     }
     const remote = (data ?? []).map((r) => rowToPublicRecipe(r as Record<string, unknown>));
-    // Merge remote + any local entries so freshly published local recipes stay visible
+    // Remote is authoritative for cloud (UUID) coaches so unpublishes propagate immediately.
+    // Keep only purely local (non-UUID) preview recipes from localStorage.
     const merged = new Map<string, PublicCoachRecipe>();
     for (const r of remote) merged.set(r.id, r);
     for (const r of local) {
-      if (!merged.has(r.id)) merged.set(r.id, r);
+      if (!isUuid(r.coachId) && !merged.has(r.id)) {
+        merged.set(r.id, r);
+      }
     }
-    return Array.from(merged.values()).sort((a, b) =>
+    const nextList = Array.from(merged.values()).sort((a, b) =>
       b.publishedAtISO.localeCompare(a.publishedAtISO)
     );
+    try {
+      localStorage.setItem(PUBLIC_RECIPES_KEY, JSON.stringify(nextList));
+    } catch {
+      // ignore storage quota errors
+    }
+    return nextList;
   } catch {
     return local;
   }
@@ -315,7 +325,7 @@ export async function getPublicCoachProfile(
   const local = getLocalPublicCoachProfile(coachId);
   let profile = local;
 
-  if (supabase) {
+  if (supabase && isUuid(coachId)) {
     try {
       const { data, error } = await supabase
         .from('calothrix_public_coaches')
@@ -323,7 +333,11 @@ export async function getPublicCoachProfile(
         .eq('coach_id', coachId)
         .maybeSingle();
       if (!error && data) {
-        profile = rowToCoachProfile(data as Record<string, unknown>);
+        const remote = rowToCoachProfile(data as Record<string, unknown>);
+        profile = {
+          ...remote,
+          avatarUrl: remote.avatarUrl || local?.avatarUrl,
+        };
       }
     } catch {
       // fall back to local profile
@@ -375,7 +389,7 @@ export async function listCoachingInquiries(
     .filter((inq) => (role === 'coach' ? inq.coachId === viewerId : inq.userId === viewerId))
     .sort((a, b) => b.updatedAtISO.localeCompare(a.updatedAtISO));
 
-  if (!supabase) return localFiltered;
+  if (!supabase || !isUuid(viewerId)) return localFiltered;
   try {
     const col = role === 'coach' ? 'coach_id' : 'user_id';
     const { data, error } = await supabase
@@ -464,11 +478,11 @@ export async function sendCoachingInquiryMessage(params: {
 
   writeJson(PUBLIC_INQUIRIES_KEY, localAll);
 
-  if (supabase) {
+  if (supabase && isUuid(updated.coachId) && isUuid(updated.userId)) {
     try {
       const { error } = await supabase.from('calothrix_coaching_inquiries').upsert(
         {
-          id: updated.id,
+          id: isUuid(updated.id) ? updated.id : safeRandomUUID(),
           coach_id: updated.coachId,
           coach_name: updated.coachName,
           user_id: updated.userId,
@@ -492,4 +506,78 @@ export async function sendCoachingInquiryMessage(params: {
   }
 
   return updated;
+}
+
+export async function updateCoachingInquiryStatus(
+  inquiryId: string,
+  status: PublicCoachingInquiry['status']
+): Promise<PublicCoachingInquiry | null> {
+  const nowISO = new Date().toISOString();
+  const localAll = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
+  const idx = localAll.findIndex((inq) => inq.id === inquiryId);
+  let updated: PublicCoachingInquiry | null = null;
+
+  if (idx >= 0) {
+    updated = { ...localAll[idx], status, updatedAtISO: nowISO };
+    localAll[idx] = updated;
+    writeJson(PUBLIC_INQUIRIES_KEY, localAll);
+  }
+
+  if (supabase && isUuid(inquiryId)) {
+    try {
+      const { error } = await supabase
+        .from('calothrix_coaching_inquiries')
+        .update({ status, updated_at: nowISO })
+        .eq('id', inquiryId);
+      if (error && !isMissingRelationError(error)) {
+        // Keep local status update applied
+      }
+    } catch {
+      // Keep local status update applied
+    }
+  }
+
+  return updated;
+}
+
+export async function acceptCoachingInquiry(
+  inquiry: PublicCoachingInquiry
+): Promise<{ inquiry: PublicCoachingInquiry; linkedInCloud: boolean }> {
+  let linkedInCloud = false;
+
+  if (supabase && isUuid(inquiry.id) && isUuid(inquiry.coachId) && isUuid(inquiry.userId)) {
+    try {
+      const { error } = await supabase.rpc('calothrix_accept_inquiry', {
+        p_inquiry_id: inquiry.id,
+      });
+      if (!error) {
+        linkedInCloud = true;
+      } else if (!isMissingRelationError(error)) {
+        throw error;
+      }
+    } catch (err) {
+      // Re-throw business rule errors (e.g. connected to another coach)
+      const msg = err && typeof err === 'object' && 'message' in err ? String(err.message) : '';
+      if (/another coach/i.test(msg)) {
+        throw err;
+      }
+    }
+  }
+
+  const nowISO = new Date().toISOString();
+  const localAll = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
+  const idx = localAll.findIndex((inq) => inq.id === inquiry.id);
+  const updated: PublicCoachingInquiry = {
+    ...(idx >= 0 ? localAll[idx] : inquiry),
+    status: 'connected',
+    updatedAtISO: nowISO,
+  };
+  if (idx >= 0) {
+    localAll[idx] = updated;
+  } else {
+    localAll.unshift(updated);
+  }
+  writeJson(PUBLIC_INQUIRIES_KEY, localAll);
+
+  return { inquiry: updated, linkedInCloud };
 }

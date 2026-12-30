@@ -14,7 +14,7 @@ import type {
   PublicCoachingInquiry,
 } from '../../types/coach';
 import { copyTextToClipboard } from '../../utils/clipboard';
-import { CoachInquiryChatModal } from './CoachInquiryChatModal';
+import { CoachInquiryChatPage } from './CoachInquiryChatPage';
 
 interface CoachPublicProfileViewProps {
   profile: PublicCoachProfile;
@@ -34,6 +34,7 @@ export function CoachPublicProfileView({
   const { userId, userProfile, showToast } = useCalothrix();
   const [chatOpen, setChatOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [failedRecipeImgIds, setFailedRecipeImgIds] = useState<Record<string, boolean>>({});
   const [inquiry, setInquiry] = useState<PublicCoachingInquiry | null>(null);
 
   const currentUserId = userId || userProfile.email?.trim().toLowerCase() || 'member-local';
@@ -138,7 +139,7 @@ export function CoachPublicProfileView({
       </header>
 
       {/* Scrollable Profile Content */}
-      <div className="flex-1 overflow-y-auto overflow-x-clip">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-clip">
         <main className="w-full max-w-md lg:max-w-2xl mx-auto px-5 sm:px-6 pt-7 pb-8 flex flex-col gap-6">
           {/* Hero Identity Block */}
           <section className="flex flex-col items-center text-center gap-2.5">
@@ -320,11 +321,14 @@ export function CoachPublicProfileView({
                     className="w-[216px] shrink-0 snap-start rounded-2xl border border-outline-variant bg-surface overflow-hidden text-left hover:border-outline/50 active:scale-[0.985] transition-all"
                   >
                     <div className="w-full h-32 bg-surface-container-low flex items-center justify-center overflow-hidden">
-                      {rec.imageUrl ? (
+                      {rec.imageUrl && !failedRecipeImgIds[rec.id] ? (
                         <img
                           src={rec.imageUrl}
                           alt={rec.name}
                           referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedRecipeImgIds((prev) => ({ ...prev, [rec.id]: true }))
+                          }
                           className="w-full h-full object-cover"
                         />
                       ) : (
@@ -408,21 +412,28 @@ export function CoachPublicProfileView({
           onClick={() => setChatOpen(true)}
           className="w-full max-w-md lg:max-w-2xl min-h-[52px] rounded-full bg-primary text-brand-lime font-headline text-[15px] font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all shadow-sm"
         >
-          {inquiry && inquiry.messages.length > 0 ? 'Continue chat with coach' : 'Request coaching'}
+          {inquiry?.status === 'connected'
+            ? 'Message coach'
+            : inquiry && inquiry.messages.length > 0
+            ? 'Continue chat with coach'
+            : 'Request coaching'}
         </button>
         <p className="font-label text-[11px] text-on-surface-variant text-center">
-          Your food logs stay private until you connect.
+          {inquiry?.status === 'connected'
+            ? `${profile.name} accepted your request.`
+            : 'Your food logs stay private until accepted.'}
         </p>
       </footer>
 
-      <CoachInquiryChatModal
+      <CoachInquiryChatPage
         open={chatOpen}
         viewerRole="user"
         peerName={profile.name}
         peerInitials={profile.initials || getInitialsFromName(profile.name)}
+        peerAvatarUrl={profile.avatarUrl}
         recipeContextName={sourceRecipe?.name}
         inquiry={inquiry}
-        onClose={() => setChatOpen(false)}
+        onBack={() => setChatOpen(false)}
         onSendMessage={handleSendMessage}
       />
     </div>
