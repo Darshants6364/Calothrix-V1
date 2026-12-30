@@ -380,7 +380,7 @@ export function CoachRecipeDetailView({
                       onChange={(e) => setPhotoUrlInput(e.target.value)}
                       placeholder="https://example.com/meal.jpg"
                       aria-label="Paste image URL"
-                      className="flex-1 min-w-0 min-h-10 px-3 rounded-xl bg-surface border border-outline-variant text-xs text-on-surface outline-none focus:border-primary"
+                      className="flex-1 min-w-0 min-h-10 px-3 rounded-xl bg-surface border border-outline-variant text-base sm:text-xs text-on-surface outline-none focus:border-primary"
                     />
                     <button
                       type="submit"
@@ -488,7 +488,7 @@ export function CoachRecipeDetailView({
                     onChange={(e) => setLinkDraft(e.target.value)}
                     placeholder="https://www.youtube.com/watch?v=..."
                     aria-label="YouTube video URL"
-                    className="flex-1 min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-xs sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                    className="flex-1 min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                   />
                   <button
                     type="submit"

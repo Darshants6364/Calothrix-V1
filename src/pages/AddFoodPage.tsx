@@ -398,10 +398,18 @@ export function AddFoodPage() {
     };
     void load();
     const onCatalogChange = () => void load();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    const onOnline = () => void load();
     window.addEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
     return () => {
       active = false;
       window.removeEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
     };
   }, []);
 

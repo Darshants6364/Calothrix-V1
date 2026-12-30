@@ -724,35 +724,52 @@ export function CoachDashboardPage() {
       );
     };
     void load();
+    const intervalId = window.setInterval(() => {
+      void load();
+    }, 8000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    const onOnline = () => void load();
     const onCatalogChange = () => void load();
     window.addEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
     return () => {
       active = false;
+      window.clearInterval(intervalId);
       window.removeEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
     };
   }, [effectiveCoachId]);
 
   const handleReplyToInquiry = async (body: string) => {
     if (!activeInquiry) return;
-    const updated = await sendCoachingInquiryMessage({
-      coachId: effectiveCoachId,
-      coachName: coachDisplayName,
-      userId: activeInquiry.userId,
-      userName: activeInquiry.userName,
-      userInitials: activeInquiry.userInitials,
-      senderRole: 'coach',
-      senderName: coachDisplayName,
-      body,
-      recipeId: activeInquiry.recipeId,
-      recipeName: activeInquiry.recipeName,
-      goalSummary: activeInquiry.goalSummary,
-    });
-    setActiveInquiry(updated);
-    setInquiries((prev) => {
-      const filtered = prev.filter((inq) => inq.id !== updated.id);
-      return [updated, ...filtered];
-    });
-    showToast(`Replied to ${activeInquiry.userName}`);
+    try {
+      const updated = await sendCoachingInquiryMessage({
+        coachId: effectiveCoachId,
+        coachName: coachDisplayName,
+        userId: activeInquiry.userId,
+        userName: activeInquiry.userName,
+        userInitials: activeInquiry.userInitials,
+        senderRole: 'coach',
+        senderName: coachDisplayName,
+        body,
+        recipeId: activeInquiry.recipeId,
+        recipeName: activeInquiry.recipeName,
+        goalSummary: activeInquiry.goalSummary,
+      });
+      setActiveInquiry(updated);
+      setInquiries((prev) => {
+        const filtered = prev.filter((inq) => inq.id !== updated.id);
+        return [updated, ...filtered];
+      });
+      showToast(`Replied to ${activeInquiry.userName}`);
+    } catch (error) {
+      showToast(errorText(error));
+      throw error;
+    }
   };
 
   const buildClientFromInquiry = (inquiry: PublicCoachingInquiry): CoachClient => {
@@ -1440,6 +1457,7 @@ export function CoachDashboardPage() {
 
   const publishAssignment = async (plan: CoachPlanTemplate, clientId: string) => {
     if (!userId) throw new Error('Sign in to assign a plan.');
+    if (!isUuid(clientId)) return;
     const updatedAt = new Date().toISOString();
     const common = { client_id: clientId, coach_id: userId, updated_at: updatedAt };
     const rows: Array<{
@@ -1527,8 +1545,8 @@ export function CoachDashboardPage() {
       syncPrescribedMealsToClient(updatedPlan.prescribedMeals);
     }
 
-    const syncedClientIds = updatedPlan.assignedClientIds.filter((id) =>
-      allClients.some((client) => client.id === id)
+    const syncedClientIds = updatedPlan.assignedClientIds.filter(
+      (id) => isUuid(id) && allClients.some((client) => client.id === id)
     );
     const existingTimer = planSyncTimersRef.current[updatedPlan.id];
     if (existingTimer) {
@@ -1885,9 +1903,29 @@ export function CoachDashboardPage() {
   };
 
   const handleUpdateCoachRecipe = (updated: CoachRecipeItem) => {
-    const previousName = (workspace.recipes ?? []).find((r) => r.id === updated.id)?.name;
+    const previousRecipe = (workspace.recipes ?? []).find((r) => r.id === updated.id);
+    const previousName = previousRecipe?.name;
+    const clientContentChanged =
+      !previousRecipe ||
+      previousRecipe.name !== updated.name ||
+      previousRecipe.category !== updated.category ||
+      previousRecipe.prepMinutes !== updated.prepMinutes ||
+      previousRecipe.serving !== updated.serving ||
+      previousRecipe.ingredientsSummary !== updated.ingredientsSummary ||
+      previousRecipe.coachNote !== updated.coachNote ||
+      previousRecipe.imageUrl !== updated.imageUrl ||
+      previousRecipe.youtubeUrl !== updated.youtubeUrl ||
+      previousRecipe.kcal !== updated.kcal ||
+      previousRecipe.protein !== updated.protein ||
+      previousRecipe.carbs !== updated.carbs ||
+      previousRecipe.fat !== updated.fat ||
+      previousRecipe.fibre !== updated.fibre ||
+      JSON.stringify(previousRecipe.prepSteps ?? []) !== JSON.stringify(updated.prepSteps ?? []) ||
+      (previousRecipe.publishedToClients !== false) !== (updated.publishedToClients !== false);
     const nextLiveMeals =
-      workspace.liveClientPrescribedMeals && workspace.liveClientPrescribedMeals.length > 0
+      clientContentChanged &&
+      workspace.liveClientPrescribedMeals &&
+      workspace.liveClientPrescribedMeals.length > 0
         ? propagateRecipeToMeals(workspace.liveClientPrescribedMeals, updated, previousName)
         : undefined;
 
@@ -1911,7 +1949,9 @@ export function CoachDashboardPage() {
       syncPrescribedMealsToClient(nextLiveMeals);
     }
     if (updated.publishedToClients !== false) {
-      syncRecipeToClientLibrary(updated, updated.id, previousName, true);
+      if (clientContentChanged) {
+        syncRecipeToClientLibrary(updated, updated.id, previousName, true);
+      }
     } else {
       removeRecipeFromClientLibrary(updated.id, updated.name, previousName);
     }

@@ -546,95 +546,111 @@ export async function sendCoachingInquiryMessage(params: {
     localAll.unshift(updated);
   }
 
+  const previousLocalAll = localAll.map((item) => ({
+    ...item,
+    messages: [...item.messages],
+  }));
   writeJson(PUBLIC_INQUIRIES_KEY, localAll);
 
   if (supabase && isUuid(updated.coachId) && isUuid(updated.userId)) {
-    try {
-      // Check for an existing remote thread so coach replies and follow-ups use UPDATE
-      // (avoiding Postgres INSERT RLS checks triggered by INSERT ... ON CONFLICT DO UPDATE).
-      const { data: existingRow, error: lookupErr } = await supabase
-        .from('calothrix_coaching_inquiries')
-        .select('id, status, messages, recipe_id, recipe_name, goal_summary')
-        .eq('coach_id', updated.coachId)
-        .eq('user_id', updated.userId)
-        .maybeSingle();
+    const rollbackLocal = () => writeJson(PUBLIC_INQUIRIES_KEY, previousLocalAll);
+    const { data: existingRow, error: lookupErr } = await supabase
+      .from('calothrix_coaching_inquiries')
+      .select('id, status, messages, recipe_id, recipe_name, goal_summary')
+      .eq('coach_id', updated.coachId)
+      .eq('user_id', updated.userId)
+      .maybeSingle();
 
-      if (!lookupErr && existingRow) {
-        const remoteMsgs = Array.isArray(existingRow.messages)
-          ? (existingRow.messages as PublicInquiryMessage[])
-          : [];
-        const byMsgId = new Map<string, PublicInquiryMessage>();
-        for (const m of remoteMsgs) {
-          if (m?.id) byMsgId.set(m.id, m);
-        }
-        for (const m of updated.messages) {
-          if (m?.id) byMsgId.set(m.id, m);
-        }
-        const mergedMessages = Array.from(byMsgId.values()).sort((a, b) =>
-          (a.createdAtISO || '').localeCompare(b.createdAtISO || '')
-        );
-        const mergedStatus: PublicCoachingInquiry['status'] =
-          existingRow.status === 'connected' || existingRow.status === 'closed'
-            ? existingRow.status
-            : updated.status;
-
-        const { error: updateErr } = await supabase
-          .from('calothrix_coaching_inquiries')
-          .update({
-            coach_name: updated.coachName,
-            user_name: updated.userName,
-            user_initials: updated.userInitials,
-            recipe_id: existingRow.recipe_id ?? updated.recipeId ?? null,
-            recipe_name: existingRow.recipe_name ?? updated.recipeName ?? null,
-            goal_summary: updated.goalSummary ?? existingRow.goal_summary ?? null,
-            status: mergedStatus,
-            messages: mergedMessages,
-            updated_at: updated.updatedAtISO,
-          })
-          .eq('id', existingRow.id);
-
-        if (!updateErr) {
-          updated = {
-            ...updated,
-            id: String(existingRow.id),
-            status: mergedStatus,
-            messages: mergedMessages,
-          };
-          const refreshLocal = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
-          const idx = refreshLocal.findIndex(
-            (inq) => inq.coachId === updated.coachId && inq.userId === updated.userId
-          );
-          if (idx >= 0) {
-            refreshLocal[idx] = updated;
-          } else {
-            refreshLocal.unshift(updated);
-          }
-          writeJson(PUBLIC_INQUIRIES_KEY, refreshLocal);
-        }
-      } else if (!lookupErr && params.senderRole === 'user') {
-        const { error: insertErr } = await supabase
-          .from('calothrix_coaching_inquiries')
-          .insert({
-            id: isUuid(updated.id) ? updated.id : safeRandomUUID(),
-            coach_id: updated.coachId,
-            coach_name: updated.coachName,
-            user_id: updated.userId,
-            user_name: updated.userName,
-            user_initials: updated.userInitials,
-            recipe_id: updated.recipeId ?? null,
-            recipe_name: updated.recipeName ?? null,
-            goal_summary: updated.goalSummary ?? null,
-            status: updated.status,
-            messages: updated.messages,
-            updated_at: updated.updatedAtISO,
-          });
-        if (insertErr && !isMissingRelationError(insertErr)) {
-          // Keep local copy saved; surface in dev console only
-          console.error('[sendCoachingInquiryMessage:insert]', insertErr.message);
-        }
+    if (lookupErr) {
+      if (!isMissingRelationError(lookupErr)) {
+        rollbackLocal();
+        throw lookupErr;
       }
-    } catch {
-      // Keep local message saved
+      return updated;
+    }
+
+    if (existingRow) {
+      const remoteMsgs = Array.isArray(existingRow.messages)
+        ? (existingRow.messages as PublicInquiryMessage[])
+        : [];
+      const byMsgId = new Map<string, PublicInquiryMessage>();
+      for (const m of remoteMsgs) {
+        if (m?.id) byMsgId.set(m.id, m);
+      }
+      for (const m of updated.messages) {
+        if (m?.id) byMsgId.set(m.id, m);
+      }
+      const mergedMessages = Array.from(byMsgId.values()).sort((a, b) =>
+        (a.createdAtISO || '').localeCompare(b.createdAtISO || '')
+      );
+      const mergedStatus: PublicCoachingInquiry['status'] =
+        existingRow.status === 'connected' || existingRow.status === 'closed'
+          ? existingRow.status
+          : updated.status;
+
+      const { error: updateErr } = await supabase
+        .from('calothrix_coaching_inquiries')
+        .update({
+          coach_name: updated.coachName,
+          user_name: updated.userName,
+          user_initials: updated.userInitials,
+          recipe_id: existingRow.recipe_id ?? updated.recipeId ?? null,
+          recipe_name: existingRow.recipe_name ?? updated.recipeName ?? null,
+          goal_summary: updated.goalSummary ?? existingRow.goal_summary ?? null,
+          status: mergedStatus,
+          messages: mergedMessages,
+          updated_at: updated.updatedAtISO,
+        })
+        .eq('id', existingRow.id);
+
+      if (updateErr) {
+        if (!isMissingRelationError(updateErr)) {
+          rollbackLocal();
+          throw updateErr;
+        }
+        return updated;
+      }
+
+      updated = {
+        ...updated,
+        id: String(existingRow.id),
+        status: mergedStatus,
+        messages: mergedMessages,
+      };
+      const refreshLocal = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
+      const idx = refreshLocal.findIndex(
+        (inq) => inq.coachId === updated.coachId && inq.userId === updated.userId
+      );
+      if (idx >= 0) {
+        refreshLocal[idx] = updated;
+      } else {
+        refreshLocal.unshift(updated);
+      }
+      writeJson(PUBLIC_INQUIRIES_KEY, refreshLocal);
+    } else if (params.senderRole === 'user') {
+      const { error: insertErr } = await supabase
+        .from('calothrix_coaching_inquiries')
+        .insert({
+          id: isUuid(updated.id) ? updated.id : safeRandomUUID(),
+          coach_id: updated.coachId,
+          coach_name: updated.coachName,
+          user_id: updated.userId,
+          user_name: updated.userName,
+          user_initials: updated.userInitials,
+          recipe_id: updated.recipeId ?? null,
+          recipe_name: updated.recipeName ?? null,
+          goal_summary: updated.goalSummary ?? null,
+          status: updated.status,
+          messages: updated.messages,
+          updated_at: updated.updatedAtISO,
+        });
+      if (insertErr && !isMissingRelationError(insertErr)) {
+        rollbackLocal();
+        throw insertErr;
+      }
+    } else {
+      rollbackLocal();
+      throw new Error('Could not find this coaching request to reply to.');
     }
   }
 
@@ -704,21 +720,13 @@ export async function acceptCoachingInquiry(
   let linkedInCloud = false;
 
   if (supabase && isUuid(inquiry.id) && isUuid(inquiry.coachId) && isUuid(inquiry.userId)) {
-    try {
-      const { error } = await supabase.rpc('calothrix_accept_inquiry', {
-        p_inquiry_id: inquiry.id,
-      });
-      if (!error) {
-        linkedInCloud = true;
-      } else if (!isMissingRelationError(error)) {
-        throw error;
-      }
-    } catch (err) {
-      // Re-throw business rule errors (e.g. connected to another coach)
-      const msg = err && typeof err === 'object' && 'message' in err ? String(err.message) : '';
-      if (/another coach/i.test(msg)) {
-        throw err;
-      }
+    const { error } = await supabase.rpc('calothrix_accept_inquiry', {
+      p_inquiry_id: inquiry.id,
+    });
+    if (!error) {
+      linkedInCloud = true;
+    } else if (!isMissingRelationError(error)) {
+      throw error;
     }
   }
 

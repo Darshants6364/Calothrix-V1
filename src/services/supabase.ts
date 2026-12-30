@@ -155,7 +155,18 @@ export function useRemoteList<T>(identity: string | null, loader: () => Promise<
     };
     void refresh();
     const id = window.setInterval(refresh, 8000);
-    return () => { stopped = true; window.clearInterval(id); };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    const onOnline = () => void refresh();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    return () => {
+      stopped = true;
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+    };
   }, [identity, version]);
   return rows?.identity === identity ? rows?.items ?? [] : [];
 }

@@ -14,8 +14,9 @@ import type {
   PublicCoachingInquiry,
 } from '../../types/coach';
 import { copyTextToClipboard } from '../../utils/clipboard';
-import { sendMessage } from '../../services/supabase';
+import { errorText, sendMessage } from '../../services/supabase';
 import { isUuid } from '../../utils/activityFeed';
+import { CoachMessagesView } from '../trainer/CoachMessagesView';
 import { CoachInquiryChatPage } from './CoachInquiryChatPage';
 
 interface CoachPublicProfileViewProps {
@@ -33,7 +34,17 @@ export function CoachPublicProfileView({
   onBack,
   onSelectRecipe,
 }: CoachPublicProfileViewProps) {
-  const { userId, userProfile, trainerConnected, trainerProfile, showToast } = useCalothrix();
+  const {
+    userId,
+    userProfile,
+    trainerConnected,
+    trainerProfile,
+    trainerRecipes,
+    trainerWorkoutPlan,
+    trainerWorkoutNote,
+    navigateTo,
+    showToast,
+  } = useCalothrix();
   const [chatOpen, setChatOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [failedRecipeImgIds, setFailedRecipeImgIds] = useState<Record<string, boolean>>({});
@@ -43,7 +54,14 @@ export function CoachPublicProfileView({
   const currentUserName = userProfile.name?.trim() || 'Member';
   const currentUserInitials = getInitialsFromName(currentUserName);
 
+  const isConnectedToThisCoach =
+    trainerConnected && trainerProfile.id === profile.coachId;
+
   useAndroidBackHandler(!chatOpen, onBack);
+  useAndroidBackHandler(chatOpen && isConnectedToThisCoach, () => {
+    setChatOpen(false);
+    return true;
+  });
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -58,11 +76,23 @@ export function CoachPublicProfileView({
       setInquiry(found);
     };
     void load();
+    const intervalId = window.setInterval(() => {
+      void load();
+    }, 8000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    const onOnline = () => void load();
     const onCatalogChange = () => void load();
     window.addEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
     return () => {
       active = false;
+      window.clearInterval(intervalId);
       window.removeEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
     };
   }, [currentUserId, profile.coachId]);
 
@@ -94,33 +124,37 @@ export function CoachPublicProfileView({
   };
 
   const handleSendMessage = async (body: string) => {
-    const updated = await sendCoachingInquiryMessage({
-      coachId: profile.coachId,
-      coachName: profile.name,
-      userId: currentUserId,
-      userName: currentUserName,
-      userInitials: currentUserInitials,
-      senderRole: 'user',
-      senderName: currentUserName,
-      body,
-      recipeId: sourceRecipe?.id,
-      recipeName: sourceRecipe?.name,
-    });
-    setInquiry(updated);
-    if (
-      updated.status === 'connected' &&
-      trainerConnected &&
-      trainerProfile.id === profile.coachId &&
-      isUuid(currentUserId) &&
-      isUuid(profile.coachId)
-    ) {
-      try {
-        await sendMessage(currentUserId, profile.coachId, body);
-      } catch {
-        // Inquiry message was saved; direct coach inbox sync can retry on next send.
+    try {
+      const updated = await sendCoachingInquiryMessage({
+        coachId: profile.coachId,
+        coachName: profile.name,
+        userId: currentUserId,
+        userName: currentUserName,
+        userInitials: currentUserInitials,
+        senderRole: 'user',
+        senderName: currentUserName,
+        body,
+        recipeId: sourceRecipe?.id,
+        recipeName: sourceRecipe?.name,
+      });
+      setInquiry(updated);
+      if (
+        updated.status === 'connected' &&
+        isConnectedToThisCoach &&
+        isUuid(currentUserId) &&
+        isUuid(profile.coachId)
+      ) {
+        try {
+          await sendMessage(currentUserId, profile.coachId, body);
+        } catch {
+          // Inquiry message was saved; direct coach inbox sync can retry on next send.
+        }
       }
+      showToast(`Message sent to ${profile.name}`);
+    } catch (error) {
+      showToast(errorText(error));
+      throw error;
     }
-    showToast(`Message sent to ${profile.name}`);
   };
 
   const ratingLabel =
@@ -427,30 +461,47 @@ export function CoachPublicProfileView({
           onClick={() => setChatOpen(true)}
           className="w-full max-w-md lg:max-w-2xl min-h-[52px] rounded-full bg-primary text-brand-lime font-headline text-[15px] font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all shadow-sm"
         >
-          {inquiry?.status === 'connected'
+          {isConnectedToThisCoach || inquiry?.status === 'connected'
             ? 'Message coach'
             : inquiry && inquiry.messages.length > 0
             ? 'Continue chat with coach'
             : 'Request coaching'}
         </button>
         <p className="font-label text-[11px] text-on-surface-variant text-center">
-          {inquiry?.status === 'connected'
+          {isConnectedToThisCoach || inquiry?.status === 'connected'
             ? `${profile.name} accepted your request.`
             : 'Your food logs stay private until accepted.'}
         </p>
       </footer>
 
-      <CoachInquiryChatPage
-        open={chatOpen}
-        viewerRole="user"
-        peerName={profile.name}
-        peerInitials={profile.initials || getInitialsFromName(profile.name)}
-        peerAvatarUrl={profile.avatarUrl}
-        recipeContextName={sourceRecipe?.name}
-        inquiry={inquiry}
-        onBack={() => setChatOpen(false)}
-        onSendMessage={handleSendMessage}
-      />
+      {chatOpen && isConnectedToThisCoach ? (
+        <div className="fixed inset-0 z-[70] bg-surface overflow-y-auto">
+          <CoachMessagesView
+            trainerProfile={trainerProfile}
+            trainerRecipes={trainerRecipes}
+            trainerWorkoutPlan={trainerWorkoutPlan}
+            trainerWorkoutNote={trainerWorkoutNote}
+            onBack={() => setChatOpen(false)}
+            onViewPlan={() => {
+              setChatOpen(false);
+              onBack();
+              navigateTo('trainer');
+            }}
+          />
+        </div>
+      ) : (
+        <CoachInquiryChatPage
+          open={chatOpen}
+          viewerRole="user"
+          peerName={profile.name}
+          peerInitials={profile.initials || getInitialsFromName(profile.name)}
+          peerAvatarUrl={profile.avatarUrl}
+          recipeContextName={sourceRecipe?.name}
+          inquiry={inquiry}
+          onBack={() => setChatOpen(false)}
+          onSendMessage={handleSendMessage}
+        />
+      )}
     </div>
   );
 }
