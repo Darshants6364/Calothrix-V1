@@ -384,7 +384,7 @@ export function OutdoorSummaryPage({
                   x={endPt[0]}
                   y={endPt[1] > 292 ? endPt[1] - 15 : endPt[1] + 22}
                   textAnchor="middle"
-                  fill={profile.accentColor}
+                  fill="#FFFFFF"
                   fontSize="9"
                   fontWeight="700"
                   letterSpacing="0.08em"
@@ -431,10 +431,7 @@ export function OutdoorSummaryPage({
         {!hasRoute && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="relative flex items-center justify-center">
-              <div
-                className="w-16 h-16 flex items-center justify-center"
-                style={{ color: profile.accentColor }}
-              >
+              <div className="w-16 h-16 flex items-center justify-center text-white">
                 <OutdoorActivityIcon type={session.type} className="w-10 h-10" strokeWidth={2.2} />
               </div>
               <span className="absolute top-[calc(100%+18px)] left-1/2 -translate-x-1/2 whitespace-nowrap font-label text-xs font-medium text-[#9CA3AF] tracking-wide">
@@ -466,8 +463,8 @@ export function OutdoorSummaryPage({
           </button>
 
           {justSaved ? (
-            <span className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-white/90 tracking-wide">
-              <Check className="w-4 h-4" style={{ color: profile.accentColor }} aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-white tracking-wide">
+              <Check className="w-4 h-4 text-white" aria-hidden="true" />
               <span>Activity Saved</span>
             </span>
           ) : (
@@ -504,7 +501,7 @@ export function OutdoorSummaryPage({
         {/* Clean unboxed identity kicker + title */}
         <section className="flex flex-col gap-1.5 pb-6 border-b border-white/10">
           <div className="flex items-center gap-2 font-label text-xs font-semibold text-[#9CA3AF]">
-            <span className="inline-flex items-center gap-1.5" style={{ color: profile.accentColor }}>
+            <span className="inline-flex items-center gap-1.5 text-white">
               <OutdoorActivityIcon type={session.type} className="w-4 h-4" strokeWidth={2.3} />
               <span>{profile.label}</span>
             </span>
@@ -541,10 +538,7 @@ export function OutdoorSummaryPage({
               <span className="font-headline text-[32px] min-[390px]:text-[40px] sm:text-[52px] leading-none font-bold tracking-[-0.03em] text-white tabular-nums">
                 {distValue}
               </span>
-              <span
-                className="font-headline text-base min-[390px]:text-lg sm:text-xl font-bold whitespace-nowrap shrink-0"
-                style={{ color: profile.accentColor }}
-              >
+              <span className="font-headline text-base min-[390px]:text-lg sm:text-xl font-bold text-[#9CA3AF] whitespace-nowrap shrink-0">
                 {distUnit}
               </span>
             </div>

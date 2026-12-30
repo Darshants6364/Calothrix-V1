@@ -1236,7 +1236,7 @@ export function DailyDiaryPage() {
                                       onClick={() => handleLogCoachOption(recipe)}
                                       className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all ${
                                         alreadyLogged
-                                          ? 'bg-primary text-brand-lime'
+                                          ? 'bg-primary text-on-primary'
                                           : 'bg-primary text-on-primary hover:bg-secondary'
                                       }`}
                                     >

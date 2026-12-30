@@ -14,7 +14,18 @@ import { safeRandomUUID } from '../utils/uuid';
 const PUBLIC_COACHES_KEY = 'calothrix_public_coaches_v1';
 const PUBLIC_RECIPES_KEY = 'calothrix_public_recipes_v1';
 const PUBLIC_INQUIRIES_KEY = 'calothrix_public_inquiries_v1';
+const PUBLIC_DISCONNECT_NOTICES_KEY = 'calothrix_coach_disconnect_notices_v1';
 export const PUBLIC_CATALOG_EVENT = 'calothrix:public-catalog-changed';
+
+export interface CoachDisconnectNotice {
+  coachId: string;
+  userId: string;
+  userName: string;
+  userInitials: string;
+  avatarUrl?: string;
+  inquiryId?: string;
+  removedAtISO: string;
+}
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -160,6 +171,7 @@ function rowToInquiry(row: Record<string, unknown>): PublicCoachingInquiry {
     goalSummary: row.goal_summary ? String(row.goal_summary) : undefined,
     source: row.source === 'invite_code' ? 'invite_code' : 'inquiry',
     status,
+    clientRemovedAt: row.client_removed_at ? String(row.client_removed_at) : undefined,
     updatedAtISO: String(row.updated_at ?? new Date().toISOString()),
     messages: Array.isArray(row.messages) ? (row.messages as PublicInquiryMessage[]) : [],
   };
@@ -653,28 +665,36 @@ export async function sendCoachingInquiryMessage(params: {
       const mergedMessages = Array.from(byMsgId.values()).sort((a, b) =>
         (a.createdAtISO || '').localeCompare(b.createdAtISO || '')
       );
-      const mergedStatus: PublicCoachingInquiry['status'] =
-        existingRow.status === 'connected' ||
-        existingRow.status === 'closed' ||
-        existingRow.status === 'pending_coach' ||
-        existingRow.status === 'pending_user' ||
-        existingRow.status === 'invited'
-          ? existingRow.status
-          : updated.status;
+      const isReopeningClosedInquiry =
+        params.senderRole === 'user' && existingRow.status === 'closed';
+      const mergedStatus: PublicCoachingInquiry['status'] = isReopeningClosedInquiry
+        ? 'open'
+        : existingRow.status === 'connected' ||
+          existingRow.status === 'closed' ||
+          existingRow.status === 'pending_coach' ||
+          existingRow.status === 'pending_user' ||
+          existingRow.status === 'invited'
+        ? existingRow.status
+        : updated.status;
+
+      const updatePayload: Record<string, unknown> = {
+        coach_name: updated.coachName,
+        user_name: updated.userName,
+        user_initials: updated.userInitials,
+        recipe_id: existingRow.recipe_id ?? updated.recipeId ?? null,
+        recipe_name: existingRow.recipe_name ?? updated.recipeName ?? null,
+        goal_summary: updated.goalSummary ?? existingRow.goal_summary ?? null,
+        status: mergedStatus,
+        messages: mergedMessages,
+        updated_at: updated.updatedAtISO,
+      };
+      if (isReopeningClosedInquiry && (params.recipeId || params.recipeName)) {
+        updatePayload.source = 'inquiry';
+      }
 
       const { error: updateErr } = await supabase
         .from('calothrix_coaching_inquiries')
-        .update({
-          coach_name: updated.coachName,
-          user_name: updated.userName,
-          user_initials: updated.userInitials,
-          recipe_id: existingRow.recipe_id ?? updated.recipeId ?? null,
-          recipe_name: existingRow.recipe_name ?? updated.recipeName ?? null,
-          goal_summary: updated.goalSummary ?? existingRow.goal_summary ?? null,
-          status: mergedStatus,
-          messages: mergedMessages,
-          updated_at: updated.updatedAtISO,
-        })
+        .update(updatePayload)
         .eq('id', existingRow.id);
 
       if (updateErr) {
@@ -750,6 +770,13 @@ export function clearUserLocalCatalogData(userId: string) {
     );
     if (remainingInquiries.length !== inquiries.length) {
       localStorage.setItem(PUBLIC_INQUIRIES_KEY, JSON.stringify(remainingInquiries));
+    }
+    const notices = readJson<CoachDisconnectNotice[]>(PUBLIC_DISCONNECT_NOTICES_KEY, []);
+    const remainingNotices = notices.filter(
+      (n) => n.userId !== userId && n.coachId !== userId
+    );
+    if (remainingNotices.length !== notices.length) {
+      localStorage.setItem(PUBLIC_DISCONNECT_NOTICES_KEY, JSON.stringify(remainingNotices));
     }
   } catch {
     // ignore storage errors
@@ -901,18 +928,42 @@ export async function approveCoachInvitation(
   const nowISO = new Date().toISOString();
   const localAll = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
   let changed = false;
+  const switchedOutCoaches: CoachDisconnectNotice[] = [];
   const nextLocal = localAll.map((inq) => {
     if (inq.userId !== userId) return inq;
     if (inq.coachId === coachId && inq.status !== 'connected') {
       changed = true;
-      return { ...inq, status: 'connected' as const, updatedAtISO: nowISO };
+      return {
+        ...inq,
+        status: 'connected' as const,
+        clientRemovedAt: undefined,
+        updatedAtISO: nowISO,
+      };
     }
     if (inq.coachId !== coachId && inq.status === 'connected') {
       changed = true;
-      return { ...inq, status: 'open' as const, updatedAtISO: nowISO };
+      const nextStatus: PublicCoachingInquiry['status'] =
+        inq.source === 'invite_code' && inq.messages.length === 0 ? 'closed' : 'open';
+      switchedOutCoaches.push({
+        coachId: inq.coachId,
+        userId: inq.userId,
+        userName: inq.userName || 'Client',
+        userInitials: inq.userInitials || getInitialsFromName(inq.userName || 'Client'),
+        inquiryId: inq.id,
+        removedAtISO: nowISO,
+      });
+      return {
+        ...inq,
+        status: nextStatus,
+        clientRemovedAt: nowISO,
+        updatedAtISO: nowISO,
+      };
     }
     return inq;
   });
+  for (const notice of switchedOutCoaches) {
+    recordCoachDisconnectNotice(notice);
+  }
   if (changed) {
     writeJson(PUBLIC_INQUIRIES_KEY, nextLocal);
   } else if (typeof window !== 'undefined') {
@@ -974,33 +1025,144 @@ export async function declineCoachInvitation(
   }
 }
 
+export function listCoachDisconnectNotices(coachId: string): CoachDisconnectNotice[] {
+  if (!coachId) return [];
+  return readJson<CoachDisconnectNotice[]>(PUBLIC_DISCONNECT_NOTICES_KEY, []).filter(
+    (n) => n.coachId === coachId
+  );
+}
+
+export function recordCoachDisconnectNotice(notice: CoachDisconnectNotice): void {
+  if (!notice.coachId || !notice.userId) return;
+  const existing = readJson<CoachDisconnectNotice[]>(PUBLIC_DISCONNECT_NOTICES_KEY, []);
+  const filtered = existing.filter(
+    (item) => !(item.coachId === notice.coachId && item.userId === notice.userId)
+  );
+  filtered.unshift(notice);
+  writeJson(PUBLIC_DISCONNECT_NOTICES_KEY, filtered);
+}
+
+export async function acknowledgeCoachDisconnectNotice(params: {
+  coachId: string;
+  userId: string;
+  inquiryId?: string;
+}): Promise<void> {
+  const { coachId, userId, inquiryId } = params;
+  if (!coachId || !userId) return;
+
+  const existingNotices = readJson<CoachDisconnectNotice[]>(PUBLIC_DISCONNECT_NOTICES_KEY, []);
+  const nextNotices = existingNotices.filter(
+    (item) => !(item.coachId === coachId && item.userId === userId)
+  );
+  if (nextNotices.length !== existingNotices.length) {
+    writeJson(PUBLIC_DISCONNECT_NOTICES_KEY, nextNotices);
+  }
+
+  const localAll = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
+  let inqChanged = false;
+  const nextInqs = localAll.map((inq) => {
+    if (inq.coachId === coachId && inq.userId === userId && inq.clientRemovedAt) {
+      inqChanged = true;
+      return { ...inq, clientRemovedAt: undefined };
+    }
+    return inq;
+  });
+  if (inqChanged) {
+    writeJson(PUBLIC_INQUIRIES_KEY, nextInqs);
+  }
+
+  if (supabase && inquiryId && isUuid(inquiryId)) {
+    try {
+      const { error } = await supabase.rpc('calothrix_ack_client_removed', {
+        p_inquiry_id: inquiryId,
+      });
+      if (error && !isMissingFunctionError(error)) {
+        // Ignore transient ack errors
+      }
+    } catch {
+      // Ignore offline ack errors
+    }
+  }
+}
+
 export async function resetInquiryStatusOnDisconnect(
   userId: string,
-  coachId: string
+  coachId: string,
+  clientInfo?: {
+    userName?: string;
+    userInitials?: string;
+    avatarUrl?: string;
+  }
 ): Promise<void> {
   if (!userId || !coachId) return;
   const nowISO = new Date().toISOString();
   const localAll = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
   let changed = false;
+  let matchedInquiry: PublicCoachingInquiry | undefined;
+
   const nextLocal = localAll.map((inq) => {
     if (inq.userId === userId && inq.coachId === coachId && inq.status === 'connected') {
       changed = true;
-      return { ...inq, status: 'open' as const, updatedAtISO: nowISO };
+      matchedInquiry = inq;
+      const nextStatus: PublicCoachingInquiry['status'] =
+        inq.source === 'invite_code' && inq.messages.length === 0 ? 'closed' : 'open';
+      return {
+        ...inq,
+        status: nextStatus,
+        clientRemovedAt: nowISO,
+        updatedAtISO: nowISO,
+      };
     }
     return inq;
   });
+
+  const resolvedName =
+    clientInfo?.userName?.trim() || matchedInquiry?.userName?.trim() || 'Client';
+  const resolvedInitials =
+    clientInfo?.userInitials?.trim() ||
+    matchedInquiry?.userInitials?.trim() ||
+    getInitialsFromName(resolvedName);
+
+  recordCoachDisconnectNotice({
+    coachId,
+    userId,
+    userName: resolvedName,
+    userInitials: resolvedInitials,
+    avatarUrl: clientInfo?.avatarUrl,
+    inquiryId: matchedInquiry?.id,
+    removedAtISO: nowISO,
+  });
+
   if (changed) {
     writeJson(PUBLIC_INQUIRIES_KEY, nextLocal);
   }
 
   if (supabase && isUuid(userId) && isUuid(coachId)) {
     try {
-      await supabase
-        .from('calothrix_coaching_inquiries')
-        .update({ status: 'open', updated_at: nowISO })
-        .eq('user_id', userId)
-        .eq('coach_id', coachId)
-        .eq('status', 'connected');
+      const { error } = await supabase.rpc('calothrix_disconnect_coach', {
+        p_coach_id: coachId,
+      });
+      if (error && isMissingFunctionError(error)) {
+        const { data: existingRow } = await supabase
+          .from('calothrix_coaching_inquiries')
+          .select('id, source, messages')
+          .eq('user_id', userId)
+          .eq('coach_id', coachId)
+          .eq('status', 'connected')
+          .maybeSingle();
+        if (existingRow) {
+          const isEmptyInviteCode =
+            existingRow.source === 'invite_code' &&
+            (!Array.isArray(existingRow.messages) || existingRow.messages.length === 0);
+          await supabase
+            .from('calothrix_coaching_inquiries')
+            .update({
+              status: isEmptyInviteCode ? 'closed' : 'open',
+              updated_at: nowISO,
+            })
+            .eq('id', existingRow.id);
+        }
+      }
     } catch {
       // ignore if table is not provisioned in local mode
     }

@@ -357,7 +357,7 @@ export function HIITWorkoutView({ onBack, onFinished }: HIITWorkoutViewProps) {
         <div className="min-h-[100dvh] w-full max-w-md lg:max-w-2xl mx-auto px-4 sm:px-5 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-6">
           <div />
           <div className="rounded-3xl bg-surface border border-outline-variant p-6 text-center flex flex-col items-center gap-4 shadow-sm">
-            <span className="w-14 h-14 rounded-full bg-[#141619] text-brand-lime flex items-center justify-center">
+            <span className="w-14 h-14 rounded-full bg-[#141619] text-white flex items-center justify-center">
               <Check className="w-7 h-7" strokeWidth={2.5} aria-hidden="true" />
             </span>
             <div className="flex flex-col gap-1">
@@ -438,7 +438,7 @@ export function HIITWorkoutView({ onBack, onFinished }: HIITWorkoutViewProps) {
                 Round {currentRound} / {rounds}
               </span>
             </div>
-            <span className="px-3 py-1 rounded-full bg-[#202328] border border-[#2C3038] font-mono text-xs font-semibold text-[#C2E846] tabular-nums">
+            <span className="px-3 py-1 rounded-full bg-[#202328] border border-[#2C3038] font-mono text-xs font-semibold text-white tabular-nums">
               {formatClock(elapsedTotalSec)}
             </span>
           </header>
@@ -561,7 +561,7 @@ export function HIITWorkoutView({ onBack, onFinished }: HIITWorkoutViewProps) {
             </h1>
           </div>
 
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#141619] text-brand-lime font-label text-[11px] font-semibold shrink-0">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#141619] text-white font-label text-[11px] font-semibold shrink-0">
             <Zap className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             <span>Intervals</span>
           </span>
@@ -571,7 +571,7 @@ export function HIITWorkoutView({ onBack, onFinished }: HIITWorkoutViewProps) {
           {/* Summary Banner */}
           <section className="rounded-3xl bg-[#141619] text-white p-4 sm:p-5 flex items-center justify-between gap-3">
             <div className="flex flex-col gap-1 min-w-0">
-              <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-brand-lime">
+              <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-white/75">
                 {activePreset.title}
               </span>
               <span className="font-headline text-2xl font-bold text-white tabular-nums">

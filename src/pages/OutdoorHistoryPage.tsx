@@ -218,7 +218,7 @@ export function OutdoorHistoryPage() {
               <span className="font-label text-[11px] font-medium text-[#A1A6B0]">
                 Total Distance
               </span>
-              <span className="font-headline text-lg sm:text-xl font-bold text-[#C2E846] tabular-nums truncate">
+              <span className="font-headline text-lg sm:text-xl font-bold text-white tabular-nums truncate">
                 {formatDistanceWithUnit(totals.distanceKm, isImperial)}
               </span>
             </div>
@@ -246,7 +246,7 @@ export function OutdoorHistoryPage() {
               <div className="w-14 h-14 rounded-full bg-[#191B1F] border border-[#2C3038] flex items-center justify-center">
                 <OutdoorActivityIcon
                   type={filter === 'all' ? 'walking' : filter}
-                  className="w-7 h-7 text-[#C2E846]"
+                  className="w-7 h-7 text-white"
                   strokeWidth={2.1}
                 />
               </div>
@@ -337,10 +337,7 @@ export function OutdoorHistoryPage() {
                                     </>
                                   )}
                                 </div>
-                                <span
-                                  className="font-headline text-2xl font-bold tabular-nums"
-                                  style={{ color: profile.accentColor }}
-                                >
+                                <span className="font-headline text-2xl font-bold text-white tabular-nums">
                                   {formatDistanceWithUnit(item.distanceKm, isImperial)}
                                 </span>
                               </div>

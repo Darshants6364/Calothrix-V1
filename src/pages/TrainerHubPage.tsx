@@ -912,7 +912,7 @@ export function TrainerHubPage() {
                               aria-label={`Add ${recipe.name} to ${getSlotLabel(slot)}`}
                               className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                 isJustAdded
-                                  ? 'bg-primary text-brand-lime border border-primary'
+                                  ? 'bg-primary text-on-primary border border-primary'
                                   : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-primary hover:text-on-primary hover:border-primary'
                               }`}
                             >

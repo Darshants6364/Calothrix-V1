@@ -356,7 +356,9 @@ test('Food Search Messages Inbox, unlimited multi-coach inquiries, and app-open 
   const catalogSvcCode = readProjectFile('src/services/publicCatalogService.ts');
   const contextCode = readProjectFile('src/context/CalothrixContext.tsx');
   const coachDashCode = readProjectFile('src/pages/CoachDashboardPage.tsx');
+  const removedModalCode = readProjectFile('src/components/coach/CoachClientRemovedModal.tsx');
   const mutualSql = readProjectFile('supabase/migrations/20261231020000_calothrix_mutual_coach_approval.sql');
+  const disconnectSql = readProjectFile('supabase/migrations/20261231030000_calothrix_disconnect_notice.sql');
 
   assert.match(appCode, /<TrainerInviteApprovalModal \/>/);
   assert.match(inviteModalCode, /isPendingUserApprovalStatus/);
@@ -393,6 +395,8 @@ test('Food Search Messages Inbox, unlimited multi-coach inquiries, and app-open 
 
   assert.match(catalogSvcCode, /calothrix_approve_coach/);
   assert.match(catalogSvcCode, /calothrix_decline_user_invite/);
+  assert.match(catalogSvcCode, /calothrix_disconnect_coach/);
+  assert.match(catalogSvcCode, /acknowledgeCoachDisconnectNotice/);
   assert.match(catalogSvcCode, /isInquiryUnread/);
   assert.match(contextCode, /approveTrainer/);
   assert.match(contextCode, /declineTrainerInvite/);
@@ -401,11 +405,20 @@ test('Food Search Messages Inbox, unlimited multi-coach inquiries, and app-open 
     'CoachDashboardPage must not display confusing already-has-a-coach switch invite message'
   );
   assert.match(coachDashCode, /waiting for their approval/i);
+  assert.match(
+    coachDashCode,
+    /inq\.source === 'invite_code' &&\s*\(inq\.status === 'pending_coach' \|\| isPendingUserApprovalStatus\(inq\.status\)\)/
+  );
+  assert.match(coachDashCode, /<CoachClientRemovedModal/);
+  assert.match(removedModalCode, /Client removed/);
+  assert.match(removedModalCode, /useAndroidBackHandler/);
 
   assert.match(mutualSql, /'pending_coach'/);
   assert.match(mutualSql, /'pending_user'/);
   assert.match(mutualSql, /create or replace function public\.calothrix_approve_coach/);
   assert.match(mutualSql, /create or replace function public\.calothrix_decline_user_invite/);
+  assert.match(disconnectSql, /create or replace function public\.calothrix_disconnect_coach/);
+  assert.match(disconnectSql, /create or replace function public\.calothrix_ack_client_removed/);
   const connectFnBody = mutualSql.slice(
     mutualSql.indexOf('create function public.calothrix_connect'),
     mutualSql.indexOf('drop function if exists public.calothrix_accept_inquiry')
@@ -415,7 +428,14 @@ test('Food Search Messages Inbox, unlimited multi-coach inquiries, and app-open 
     'calothrix_connect must create a pending_coach request rather than inserting into calothrix_links directly'
   );
 
-  for (const code of [inviteModalCode, inboxCode, inquiryChatCode, coachProfileCode, connectCode]) {
+  for (const code of [
+    inviteModalCode,
+    removedModalCode,
+    inboxCode,
+    inquiryChatCode,
+    coachProfileCode,
+    connectCode,
+  ]) {
     assert.ok(!code.includes('window.confirm') && !code.includes('window.alert') && !code.includes('window.open'));
     assert.ok(!code.includes('100vh') && !code.includes('h-screen'));
   }

@@ -467,7 +467,7 @@ export function CoachPublicProfileView({
             markCoachThreadRead(currentUserId, profile.coachId, new Date().toISOString());
             setChatOpen(true);
           }}
-          className="w-full max-w-md lg:max-w-2xl min-h-[52px] rounded-full bg-primary text-brand-lime font-headline text-[15px] font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all shadow-sm"
+          className="w-full max-w-md lg:max-w-2xl min-h-[52px] rounded-full bg-primary text-on-primary font-headline text-[15px] font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all shadow-sm"
         >
           {isConnectedToThisCoach
             ? 'Message active coach'

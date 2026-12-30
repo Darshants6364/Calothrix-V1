@@ -233,7 +233,7 @@ export function CreateMealView({
             type="button"
             onClick={handleSave}
             className={`min-h-[40px] px-3 rounded-full font-label text-sm font-semibold transition-colors ${
-              canSave ? 'text-brand-lime hover:bg-white/10' : 'text-white/65 hover:text-white'
+              canSave ? 'text-white hover:bg-white/15' : 'text-white/65 hover:text-white'
             }`}
           >
             Save
@@ -280,11 +280,11 @@ export function CreateMealView({
           className="w-full rounded-2xl bg-secondary text-white px-4 py-3 shadow-md border border-white/10 flex items-center justify-between gap-3 hover:bg-primary active:scale-[0.99] transition-all"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-8 h-8 rounded-lg bg-brand-lime/15 text-brand-lime flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-lg bg-white/15 text-white flex items-center justify-center shrink-0">
               <QrCode className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="font-label text-sm font-semibold truncate">
-              Log it faster with <span className="text-brand-lime">Barcode Scan</span>
+              Log it faster with <span className="text-white underline decoration-white/40 underline-offset-2">Barcode Scan</span>
             </span>
           </div>
           <ChevronRight className="w-4 h-4 text-white/75 shrink-0" aria-hidden="true" />
@@ -372,7 +372,7 @@ export function CreateMealView({
           <span
             className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${
               alsoLogToday
-                ? 'bg-primary border-primary text-brand-lime'
+                ? 'bg-primary border-primary text-on-primary'
                 : 'border-outline-variant bg-surface'
             }`}
           >

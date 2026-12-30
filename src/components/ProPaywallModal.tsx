@@ -114,7 +114,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
               <div className="inline-flex items-center gap-2">
                 <CalothrixLogo className="w-7 h-7 rounded-lg" />
                 <span className="font-headline text-sm font-bold tracking-tight text-white">
-                  Calothrix <span className="text-brand-lime">Pro</span>
+                  Calothrix Pro
                 </span>
               </div>
               {!required ? (
@@ -133,8 +133,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
 
             <header className="flex flex-col items-center text-center">
               <h1 className="font-headline text-[22px] sm:text-2xl font-bold leading-[28px] sm:leading-[30px] tracking-[-0.25px] text-white text-balance max-w-[300px]">
-                Stay on it with tools that turn{' '}
-                <span className="text-brand-lime">habits into results</span>
+                Stay on it with tools that turn habits into results
               </h1>
             </header>
           </div>
@@ -153,7 +152,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
             <ul className="w-fit max-w-full mx-auto flex flex-col gap-3 sm:gap-4" aria-label="Pro tracking tools">
               <li className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
-                  <QrCode className="w-[18px] h-[18px] text-brand-lime" aria-hidden="true" />
+                  <QrCode className="w-[18px] h-[18px] text-white" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col text-left">
                   <span className="font-title text-[15px] font-semibold leading-5 text-white">
@@ -167,7 +166,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
 
               <li className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
-                  <Mic className="w-[18px] h-[18px] text-brand-lime" aria-hidden="true" />
+                  <Mic className="w-[18px] h-[18px] text-white" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col text-left">
                   <span className="font-title text-[15px] font-semibold leading-5 text-white">
@@ -181,7 +180,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
 
               <li className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
-                  <Camera className="w-[18px] h-[18px] text-brand-lime" aria-hidden="true" />
+                  <Camera className="w-[18px] h-[18px] text-white" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col text-left">
                   <span className="font-title text-[15px] font-semibold leading-5 text-white">
@@ -215,7 +214,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                   <button
                     type="button"
                     onClick={() => void switchPortal('coach')}
-                    className="min-h-[44px] px-4 py-2 font-label text-sm font-semibold text-brand-lime hover:brightness-95 transition-colors duration-100"
+                    className="min-h-[44px] px-4 py-2 font-label text-sm font-semibold text-white hover:text-[#D1D5DB] transition-colors duration-100"
                   >
                     Open Trainer Portal
                   </button>
@@ -254,7 +253,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
             <div className="inline-flex items-center gap-2">
               <CalothrixLogo className="w-7 h-7 rounded-lg" />
               <span className="font-headline text-sm font-bold text-white">
-                Calothrix <span className="text-brand-lime">Pro</span>
+                Calothrix Pro
               </span>
             </div>
             {!required ? (
@@ -275,19 +274,11 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
           <div className="flex flex-col gap-4 sm:gap-5 my-auto py-1">
             <div className="flex flex-col items-center text-center gap-1.5">
               <h1 className="font-headline text-[22px] sm:text-2xl font-bold leading-[28px] sm:leading-[30px] tracking-[-0.25px] text-white text-balance max-w-[270px]">
-                {isPaidActive ? (
-                  <>
-                    You have <span className="text-brand-lime">Calothrix Pro</span>
-                  </>
-                ) : isTrialActive ? (
-                  <>
-                    Your <span className="text-brand-lime">7-day trial</span> is active
-                  </>
-                ) : (
-                  <>
-                    Your first <span className="text-brand-lime">week</span> is free
-                  </>
-                )}
+                {isPaidActive
+                  ? 'You have Calothrix Pro'
+                  : isTrialActive
+                  ? 'Your 7-day trial is active'
+                  : 'Your first week is free'}
               </h1>
               <p className="font-title text-[15px] font-semibold text-[#A1A6B0]">
                 {isPaidActive
@@ -429,7 +420,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                   <button
                     type="button"
                     onClick={() => void switchPortal('coach')}
-                    className="min-h-[44px] px-3 py-2 font-label text-xs font-semibold text-brand-lime hover:brightness-95 transition-colors duration-100"
+                    className="min-h-[44px] px-3 py-2 font-label text-xs font-semibold text-white hover:text-[#D1D5DB] transition-colors duration-100"
                   >
                     Open Trainer Portal
                   </button>

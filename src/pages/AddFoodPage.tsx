@@ -1723,7 +1723,7 @@ export function AddFoodPage() {
                                             aria-label={`Log ${meal.name}`}
                                             className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                               isJustAdded
-                                                ? 'bg-primary text-brand-lime'
+                                                ? 'bg-primary text-on-primary'
                                                 : 'border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
                                             }`}
                                           >
@@ -2016,7 +2016,7 @@ export function AddFoodPage() {
                                       aria-label={`Log ${recipe.name}`}
                                       className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                         isJustAdded
-                                          ? 'bg-primary text-brand-lime'
+                                          ? 'bg-primary text-on-primary'
                                           : 'bg-surface-container-low text-on-surface hover:bg-primary hover:text-on-primary'
                                       }`}
                                     >
@@ -2136,7 +2136,7 @@ export function AddFoodPage() {
                                         aria-label={`Log ${food.name}`}
                                         className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                           isJustAdded
-                                            ? 'bg-primary text-brand-lime'
+                                            ? 'bg-primary text-on-primary'
                                             : 'bg-surface-container-low text-on-surface hover:bg-primary hover:text-on-primary'
                                         }`}
                                       >
@@ -2356,7 +2356,7 @@ export function AddFoodPage() {
                         </>
                       ) : (
                         <>
-                          <Sparkles className="w-3.5 h-3.5 text-brand-lime" aria-hidden="true" />
+                          <Sparkles className="w-3.5 h-3.5 text-on-primary" aria-hidden="true" />
                           <span>Analyze meal with AI</span>
                         </>
                       )}
@@ -2507,7 +2507,7 @@ export function AddFoodPage() {
                               aria-label={`Log ${recipe.name}`}
                               className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                 isJustAdded
-                                  ? 'bg-primary text-brand-lime'
+                                  ? 'bg-primary text-on-primary'
                                   : 'bg-primary text-on-primary hover:bg-secondary'
                               }`}
                             >
@@ -2556,7 +2556,7 @@ export function AddFoodPage() {
                     <button
                       type="button"
                       onClick={() => setSubView('quick-add')}
-                      className="mt-1 h-10 px-4 rounded-full bg-primary text-brand-lime font-label text-sm font-semibold active:scale-95 transition-transform duration-100"
+                      className="mt-1 h-10 px-4 rounded-full bg-primary text-on-primary font-label text-sm font-semibold active:scale-95 transition-transform duration-100"
                     >
                       {query.trim() ? `Quick add “${query.trim()}”` : 'Quick add'}
                     </button>
@@ -2605,7 +2605,7 @@ export function AddFoodPage() {
                                 {item.verified && (
                                   <span
                                     aria-label="Verified"
-                                    className="w-4 h-4 rounded-full bg-primary text-brand-lime inline-flex items-center justify-center shrink-0"
+                                    className="w-4 h-4 rounded-full bg-primary text-on-primary inline-flex items-center justify-center shrink-0"
                                   >
                                     <Check className="w-2.5 h-2.5" strokeWidth={3} aria-hidden="true" />
                                   </span>
@@ -2668,7 +2668,7 @@ export function AddFoodPage() {
                                 aria-label={`Log ${item.name}`}
                                 className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                   isJustAdded
-                                    ? 'bg-primary text-brand-lime'
+                                    ? 'bg-primary text-on-primary'
                                     : 'border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
                                 }`}
                               >
@@ -2705,7 +2705,7 @@ export function AddFoodPage() {
                   onClick={() => setFoodLoggedVisible(false)}
                   className="rounded-full bg-primary text-on-primary px-4 py-2 shadow-lg inline-flex items-center gap-1.5 font-label text-xs font-semibold active:scale-95 transition-all duration-100 whitespace-nowrap"
                 >
-                  <Check className="w-3.5 h-3.5 text-brand-lime" strokeWidth={2.5} aria-hidden="true" />
+                  <Check className="w-3.5 h-3.5 text-on-primary" strokeWidth={2.5} aria-hidden="true" />
                   <span>Food logged!</span>
                 </button>
               </div>

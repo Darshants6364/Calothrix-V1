@@ -199,7 +199,7 @@ export function TrainerInviteApprovalModal() {
                 type="button"
                 disabled={busy}
                 onClick={() => void handleAccept()}
-                className="h-11 rounded-full bg-primary text-brand-lime font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all disabled:opacity-60"
+                className="h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-[0.98] transition-all disabled:opacity-60"
               >
                 {busy ? 'Connecting…' : isSwitch ? 'Switch & Accept' : 'Accept Invite'}
               </button>

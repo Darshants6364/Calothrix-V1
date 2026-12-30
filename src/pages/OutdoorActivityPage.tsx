@@ -840,7 +840,7 @@ export function OutdoorActivityPage() {
                 : 'Record Activity'}
           </span>
           {indoorMode && (
-            <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-[#C2E846] pl-1 border-l border-white/15">
+            <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-white pl-1 border-l border-white/15">
               Indoor
             </span>
           )}
@@ -886,10 +886,7 @@ export function OutdoorActivityPage() {
                 <span className="font-headline text-[21px] sm:text-[24px] leading-tight font-bold text-white tabular-nums truncate">
                   {displayDistance}
                 </span>
-                <span
-                  className="font-label text-[11px] font-bold shrink-0"
-                  style={{ color: activeProfile.accentColor }}
-                >
+                <span className="font-label text-[11px] font-bold text-[#9CA3AF] shrink-0">
                   {distanceUnit}
                 </span>
               </div>
@@ -960,13 +957,7 @@ export function OutdoorActivityPage() {
                 aria-label={`Selected activity: ${activeProfile.label}. Tap to change sport`}
                 className="min-h-[54px] px-3.5 rounded-full bg-[#1C222D] hover:bg-[#252D3B] border border-white/14 flex items-center gap-2 text-white active:scale-[0.98] transition-all shrink-0"
               >
-                <span
-                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
-                  style={{
-                    backgroundColor: `${activeProfile.accentColor}22`,
-                    color: activeProfile.accentColor,
-                  }}
-                >
+                <span className="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0">
                   <OutdoorActivityIcon type={selectedActivity} className="w-[18px] h-[18px]" strokeWidth={2.2} />
                 </span>
                 <span className="font-label text-sm font-semibold whitespace-nowrap">
@@ -1102,13 +1093,7 @@ export function OutdoorActivityPage() {
                     }`}
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div
-                        className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-                        style={{
-                          backgroundColor: `${profile.accentColor}22`,
-                          color: profile.accentColor,
-                        }}
-                      >
+                      <div className="w-11 h-11 rounded-2xl bg-white/10 text-white flex items-center justify-center shrink-0">
                         <OutdoorActivityIcon type={type} className="w-6 h-6" strokeWidth={2.1} />
                       </div>
                       <div className="flex flex-col min-w-0">

@@ -154,15 +154,15 @@ export function ShareOutdoorModal({
       ctx.stroke();
 
       // Header pill: sport icon + label
-      ctx.fillStyle = `${profile.accentColor}24`;
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
       ctx.beginPath();
       ctx.roundRect(pad, 84, 240, 56, 28);
       ctx.fill();
-      drawOutdoorActivityGlyph(ctx, session.type, pad + 32, 112, 28, profile.accentColor);
+      drawOutdoorActivityGlyph(ctx, session.type, pad + 32, 112, 28, '#FFFFFF');
 
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'left';
-      ctx.fillStyle = profile.accentColor;
+      ctx.fillStyle = '#FFFFFF';
       ctx.font = '700 28px "Instrument Sans", system-ui, sans-serif';
       ctx.fillText(profile.label.toUpperCase(), pad + 62, 113);
 
@@ -271,7 +271,7 @@ export function ShareOutdoorModal({
         ctx.arc(center, mapY + mapH / 2, 74, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        drawOutdoorActivityGlyph(ctx, session.type, center, mapY + mapH / 2, 76, profile.accentColor);
+        drawOutdoorActivityGlyph(ctx, session.type, center, mapY + mapH / 2, 76, '#FFFFFF');
       }
       ctx.restore();
 
@@ -362,7 +362,7 @@ export function ShareOutdoorModal({
         startY + 166
       );
 
-      ctx.fillStyle = profile.accentColor;
+      ctx.fillStyle = '#FFFFFF';
       ctx.font = '700 36px "Source Code Pro", monospace';
       ctx.fillText(`${session.caloriesBurned} KCAL`, center, startY + 224);
 
@@ -379,8 +379,8 @@ export function ShareOutdoorModal({
       ctx.textBaseline = 'top';
       ctx.textAlign = 'left';
 
-      drawOutdoorActivityGlyph(ctx, session.type, pad + 26, 128, 52, profile.accentColor);
-      ctx.fillStyle = profile.accentColor;
+      drawOutdoorActivityGlyph(ctx, session.type, pad + 26, 128, 52, '#FFFFFF');
+      ctx.fillStyle = '#FFFFFF';
       ctx.font = '700 32px "Instrument Sans", system-ui, sans-serif';
       ctx.fillText(profile.label.toUpperCase(), pad + 72, 112);
 
@@ -557,13 +557,7 @@ export function ShareOutdoorModal({
                   />
 
                   <div className="relative flex items-center justify-between text-[11px]">
-                    <span
-                      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-label font-bold uppercase tracking-wider text-[10px]"
-                      style={{
-                        backgroundColor: `${profile.accentColor}22`,
-                        color: profile.accentColor,
-                      }}
-                    >
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/10 text-white px-2 py-0.5 font-label font-bold uppercase tracking-wider text-[10px]">
                       <OutdoorActivityIcon type={session.type} className="w-3 h-3" strokeWidth={2.4} />
                       <span>{profile.label}</span>
                     </span>
@@ -638,13 +632,7 @@ export function ShareOutdoorModal({
                         })()}
                       </svg>
                     ) : (
-                      <div
-                        className="w-16 h-16 rounded-full flex items-center justify-center border border-dashed"
-                        style={{
-                          borderColor: `${profile.accentColor}66`,
-                          color: profile.accentColor,
-                        }}
-                      >
+                      <div className="w-16 h-16 rounded-full flex items-center justify-center border border-dashed border-white/30 text-white">
                         <OutdoorActivityIcon type={session.type} className="w-8 h-8" strokeWidth={2.2} />
                       </div>
                     )}
@@ -698,7 +686,7 @@ export function ShareOutdoorModal({
                       />
                     </svg>
                   ) : (
-                    <div style={{ color: profile.accentColor }}>
+                    <div className="text-white">
                       <OutdoorActivityIcon type={session.type} className="w-11 h-11" strokeWidth={2.2} />
                     </div>
                   )}
@@ -713,10 +701,7 @@ export function ShareOutdoorModal({
                   <p className="font-label text-[10px] font-semibold uppercase tracking-wider text-white/85">
                     {profile.label} · {durationText} · {isCycling ? speedText : paceText}
                   </p>
-                  <span
-                    className="font-mono text-[11px] font-bold tabular-nums"
-                    style={{ color: profile.accentColor }}
-                  >
+                  <span className="font-mono text-[11px] font-bold text-white tabular-nums">
                     {session.caloriesBurned} kcal
                   </span>
                   <span className="font-headline text-xs font-bold text-white/95 pt-1">
@@ -727,10 +712,7 @@ export function ShareOutdoorModal({
 
               {slideIdx === 2 && (
                 <div className="flex-1 flex flex-col justify-center gap-2.5 drop-shadow-[0_4px_12px_rgba(0,0,0,0.7)]">
-                  <div
-                    className="inline-flex items-center gap-1.5 font-label text-[11px] font-bold uppercase tracking-wider"
-                    style={{ color: profile.accentColor }}
-                  >
+                  <div className="inline-flex items-center gap-1.5 font-label text-[11px] font-bold uppercase tracking-wider text-white">
                     <OutdoorActivityIcon type={session.type} className="w-4 h-4" strokeWidth={2.4} />
                     <span>{profile.label}</span>
                   </div>

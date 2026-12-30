@@ -751,7 +751,7 @@ export function MealScannerModal({
 
           {analyzing && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/45 rounded-[24px] backdrop-blur-[2px]">
-              <Loader2 className="w-6 h-6 text-brand-lime animate-spin" aria-hidden="true" />
+              <Loader2 className="w-6 h-6 text-white animate-spin" aria-hidden="true" />
               <span className="font-label text-xs font-semibold text-white text-center px-3">
                 {mode === 'barcode'
                   ? 'Looking up barcode…'
@@ -777,7 +777,7 @@ export function MealScannerModal({
                 }}
                 className="px-3.5 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/20 font-label text-xs font-semibold text-white inline-flex items-center gap-1.5 hover:bg-black/75 active:scale-95 transition-all"
               >
-                <Keyboard className="w-3.5 h-3.5 text-brand-lime" aria-hidden="true" />
+                <Keyboard className="w-3.5 h-3.5 text-white" aria-hidden="true" />
                 <span>Enter barcode</span>
               </button>
             )}
@@ -831,7 +831,7 @@ export function MealScannerModal({
             <button
               type="button"
               onClick={handleResetScan}
-              className="min-h-[38px] px-2 -my-1 flex items-center font-label text-xs font-semibold text-brand-lime shrink-0 hover:underline"
+              className="min-h-[38px] px-2 -my-1 flex items-center font-label text-xs font-semibold text-white shrink-0 underline underline-offset-2 hover:text-white/80"
             >
               Retry
             </button>
@@ -940,7 +940,7 @@ export function MealScannerModal({
             aria-pressed={flashOn}
             aria-label={flashOn ? 'Turn flash off' : 'Turn flash on'}
             className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors active:scale-95 ${
-              flashOn ? 'text-brand-lime bg-white/15' : 'text-white hover:bg-white/10'
+              flashOn ? 'text-white bg-white/25' : 'text-white hover:bg-white/10'
             }`}
           >
             {flashOn ? (

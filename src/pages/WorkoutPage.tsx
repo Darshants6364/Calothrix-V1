@@ -640,8 +640,8 @@ export function WorkoutPage() {
               onClick={() => setWorkoutSubView('hiit')}
               className="rounded-[20px] border border-outline-variant bg-surface p-4 flex items-center gap-3.5 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all"
             >
-              <span className="w-11 h-11 rounded-2xl bg-[#141619] text-brand-lime flex items-center justify-center shrink-0">
-                <Zap className="w-5 h-5 fill-brand-lime/25" aria-hidden="true" />
+              <span className="w-11 h-11 rounded-2xl bg-[#141619] text-white flex items-center justify-center shrink-0">
+                <Zap className="w-5 h-5 fill-white/20" aria-hidden="true" />
               </span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
@@ -807,8 +807,8 @@ export function WorkoutPage() {
               onClick={() => setWorkoutSubView('hiit')}
               className="lg:col-span-2 rounded-[20px] bg-surface border border-outline-variant p-5 flex items-center gap-4 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all min-h-[84px]"
             >
-              <span className="w-11 h-11 rounded-2xl bg-[#141619] text-brand-lime flex items-center justify-center shrink-0">
-                <Zap className="w-[22px] h-[22px] fill-brand-lime/25" aria-hidden="true" />
+              <span className="w-11 h-11 rounded-2xl bg-[#141619] text-white flex items-center justify-center shrink-0">
+                <Zap className="w-[22px] h-[22px] fill-white/20" aria-hidden="true" />
               </span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">

@@ -312,7 +312,7 @@ export function CoachInquiryChatPage({
               type="button"
               disabled={accepting}
               onClick={() => void handleAccept()}
-              className="min-h-10 px-4 py-1.5 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center gap-1.5 disabled:opacity-50"
+              className="min-h-10 px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <Check className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
               <span>{accepting ? 'Accepting…' : 'Accept'}</span>
@@ -334,7 +334,7 @@ export function CoachInquiryChatPage({
               type="button"
               disabled={switching}
               onClick={() => setConfirmSwitchOpen(true)}
-              className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center justify-center disabled:opacity-50 whitespace-nowrap"
+              className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center justify-center disabled:opacity-50 whitespace-nowrap"
             >
               Accept &amp; Switch
             </button>
@@ -347,7 +347,7 @@ export function CoachInquiryChatPage({
               type="button"
               disabled={switching}
               onClick={() => void handleConnectDirect()}
-              className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center justify-center disabled:opacity-50 whitespace-nowrap"
+              className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center justify-center disabled:opacity-50 whitespace-nowrap"
             >
               {switching ? 'Connecting…' : 'Accept Invite'}
             </button>
@@ -479,7 +479,7 @@ export function CoachInquiryChatPage({
               type="submit"
               disabled={sending || !draft.trim()}
               aria-label="Send message"
-              className="w-11 h-11 rounded-full bg-primary text-brand-lime flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary disabled:opacity-50"
+              className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary disabled:opacity-50"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -522,7 +522,7 @@ export function CoachInquiryChatPage({
                 type="button"
                 disabled={switching}
                 onClick={() => void handleConfirmSwitch()}
-                className="flex-1 min-h-[44px] rounded-full bg-primary text-brand-lime font-label text-sm font-semibold hover:bg-secondary disabled:opacity-50"
+                className="flex-1 min-h-[44px] rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary disabled:opacity-50"
               >
                 {switching ? 'Switching…' : 'Approve & Switch'}
               </button>

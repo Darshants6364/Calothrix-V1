@@ -140,7 +140,7 @@ export async function sendMessage(clientId: string, coachId: string, body: strin
   const { error } = await backend().from('calothrix_messages').insert({ client_id: clientId, coach_id: coachId, body: body.trim() });
   if (error) throw error;
 }
-export function useRemoteList<T>(identity: string | null, loader: () => Promise<T[]>, version = 0) {
+export function useRemoteListStatus<T>(identity: string | null, loader: () => Promise<T[]>, version = 0): { items: T[]; loaded: boolean } {
   const [rows, setRows] = useState<{ identity: string; items: T[] }>();
   useEffect(() => {
     if (!identity) return;
@@ -168,5 +168,9 @@ export function useRemoteList<T>(identity: string | null, loader: () => Promise<
       window.removeEventListener('online', onOnline);
     };
   }, [identity, version]);
-  return rows?.identity === identity ? rows?.items ?? [] : [];
+  const loaded = Boolean(identity && rows?.identity === identity);
+  return { items: loaded ? rows?.items ?? [] : [], loaded };
+}
+export function useRemoteList<T>(identity: string | null, loader: () => Promise<T[]>, version = 0) {
+  return useRemoteListStatus(identity, loader, version).items;
 }

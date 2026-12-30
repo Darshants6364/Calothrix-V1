@@ -1,6 +1,6 @@
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { backend, errorText, flushState, getNetwork, listMessages, loadState, packMedia, saveState, sendMessage, useRemoteList } from '../services/supabase';
+import { backend, errorText, flushState, getNetwork, listMessages, loadState, packMedia, saveState, sendMessage, useRemoteList, useRemoteListStatus } from '../services/supabase';
 import { encodeActivityMessage, isUuid, type ActivityEventPayload } from '../utils/activityFeed';
 import { formatShortDateTimeNoComma } from '../utils/units';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -20,6 +20,10 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import {
+  CoachClientRemovedModal,
+  type RemovedClientNotice,
+} from '../components/coach/CoachClientRemovedModal';
 import { CoachClientDetailView } from '../components/coach/CoachClientDetailView';
 import { CoachCreateMealPlanView } from '../components/coach/CoachCreateMealPlanView';
 import { CoachCreateProgramView } from '../components/coach/CoachCreateProgramView';
@@ -47,8 +51,10 @@ import { inferSessionDuration } from '../components/coach/WorkoutPlanSetupCard';
 import {
   PUBLIC_CATALOG_EVENT,
   acceptCoachingInquiry,
+  acknowledgeCoachDisconnectNotice,
   getInitialsFromName,
   isPendingUserApprovalStatus,
+  listCoachDisconnectNotices,
   listCoachingInquiries,
   parseYearsFromExperience,
   publishPublicCoachRecipe,
@@ -168,6 +174,7 @@ interface StoredCoachWorkspace {
   liveClientPhotoRequested?: boolean;
   liveClientMessages?: CoachClient['messages'];
   liveClientReviewedDateISO?: string;
+  knownConnectedClients?: Array<{ id: string; name: string; avatarUrl?: string }>;
   coachInfo?: ReturnType<typeof useCalothrix>['coachInfo'];
 }
 
@@ -382,8 +389,15 @@ export function CoachDashboardPage() {
   });
   const coachRemoteUserId = canSyncCoachWorkspace ? userId : null;
   const [remoteVersion, setRemoteVersion] = useState(0);
-  const cloudNetwork = useRemoteList(coachRemoteUserId, getNetwork, remoteVersion);
+  const { items: cloudNetwork, loaded: cloudNetworkLoaded } = useRemoteListStatus(
+    coachRemoteUserId,
+    getNetwork,
+    remoteVersion
+  );
   const cloudMessages = useRemoteList(coachRemoteUserId, () => listMessages(coachRemoteUserId!, 'coach'), remoteVersion);
+  const [removedClientQueue, setRemovedClientQueue] = useState<RemovedClientNotice[]>([]);
+  const dismissedRemovedUserIdsRef = useRef<Set<string>>(new Set());
+  const [localNoticeVersion, setLocalNoticeVersion] = useState(0);
 
   useEffect(() => {
     if (!canSyncCoachWorkspace || !userId) return;
@@ -413,6 +427,9 @@ export function CoachDashboardPage() {
               saved.liveClientComments && typeof saved.liveClientComments === 'object'
                 ? saved.liveClientComments
                 : base.liveClientComments,
+            knownConnectedClients: Array.isArray(saved.knownConnectedClients)
+              ? saved.knownConnectedClients
+              : undefined,
           };
           skipNextWorkspaceSaveRef.current = true;
           latestWorkspaceRef.current = merged;
@@ -732,7 +749,10 @@ export function CoachDashboardPage() {
       if (document.visibilityState === 'visible') void load();
     };
     const onOnline = () => void load();
-    const onCatalogChange = () => void load();
+    const onCatalogChange = () => {
+      void load();
+      setLocalNoticeVersion((v) => v + 1);
+    };
     window.addEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', onOnline);
@@ -744,6 +764,138 @@ export function CoachDashboardPage() {
       window.removeEventListener('online', onOnline);
     };
   }, [effectiveCoachId]);
+
+  useEffect(() => {
+    const activeLinks = cloudNetwork.filter((link) => link.coach_id === userId);
+    const activeIds = new Set(activeLinks.map((link) => link.client_id));
+    for (const activeId of activeIds) {
+      dismissedRemovedUserIdsRef.current.delete(activeId);
+    }
+
+    const candidates: RemovedClientNotice[] = [];
+
+    if (canSyncCoachWorkspace && userId && workspaceReady && cloudNetworkLoaded) {
+      const currentKnown = activeLinks.map((link) => ({
+        id: link.client_id,
+        name: link.client_name,
+        avatarUrl: link.client_avatar || undefined,
+      }));
+      const prevKnown = workspace.knownConnectedClients;
+      const nowISO = new Date().toISOString();
+
+      if (Array.isArray(prevKnown)) {
+        const missingClients = prevKnown.filter((prev) => !activeIds.has(prev.id));
+        for (const missing of missingClients) {
+          const matchedInq = inquiries.find((inq) => inq.userId === missing.id);
+          candidates.push({
+            coachId: effectiveCoachId,
+            userId: missing.id,
+            userName: missing.name,
+            userInitials: getInitialsFromName(missing.name),
+            avatarUrl: missing.avatarUrl,
+            inquiryId: matchedInq?.id,
+            removedAtISO: nowISO,
+          });
+        }
+        const sameSnapshot =
+          prevKnown.length === currentKnown.length &&
+          prevKnown.every(
+            (item, idx) =>
+              item.id === currentKnown[idx]?.id &&
+              item.name === currentKnown[idx]?.name &&
+              item.avatarUrl === currentKnown[idx]?.avatarUrl
+          );
+        if (!sameSnapshot || missingClients.length > 0) {
+          const missingIds = new Set(missingClients.map((m) => m.id));
+          setWorkspace((prev) => ({
+            ...prev,
+            knownConnectedClients: currentKnown,
+            rosterClients:
+              missingIds.size > 0
+                ? prev.rosterClients.filter(
+                    (c) => !missingIds.has(c.id) && !missingIds.has(c.id.replace(/^c-inq-/, ''))
+                  )
+                : prev.rosterClients,
+          }));
+        }
+      } else {
+        setWorkspace((prev) => ({
+          ...prev,
+          knownConnectedClients: currentKnown,
+        }));
+      }
+    }
+
+    for (const inq of inquiries) {
+      if (inq.clientRemovedAt && inq.status !== 'connected' && !activeIds.has(inq.userId)) {
+        candidates.push({
+          coachId: effectiveCoachId,
+          userId: inq.userId,
+          userName: inq.userName || 'Client',
+          userInitials: inq.userInitials || getInitialsFromName(inq.userName || 'Client'),
+          inquiryId: inq.id,
+          removedAtISO: inq.clientRemovedAt,
+        });
+      }
+    }
+
+    if (!canSyncCoachWorkspace || cloudNetworkLoaded) {
+      for (const localNotice of listCoachDisconnectNotices(effectiveCoachId)) {
+        if (!activeIds.has(localNotice.userId)) {
+          candidates.push(localNotice);
+        }
+      }
+    }
+
+    if (candidates.length > 0) {
+      setRemovedClientQueue((prev) => {
+        const seenIds = new Set(prev.map((item) => item.userId));
+        const additions: RemovedClientNotice[] = [];
+        for (const candidate of candidates) {
+          if (
+            seenIds.has(candidate.userId) ||
+            dismissedRemovedUserIdsRef.current.has(candidate.userId)
+          ) {
+            continue;
+          }
+          seenIds.add(candidate.userId);
+          additions.push(candidate);
+        }
+        return additions.length > 0 ? [...prev, ...additions] : prev;
+      });
+    }
+  }, [
+    canSyncCoachWorkspace,
+    userId,
+    effectiveCoachId,
+    workspaceReady,
+    cloudNetworkLoaded,
+    cloudNetwork,
+    workspace.knownConnectedClients,
+    inquiries,
+    localNoticeVersion,
+  ]);
+
+  const activeRemovedNotice = removedClientQueue[0] ?? null;
+
+  const handleDismissRemovedNotice = () => {
+    const current = removedClientQueue[0];
+    if (!current) return;
+    dismissedRemovedUserIdsRef.current.add(current.userId);
+    setRemovedClientQueue((prev) => prev.slice(1));
+    setInquiries((prev) =>
+      prev.map((inq) =>
+        inq.userId === current.userId && inq.clientRemovedAt
+          ? { ...inq, clientRemovedAt: undefined }
+          : inq
+      )
+    );
+    void acknowledgeCoachDisconnectNotice({
+      coachId: current.coachId,
+      userId: current.userId,
+      inquiryId: current.inquiryId,
+    });
+  };
 
   const handleReplyToInquiry = async (body: string) => {
     if (!activeInquiry) return;
@@ -890,7 +1042,9 @@ export function CoachDashboardPage() {
 
   const pendingRequests = workspace.clientRequests ?? [];
   const inviteCodeRequests = inquiries.filter(
-    (inq) => inq.source === 'invite_code' && inq.status !== 'closed' && inq.status !== 'connected'
+    (inq) =>
+      inq.source === 'invite_code' &&
+      (inq.status === 'pending_coach' || isPendingUserApprovalStatus(inq.status))
   );
   const visibleInquiries = inquiries.filter(
     (inq) => inq.source !== 'invite_code' && inq.status !== 'closed'
@@ -2895,7 +3049,7 @@ export function CoachDashboardPage() {
                                 <button
                                   type="button"
                                   onClick={() => void handleAcceptInquiry(reqInq)}
-                                  className="flex-1 min-h-11 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold hover:bg-secondary transition-colors inline-flex items-center justify-center gap-1.5"
+                                  className="flex-1 min-h-11 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors inline-flex items-center justify-center gap-1.5"
                                 >
                                   <Check className="w-3.5 h-3.5" aria-hidden="true" />
                                   Accept
@@ -3125,7 +3279,7 @@ export function CoachDashboardPage() {
                             <button
                               type="button"
                               onClick={() => void handleAcceptInquiry(inq)}
-                              className="flex-1 min-h-11 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold hover:bg-secondary transition-colors inline-flex items-center justify-center gap-1.5"
+                              className="flex-1 min-h-11 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors inline-flex items-center justify-center gap-1.5"
                             >
                               <Check className="w-3.5 h-3.5" aria-hidden="true" />
                               Accept
@@ -3444,7 +3598,8 @@ export function CoachDashboardPage() {
         onSendMessage={handleReplyToInquiry}
         onAcceptRequest={
           activeInquiry &&
-          (activeInquiry.status === 'open' || activeInquiry.status === 'pending_coach')
+          (activeInquiry.status === 'pending_coach' ||
+            (activeInquiry.status === 'open' && activeInquiry.source !== 'invite_code'))
             ? () => handleAcceptInquiry(activeInquiry)
             : undefined
         }
@@ -3453,6 +3608,11 @@ export function CoachDashboardPage() {
             ? () => handleOpenConnectedInquiryClient(activeInquiry)
             : undefined
         }
+      />
+
+      <CoachClientRemovedModal
+        notice={activeRemovedNotice}
+        onDismiss={handleDismissRemovedNotice}
       />
     </div>
   );

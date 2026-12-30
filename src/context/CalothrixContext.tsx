@@ -2498,7 +2498,12 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
             : prev.workoutPlan,
       }));
       if (userId) {
-        void resetInquiryStatusOnDisconnect(userId, prevCoachId);
+        const displayName = store.userProfile?.name?.trim() || 'Client';
+        void resetInquiryStatusOnDisconnect(userId, prevCoachId, {
+          userName: displayName,
+          userInitials: getInitialsFromName(displayName),
+          avatarUrl: store.userProfile?.avatarUrl || undefined,
+        });
       }
       setNetworkVersion((v) => v + 1);
       showToast('Disconnected from trainer');

@@ -253,6 +253,7 @@ export interface PublicCoachingInquiry {
   goalSummary?: string;
   source?: 'inquiry' | 'invite_code';
   status: PublicCoachingInquiryStatus;
+  clientRemovedAt?: string;
   updatedAtISO: string;
   messages: PublicInquiryMessage[];
 }

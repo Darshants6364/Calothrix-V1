@@ -438,7 +438,7 @@ export function UserMessagesInboxView({
               <button
                 type="button"
                 onClick={onBrowseRecipes}
-                className="mt-1 min-h-11 px-5 rounded-full bg-primary text-brand-lime font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-95 transition-all"
+                className="mt-1 min-h-11 px-5 rounded-full bg-primary text-on-primary font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-95 transition-all"
               >
                 <UtensilsCrossed className="w-4 h-4" aria-hidden="true" />
                 <span>Browse Trainer Recipes</span>
