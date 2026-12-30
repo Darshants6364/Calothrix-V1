@@ -144,7 +144,9 @@ function rowToInquiry(row: Record<string, unknown>): PublicCoachingInquiry {
     recipeName: row.recipe_name ? String(row.recipe_name) : undefined,
     goalSummary: row.goal_summary ? String(row.goal_summary) : undefined,
     status:
-      row.status === 'connected' || row.status === 'closed' ? row.status : 'open',
+      row.status === 'connected' || row.status === 'closed' || row.status === 'invited'
+        ? row.status
+        : 'open',
     updatedAtISO: String(row.updated_at ?? new Date().toISOString()),
     messages: Array.isArray(row.messages) ? (row.messages as PublicInquiryMessage[]) : [],
   };
@@ -350,6 +352,39 @@ export function getLocalPublicRecipes(): PublicCoachRecipe[] {
 export function getLocalPublicCoachProfile(coachId: string): PublicCoachProfile | null {
   const local = readJson<Record<string, PublicCoachProfile>>(PUBLIC_COACHES_KEY, {});
   return local[coachId] ?? null;
+}
+
+export function getLocalPublicCoachesMap(): Record<string, PublicCoachProfile> {
+  return readJson<Record<string, PublicCoachProfile>>(PUBLIC_COACHES_KEY, {});
+}
+
+export async function listPublicCoachesMap(): Promise<Record<string, PublicCoachProfile>> {
+  const local = getLocalPublicCoachesMap();
+  if (!supabase) return local;
+  try {
+    const { data, error } = await supabase
+      .from('calothrix_public_coaches')
+      .select('*')
+      .limit(120);
+    if (error || !data) return local;
+    const merged: Record<string, PublicCoachProfile> = { ...local };
+    for (const row of data) {
+      const profile = rowToCoachProfile(row as Record<string, unknown>);
+      if (!profile.coachId) continue;
+      merged[profile.coachId] = {
+        ...profile,
+        avatarUrl: profile.avatarUrl || local[profile.coachId]?.avatarUrl,
+      };
+    }
+    try {
+      localStorage.setItem(PUBLIC_COACHES_KEY, JSON.stringify(merged));
+    } catch {
+      // ignore storage quota errors
+    }
+    return merged;
+  } catch {
+    return local;
+  }
 }
 
 export async function listPublicCoachRecipes(): Promise<PublicCoachRecipe[]> {
@@ -584,7 +619,9 @@ export async function sendCoachingInquiryMessage(params: {
         (a.createdAtISO || '').localeCompare(b.createdAtISO || '')
       );
       const mergedStatus: PublicCoachingInquiry['status'] =
-        existingRow.status === 'connected' || existingRow.status === 'closed'
+        existingRow.status === 'connected' ||
+        existingRow.status === 'closed' ||
+        existingRow.status === 'invited'
           ? existingRow.status
           : updated.status;
 
@@ -714,17 +751,51 @@ export async function updateCoachingInquiryStatus(
   return updated;
 }
 
-export async function acceptCoachingInquiry(
-  inquiry: PublicCoachingInquiry
-): Promise<{ inquiry: PublicCoachingInquiry; linkedInCloud: boolean }> {
+function isCurrentlyLinkedElsewhereError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const msg = 'message' in error ? String(error.message) : '';
+  return /currently connected to another coach/i.test(msg);
+}
+
+function isMissingFunctionError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const msg = 'message' in error ? String(error.message) : '';
+  const code = 'code' in error ? String(error.code) : '';
+  return (
+    code === '42883' ||
+    code === 'PGRST202' ||
+    /could not find the function/i.test(msg) ||
+    isMissingRelationError(error)
+  );
+}
+
+export async function acceptCoachingInquiry(inquiry: PublicCoachingInquiry): Promise<{
+  inquiry: PublicCoachingInquiry;
+  linkedInCloud: boolean;
+  outcome: 'connected' | 'invited';
+}> {
   let linkedInCloud = false;
+  let outcome: 'connected' | 'invited' = 'connected';
 
   if (supabase && isUuid(inquiry.id) && isUuid(inquiry.coachId) && isUuid(inquiry.userId)) {
-    const { error } = await supabase.rpc('calothrix_accept_inquiry', {
+    const { data, error } = await supabase.rpc('calothrix_accept_inquiry', {
       p_inquiry_id: inquiry.id,
     });
     if (!error) {
-      linkedInCloud = true;
+      if (data === 'invited') {
+        outcome = 'invited';
+        linkedInCloud = false;
+      } else {
+        outcome = 'connected';
+        linkedInCloud = true;
+      }
+    } else if (isCurrentlyLinkedElsewhereError(error)) {
+      outcome = 'invited';
+      linkedInCloud = false;
+      await supabase
+        .from('calothrix_coaching_inquiries')
+        .update({ status: 'invited', updated_at: new Date().toISOString() })
+        .eq('id', inquiry.id);
     } else if (!isMissingRelationError(error)) {
       throw error;
     }
@@ -735,7 +806,7 @@ export async function acceptCoachingInquiry(
   const idx = localAll.findIndex((inq) => inq.id === inquiry.id);
   const updated: PublicCoachingInquiry = {
     ...(idx >= 0 ? localAll[idx] : inquiry),
-    status: 'connected',
+    status: outcome,
     updatedAtISO: nowISO,
   };
   if (idx >= 0) {
@@ -745,5 +816,138 @@ export async function acceptCoachingInquiry(
   }
   writeJson(PUBLIC_INQUIRIES_KEY, localAll);
 
-  return { inquiry: updated, linkedInCloud };
+  return { inquiry: updated, linkedInCloud, outcome };
+}
+
+export async function switchToCoachAccount(
+  coachId: string,
+  userId: string
+): Promise<{ switchedInCloud: boolean }> {
+  let switchedInCloud = false;
+
+  if (supabase && isUuid(coachId) && isUuid(userId)) {
+    const { error } = await supabase.rpc('calothrix_switch_coach', {
+      p_coach_id: coachId,
+    });
+    if (!error) {
+      switchedInCloud = true;
+    } else if (isMissingFunctionError(error)) {
+      const { error: delErr } = await supabase
+        .from('calothrix_links')
+        .delete()
+        .eq('client_id', userId)
+        .neq('coach_id', coachId);
+      if (delErr && !isMissingRelationError(delErr)) {
+        throw delErr;
+      }
+      const { error: insErr } = await supabase
+        .from('calothrix_links')
+        .upsert({ client_id: userId, coach_id: coachId }, { onConflict: 'client_id,coach_id' });
+      if (insErr && !isMissingRelationError(insErr)) {
+        throw insErr;
+      }
+      switchedInCloud = !delErr && !insErr;
+    } else {
+      throw error;
+    }
+  }
+
+  const nowISO = new Date().toISOString();
+  const localAll = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
+  let changed = false;
+  const nextLocal = localAll.map((inq) => {
+    if (inq.userId !== userId) return inq;
+    if (inq.coachId === coachId && inq.status !== 'connected') {
+      changed = true;
+      return { ...inq, status: 'connected' as const, updatedAtISO: nowISO };
+    }
+    if (inq.coachId !== coachId && inq.status === 'connected') {
+      changed = true;
+      return { ...inq, status: 'open' as const, updatedAtISO: nowISO };
+    }
+    return inq;
+  });
+  if (changed) {
+    writeJson(PUBLIC_INQUIRIES_KEY, nextLocal);
+  } else if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(PUBLIC_CATALOG_EVENT));
+  }
+
+  return { switchedInCloud };
+}
+
+export async function resetInquiryStatusOnDisconnect(
+  userId: string,
+  coachId: string
+): Promise<void> {
+  if (!userId || !coachId) return;
+  const nowISO = new Date().toISOString();
+  const localAll = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
+  let changed = false;
+  const nextLocal = localAll.map((inq) => {
+    if (inq.userId === userId && inq.coachId === coachId && inq.status === 'connected') {
+      changed = true;
+      return { ...inq, status: 'open' as const, updatedAtISO: nowISO };
+    }
+    return inq;
+  });
+  if (changed) {
+    writeJson(PUBLIC_INQUIRIES_KEY, nextLocal);
+  }
+
+  if (supabase && isUuid(userId) && isUuid(coachId)) {
+    try {
+      await supabase
+        .from('calothrix_coaching_inquiries')
+        .update({ status: 'open', updated_at: nowISO })
+        .eq('user_id', userId)
+        .eq('coach_id', coachId)
+        .eq('status', 'connected');
+    } catch {
+      // ignore if table is not provisioned in local mode
+    }
+  }
+}
+
+const INBOX_READ_PREFIX = 'calothrix_user_inbox_read_v1_';
+
+export function getInboxReadMap(userId: string): Record<string, string> {
+  if (!userId) return {};
+  return readJson<Record<string, string>>(`${INBOX_READ_PREFIX}${userId}`, {});
+}
+
+export function markCoachThreadRead(userId: string, coachId: string, atISO?: string): void {
+  if (!userId || !coachId) return;
+  const map = getInboxReadMap(userId);
+  const targetISO = atISO || new Date().toISOString();
+  const prev = map[coachId] || '';
+  if (targetISO > prev) {
+    map[coachId] = targetISO;
+    writeJson(`${INBOX_READ_PREFIX}${userId}`, map);
+  }
+}
+
+export function isInquiryUnread(
+  inquiry: PublicCoachingInquiry,
+  readMap: Record<string, string>
+): boolean {
+  const lastRead = readMap[inquiry.coachId] || '';
+  const lastMsg = inquiry.messages[inquiry.messages.length - 1];
+  if (lastMsg && lastMsg.senderRole === 'coach' && lastMsg.createdAtISO > lastRead) {
+    return true;
+  }
+  if (inquiry.status === 'invited' && inquiry.updatedAtISO > lastRead) {
+    return true;
+  }
+  return false;
+}
+
+export function isActiveCoachChatUnread(
+  coachId: string,
+  latestCoachMessageISO: string | null,
+  readMap: Record<string, string>
+): boolean {
+  if (!coachId || !latestCoachMessageISO) return false;
+  const lastRead = readMap[coachId] || '';
+  return latestCoachMessageISO > lastRead;
 }

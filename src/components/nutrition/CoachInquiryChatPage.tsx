@@ -12,6 +12,10 @@ interface CoachInquiryChatPageProps {
   peerAvatarUrl?: string;
   recipeContextName?: string;
   inquiry: PublicCoachingInquiry | null;
+  isConnectedToOtherCoach?: boolean;
+  activeCoachName?: string;
+  onSwitchToThisCoach?: () => Promise<void>;
+  onConnectThisCoach?: () => Promise<void>;
   onBack: () => void;
   onSendMessage: (body: string) => Promise<void>;
   onAcceptRequest?: () => Promise<void>;
@@ -38,6 +42,10 @@ export function CoachInquiryChatPage({
   peerAvatarUrl,
   recipeContextName,
   inquiry,
+  isConnectedToOtherCoach = false,
+  activeCoachName,
+  onSwitchToThisCoach,
+  onConnectThisCoach,
   onBack,
   onSendMessage,
   onAcceptRequest,
@@ -46,23 +54,38 @@ export function CoachInquiryChatPage({
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [accepting, setAccepting] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [confirmSwitchOpen, setConfirmSwitchOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  useAndroidBackHandler(open, onBack);
+  useAndroidBackHandler(open && !confirmSwitchOpen, onBack);
+  useAndroidBackHandler(open && confirmSwitchOpen, () => {
+    setConfirmSwitchOpen(false);
+    return true;
+  });
 
   useEffect(() => {
     setAvatarFailed(false);
   }, [peerAvatarUrl]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setConfirmSwitchOpen(false);
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onBack();
+      if (e.key === 'Escape') {
+        if (confirmSwitchOpen) {
+          setConfirmSwitchOpen(false);
+        } else {
+          onBack();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onBack]);
+  }, [open, confirmSwitchOpen, onBack]);
 
   const rawMessages = inquiry?.messages ?? [];
 
@@ -95,8 +118,10 @@ export function CoachInquiryChatPage({
   if (!open) return null;
 
   const displayName = viewerRole === 'user' ? getDisplayName(peerName) : peerName;
+  const activeDisplayCoach = activeCoachName ? getDisplayName(activeCoachName) : 'your current coach';
   const status = inquiry?.status ?? 'open';
   const isConnected = status === 'connected';
+  const isInvited = status === 'invited';
   const showImageAvatar =
     Boolean(peerAvatarUrl) &&
     !avatarFailed &&
@@ -160,6 +185,27 @@ export function CoachInquiryChatPage({
       await onAcceptRequest();
     } finally {
       setAccepting(false);
+    }
+  };
+
+  const handleConnectDirect = async () => {
+    if (!onConnectThisCoach || switching) return;
+    setSwitching(true);
+    try {
+      await onConnectThisCoach();
+    } finally {
+      setSwitching(false);
+    }
+  };
+
+  const handleConfirmSwitch = async () => {
+    if (!onSwitchToThisCoach || switching) return;
+    setSwitching(true);
+    try {
+      await onSwitchToThisCoach();
+      setConfirmSwitchOpen(false);
+    } finally {
+      setSwitching(false);
     }
   };
 
@@ -247,8 +293,12 @@ export function CoachInquiryChatPage({
                   ? viewerRole === 'coach'
                     ? 'Connected client'
                     : 'Connected coach · Messages'
+                  : isInvited
+                  ? viewerRole === 'coach'
+                    ? 'Invite sent · Waiting on member'
+                    : 'Invite ready · Switch anytime'
                   : viewerRole === 'user'
-                  ? 'Coaching Request · Messages'
+                  ? 'Coaching Inquiry · Messages'
                   : contextRecipe
                   ? `Inquiry · Via ${contextRecipe}`
                   : 'Coaching Inquiry'}
@@ -264,7 +314,7 @@ export function CoachInquiryChatPage({
               className="min-h-10 px-4 py-1.5 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <Check className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
-              <span>{accepting ? 'Accepting…' : 'Accept'}</span>
+              <span>{accepting ? 'Sending…' : isInvited ? 'Re-send invite' : 'Accept'}</span>
             </button>
           ) : viewerRole === 'coach' && isConnected && onOpenConnectedClient ? (
             <button
@@ -274,38 +324,85 @@ export function CoachInquiryChatPage({
             >
               Open Client
             </button>
+          ) : viewerRole === 'user' && !isConnected && isInvited && isConnectedToOtherCoach && onSwitchToThisCoach ? (
+            <button
+              type="button"
+              disabled={switching}
+              onClick={() => setConfirmSwitchOpen(true)}
+              className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center justify-center disabled:opacity-50 whitespace-nowrap"
+            >
+              Switch coach
+            </button>
+          ) : viewerRole === 'user' && !isConnected && isInvited && !isConnectedToOtherCoach && onConnectThisCoach ? (
+            <button
+              type="button"
+              disabled={switching}
+              onClick={() => void handleConnectDirect()}
+              className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center justify-center disabled:opacity-50 whitespace-nowrap"
+            >
+              {switching ? 'Connecting…' : 'Connect'}
+            </button>
           ) : isConnected ? (
             <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-accent-emerald/15 text-accent-emerald font-label text-[11px] font-semibold shrink-0">
               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Connected</span>
             </span>
+          ) : isInvited ? (
+            <span className="font-label text-[11px] font-semibold text-primary shrink-0">
+              Invited
+            </span>
           ) : rawMessages.length > 0 ? (
-            <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-surface-container-low text-on-surface-variant font-label text-[11px] font-semibold shrink-0">
-              Request sent
+            <span className="font-label text-[11px] font-medium text-on-surface-variant shrink-0">
+              Inquiry sent
             </span>
           ) : null}
         </header>
 
         {/* Privacy / Connection Banner */}
-        <div className="px-4 sm:px-5 py-2.5 bg-surface-container-low border-b border-outline-variant/70 flex items-center gap-2 text-xs font-label text-on-surface-variant shrink-0">
-          {isConnected ? (
-            <>
-              <CheckCircle2 className="w-4 h-4 text-accent-emerald shrink-0" aria-hidden="true" />
-              <span>
-                {viewerRole === 'user'
-                  ? `${displayName} accepted your request. You can now chat and share your progress.`
-                  : `You accepted ${displayName}. They are now in your Clients roster.`}
-              </span>
-            </>
-          ) : (
-            <>
-              <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                {viewerRole === 'user'
-                  ? 'Your food logs and workouts stay private until accepted.'
-                  : 'Pending request. Accept above to add them as a client and share plans.'}
-              </span>
-            </>
+        <div className="px-4 sm:px-5 py-2.5 bg-surface-container-low border-b border-outline-variant/70 flex items-center justify-between gap-2 text-xs font-label text-on-surface-variant shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            {isConnected ? (
+              <>
+                <CheckCircle2 className="w-4 h-4 text-accent-emerald shrink-0" aria-hidden="true" />
+                <span>
+                  {viewerRole === 'user'
+                    ? `${displayName} accepted your request. You can now chat and share your progress.`
+                    : `You accepted ${displayName}. They are now in your Clients roster.`}
+                </span>
+              </>
+            ) : isInvited ? (
+              <>
+                <CheckCircle2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                <span>
+                  {viewerRole === 'user'
+                    ? isConnectedToOtherCoach
+                      ? `${displayName} accepted your inquiry. Switch from ${activeDisplayCoach} whenever you're ready.`
+                      : `${displayName} invited you to connect. Tap Connect above to sync plans.`
+                    : `Invite sent. ${displayName} currently has another coach and can switch in one tap.`}
+                </span>
+              </>
+            ) : (
+              <>
+                <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {viewerRole === 'user'
+                    ? isConnectedToOtherCoach
+                      ? `Private inquiry · Your active coach (${activeDisplayCoach}) and food logs stay untouched.`
+                      : 'Your food logs and workouts stay private until connected.'
+                    : 'Pre-coaching inquiry. Accept above to connect or send a switch invite.'}
+                </span>
+              </>
+            )}
+          </div>
+          {viewerRole === 'user' && !isConnected && !isInvited && isConnectedToOtherCoach && onSwitchToThisCoach && (
+            <button
+              type="button"
+              disabled={switching}
+              onClick={() => setConfirmSwitchOpen(true)}
+              className="font-label text-xs font-semibold text-primary hover:underline shrink-0 whitespace-nowrap"
+            >
+              Switch
+            </button>
           )}
         </div>
 
@@ -436,6 +533,50 @@ export function CoachInquiryChatPage({
           </form>
         </footer>
       </div>
+
+      {confirmSwitchOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="switch-coach-dialog-title"
+          className="fixed inset-0 z-[80] bg-on-surface/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !switching) setConfirmSwitchOpen(false);
+          }}
+        >
+          <div className="w-full max-w-sm bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
+              <h2
+                id="switch-coach-dialog-title"
+                className="font-headline text-lg font-bold text-on-surface"
+              >
+                Switch to {displayName}?
+              </h2>
+              <p className="font-body text-sm text-on-surface-variant leading-relaxed">
+                Your meal and workout plans will switch from {activeDisplayCoach} to {displayName}. Your logged food history, workouts, and past chats stay saved.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={switching}
+                onClick={() => setConfirmSwitchOpen(false)}
+                className="flex-1 min-h-[44px] rounded-full border border-outline-variant bg-surface-container-low font-label text-sm font-semibold text-on-surface hover:bg-surface-container disabled:opacity-50"
+              >
+                Keep current
+              </button>
+              <button
+                type="button"
+                disabled={switching}
+                onClick={() => void handleConfirmSwitch()}
+                className="flex-1 min-h-[44px] rounded-full bg-primary text-brand-lime font-label text-sm font-semibold hover:bg-secondary disabled:opacity-50"
+              >
+                {switching ? 'Switching…' : 'Switch coach'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -243,7 +243,7 @@ export interface PublicCoachingInquiry {
   recipeId?: string;
   recipeName?: string;
   goalSummary?: string;
-  status: 'open' | 'connected' | 'closed';
+  status: 'open' | 'invited' | 'connected' | 'closed';
   updatedAtISO: string;
   messages: PublicInquiryMessage[];
 }

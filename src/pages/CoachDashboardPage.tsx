@@ -838,10 +838,14 @@ export function CoachDashboardPage() {
 
   const handleAcceptInquiry = async (inquiry: PublicCoachingInquiry) => {
     try {
-      const { inquiry: updated, linkedInCloud } = await acceptCoachingInquiry(inquiry);
+      const { inquiry: updated, linkedInCloud, outcome } = await acceptCoachingInquiry(inquiry);
       setInquiries((prev) =>
         prev.map((item) => (item.id === updated.id ? updated : item))
       );
+      if (outcome === 'invited') {
+        showToast(`${updated.userName} already has a coach — switch invite sent`);
+        return;
+      }
       if (linkedInCloud) {
         setRemoteVersion((v) => v + 1);
       } else {
@@ -2941,6 +2945,7 @@ export function CoachDashboardPage() {
                   {visibleInquiries.map((inq) => {
                     const lastMsg = inq.messages[inq.messages.length - 1];
                     const isConnected = inq.status === 'connected';
+                    const isInvited = inq.status === 'invited';
                     return (
                       <article
                         key={inq.id}
@@ -2963,6 +2968,11 @@ export function CoachDashboardPage() {
                                 {isConnected && (
                                   <span className="font-label text-[11px] font-semibold text-accent-emerald shrink-0">
                                     · Accepted
+                                  </span>
+                                )}
+                                {!isConnected && isInvited && (
+                                  <span className="font-label text-[11px] font-semibold text-primary shrink-0">
+                                    · Invited
                                   </span>
                                 )}
                               </div>
@@ -3010,7 +3020,7 @@ export function CoachDashboardPage() {
                               className="flex-1 min-h-11 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold hover:bg-secondary transition-colors inline-flex items-center justify-center gap-1.5"
                             >
                               <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                              Accept
+                              {isInvited ? 'Re-send invite' : 'Accept'}
                             </button>
                           </div>
                         )}

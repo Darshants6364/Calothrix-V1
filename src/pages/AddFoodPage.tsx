@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Heart,
   Loader2,
+  MessageCircle,
   Mic,
   Play,
   Plus,
@@ -35,11 +36,18 @@ import {
   type FoodDetailItem,
 } from '../components/food-library/FoodDetailView';
 import { CoachPublicProfileView } from '../components/nutrition/CoachPublicProfileView';
+import { UserMessagesInboxView } from '../components/nutrition/UserMessagesInboxView';
 import {
+  getInboxReadMap,
+  isActiveCoachChatUnread,
+  isInquiryUnread,
+  listCoachingInquiries,
   PUBLIC_CATALOG_EVENT,
   getPublicCoachProfile,
   listPublicCoachRecipes,
 } from '../services/publicCatalogService';
+import { listMessages } from '../services/supabase';
+import { isUuid } from '../utils/activityFeed';
 import {
   CreateMealView,
   type CreateMealDraft,
@@ -277,6 +285,8 @@ function blobToBase64(blob: Blob): Promise<string> {
 
 export function AddFoodPage() {
   const {
+    userId,
+    userProfile,
     mealModalSlot,
     mealModalMode,
     mealModalTab,
@@ -306,6 +316,8 @@ export function AddFoodPage() {
     recipes: PublicCoachRecipe[];
     sourceRecipe: PublicCoachRecipe | null;
   } | null>(null);
+  const [messagesInboxOpen, setMessagesInboxOpen] = useState(false);
+  const [inboxUnreadCount, setInboxUnreadCount] = useState(0);
   const [mealDraftTarget, setMealDraftTarget] = useState<'create-meal' | null>(null);
   const [createMealDraft, setCreateMealDraft] = useState<CreateMealDraft>(() =>
     createInitialMealDraft(mealModalSlot)
@@ -359,6 +371,7 @@ export function AddFoodPage() {
     }
     setSubView('add-food');
     setSelectedFoodDetail(null);
+    setMessagesInboxOpen(false);
     setMealDraftTarget(null);
     setMealMenuOpen(false);
     setPendingLog(null);
@@ -366,6 +379,7 @@ export function AddFoodPage() {
 
   useEffect(() => {
     const onEsc = (e: KeyboardEvent) => {
+      if (messagesInboxOpen) return;
       if (e.key === 'Escape') {
         if (pendingLog) {
           setPendingLog(null);
@@ -388,7 +402,74 @@ export function AddFoodPage() {
     };
     document.addEventListener('keydown', onEsc);
     return () => document.removeEventListener('keydown', onEsc);
-  }, [mealMenuOpen, describeOpen, subView, pendingLog, mealDraftTarget]);
+  }, [messagesInboxOpen, mealMenuOpen, describeOpen, subView, pendingLog, mealDraftTarget]);
+
+  const currentMemberId = userId || userProfile.email?.trim().toLowerCase() || 'member-local';
+
+  useEffect(() => {
+    let active = true;
+    const loadUnread = async () => {
+      const readMap = getInboxReadMap(currentMemberId);
+      const [inquiries, remoteMsgs] = await Promise.all([
+        listCoachingInquiries(currentMemberId, 'user'),
+        trainerConnected && isUuid(currentMemberId) && isUuid(trainerProfile.id)
+          ? listMessages(currentMemberId, 'client').catch(() => [])
+          : Promise.resolve([]),
+      ]);
+      if (!active) return;
+
+      let unread = 0;
+      const activeCoachId = trainerConnected ? trainerProfile.id : null;
+
+      if (activeCoachId) {
+        const latestIncomingRemote = [...remoteMsgs]
+          .reverse()
+          .find((m) => m.coach_id === activeCoachId && m.sender_id !== currentMemberId);
+        const matchingInq = inquiries.find((i) => i.coachId === activeCoachId);
+        const latestCoachInq = matchingInq
+          ? [...matchingInq.messages].reverse().find((m) => m.senderRole === 'coach')
+          : undefined;
+        const latestISO =
+          [latestIncomingRemote?.created_at ?? '', latestCoachInq?.createdAtISO ?? '']
+            .filter(Boolean)
+            .sort()
+            .pop() ?? null;
+        if (isActiveCoachChatUnread(activeCoachId, latestISO, readMap)) {
+          unread += 1;
+        }
+      }
+
+      for (const inq of inquiries) {
+        if (inq.status === 'closed') continue;
+        if (activeCoachId && inq.coachId === activeCoachId) continue;
+        if (isInquiryUnread(inq, readMap)) {
+          unread += 1;
+        }
+      }
+
+      setInboxUnreadCount(unread);
+    };
+
+    void loadUnread();
+    const intervalId = window.setInterval(() => {
+      void loadUnread();
+    }, 8000);
+    const onCatalogChange = () => void loadUnread();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void loadUnread();
+    };
+    const onOnline = () => void loadUnread();
+    window.addEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [currentMemberId, messagesInboxOpen, trainerConnected, trainerProfile.id]);
 
   useEffect(() => {
     let active = true;
@@ -416,6 +497,7 @@ export function AddFoodPage() {
   useAndroidBackHandler(
     !scannerOpen &&
       !viewingCoachState &&
+      !messagesInboxOpen &&
       subView !== 'create-meal' &&
       (Boolean(pendingLog) ||
         mealMenuOpen ||
@@ -1457,7 +1539,30 @@ export function AddFoodPage() {
                 </div>
               )}
 
-              <div className="w-10 h-10 shrink-0" aria-hidden="true" />
+              {mealDraftTarget ? (
+                <div className="w-10 h-10 shrink-0" aria-hidden="true" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setMessagesInboxOpen(true)}
+                  aria-label={
+                    inboxUnreadCount > 0
+                      ? `Messages (${inboxUnreadCount} unread)`
+                      : 'Messages'
+                  }
+                  className="relative w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+                >
+                  <MessageCircle className="w-[18px] h-[18px]" aria-hidden="true" />
+                  {inboxUnreadCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-accent-emerald text-on-primary font-mono text-[10px] font-bold flex items-center justify-center tabular-nums ring-2 ring-surface"
+                    >
+                      {inboxUnreadCount > 9 ? '9+' : inboxUnreadCount}
+                    </span>
+                  )}
+                </button>
+              )}
             </header>
 
             {isLibraryView && activeLibraryMeta ? (
@@ -2680,6 +2785,18 @@ export function AddFoodPage() {
             imageUrl: result.imageUrl,
             ingredientsSummary: result.ingredientsSummary,
           });
+        }}
+      />
+      <UserMessagesInboxView
+        open={messagesInboxOpen}
+        onBack={() => setMessagesInboxOpen(false)}
+        onBrowseRecipes={() => {
+          setMessagesInboxOpen(false);
+          setSubView('add-food');
+          setActiveTab(0);
+          window.setTimeout(() => {
+            searchInputRef.current?.focus();
+          }, 60);
         }}
       />
     </div>

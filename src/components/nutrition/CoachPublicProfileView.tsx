@@ -5,6 +5,7 @@ import {
   getInitialsFromName,
   listCoachingInquiries,
   mapCategoryToMealLabel,
+  markCoachThreadRead,
   PUBLIC_CATALOG_EVENT,
   sendCoachingInquiryMessage,
 } from '../../services/publicCatalogService';
@@ -42,6 +43,7 @@ export function CoachPublicProfileView({
     trainerRecipes,
     trainerWorkoutPlan,
     trainerWorkoutNote,
+    switchTrainer,
     navigateTo,
     showToast,
   } = useCalothrix();
@@ -56,6 +58,8 @@ export function CoachPublicProfileView({
 
   const isConnectedToThisCoach =
     trainerConnected && trainerProfile.id === profile.coachId;
+  const isConnectedToOtherCoach =
+    trainerConnected && trainerProfile.id !== profile.coachId;
 
   useAndroidBackHandler(!chatOpen, onBack);
   useAndroidBackHandler(chatOpen && isConnectedToThisCoach, () => {
@@ -458,19 +462,26 @@ export function CoachPublicProfileView({
       <footer className="sticky bottom-0 z-20 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-5 sm:px-6 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-1.5 shrink-0">
         <button
           type="button"
-          onClick={() => setChatOpen(true)}
+          onClick={() => {
+            markCoachThreadRead(currentUserId, profile.coachId, new Date().toISOString());
+            setChatOpen(true);
+          }}
           className="w-full max-w-md lg:max-w-2xl min-h-[52px] rounded-full bg-primary text-brand-lime font-headline text-[15px] font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.99] transition-all shadow-sm"
         >
-          {isConnectedToThisCoach || inquiry?.status === 'connected'
-            ? 'Message coach'
+          {isConnectedToThisCoach
+            ? 'Message active coach'
+            : inquiry?.status === 'invited'
+            ? 'View invite & chat'
             : inquiry && inquiry.messages.length > 0
             ? 'Continue chat with coach'
             : 'Request coaching'}
         </button>
         <p className="font-label text-[11px] text-on-surface-variant text-center">
-          {isConnectedToThisCoach || inquiry?.status === 'connected'
-            ? `${profile.name} accepted your request.`
-            : 'Your food logs stay private until accepted.'}
+          {isConnectedToThisCoach
+            ? `${profile.name} is your active coach.`
+            : inquiry?.status === 'invited'
+            ? `${profile.name} invited you to connect.`
+            : 'Your food logs stay private until connected.'}
         </p>
       </footer>
 
@@ -498,6 +509,14 @@ export function CoachPublicProfileView({
           peerAvatarUrl={profile.avatarUrl}
           recipeContextName={sourceRecipe?.name}
           inquiry={inquiry}
+          isConnectedToOtherCoach={isConnectedToOtherCoach}
+          activeCoachName={trainerConnected ? trainerProfile.name : undefined}
+          onSwitchToThisCoach={async () => {
+            await switchTrainer(profile.coachId, profile.name);
+          }}
+          onConnectThisCoach={async () => {
+            await switchTrainer(profile.coachId, profile.name);
+          }}
           onBack={() => setChatOpen(false)}
           onSendMessage={handleSendMessage}
         />

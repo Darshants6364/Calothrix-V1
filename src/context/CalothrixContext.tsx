@@ -8,7 +8,11 @@ import {
   mergeOutdoorActivitySessions,
   saveOutdoorActivityToSupabase,
 } from '../services/outdoorActivityService';
-import { clearUserLocalCatalogData } from '../services/publicCatalogService';
+import {
+  clearUserLocalCatalogData,
+  resetInquiryStatusOnDisconnect,
+  switchToCoachAccount,
+} from '../services/publicCatalogService';
 import { clearActiveOutdoorDraft } from '../utils/outdoorMetrics';
 import { encodeActivityMessage, isUuid, type ActivityEventPayload } from '../utils/activityFeed';
 import { formatShortDateNoComma, formatWeight, getWeightUnit } from '../utils/units';
@@ -1348,6 +1352,7 @@ interface CalothrixContextValue {
   trainerWorkoutNote: string;
   connectTrainer: (inviteCode?: string) => Promise<boolean>;
   disconnectTrainer: () => Promise<boolean>;
+  switchTrainer: (coachId: string, coachName?: string) => Promise<boolean>;
   pendingTrainerConsent: boolean;
   resolveTrainerConsent: (prefs: {
     allowSharing: boolean;
@@ -2408,8 +2413,9 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
   const disconnectTrainer = async (): Promise<boolean> => {
     if (!clientLink) return false;
+    const prevCoachId = clientLink.coach_id;
     try {
-      const { error } = await backend().from('calothrix_links').delete().eq('client_id', clientLink.client_id).eq('coach_id', clientLink.coach_id);
+      const { error } = await backend().from('calothrix_links').delete().eq('client_id', clientLink.client_id).eq('coach_id', prevCoachId);
       if (error) throw error;
       assignmentApplied.current = '';
       workoutAssignmentApplied.current = '';
@@ -2424,8 +2430,38 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
             ? null
             : prev.workoutPlan,
       }));
+      if (userId) {
+        void resetInquiryStatusOnDisconnect(userId, prevCoachId);
+      }
       setNetworkVersion((v) => v + 1);
       showToast('Disconnected from trainer');
+      return true;
+    } catch (error) {
+      showToast(errorText(error));
+      return false;
+    }
+  };
+  const switchTrainer = async (coachId: string, coachName?: string): Promise<boolean> => {
+    const cleanCoachId = coachId.trim();
+    if (!cleanCoachId) return false;
+    try {
+      const targetUserId = userId || store.userProfile?.email?.trim().toLowerCase() || 'member-local';
+      await switchToCoachAccount(cleanCoachId, targetUserId);
+      assignmentApplied.current = '';
+      workoutAssignmentApplied.current = '';
+      clearMediaCache();
+      setStore((prev) => ({
+        ...prev,
+        coachNutritionRevision: undefined,
+        coachWorkoutRevision: undefined,
+        workoutPlan:
+          prev.workoutPlan?.id && prev.workoutPlan.id === trainerWorkoutPlan.id
+            ? null
+            : prev.workoutPlan,
+      }));
+      setNetworkVersion((v) => v + 1);
+      setPendingTrainerConsent(true);
+      showToast(coachName ? `Connected to ${coachName}` : 'Switched active coach');
       return true;
     } catch (error) {
       showToast(errorText(error));
@@ -4527,6 +4563,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     trainerWorkoutNote,
     connectTrainer,
     disconnectTrainer,
+    switchTrainer,
     pendingTrainerConsent,
     resolveTrainerConsent,
     syncTrainerWorkoutPlan,
