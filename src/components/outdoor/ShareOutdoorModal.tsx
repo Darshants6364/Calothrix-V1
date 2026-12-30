@@ -528,33 +528,8 @@ export function ShareOutdoorModal({
           <span className="w-10" aria-hidden="true" />
         </header>
 
-        {/* Named Style Tabs (Poster | Overlay | Stats) */}
-        <div
-          role="tablist"
-          aria-label="Share card styles"
-          className="mt-5 grid grid-cols-3 gap-1 rounded-full bg-[#141820] border border-white/10 p-1"
-        >
-          {SLIDES.map((s) => {
-            const active = slideIdx === s.id;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSlideIdx(s.id)}
-                className={`min-h-[38px] rounded-full font-label text-xs font-semibold transition-all ${
-                  active ? 'bg-white text-[#121316]' : 'text-[#9CA3AF] hover:text-white'
-                }`}
-              >
-                {s.label}
-              </button>
-            );
-          })}
-        </div>
-
         {/* Main Card Carousel */}
-        <main className="flex-1 flex flex-col items-center justify-center gap-6 py-5">
+        <main className="flex-1 flex flex-col items-center justify-center gap-5 py-6">
           <div className="w-full flex items-center justify-center gap-2.5">
             <button
               type="button"
@@ -798,6 +773,25 @@ export function ShareOutdoorModal({
             >
               <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
+          </div>
+
+          {/* Subtle Pagination Dots */}
+          <div className="flex items-center justify-center gap-2" aria-label="Share card indicator">
+            {SLIDES.map((s) => {
+              const active = slideIdx === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSlideIdx(s.id)}
+                  aria-label={s.label}
+                  aria-current={active ? 'true' : undefined}
+                  className={`h-1.5 rounded-full transition-all duration-150 ${
+                    active ? 'w-5 bg-white' : 'w-1.5 bg-white/25 hover:bg-white/45'
+                  }`}
+                />
+              );
+            })}
           </div>
 
           {/* Primary Share CTA + Secondary Save/Copy */}
