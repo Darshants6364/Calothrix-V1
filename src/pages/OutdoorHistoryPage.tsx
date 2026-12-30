@@ -1,13 +1,8 @@
 import { useMemo, useState } from 'react';
-import {
-  Activity,
-  ArrowLeft,
-  Footprints,
-  Plus,
-  Share2,
-  Zap,
-} from 'lucide-react';
+import { ArrowLeft, Plus, Share2 } from 'lucide-react';
+import { OutdoorActivityIcon } from '../components/outdoor/OutdoorActivityIcon';
 import { ShareOutdoorModal } from '../components/outdoor/ShareOutdoorModal';
+import { OutdoorSummaryPage } from './OutdoorSummaryPage';
 import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { OutdoorActivitySession, OutdoorActivityType } from '../types/calothrix';
 import {
@@ -51,26 +46,21 @@ function formatCompletedTime(iso: string): string {
   });
 }
 
-function ActivityTypeIcon({ type }: { type: OutdoorActivityType }) {
-  if (type === 'walking') {
-    return <Footprints className="w-4 h-4 text-[#121316]" aria-hidden="true" />;
-  }
-  if (type === 'jogging') {
-    return <Activity className="w-4 h-4 text-[#121316]" aria-hidden="true" />;
-  }
-  return <Zap className="w-4 h-4 text-[#121316]" aria-hidden="true" />;
-}
-
 export function OutdoorHistoryPage() {
   const { navigateTo, outdoorSessions, todayISO, userProfile } = useCalothrix();
   const isImperial = userProfile.units === 'imperial';
 
   const [filter, setFilter] = useState<ActivityFilter>('all');
+  const [selectedSession, setSelectedSession] = useState<OutdoorActivitySession | null>(null);
   const [shareSession, setShareSession] = useState<OutdoorActivitySession | null>(null);
 
   useAndroidBackHandler(true, () => {
     if (shareSession) {
       setShareSession(null);
+      return true;
+    }
+    if (selectedSession) {
+      setSelectedSession(null);
       return true;
     }
     navigateTo('outdoor');
@@ -128,6 +118,30 @@ export function OutdoorHistoryPage() {
     );
   }, [sortedSessions]);
 
+  if (selectedSession) {
+    return (
+      <>
+        <OutdoorSummaryPage
+          session={selectedSession}
+          isImperial={isImperial}
+          onClose={() => setSelectedSession(null)}
+          onBackHome={() => {
+            setSelectedSession(null);
+            navigateTo('today');
+          }}
+          onShare={(session) => setShareSession(session)}
+        />
+        {shareSession && (
+          <ShareOutdoorModal
+            session={shareSession}
+            isImperial={isImperial}
+            onClose={() => setShareSession(null)}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-[#0E1116] text-white flex flex-col">
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col">
@@ -161,7 +175,7 @@ export function OutdoorHistoryPage() {
           {/* Activity Filter Tabs */}
           <section
             aria-label="Filter outdoor activities"
-            className="grid grid-cols-4 gap-1 bg-[#191B1F] p-1 rounded-full border border-[#2C3038]"
+            className="grid grid-cols-5 gap-1 bg-[#191B1F] p-1 rounded-full border border-[#2C3038]"
           >
             {(
               [
@@ -169,6 +183,7 @@ export function OutdoorHistoryPage() {
                 { id: 'walking', label: 'Walk' },
                 { id: 'jogging', label: 'Jog' },
                 { id: 'running', label: 'Run' },
+                { id: 'cycling', label: 'Ride' },
               ] as const
             ).map(({ id, label }) => {
               const active = filter === id;
@@ -178,7 +193,7 @@ export function OutdoorHistoryPage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setFilter(id)}
-                  className={`min-h-[38px] py-1.5 px-2 rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`min-h-[38px] py-1.5 px-1.5 rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
                     active ? 'bg-white text-[#121316]' : 'text-[#A1A6B0] hover:text-white'
                   }`}
                 >
@@ -223,7 +238,11 @@ export function OutdoorHistoryPage() {
           {groupedByDate.length === 0 ? (
             <section className="flex-1 flex flex-col items-center justify-center text-center py-12 px-4 gap-3">
               <div className="w-14 h-14 rounded-full bg-[#191B1F] border border-[#2C3038] flex items-center justify-center">
-                <Footprints className="w-6 h-6 text-[#C2E846]" aria-hidden="true" />
+                <OutdoorActivityIcon
+                  type={filter === 'all' ? 'walking' : filter}
+                  className="w-7 h-7 text-[#C2E846]"
+                  strokeWidth={2.1}
+                />
               </div>
               <div className="flex flex-col gap-1 max-w-xs">
                 <h2 className="font-headline text-lg font-bold text-white">
@@ -232,8 +251,8 @@ export function OutdoorHistoryPage() {
                     : `No ${ACTIVITY_PROFILES[filter].label.toLowerCase()} sessions yet`}
                 </h2>
                 <p className="font-body text-sm text-[#A1A6B0]">
-                  Your completed walks, jogs, and runs will appear here in chronological order so
-                  you can review and share them.
+                  Your completed walks, jogs, runs, and rides will appear here in chronological
+                  order so you can review and share them.
                 </p>
               </div>
               <button
@@ -279,13 +298,24 @@ export function OutdoorHistoryPage() {
                           <span
                             aria-hidden="true"
                             style={{ backgroundColor: profile.accentColor }}
-                            className="absolute -left-6 top-4 w-7 h-7 rounded-full flex items-center justify-center ring-4 ring-[#0E1116]"
+                            className="absolute -left-6 top-4 w-7 h-7 rounded-full flex items-center justify-center ring-4 ring-[#0E1116] text-[#121316]"
                           >
-                            <ActivityTypeIcon type={item.type} />
+                            <OutdoorActivityIcon type={item.type} className="w-4 h-4" strokeWidth={2.3} />
                           </span>
 
-                          {/* Activity Card */}
-                          <div className="bg-[#191B1F] rounded-[20px] border border-[#2C3038] p-4 flex flex-col gap-3">
+                          {/* Activity Card (tap to view full summary) */}
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => setSelectedSession(item)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setSelectedSession(item);
+                              }
+                            }}
+                            className="bg-[#191B1F] hover:bg-[#1E222A] transition-colors cursor-pointer rounded-[20px] border border-[#2C3038] p-4 flex flex-col gap-3"
+                          >
                             <div className="flex items-start justify-between gap-3">
                               <div className="flex flex-col gap-0.5 min-w-0">
                                 <div className="flex items-center gap-2 text-xs text-[#A1A6B0]">
@@ -337,7 +367,10 @@ export function OutdoorHistoryPage() {
 
                                 <button
                                   type="button"
-                                  onClick={() => setShareSession(item)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setShareSession(item);
+                                  }}
                                   aria-label={`Share ${profile.label} from ${group.heading}`}
                                   className="min-h-10 px-3 rounded-full bg-[#202328] border border-[#2C3038] text-white font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#2A2D34] active:scale-95 transition-all whitespace-nowrap"
                                 >

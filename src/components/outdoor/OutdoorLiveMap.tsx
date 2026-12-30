@@ -4,12 +4,13 @@ import {
   AdvancedMarker,
   APIProvider,
   APILoadingStatus,
+  ColorScheme,
   Map as GoogleMap,
   useApiLoadingStatus,
   useMap,
   useMapsLibrary,
 } from '@vis.gl/react-google-maps';
-import { LocateFixed, MapPinOff, Minus, Plus, RefreshCw } from 'lucide-react';
+import { Layers, LocateFixed, MapPinOff, Minus, Plus, RefreshCw } from 'lucide-react';
 import type { OutdoorActivityType, OutdoorLatLng } from '../../types/calothrix';
 import { apiUrl } from '../../utils/apiUrl';
 import { ACTIVITY_PROFILES, projectRoutePointsToCanvas } from '../../utils/outdoorMetrics';
@@ -20,7 +21,7 @@ const BUILD_TIME_MAPS_MAP_ID =
   (import.meta.env.VITE_GOOGLE_MAPS_MAP_ID as string | undefined)?.trim() || 'DEMO_MAP_ID';
 const MAPS_LIBRARIES: Array<'maps' | 'marker'> = ['maps', 'marker'];
 
-// Neutral world-friendly fallback before geolocation locks on user coordinates
+// Neutral fallback before geolocation locks on user coordinates
 const DEFAULT_CENTER: OutdoorLatLng = { lat: 12.9716, lng: 77.5946 };
 const MIN_ZOOM = 3;
 const MAX_ZOOM = 20;
@@ -37,6 +38,7 @@ interface OutdoorLiveMapProps {
   routePoints: OutdoorLatLng[];
   permissionState: 'prompt' | 'granted' | 'denied' | 'unsupported';
   recenterSignal: number;
+  controlsBottomClassName?: string;
   onRequestLocation: () => void;
   onRecenter: () => void;
   onUseManualMode?: () => void;
@@ -61,8 +63,8 @@ function LiveRoutePolyline({
     const outer = new mapsLib.Polyline({
       path: [],
       geodesic: true,
-      strokeColor: '#FFFFFF',
-      strokeOpacity: 0.95,
+      strokeColor: '#0B0E13',
+      strokeOpacity: 0.72,
       strokeWeight: 9,
       zIndex: 10,
     });
@@ -108,11 +110,13 @@ function CameraController({
   routePoints,
   followUser,
   recenterSignal,
+  bottomPaddingPx = 220,
 }: {
   currentPosition: OutdoorLatLng | null;
   routePoints: OutdoorLatLng[];
   followUser: boolean;
   recenterSignal: number;
+  bottomPaddingPx?: number;
 }) {
   const map = useMap();
   const hasCenteredInitialRef = useRef(false);
@@ -145,18 +149,43 @@ function CameraController({
     };
   }, [map]);
 
+  // Offset visual center slightly upward so the user's dot isn't hidden under the bottom floating dock
+  const panWithDockOffset = useCallback(
+    (target: OutdoorLatLng) => {
+      if (!map) return;
+      map.panTo(target);
+      try {
+        if (bottomPaddingPx > 0) {
+          map.panBy(0, Math.round(bottomPaddingPx * 0.34));
+        }
+      } catch {
+        // ignore panBy error prior to projection load
+      }
+    },
+    [map, bottomPaddingPx]
+  );
+
   useEffect(() => {
     if (!map || !currentPosition) return;
     if (!hasCenteredInitialRef.current) {
       hasCenteredInitialRef.current = true;
       map.setCenter(currentPosition);
       map.setZoom(DEFAULT_GPS_ZOOM);
+      window.setTimeout(() => {
+        try {
+          if (bottomPaddingPx > 0) {
+            map.panBy(0, Math.round(bottomPaddingPx * 0.34));
+          }
+        } catch {
+          // ignore
+        }
+      }, 120);
       return;
     }
     if (followUser) {
-      map.panTo(currentPosition);
+      panWithDockOffset(currentPosition);
     }
-  }, [map, currentPosition, followUser]);
+  }, [map, currentPosition, followUser, bottomPaddingPx, panWithDockOffset]);
 
   useEffect(() => {
     if (!map || recenterSignal === lastRecenterSignalRef.current) return;
@@ -165,18 +194,129 @@ function CameraController({
       currentPosition ?? (routePoints.length > 0 ? routePoints[routePoints.length - 1] : null);
     if (target) {
       hasCenteredInitialRef.current = true;
-      map.panTo(target);
       const currZoom = map.getZoom() ?? 14;
       if (currZoom < DEFAULT_GPS_ZOOM) {
         map.setZoom(DEFAULT_GPS_ZOOM);
       }
+      panWithDockOffset(target);
     }
-  }, [map, recenterSignal, currentPosition, routePoints]);
+  }, [map, recenterSignal, currentPosition, routePoints, panWithDockOffset]);
 
   return null;
 }
 
-function FallbackVectorMap({
+function DarkMapControls({
+  onZoomIn,
+  onZoomOut,
+  onRecenter,
+  onToggleMapType,
+  isSatellite,
+  canZoomIn,
+  canZoomOut,
+  bottomClassName,
+}: {
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onRecenter: () => void;
+  onToggleMapType?: () => void;
+  isSatellite?: boolean;
+  canZoomIn: boolean;
+  canZoomOut: boolean;
+  bottomClassName: string;
+}) {
+  return (
+    <div
+      className={`absolute right-3.5 sm:right-5 z-20 flex flex-col gap-2 ${bottomClassName}`}
+    >
+      {onToggleMapType && (
+        <button
+          type="button"
+          onClick={onToggleMapType}
+          aria-label={isSatellite ? 'Switch to dark street map' : 'Switch to satellite map'}
+          title={isSatellite ? 'Street Map' : 'Satellite'}
+          className={`w-10 h-10 rounded-full backdrop-blur-md border flex items-center justify-center shadow-lg active:scale-95 transition-all duration-100 ${
+            isSatellite
+              ? 'bg-[#C2E846] text-[#121316] border-[#C2E846]'
+              : 'bg-[#141820]/88 text-white border-white/12 hover:bg-[#1E2430]'
+          }`}
+        >
+          <Layers className="w-[18px] h-[18px]" aria-hidden="true" />
+        </button>
+      )}
+
+      <div className="flex flex-col rounded-2xl overflow-hidden bg-[#141820]/88 backdrop-blur-md border border-white/12 shadow-lg">
+        <button
+          type="button"
+          onClick={onZoomIn}
+          disabled={!canZoomIn}
+          aria-label="Zoom in map"
+          className="w-10 h-10 flex items-center justify-center text-white hover:bg-white/10 disabled:opacity-35 active:scale-95 transition-all border-b border-white/10"
+        >
+          <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={onZoomOut}
+          disabled={!canZoomOut}
+          aria-label="Zoom out map"
+          className="w-10 h-10 flex items-center justify-center text-white hover:bg-white/10 disabled:opacity-35 active:scale-95 transition-all"
+        >
+          <Minus className="w-[18px] h-[18px]" aria-hidden="true" />
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={onRecenter}
+        aria-label="Recenter map to current location"
+        className="w-10 h-10 rounded-full bg-[#141820]/90 backdrop-blur-md text-[#54BEF7] border border-white/12 flex items-center justify-center shadow-lg hover:bg-[#1E2430] active:scale-95 transition-all duration-100"
+      >
+        <LocateFixed className="w-[18px] h-[18px]" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function LiveGoogleMapControls({
+  onRecenter,
+  mapTypeId,
+  onToggleMapType,
+  bottomClassName,
+}: {
+  onRecenter: () => void;
+  mapTypeId: 'roadmap' | 'hybrid';
+  onToggleMapType: () => void;
+  bottomClassName: string;
+}) {
+  const map = useMap();
+
+  const handleZoomIn = () => {
+    if (!map) return;
+    const z = map.getZoom() ?? DEFAULT_GPS_ZOOM;
+    map.setZoom(Math.min(MAX_ZOOM, z + 1));
+  };
+
+  const handleZoomOut = () => {
+    if (!map) return;
+    const z = map.getZoom() ?? DEFAULT_GPS_ZOOM;
+    map.setZoom(Math.max(MIN_ZOOM, z - 1));
+  };
+
+  return (
+    <DarkMapControls
+      onZoomIn={handleZoomIn}
+      onZoomOut={handleZoomOut}
+      onRecenter={onRecenter}
+      onToggleMapType={onToggleMapType}
+      isSatellite={mapTypeId === 'hybrid'}
+      canZoomIn
+      canZoomOut
+      bottomClassName={bottomClassName}
+    />
+  );
+}
+
+function DarkFallbackVectorMap({
   points,
   currentPosition,
   accentColor,
@@ -193,12 +333,8 @@ function FallbackVectorMap({
 }) {
   const projected = useMemo(() => {
     const source =
-      points.length >= 2
-        ? points
-        : currentPosition
-          ? [currentPosition]
-          : [];
-    return projectRoutePointsToCanvas(source, 360, 300, 56);
+      points.length >= 2 ? points : currentPosition ? [currentPosition] : [];
+    return projectRoutePointsToCanvas(source, 400, 620, 64);
   }, [points, currentPosition]);
 
   const pathD = useMemo(() => {
@@ -213,81 +349,127 @@ function FallbackVectorMap({
 
   const startPt = projected.length >= 2 ? projected[0] : null;
   const endPt =
-    projected.length >= 1 ? projected[projected.length - 1] : ([180, 150] as [number, number]);
+    projected.length >= 1
+      ? projected[projected.length - 1]
+      : ([200, 240] as [number, number]);
 
   return (
-    <div className="absolute inset-0 w-full h-full select-none bg-[#EFECE6]">
+    <div className="absolute inset-0 w-full h-full select-none bg-[#0D1117]">
       <svg
-        viewBox="0 0 360 300"
+        viewBox="0 0 400 620"
         preserveAspectRatio="xMidYMid slice"
         className="w-full h-full block"
         role="img"
-        aria-label="Outdoor GPS route map"
+        aria-label="Outdoor dark GPS route map"
       >
-        <rect width="360" height="300" fill="#EFECE6" />
-        <g transform={`translate(180 150) scale(${scale}) translate(-180 -150)`}>
-          <rect x="26" y="24" width="84" height="58" rx="8" fill="#CFE8BE" />
-          <rect x="224" y="168" width="96" height="68" rx="8" fill="#CFE8BE" />
-          <rect x="122" y="96" width="82" height="56" rx="6" fill="#E4E0D8" />
-          <rect x="218" y="34" width="102" height="48" rx="6" fill="#E4E0D8" />
-          <rect x="34" y="176" width="76" height="72" rx="6" fill="#E4E0D8" />
+        <defs>
+          <radialGradient id="gpsDotGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={accentColor} stopOpacity="0.45" />
+            <stop offset="100%" stopColor={accentColor} stopOpacity="0" />
+          </radialGradient>
+        </defs>
 
-          <g stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" fill="none">
-            <path d="M-40 42 L400 26" />
-            <path d="M-40 96 L400 84" />
-            <path d="M-40 162 L400 150" />
-            <path d="M-40 226 L400 214" />
-            <path d="M58 -30 L74 330" />
-            <path d="M120 -30 L130 330" />
-            <path d="M214 -30 L206 330" />
-            <path d="M298 -30 L282 330" />
+        <rect width="400" height="620" fill="#0D1117" />
+
+        <g transform={`translate(200 260) scale(${scale}) translate(-200 -260)`}>
+          {/* Subtle water channel */}
+          <path
+            d="M -60 460 C 40 420, 120 490, 220 430 C 310 380, 390 420, 480 390 L 480 440 C 390 470, 300 430, 220 480 C 120 540, 40 470, -60 510 Z"
+            fill="#102235"
+          />
+
+          {/* Parks / green spaces in muted dark emerald */}
+          <rect x="20" y="70" width="96" height="84" rx="14" fill="#13221B" />
+          <rect x="270" y="210" width="110" height="92" rx="16" fill="#13221B" />
+          <rect x="64" y="340" width="84" height="68" rx="12" fill="#13221B" />
+
+          {/* Urban blocks */}
+          <rect x="132" y="90" width="88" height="66" rx="8" fill="#141A23" />
+          <rect x="236" y="42" width="124" height="72" rx="8" fill="#141A23" />
+          <rect x="16" y="182" width="96" height="106" rx="8" fill="#141A23" />
+          <rect x="132" y="178" width="114" height="84" rx="8" fill="#141A23" />
+          <rect x="168" y="286" width="84" height="92" rx="8" fill="#141A23" />
+          <rect x="280" y="328" width="102" height="62" rx="8" fill="#141A23" />
+          <rect x="24" y="510" width="120" height="80" rx="8" fill="#141A23" />
+          <rect x="176" y="502" width="140" height="94" rx="8" fill="#141A23" />
+
+          {/* Local streets */}
+          <g stroke="#1E2633" strokeWidth="4" strokeLinecap="round" fill="none">
+            <path d="M-40 60 L440 40" />
+            <path d="M-40 164 L440 150" />
+            <path d="M-40 272 L440 258" />
+            <path d="M-40 388 L440 374" />
+            <path d="M-40 500 L440 486" />
+            <path d="M56 -40 L68 680" />
+            <path d="M124 -40 L132 680" />
+            <path d="M262 -40 L256 680" />
+            <path d="M352 -40 L340 680" />
           </g>
 
-          <g stroke="#FCE181" strokeWidth="7" strokeLinecap="round" fill="none">
-            <path d="M-40 128 L400 118" />
-            <path d="M168 -30 L174 330" />
+          {/* Secondary arterials */}
+          <g stroke="#293446" strokeWidth="6" strokeLinecap="round" fill="none">
+            <path d="M-40 116 L440 100" />
+            <path d="M-40 318 L440 304" />
+            <path d="M196 -40 L204 680" />
           </g>
 
+          {/* Primary road highlight */}
+          <g stroke="#344156" strokeWidth="8.5" strokeLinecap="round" fill="none">
+            <path d="M-40 218 L440 202" />
+            <path d="M226 -40 L236 680" />
+          </g>
+          <g stroke="#222C3C" strokeWidth="5.5" strokeLinecap="round" fill="none">
+            <path d="M-40 218 L440 202" />
+            <path d="M226 -40 L236 680" />
+          </g>
+
+          {/* Recorded route glow */}
           {pathD && (
             <>
               <path
                 d={pathD}
                 fill="none"
-                stroke="#FFFFFF"
-                strokeWidth={9 / scale}
+                stroke="#0B0E13"
+                strokeWidth={10 / scale}
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                strokeOpacity="0.85"
               />
               <path
                 d={pathD}
                 fill="none"
                 stroke={accentColor}
-                strokeWidth={4.5 / scale}
+                strokeWidth={5 / scale}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </>
           )}
+
           {startPt && (
             <circle
               cx={startPt[0]}
               cy={startPt[1]}
               r={5 / scale}
-              fill="#121316"
-              stroke="#FFFFFF"
+              fill="#FFFFFF"
+              stroke="#0B0E13"
               strokeWidth={2.5 / scale}
             />
           )}
+
+          {/* Active GPS marker */}
           <g transform={`translate(${endPt[0]}, ${endPt[1]}) scale(${1 / scale})`}>
-            <circle cx="0" cy="0" r="18" fill="#0284C7" fillOpacity="0.2" />
-            <circle cx="0" cy="0" r="7" fill="#0284C7" stroke="#FFFFFF" strokeWidth="2.5" />
+            <circle cx="0" cy="0" r="30" fill="url(#gpsDotGlow)" />
+            <circle cx="0" cy="0" r="14" fill={accentColor} fillOpacity="0.24" />
+            <circle cx="0" cy="0" r="7.5" fill={accentColor} stroke="#0B0E13" strokeWidth="2.5" />
           </g>
         </g>
       </svg>
+
       {(statusLabel || onRetry) && (
-        <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
+        <div className="absolute top-[max(4.5rem,calc(env(safe-area-inset-top)+3.75rem))] left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 whitespace-nowrap">
           {statusLabel && (
-            <div className="pointer-events-none rounded-full bg-white/95 border border-black/10 px-3 py-1 font-label text-[11px] font-medium text-[#141619] shadow-sm">
+            <div className="pointer-events-none rounded-full bg-[#141820]/88 backdrop-blur-md border border-white/12 px-3 py-1 font-label text-[11px] font-medium text-[#D1D5DB] shadow-md">
               {statusLabel}
             </div>
           )}
@@ -295,7 +477,7 @@ function FallbackVectorMap({
             <button
               type="button"
               onClick={onRetry}
-              className="rounded-full bg-white/95 border border-black/10 px-2.5 py-1 font-label text-[11px] font-semibold text-[#0284C7] shadow-sm hover:bg-white active:scale-95 transition-all inline-flex items-center gap-1"
+              className="rounded-full bg-[#141820]/92 backdrop-blur-md border border-white/12 px-2.5 py-1 font-label text-[11px] font-semibold text-[#C2E846] shadow-md hover:bg-[#1E2430] active:scale-95 transition-all inline-flex items-center gap-1"
             >
               <RefreshCw className="w-3 h-3" aria-hidden="true" />
               <span>Retry</span>
@@ -307,62 +489,16 @@ function FallbackVectorMap({
   );
 }
 
-function FallbackZoomControls({
-  onZoomIn,
-  onZoomOut,
-  onRecenter,
-  canZoomIn,
-  canZoomOut,
-}: {
-  onZoomIn: () => void;
-  onZoomOut: () => void;
-  onRecenter: () => void;
-  canZoomIn: boolean;
-  canZoomOut: boolean;
-}) {
-  return (
-    <div className="absolute bottom-3 right-3 z-10 flex flex-col gap-2">
-      <div className="flex flex-col rounded-2xl overflow-hidden bg-white/95 border border-black/10 shadow-md">
-        <button
-          type="button"
-          onClick={onZoomIn}
-          disabled={!canZoomIn}
-          aria-label="Zoom in map"
-          className="w-10 h-10 flex items-center justify-center text-[#141619] hover:bg-black/5 disabled:opacity-40 active:scale-95 transition-all border-b border-black/10"
-        >
-          <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={onZoomOut}
-          disabled={!canZoomOut}
-          aria-label="Zoom out map"
-          className="w-10 h-10 flex items-center justify-center text-[#141619] hover:bg-black/5 disabled:opacity-40 active:scale-95 transition-all"
-        >
-          <Minus className="w-[18px] h-[18px]" aria-hidden="true" />
-        </button>
-      </div>
-
-      <button
-        type="button"
-        onClick={onRecenter}
-        aria-label="Recenter map to current location"
-        className="w-10 h-10 rounded-full bg-white/95 text-[#0284C7] border border-black/10 flex items-center justify-center shadow-md hover:bg-white active:scale-95 transition-transform duration-100"
-      >
-        <LocateFixed className="w-[18px] h-[18px]" aria-hidden="true" />
-      </button>
-    </div>
-  );
-}
-
 function PermissionBanner({
   permissionState,
   isManualMode,
+  bottomClassName,
   onRequestLocation,
   onUseManualMode,
 }: {
   permissionState: OutdoorLiveMapProps['permissionState'];
   isManualMode?: boolean;
+  bottomClassName: string;
   onRequestLocation: () => void;
   onUseManualMode?: () => void;
 }) {
@@ -371,7 +507,9 @@ function PermissionBanner({
   }
 
   return (
-    <div className="absolute inset-x-3 bottom-12 z-20 rounded-2xl bg-[#191B1F]/95 backdrop-blur-md border border-[#2C3038] p-3 flex items-center justify-between gap-2.5 shadow-lg">
+    <div
+      className={`absolute inset-x-3.5 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-md z-20 rounded-2xl bg-[#141820]/95 backdrop-blur-md border border-white/12 p-3 flex items-center justify-between gap-2.5 shadow-xl ${bottomClassName}`}
+    >
       <div className="flex items-center gap-2.5 min-w-0">
         <MapPinOff className="w-4 h-4 text-[#FC7059] shrink-0" aria-hidden="true" />
         <div className="min-w-0">
@@ -380,8 +518,8 @@ function PermissionBanner({
               ? 'GPS unavailable on this device'
               : 'Location access needed for live GPS'}
           </p>
-          <p className="font-body text-[11px] text-[#A1A6B0] truncate">
-            Allow location or switch to indoor pace mode
+          <p className="font-body text-[11px] text-[#9CA3AF] truncate">
+            Allow location or switch to indoor mode
           </p>
         </div>
       </div>
@@ -390,7 +528,7 @@ function PermissionBanner({
           <button
             type="button"
             onClick={onRequestLocation}
-            className="min-h-8 px-2.5 rounded-full bg-white text-[#121316] font-label text-[11px] font-semibold"
+            className="min-h-8 px-2.5 rounded-full bg-[#C2E846] text-[#121316] font-label text-[11px] font-bold"
           >
             Retry GPS
           </button>
@@ -399,7 +537,7 @@ function PermissionBanner({
           <button
             type="button"
             onClick={onUseManualMode}
-            className="min-h-8 px-2.5 rounded-full bg-[#2A2D34] text-white font-label text-[11px] font-semibold border border-[#3A3F4A]"
+            className="min-h-8 px-2.5 rounded-full bg-[#242A35] text-white font-label text-[11px] font-semibold border border-white/12"
           >
             Indoor
           </button>
@@ -416,6 +554,7 @@ function GoogleMapInner({
   routePoints,
   permissionState,
   recenterSignal,
+  controlsBottomClassName = 'bottom-[248px]',
   onRequestLocation,
   onRecenter,
   onUseManualMode,
@@ -436,6 +575,7 @@ function GoogleMapInner({
   const [followUser, setFollowUser] = useState(true);
   const [authFailureTriggered, setAuthFailureTriggered] = useState(false);
   const [fallbackZoom, setFallbackZoom] = useState(15);
+  const [mapTypeId, setMapTypeId] = useState<'roadmap' | 'hybrid'>('roadmap');
   const accentColor = ACTIVITY_PROFILES[activityType].accentColor;
 
   useEffect(() => {
@@ -474,17 +614,18 @@ function GoogleMapInner({
   const activePoint =
     currentPosition ?? (routePoints.length > 0 ? routePoints[routePoints.length - 1] : null);
 
-  const failureLabel = authFailureTriggered || status === APILoadingStatus.AUTH_FAILURE
-    ? 'Map key quota reached'
-    : !isOnline
-      ? 'Offline map view'
-      : 'Map temporarily unavailable';
+  const failureLabel =
+    authFailureTriggered || status === APILoadingStatus.AUTH_FAILURE
+      ? 'Map key quota reached'
+      : !isOnline
+        ? 'Offline map view'
+        : 'Map temporarily unavailable';
 
   return (
-    <div className="relative w-full h-full min-h-[300px] sm:min-h-[340px] bg-[#EFECE6]">
+    <div className="relative w-full h-full bg-[#0B0E13]">
       {mapFailed ? (
         <>
-          <FallbackVectorMap
+          <DarkFallbackVectorMap
             points={routePoints}
             currentPosition={currentPosition}
             accentColor={accentColor}
@@ -492,19 +633,22 @@ function GoogleMapInner({
             statusLabel={failureLabel}
             onRetry={isOnline ? onRetryMap : undefined}
           />
-          <FallbackZoomControls
+          <DarkMapControls
             onZoomIn={() => setFallbackZoom((z) => Math.min(MAX_ZOOM, z + 1))}
             onZoomOut={() => setFallbackZoom((z) => Math.max(MIN_ZOOM, z - 1))}
             onRecenter={handleRecenterClick}
             canZoomIn={fallbackZoom < MAX_ZOOM}
             canZoomOut={fallbackZoom > MIN_ZOOM}
+            bottomClassName={controlsBottomClassName}
           />
         </>
       ) : (
-        <div className="absolute inset-0 w-full h-full">
+        <div className="absolute inset-0 w-full h-full bg-[#0B0E13]">
           <GoogleMap
             mapId={mapId}
-            renderingType="RASTER"
+            colorScheme={ColorScheme.DARK}
+            backgroundColor="#0B0E13"
+            mapTypeId={mapTypeId}
             defaultCenter={activePoint ?? DEFAULT_CENTER}
             defaultZoom={activePoint ? DEFAULT_GPS_ZOOM : 14}
             minZoom={MIN_ZOOM}
@@ -512,12 +656,7 @@ function GoogleMapInner({
             gestureHandling="greedy"
             scrollwheel
             disableDoubleClickZoom={false}
-            zoomControl
-            mapTypeControl
-            streetViewControl={false}
-            fullscreenControl={false}
-            rotateControl={false}
-            scaleControl
+            disableDefaultUI
             clickableIcons={false}
             internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
             onDragstart={handleDragStart}
@@ -528,46 +667,57 @@ function GoogleMapInner({
               routePoints={routePoints}
               followUser={followUser}
               recenterSignal={recenterSignal}
+              bottomPaddingPx={220}
             />
             <LiveRoutePolyline points={routePoints} accentColor={accentColor} />
 
             {startPoint && (
               <AdvancedMarker position={startPoint} title="Start point">
-                <div className="w-4 h-4 rounded-full bg-[#121316] border-[2.5px] border-white shadow-md" />
+                <div className="w-4 h-4 rounded-full bg-white border-[3px] border-[#0B0E13] shadow-lg" />
               </AdvancedMarker>
             )}
 
             {activePoint && (
               <AdvancedMarker position={activePoint} title="Current location" zIndex={20}>
-                <div className="relative flex items-center justify-center w-8 h-8">
-                  <span className="absolute inset-0 rounded-full bg-[#0284C7]/25 animate-ping" />
-                  <span className="relative w-4 h-4 rounded-full bg-[#0284C7] border-[2.5px] border-white shadow-lg" />
+                <div className="relative flex items-center justify-center w-9 h-9">
+                  <span
+                    className="absolute inset-0 rounded-full animate-ping opacity-30"
+                    style={{ backgroundColor: accentColor }}
+                  />
+                  <span
+                    className="relative w-4 h-4 rounded-full border-[2.5px] border-[#0B0E13] shadow-lg"
+                    style={{ backgroundColor: accentColor }}
+                  />
                 </div>
               </AdvancedMarker>
             )}
+
+            <LiveGoogleMapControls
+              onRecenter={handleRecenterClick}
+              mapTypeId={mapTypeId}
+              onToggleMapType={() =>
+                setMapTypeId((prev) => (prev === 'roadmap' ? 'hybrid' : 'roadmap'))
+              }
+              bottomClassName={controlsBottomClassName}
+            />
           </GoogleMap>
 
           {isLoadingApi && (
-            <div className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-white/95 border border-black/10 px-3 py-1 font-label text-[11px] font-medium text-[#141619] shadow-sm">
-              Loading Google Maps...
+            <div className="pointer-events-none absolute top-[max(4.5rem,calc(env(safe-area-inset-top)+3.75rem))] left-1/2 -translate-x-1/2 z-10 rounded-full bg-[#141820]/90 backdrop-blur-md border border-white/12 px-3 py-1 font-label text-[11px] font-medium text-[#D1D5DB] shadow-md">
+              Loading dark map...
             </div>
           )}
-
-          {/* Top-right single Recenter button — leaves Google's bottom-right +/- zoom & top-left Map/Satellite unobstructed */}
-          <button
-            type="button"
-            onClick={handleRecenterClick}
-            aria-label="Recenter map to current location"
-            className="absolute top-2.5 right-2.5 z-10 w-10 h-10 rounded-full bg-white text-[#0284C7] border border-black/10 flex items-center justify-center shadow-md hover:bg-neutral-50 active:scale-95 transition-transform duration-100"
-          >
-            <LocateFixed className="w-[18px] h-[18px]" aria-hidden="true" />
-          </button>
         </div>
       )}
 
       <PermissionBanner
         permissionState={permissionState}
         isManualMode={isManualMode}
+        bottomClassName={
+          controlsBottomClassName === 'bottom-[248px]'
+            ? 'bottom-[260px]'
+            : controlsBottomClassName
+        }
         onRequestLocation={onRequestLocation}
         onUseManualMode={onUseManualMode}
       />
@@ -588,6 +738,8 @@ export function OutdoorLiveMap(props: OutdoorLiveMapProps) {
   const [configResolved, setConfigResolved] = useState<boolean>(() =>
     Boolean(cachedPublicMapsConfig?.apiKey)
   );
+
+  const controlsBottomClass = props.controlsBottomClassName ?? 'bottom-[248px]';
 
   useEffect(() => {
     const onOnline = () => {
@@ -655,14 +807,14 @@ export function OutdoorLiveMap(props: OutdoorLiveMapProps) {
 
   if (!resolvedApiKey) {
     const statusLabel = !configResolved
-      ? 'Loading Google Maps...'
+      ? 'Loading dark map...'
       : !isOnline
         ? 'Offline map view'
-        : 'Google Maps key not configured';
+        : 'Preview map · GPS ready';
 
     return (
-      <div className="relative w-full h-full min-h-[300px] sm:min-h-[340px]">
-        <FallbackVectorMap
+      <div className="relative w-full h-full bg-[#0B0E13]">
+        <DarkFallbackVectorMap
           points={props.routePoints}
           currentPosition={props.currentPosition}
           accentColor={ACTIVITY_PROFILES[props.activityType].accentColor}
@@ -670,16 +822,22 @@ export function OutdoorLiveMap(props: OutdoorLiveMapProps) {
           statusLabel={statusLabel}
           onRetry={configResolved && isOnline ? handleRetryMap : undefined}
         />
-        <FallbackZoomControls
+        <DarkMapControls
           onZoomIn={() => setFallbackZoom((z) => Math.min(MAX_ZOOM, z + 1))}
           onZoomOut={() => setFallbackZoom((z) => Math.max(MIN_ZOOM, z - 1))}
           onRecenter={props.onRecenter}
           canZoomIn={fallbackZoom < MAX_ZOOM}
           canZoomOut={fallbackZoom > MIN_ZOOM}
+          bottomClassName={controlsBottomClass}
         />
         <PermissionBanner
           permissionState={props.permissionState}
           isManualMode={props.isManualMode}
+          bottomClassName={
+            controlsBottomClass === 'bottom-[248px]'
+              ? 'bottom-[260px]'
+              : controlsBottomClass
+          }
           onRequestLocation={props.onRequestLocation}
           onUseManualMode={props.onUseManualMode}
         />

@@ -1558,7 +1558,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [pendingTrainerConsent, setPendingTrainerConsent] = useState(false);
   const [progressTab, setProgressTab] = useState<ProgressTab>('overview');
   const [nutritionTab, setNutritionTab] = useState<NutritionTab>('all');
-  const [activityTab, setActivityTab] = useState<ActivityTab>('volume');
+  const [activityTab, setActivityTab] = useState<ActivityTab>('outdoor');
   const [todaySlide, setTodaySlide] = useState<number>(0);
   const [diaryFocusSlot, setDiaryFocusSlot] = useState<MealSlot | null>(null);
   const [timeframe, setTimeframe] = useState<TimeframeRange>('day');
@@ -2837,6 +2837,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       walking: 'Walking',
       jogging: 'Jogging',
       running: 'Running',
+      cycling: 'Cycling',
     };
     const mins = Math.max(1, Math.round(session.durationSeconds / 60));
     const targetISO = session.dateISO || todayISO;

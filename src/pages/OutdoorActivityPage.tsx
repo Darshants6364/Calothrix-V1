@@ -2,18 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import {
-  Activity,
   ArrowLeft,
-  Footprints,
+  Check,
+  ChevronDown,
   History,
   Pause,
   Play,
-  Share2,
   Square,
-  Zap,
+  X,
 } from 'lucide-react';
+import { OutdoorActivityIcon } from '../components/outdoor/OutdoorActivityIcon';
 import { OutdoorLiveMap } from '../components/outdoor/OutdoorLiveMap';
 import { ShareOutdoorModal } from '../components/outdoor/ShareOutdoorModal';
+import { OutdoorSummaryPage } from './OutdoorSummaryPage';
 import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import {
   openAppLocationSettings,
@@ -30,7 +31,9 @@ import type {
   OutdoorLatLng,
 } from '../types/calothrix';
 import {
+  ACTIVITY_ORDER,
   ACTIVITY_PROFILES,
+  calculateAverageSpeedKmh,
   calculateRealtimeKcalPerSecond,
   clearActiveOutdoorDraft,
   computeRecoveredTiming,
@@ -61,9 +64,10 @@ export function OutdoorActivityPage() {
   const isImperial = userProfile.units === 'imperial';
   const weightKg = Math.max(35, Math.min(200, latestWeight ?? 70));
 
-  const [selectedActivity, setSelectedActivity] = useState<OutdoorActivityType>('jogging');
+  const [selectedActivity, setSelectedActivity] = useState<OutdoorActivityType>('walking');
+  const [sportPickerOpen, setSportPickerOpen] = useState(false);
   const [trackingState, setTrackingState] = useState<'idle' | 'active' | 'paused'>('idle');
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [elapsedMs, setElapsedMs] = useState(0);
   const [distanceKm, setDistanceKm] = useState(0);
   const [currentSpeedKmh, setCurrentSpeedKmh] = useState(0);
   const [maxSpeedKmh, setMaxSpeedKmh] = useState(0);
@@ -80,10 +84,11 @@ export function OutdoorActivityPage() {
   );
   const [shareSession, setShareSession] = useState<OutdoorActivitySession | null>(null);
 
-  // Refs synced for 1Hz calorie integration, background GPS continuity & interruption recovery
+  // Refs synced for exact millisecond integration, background GPS continuity & crash recovery
   const activeStartMsRef = useRef<number | null>(null);
   const accumulatedMsRef = useRef<number>(0);
-  const lastTickSecondRef = useRef<number>(0);
+  const lastTickMsRef = useRef<number>(0);
+  const lastSavedSecRef = useRef<number>(0);
   const selectedActivityRef = useRef<OutdoorActivityType>(selectedActivity);
   selectedActivityRef.current = selectedActivity;
   const trackingStateRef = useRef<'idle' | 'active' | 'paused'>(trackingState);
@@ -109,6 +114,9 @@ export function OutdoorActivityPage() {
   const watchStopRef = useRef<(() => Promise<void>) | null>(null);
   const watchGenerationRef = useRef<number>(0);
   const restoredOnMountRef = useRef<boolean>(false);
+
+  const activeProfile = ACTIVITY_PROFILES[selectedActivity];
+  const elapsedSeconds = Math.floor(elapsedMs / 1000);
 
   const persistActiveDraft = useCallback(() => {
     const state = trackingStateRef.current;
@@ -185,6 +193,7 @@ export function OutdoorActivityPage() {
         prevSmoothedSpeedKmh: liveSpeedKmhRef.current,
         prevGrade: recentGradeRef.current,
         isNative,
+        activityType: selectedActivityRef.current,
       });
 
       if (!evaluation.accepted) {
@@ -201,6 +210,14 @@ export function OutdoorActivityPage() {
         if (routePointsRef.current.length <= 1) {
           routePointsRef.current = [evaluation.coord];
           setRoutePoints([evaluation.coord]);
+        }
+        if (evaluation.smoothedSpeedKmh > 0) {
+          liveSpeedKmhRef.current = evaluation.smoothedSpeedKmh;
+          setCurrentSpeedKmh(evaluation.smoothedSpeedKmh);
+          if (evaluation.smoothedSpeedKmh > maxSpeedKmhRef.current) {
+            maxSpeedKmhRef.current = evaluation.smoothedSpeedKmh;
+            setMaxSpeedKmh(evaluation.smoothedSpeedKmh);
+          }
         }
         persistActiveDraft();
         return;
@@ -261,18 +278,15 @@ export function OutdoorActivityPage() {
     const runningDelta =
       activeStartMsRef.current !== null ? Math.max(0, now - activeStartMsRef.current) : 0;
     const totalMs = accumulatedMsRef.current + runningDelta;
-    const totalSec = Math.floor(totalMs / 1000);
-    setElapsedSeconds(totalSec);
+    setElapsedMs(totalMs);
 
-    const deltaSec = totalSec - lastTickSecondRef.current;
-    if (deltaSec <= 0) return;
-    lastTickSecondRef.current = totalSec;
-
-    let effectiveSpeedKmh = liveSpeedKmhRef.current;
+    const deltaMs = totalMs - lastTickMsRef.current;
+    if (deltaMs <= 0) return;
+    lastTickMsRef.current = totalMs;
+    const deltaSec = deltaMs / 1000;
 
     if (indoorModeRef.current) {
       const targetSpeed = ACTIVITY_PROFILES[selectedActivityRef.current].speedKmh;
-      effectiveSpeedKmh = targetSpeed;
       liveSpeedKmhRef.current = targetSpeed;
       setCurrentSpeedKmh(targetSpeed);
       if (targetSpeed > maxSpeedKmhRef.current) {
@@ -281,25 +295,50 @@ export function OutdoorActivityPage() {
       }
       distanceKmRef.current += (targetSpeed / 3600) * deltaSec;
       setDistanceKm(distanceKmRef.current);
-    } else if (hasRealGpsFixRef.current) {
-      if (now - lastMovementTsRef.current > 5000 && liveSpeedKmhRef.current > 0) {
+
+      const kcalPerSec = calculateRealtimeKcalPerSecond({
+        speedKmh: targetSpeed,
+        activityType: selectedActivityRef.current,
+        weightKg: weightKgRef.current,
+        grade: 0,
+      });
+      caloriesKcalRef.current += kcalPerSec * deltaSec;
+      setCaloriesKcal(caloriesKcalRef.current);
+    } else {
+      const timeSinceMoveMs = now - lastMovementTsRef.current;
+      let effectiveSpeedKmh = liveSpeedKmhRef.current;
+
+      if (hasRealGpsFixRef.current && timeSinceMoveMs > 5000 && liveSpeedKmhRef.current > 0) {
         effectiveSpeedKmh = Math.max(0, liveSpeedKmhRef.current * 0.45);
         if (effectiveSpeedKmh < 0.5) effectiveSpeedKmh = 0;
         liveSpeedKmhRef.current = effectiveSpeedKmh;
         setCurrentSpeedKmh(effectiveSpeedKmh);
       }
+
+      // Guard against overcounting calories during long background pauses while stopped
+      if (hasRealGpsFixRef.current && timeSinceMoveMs > 8000 && deltaSec > 6) {
+        const restingRate = calculateRealtimeKcalPerSecond({
+          speedKmh: 0,
+          activityType: selectedActivityRef.current,
+          weightKg: weightKgRef.current,
+          grade: 0,
+        });
+        caloriesKcalRef.current += restingRate * deltaSec;
+      } else {
+        const kcalPerSec = calculateRealtimeKcalPerSecond({
+          speedKmh: effectiveSpeedKmh,
+          activityType: selectedActivityRef.current,
+          weightKg: weightKgRef.current,
+          grade: recentGradeRef.current,
+        });
+        caloriesKcalRef.current += kcalPerSec * deltaSec;
+      }
+      setCaloriesKcal(caloriesKcalRef.current);
     }
 
-    const kcalPerSec = calculateRealtimeKcalPerSecond({
-      speedKmh: effectiveSpeedKmh,
-      activityType: selectedActivityRef.current,
-      weightKg: weightKgRef.current,
-      grade: recentGradeRef.current,
-    });
-    caloriesKcalRef.current += kcalPerSec * deltaSec;
-    setCaloriesKcal(caloriesKcalRef.current);
-
-    if (totalSec % 5 === 0) {
+    const totalSec = Math.floor(totalMs / 1000);
+    if (totalSec - lastSavedSecRef.current >= 5) {
+      lastSavedSecRef.current = totalSec;
       persistActiveDraft();
     }
   }, [persistActiveDraft]);
@@ -316,7 +355,8 @@ export function OutdoorActivityPage() {
         trackingStateRef.current = draft.trackingState;
         activeStartMsRef.current = timing.activeStartMs;
         accumulatedMsRef.current = timing.accumulatedMs;
-        lastTickSecondRef.current = timing.elapsedSeconds;
+        lastTickMsRef.current = timing.totalMs;
+        lastSavedSecRef.current = timing.elapsedSeconds;
 
         distanceKmRef.current = draft.distanceKm;
         caloriesKcalRef.current = draft.caloriesKcal;
@@ -332,7 +372,7 @@ export function OutdoorActivityPage() {
 
         setSelectedActivity(draft.selectedActivity);
         setIndoorMode(draft.indoorMode);
-        setElapsedSeconds(timing.elapsedSeconds);
+        setElapsedMs(timing.totalMs);
         setDistanceKm(draft.distanceKm);
         setCaloriesKcal(draft.caloriesKcal);
         setElevationGainM(draft.elevationGainM);
@@ -362,7 +402,7 @@ export function OutdoorActivityPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keep user's current blue dot locked to real-time location while idle on the map screen
+  // Keep user's current marker locked to real-time location while idle on the map screen
   useEffect(() => {
     if (trackingState !== 'idle' || indoorMode) return;
     let disposed = false;
@@ -398,7 +438,7 @@ export function OutdoorActivityPage() {
   useEffect(() => {
     if (trackingState !== 'active') return;
     syncElapsedAndCalories();
-    const timer = window.setInterval(syncElapsedAndCalories, 1000);
+    const timer = window.setInterval(syncElapsedAndCalories, 500);
     const onVis = () => {
       if (document.visibilityState === 'visible') {
         syncElapsedAndCalories();
@@ -438,6 +478,10 @@ export function OutdoorActivityPage() {
       setShareSession(null);
       return true;
     }
+    if (sportPickerOpen) {
+      setSportPickerOpen(false);
+      return true;
+    }
     if (justFinishedSession) {
       setJustFinishedSession(null);
       return true;
@@ -456,6 +500,7 @@ export function OutdoorActivityPage() {
     return true;
   }, [
     shareSession,
+    sportPickerOpen,
     justFinishedSession,
     confirmLeaveTarget,
     trackingState,
@@ -468,23 +513,25 @@ export function OutdoorActivityPage() {
   useAndroidBackHandler(true, handleBackRequest);
 
   useEffect(() => {
-    if (!confirmLeaveTarget && !justFinishedSession) return;
+    if (!confirmLeaveTarget && !justFinishedSession && !sportPickerOpen) return;
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        setSportPickerOpen(false);
         setConfirmLeaveTarget(null);
         setJustFinishedSession(null);
       }
     };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
-  }, [confirmLeaveTarget, justFinishedSession]);
+  }, [confirmLeaveTarget, justFinishedSession, sportPickerOpen]);
 
   const resetSessionState = () => {
     stopGpsWatch();
     clearActiveOutdoorDraft();
     activeStartMsRef.current = null;
     accumulatedMsRef.current = 0;
-    lastTickSecondRef.current = 0;
+    lastTickMsRef.current = 0;
+    lastSavedSecRef.current = 0;
     liveSpeedKmhRef.current = 0;
     lastMovementTsRef.current = 0;
     recentGradeRef.current = 0;
@@ -498,7 +545,7 @@ export function OutdoorActivityPage() {
     routePointsRef.current = [];
     trackingStateRef.current = 'idle';
     setTrackingState('idle');
-    setElapsedSeconds(0);
+    setElapsedMs(0);
     setDistanceKm(0);
     setCaloriesKcal(0);
     setCurrentSpeedKmh(0);
@@ -507,7 +554,17 @@ export function OutdoorActivityPage() {
     setRoutePoints([]);
   };
 
+  const handleSelectActivity = (type: OutdoorActivityType) => {
+    selectedActivityRef.current = type;
+    setSelectedActivity(type);
+    setSportPickerOpen(false);
+    if (trackingStateRef.current === 'active' || trackingStateRef.current === 'paused') {
+      persistActiveDraft();
+    }
+  };
+
   const handleStart = async () => {
+    setSportPickerOpen(false);
     if (!indoorMode) {
       const status = await requestLocationPermission();
       setPermissionState(status);
@@ -517,10 +574,12 @@ export function OutdoorActivityPage() {
     }
 
     const startPts = currentPosition ? [currentPosition] : [];
+    const now = Date.now();
     accumulatedMsRef.current = 0;
-    activeStartMsRef.current = Date.now();
-    lastTickSecondRef.current = 0;
-    lastMovementTsRef.current = Date.now();
+    activeStartMsRef.current = now;
+    lastTickMsRef.current = 0;
+    lastSavedSecRef.current = 0;
+    lastMovementTsRef.current = now;
     recentGradeRef.current = 0;
     lastSampleRef.current = null;
     lastAcceptedAltRef.current = null;
@@ -535,7 +594,7 @@ export function OutdoorActivityPage() {
     maxSpeedKmhRef.current = initialSpeed;
     trackingStateRef.current = 'active';
 
-    setElapsedSeconds(0);
+    setElapsedMs(0);
     setDistanceKm(0);
     setCaloriesKcal(0);
     setCurrentSpeedKmh(initialSpeed);
@@ -565,8 +624,9 @@ export function OutdoorActivityPage() {
   };
 
   const handleResume = () => {
-    activeStartMsRef.current = Date.now();
-    lastMovementTsRef.current = Date.now();
+    const now = Date.now();
+    activeStartMsRef.current = now;
+    lastMovementTsRef.current = now;
     lastSampleRef.current = null;
     trackingStateRef.current = 'active';
     setTrackingState('active');
@@ -576,16 +636,19 @@ export function OutdoorActivityPage() {
     }
   };
 
-  const handleFinish = (): OutdoorActivitySession => {
+  const handleFinish = (options?: { showSavedToast?: boolean }): OutdoorActivitySession => {
     syncElapsedAndCalories();
     stopGpsWatch();
     const totalMs =
       accumulatedMsRef.current +
       (activeStartMsRef.current !== null ? Math.max(0, Date.now() - activeStartMsRef.current) : 0);
-    const finalSecs = Math.max(1, Math.floor(totalMs / 1000));
-    const finalDistKm = Math.max(0, Number(distanceKmRef.current.toFixed(2)));
-    const avgSpeed = finalSecs > 0 ? finalDistKm / (finalSecs / 3600) : 0;
-    const finalBurn = Math.max(1, Math.round(caloriesKcalRef.current));
+    const finalSecs = Math.max(1, Math.round(totalMs / 1000));
+    const rawDistKm = Math.max(0, distanceKmRef.current);
+    const finalDistKm = Number(rawDistKm.toFixed(3));
+    const exactAvgSpeed = calculateAverageSpeedKmh(rawDistKm, Math.max(500, totalMs));
+    const roundedAvgSpeed = Number(exactAvgSpeed.toFixed(1));
+    const rawMaxSpeed = Math.max(maxSpeedKmhRef.current, rawDistKm > 0 ? exactAvgSpeed : 0);
+    const finalBurn = caloriesKcalRef.current >= 0.5 ? Math.round(caloriesKcalRef.current) : 0;
     const activityLabel = ACTIVITY_PROFILES[selectedActivity].label;
     const finalRoute = routePointsRef.current;
 
@@ -595,9 +658,8 @@ export function OutdoorActivityPage() {
       type: selectedActivity,
       distanceKm: finalDistKm,
       durationSeconds: finalSecs,
-      avgSpeedKmh: Number(avgSpeed.toFixed(1)),
-      maxSpeedKmh:
-        maxSpeedKmhRef.current > 0 ? Number(maxSpeedKmhRef.current.toFixed(1)) : undefined,
+      avgSpeedKmh: roundedAvgSpeed,
+      maxSpeedKmh: rawMaxSpeed > 0 ? Number(rawMaxSpeed.toFixed(1)) : undefined,
       elevationGainM:
         elevationGainMRef.current >= 1 ? Math.round(elevationGainMRef.current) : undefined,
       caloriesBurned: finalBurn,
@@ -607,15 +669,18 @@ export function OutdoorActivityPage() {
     };
 
     logOutdoorSession(session);
-    showToast(
-      `${activityLabel} saved · ${formatDistanceWithUnit(finalDistKm, isImperial)} in ${formatDurationHMS(finalSecs)}`
-    );
+    if (options?.showSavedToast) {
+      showToast(
+        `${activityLabel} saved · ${formatDistanceWithUnit(finalDistKm, isImperial)} in ${formatDurationHMS(finalSecs)}`
+      );
+    }
     resetSessionState();
     setJustFinishedSession(session);
     return session;
   };
 
   const handleOpenHistory = () => {
+    setSportPickerOpen(false);
     if (trackingState !== 'idle' && elapsedSeconds >= 5) {
       setConfirmLeaveTarget('history');
       return;
@@ -647,310 +712,422 @@ export function OutdoorActivityPage() {
     }
   };
 
-  const avgSpeedForPace = useMemo(() => {
-    if (elapsedSeconds > 0 && distanceKm > 0) {
-      return distanceKm / (elapsedSeconds / 3600);
-    }
-    return currentSpeedKmh;
-  }, [elapsedSeconds, distanceKm, currentSpeedKmh]);
+  const liveAvgSpeedKmh = useMemo(
+    () => calculateAverageSpeedKmh(distanceKm, elapsedMs),
+    [distanceKm, elapsedMs]
+  );
 
   const displayDistance = formatDistanceValue(distanceKm, isImperial);
   const distanceUnit = isImperial ? 'mi' : 'km';
-  const displaySpeed =
-    trackingState === 'active' || elapsedSeconds > 0
-      ? formatSpeedValue(currentSpeedKmh, isImperial)
-      : '0.0';
+  const displayAvgSpeed = formatSpeedValue(liveAvgSpeedKmh, isImperial);
+  const displayCurrentSpeed =
+    trackingState === 'active' ? formatSpeedValue(currentSpeedKmh, isImperial) : '0.0';
   const speedUnit = isImperial ? 'mph' : 'km/h';
 
+  const isCycling = selectedActivity === 'cycling';
+  const showElevationBadge = elevationGainM >= 1;
+
+  // Keeps floating map zoom/layer/recenter controls above the bottom dock
+  const controlsBottomClassName =
+    trackingState === 'paused'
+      ? 'bottom-[max(19.25rem,calc(env(safe-area-inset-bottom)+18.25rem))]'
+      : 'bottom-[max(16.75rem,calc(env(safe-area-inset-bottom)+15.75rem))]';
+
+  if (justFinishedSession) {
+    return (
+      <>
+        <OutdoorSummaryPage
+          session={justFinishedSession}
+          isImperial={isImperial}
+          justSaved
+          onClose={() => setJustFinishedSession(null)}
+          onBackHome={() => {
+            setJustFinishedSession(null);
+            navigateTo(safeOutdoorReturnPage);
+          }}
+          onShare={(session) => setShareSession(session)}
+          onOpenTimeline={() => {
+            setJustFinishedSession(null);
+            navigateTo('outdoor-history');
+          }}
+        />
+        {shareSession && (
+          <ShareOutdoorModal
+            session={shareSession}
+            isImperial={isImperial}
+            onClose={() => setShareSession(null)}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
-    <div className="min-h-[100dvh] overflow-x-clip bg-[#0E1116] text-white flex flex-col">
-      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-3xl mx-auto flex flex-col relative">
-        {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-[#0E1116]/95 backdrop-blur-md px-4 sm:px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              onClick={handleBackRequest}
-              aria-label="Back"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#202328] text-white border border-[#2C3038] hover:bg-[#2A2D34] active:scale-95 transition-transform duration-100 shrink-0"
-            >
-              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-            </button>
-            <h1 className="font-headline text-[22px] sm:text-2xl leading-[28px] tracking-[-0.25px] font-bold text-white truncate">
-              Outdoor Activity
-            </h1>
-          </div>
+    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#0B0E13] text-white select-none">
+      {/* FULL-SCREEN DARK MAP */}
+      <div className="absolute inset-0 z-0">
+        <OutdoorLiveMap
+          activityType={selectedActivity}
+          trackingState={trackingState}
+          currentPosition={currentPosition}
+          routePoints={routePoints}
+          permissionState={permissionState}
+          recenterSignal={recenterSignal}
+          controlsBottomClassName={controlsBottomClassName}
+          onRequestLocation={() => {
+            void handleRetryLocation();
+          }}
+          onRecenter={handleRecenter}
+          onUseManualMode={() => {
+            stopGpsWatch();
+            indoorModeRef.current = true;
+            setIndoorMode(true);
+            persistActiveDraft();
+            showToast('Indoor pace mode active');
+          }}
+          isManualMode={indoorMode}
+        />
+      </div>
 
-          <button
-            type="button"
-            onClick={handleOpenHistory}
-            aria-label="Activity timeline history"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#202328] text-white border border-[#2C3038] hover:bg-[#2A2D34] active:scale-95 transition-transform duration-100 shrink-0 relative"
-          >
-            <History className="w-[18px] h-[18px]" aria-hidden="true" />
-            {outdoorSessions.length > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#C2E846] text-[#121316] font-mono text-[10px] font-bold flex items-center justify-center tabular-nums">
-                {outdoorSessions.length > 9 ? '9+' : outdoorSessions.length}
+      {/* Subtle dark top/bottom scrims for crisp legibility */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-28 z-10 bg-gradient-to-b from-[#0B0E13]/85 via-[#0B0E13]/40 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-64 z-10 bg-gradient-to-t from-[#0B0E13]/92 via-[#0B0E13]/50 to-transparent"
+      />
+
+      {/* FLOATING TOP HEADER */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 px-4 sm:px-6 pt-[max(0.9rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2 max-w-2xl mx-auto">
+        <button
+          type="button"
+          onClick={handleBackRequest}
+          aria-label="Back"
+          className="pointer-events-auto inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#141820]/88 backdrop-blur-md text-white border border-white/12 shadow-lg hover:bg-[#1E2430] active:scale-95 transition-all shrink-0"
+        >
+          <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+        </button>
+
+        {/* Compact Status Pill (Floating centered) */}
+        <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-[#141820]/88 backdrop-blur-md border border-white/12 px-3.5 py-2 shadow-lg">
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              trackingState === 'active'
+                ? 'animate-pulse'
+                : trackingState === 'paused'
+                  ? 'opacity-70'
+                  : ''
+            }`}
+            style={{
+              backgroundColor:
+                trackingState === 'paused' ? '#FBBF24' : activeProfile.accentColor,
+            }}
+            aria-hidden="true"
+          />
+          <span className="font-headline text-sm font-bold text-white tracking-[-0.15px] whitespace-nowrap">
+            {trackingState === 'active'
+              ? `${activeProfile.label} · Live`
+              : trackingState === 'paused'
+                ? `${activeProfile.label} · Paused`
+                : 'Record Activity'}
+          </span>
+          {indoorMode && (
+            <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-[#C2E846] pl-1 border-l border-white/15">
+              Indoor
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleOpenHistory}
+          aria-label="Activity timeline history"
+          className="pointer-events-auto inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#141820]/88 backdrop-blur-md text-white border border-white/12 shadow-lg hover:bg-[#1E2430] active:scale-95 transition-all shrink-0 relative"
+        >
+          <History className="w-[18px] h-[18px]" aria-hidden="true" />
+          {outdoorSessions.length > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C2E846] text-[#121316] font-mono text-[10px] font-bold flex items-center justify-center tabular-nums shadow">
+              {outdoorSessions.length > 9 ? '9+' : outdoorSessions.length}
+            </span>
+          )}
+        </button>
+      </header>
+
+      {/* FLOATING BOTTOM STRAVA-STYLE TELEMETRY & ACTION DOCK */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 sm:px-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <section
+          aria-label="Live activity tracker controls"
+          className="pointer-events-auto w-full max-w-lg mx-auto rounded-[28px] bg-[#11151D]/92 backdrop-blur-xl border border-white/12 shadow-[0_20px_50px_rgba(0,0,0,0.65)] p-4 flex flex-col gap-3.5"
+        >
+          {/* Primary Metrics Row: Time | Distance | Avg Speed */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                Duration
               </span>
-            )}
-          </button>
-        </header>
+              <span className="font-mono text-[19px] sm:text-[22px] leading-tight font-bold text-white tabular-nums tracking-[-0.03em] truncate">
+                {formatDurationHMS(elapsedSeconds)}
+              </span>
+            </div>
 
-        {/* Main Content */}
-        <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5 sm:gap-4">
-          {/* Activity Selection: Walking, Jogging, Running */}
-          <section
-            aria-label="Activity type"
-            className="grid grid-cols-3 gap-1.5 bg-[#191B1F] p-1 rounded-full border border-[#2C3038]"
-          >
-            {(
-              [
-                { id: 'walking', label: 'Walking', Icon: Footprints },
-                { id: 'jogging', label: 'Jogging', Icon: Activity },
-                { id: 'running', label: 'Running', Icon: Zap },
-              ] as const
-            ).map(({ id, label, Icon }) => {
-              const active = selectedActivity === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setSelectedActivity(id)}
-                  className={`min-h-[40px] py-2 px-2.5 rounded-full flex items-center justify-center gap-1.5 font-label text-xs font-semibold transition-colors duration-100 ${
-                    active ? 'bg-white text-[#121316]' : 'text-[#A1A6B0] hover:text-white'
-                  }`}
+            <div className="flex flex-col gap-0.5 min-w-0 pl-2.5 border-l border-white/10">
+              <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                Distance
+              </span>
+              <div className="flex items-baseline gap-1 min-w-0">
+                <span className="font-headline text-[21px] sm:text-[24px] leading-tight font-bold text-white tabular-nums truncate">
+                  {displayDistance}
+                </span>
+                <span
+                  className="font-label text-[11px] font-bold shrink-0"
+                  style={{ color: activeProfile.accentColor }}
                 >
-                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{label}</span>
-                </button>
-              );
-            })}
-          </section>
-
-          {/* Live Google Maps Route Card */}
-          <section
-            aria-label="Live route map"
-            className="relative rounded-[20px] overflow-hidden bg-[#EFECE6] border border-[#2C3038] h-[320px] sm:h-[360px] min-h-[300px] lg:min-h-[380px] lg:flex-1"
-          >
-            <OutdoorLiveMap
-              activityType={selectedActivity}
-              trackingState={trackingState}
-              currentPosition={currentPosition}
-              routePoints={routePoints}
-              permissionState={permissionState}
-              recenterSignal={recenterSignal}
-              onRequestLocation={() => {
-                void handleRetryLocation();
-              }}
-              onRecenter={handleRecenter}
-              onUseManualMode={() => {
-                stopGpsWatch();
-                indoorModeRef.current = true;
-                setIndoorMode(true);
-                persistActiveDraft();
-                showToast('Indoor pace mode active');
-              }}
-              isManualMode={indoorMode}
-            />
-          </section>
-
-          {/* Live Activity Metrics Card */}
-          <section
-            aria-label="Live activity metrics"
-            className="bg-[#191B1F] rounded-[20px] border border-[#2C3038] p-4 flex flex-col gap-3.5"
-          >
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="font-label text-[11px] font-medium uppercase tracking-wider text-[#A1A6B0]">
-                  Distance
-                </span>
-                <div className="flex items-baseline gap-1">
-                  <span className="font-headline text-2xl sm:text-[26px] leading-[30px] font-bold text-white tabular-nums">
-                    {displayDistance}
-                  </span>
-                  <span className="font-label text-xs font-semibold text-[#C2E846]">
-                    {distanceUnit}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-0.5 min-w-0 pl-4 border-l border-[#2C3038]">
-                <span className="font-label text-[11px] font-medium uppercase tracking-wider text-[#A1A6B0]">
-                  Duration
-                </span>
-                <span className="font-mono text-2xl sm:text-[26px] leading-[30px] font-bold text-white tabular-nums">
-                  {formatDurationHMS(elapsedSeconds)}
+                  {distanceUnit}
                 </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#2C3038]">
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="font-label text-[11px] font-medium text-[#A1A6B0]">
-                  Avg Pace
+            <div className="flex flex-col gap-0.5 min-w-0 pl-2.5 border-l border-white/10">
+              <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                Avg Speed
+              </span>
+              <div className="flex items-baseline gap-1 min-w-0">
+                <span className="font-mono text-[20px] sm:text-[22px] leading-tight font-bold text-[#54BEF7] tabular-nums truncate">
+                  {displayAvgSpeed}
                 </span>
-                <span className="font-mono text-[13px] font-semibold text-white tabular-nums truncate">
-                  {elapsedSeconds > 0 && distanceKm > 0
-                    ? formatPace(avgSpeedForPace, isImperial)
+                <span className="font-label text-[10px] font-semibold text-[#9CA3AF] shrink-0">
+                  {speedUnit}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Secondary Metrics Row: Avg Pace | Live Speed | Calories (plus Elev when active) */}
+          <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-white/10">
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="font-label text-[10px] font-medium text-[#9CA3AF]">
+                {isCycling ? 'Max Speed' : 'Avg Pace'}
+              </span>
+              <span className="font-mono text-xs sm:text-[13px] font-semibold text-white tabular-nums truncate">
+                {isCycling
+                  ? `${formatSpeedValue(maxSpeedKmh, isImperial)} ${speedUnit}`
+                  : elapsedMs > 500 && distanceKm > 0
+                    ? formatPace(liveAvgSpeedKmh, isImperial)
                     : isImperial
                       ? '-- min/mi'
                       : '-- min/km'}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-0.5 min-w-0 pl-2.5 border-l border-[#2C3038]">
-                <span className="font-label text-[11px] font-medium text-[#A1A6B0]">Speed</span>
-                <span className="font-mono text-[13px] font-semibold text-[#54BEF7] tabular-nums truncate">
-                  {displaySpeed} {speedUnit}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-0.5 min-w-0 pl-2.5 border-l border-[#2C3038]">
-                <span className="font-label text-[11px] font-medium text-[#A1A6B0]">
-                  Calories
-                </span>
-                <span className="font-mono text-[13px] font-semibold text-[#FC7059] tabular-nums truncate">
-                  {Math.round(caloriesKcal)} kcal
-                </span>
-              </div>
+              </span>
             </div>
-          </section>
 
-          {/* Tracking Controls */}
-          <section aria-label="Tracking controls" className="flex flex-col gap-2 pt-0.5">
-            {trackingState === 'idle' && (
+            <div className="flex flex-col gap-0.5 min-w-0 pl-2.5 border-l border-white/10">
+              <span className="font-label text-[10px] font-medium text-[#9CA3AF]">
+                {showElevationBadge && !isCycling ? 'Elev Gain' : 'Current'}
+              </span>
+              <span className="font-mono text-xs sm:text-[13px] font-semibold text-white tabular-nums truncate">
+                {showElevationBadge && !isCycling
+                  ? `+${Math.round(elevationGainM)} m`
+                  : `${displayCurrentSpeed} ${speedUnit}`}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-0.5 min-w-0 pl-2.5 border-l border-white/10">
+              <span className="font-label text-[10px] font-medium text-[#9CA3AF]">
+                Calories
+              </span>
+              <span className="font-mono text-xs sm:text-[13px] font-semibold text-[#FC7059] tabular-nums truncate">
+                {Math.round(caloriesKcal)} kcal
+              </span>
+            </div>
+          </div>
+
+          {/* Action Row (Strava-style Sport Dropdown + Start / Pause / Resume / Finish) */}
+          {trackingState === 'idle' && (
+            <div className="flex items-center gap-2.5 pt-0.5">
+              {/* Strava-style Sport Selector Dropdown Button */}
+              <button
+                type="button"
+                onClick={() => setSportPickerOpen(true)}
+                aria-haspopup="listbox"
+                aria-expanded={sportPickerOpen}
+                aria-label={`Selected activity: ${activeProfile.label}. Tap to change sport`}
+                className="min-h-[54px] px-3.5 rounded-full bg-[#1C222D] hover:bg-[#252D3B] border border-white/14 flex items-center gap-2 text-white active:scale-[0.98] transition-all shrink-0"
+              >
+                <span
+                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: `${activeProfile.accentColor}22`,
+                    color: activeProfile.accentColor,
+                  }}
+                >
+                  <OutdoorActivityIcon type={selectedActivity} className="w-[18px] h-[18px]" strokeWidth={2.2} />
+                </span>
+                <span className="font-label text-sm font-semibold whitespace-nowrap">
+                  {activeProfile.label}
+                </span>
+                <ChevronDown className="w-4 h-4 text-[#9CA3AF] shrink-0" aria-hidden="true" />
+              </button>
+
+              {/* Prominent Start Button */}
               <button
                 type="button"
                 onClick={handleStart}
-                className="w-full min-h-[52px] py-3 px-6 rounded-full bg-[#C2E846] text-[#121316] font-label text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 hover:brightness-95 active:scale-[0.98] transition-all"
+                style={{ backgroundColor: activeProfile.accentColor }}
+                className="flex-1 min-h-[54px] px-5 rounded-full text-[#121316] font-headline text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg hover:brightness-95 active:scale-[0.98] transition-all"
               >
                 <Play className="w-5 h-5 fill-current" aria-hidden="true" />
                 <span>Start</span>
               </button>
-            )}
+            </div>
+          )}
 
-            {trackingState === 'active' && (
+          {trackingState === 'active' && (
+            <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+              <button
+                type="button"
+                onClick={handlePause}
+                className="min-h-[54px] py-3 px-4 rounded-full bg-[#242B37] text-white border border-white/12 font-label text-sm font-semibold uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-[#2E3645] active:scale-[0.98] transition-all"
+              >
+                <Pause className="w-[18px] h-[18px] fill-current" aria-hidden="true" />
+                <span>Pause</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFinish()}
+                className="min-h-[54px] py-3 px-4 rounded-full bg-[#FC7059] text-[#121316] font-headline text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg hover:brightness-95 active:scale-[0.98] transition-all"
+              >
+                <Square className="w-4 h-4 fill-current" aria-hidden="true" />
+                <span>Finish</span>
+              </button>
+            </div>
+          )}
+
+          {trackingState === 'paused' && (
+            <div className="flex flex-col gap-2 pt-0.5">
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={handlePause}
-                  className="min-h-[52px] py-3 px-4 rounded-full bg-[#2A2D34] text-white border border-[#2C3038] font-label text-sm font-semibold uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-[#343841] active:scale-[0.98] transition-all"
+                  onClick={handleResume}
+                  style={{ backgroundColor: activeProfile.accentColor }}
+                  className="min-h-[54px] py-3 px-4 rounded-full text-[#121316] font-headline text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg hover:brightness-95 active:scale-[0.98] transition-all"
                 >
-                  <Pause className="w-[18px] h-[18px] fill-current" aria-hidden="true" />
-                  <span>Pause</span>
+                  <Play className="w-[18px] h-[18px] fill-current" aria-hidden="true" />
+                  <span>Resume</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleFinish()}
-                  className="min-h-[52px] py-3 px-4 rounded-full bg-[#FC7059] text-[#121316] font-label text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 hover:brightness-95 active:scale-[0.98] transition-all"
+                  className="min-h-[54px] py-3 px-4 rounded-full bg-[#FC7059] text-[#121316] font-headline text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg hover:brightness-95 active:scale-[0.98] transition-all"
                 >
                   <Square className="w-4 h-4 fill-current" aria-hidden="true" />
                   <span>Finish</span>
                 </button>
               </div>
-            )}
-
-            {trackingState === 'paused' && (
-              <>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={handleResume}
-                    className="min-h-[52px] py-3 px-4 rounded-full bg-[#C2E846] text-[#121316] font-label text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 hover:brightness-95 active:scale-[0.98] transition-all"
-                  >
-                    <Play className="w-[18px] h-[18px] fill-current" aria-hidden="true" />
-                    <span>Resume</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleFinish()}
-                    className="min-h-[52px] py-3 px-4 rounded-full bg-[#FC7059] text-[#121316] font-label text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 hover:brightness-95 active:scale-[0.98] transition-all"
-                  >
-                    <Square className="w-4 h-4 fill-current" aria-hidden="true" />
-                    <span>Finish</span>
-                  </button>
-                </div>
+              <div className="flex items-center justify-between px-2">
+                <button
+                  type="button"
+                  onClick={() => setSportPickerOpen(true)}
+                  className="min-h-[32px] font-label text-xs font-medium text-[#9CA3AF] hover:text-white inline-flex items-center gap-1 transition-colors"
+                >
+                  <span>Change sport ({activeProfile.label})</span>
+                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
                 <button
                   type="button"
                   onClick={resetSessionState}
-                  className="min-h-[36px] mx-auto px-3 font-label text-xs font-medium text-[#A1A6B0] hover:text-white transition-colors"
+                  className="min-h-[32px] font-label text-xs font-medium text-[#FC7059] hover:text-[#FF8E7B] transition-colors"
                 >
-                  Discard session
+                  Discard
                 </button>
-              </>
-            )}
-          </section>
-        </main>
+              </div>
+            </div>
+          )}
+        </section>
       </div>
 
-      {/* Post-Finish Summary + Instant Share */}
-      {justFinishedSession && (
+      {/* STRAVA-STYLE SPORT SELECTOR BOTTOM SHEET */}
+      {sportPickerOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-labelledby="outdoor-summary-title"
-          onClick={() => setJustFinishedSession(null)}
+          aria-labelledby="sport-picker-title"
+          onClick={() => setSportPickerOpen(false)}
           className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#191B1F] border border-[#2C3038] p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
+            className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] bg-[#141820] border border-white/12 p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3 shadow-2xl"
           >
-            <div className="flex flex-col gap-1">
-              <span className="font-label text-xs font-semibold uppercase tracking-wider text-[#C2E846]">
-                Activity Saved
-              </span>
-              <h2 id="outdoor-summary-title" className="font-headline text-xl font-bold text-white">
-                {ACTIVITY_PROFILES[justFinishedSession.type].label} Complete
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#121316] border border-[#2C3038] p-3.5">
-              <div className="flex flex-col gap-0.5">
-                <span className="font-label text-[11px] text-[#A1A6B0]">Distance</span>
-                <span className="font-headline text-base font-bold text-white tabular-nums">
-                  {formatDistanceWithUnit(justFinishedSession.distanceKm, isImperial)}
-                </span>
+            <div className="flex items-center justify-between">
+              <div className="flex flex-col">
+                <h2 id="sport-picker-title" className="font-headline text-lg font-bold text-white">
+                  Choose Activity
+                </h2>
+                <p className="font-body text-xs text-[#9CA3AF]">
+                  Calibrates GPS filtering, speed limits &amp; calorie burn
+                </p>
               </div>
-              <div className="flex flex-col gap-0.5 pl-2 border-l border-[#2C3038]">
-                <span className="font-label text-[11px] text-[#A1A6B0]">Time</span>
-                <span className="font-mono text-base font-bold text-white tabular-nums">
-                  {formatDurationHMS(justFinishedSession.durationSeconds)}
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5 pl-2 border-l border-[#2C3038]">
-                <span className="font-label text-[11px] text-[#A1A6B0]">Calories</span>
-                <span className="font-mono text-base font-bold text-[#FC7059] tabular-nums">
-                  {justFinishedSession.caloriesBurned} kcal
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => {
-                  const s = justFinishedSession;
-                  setJustFinishedSession(null);
-                  setShareSession(s);
-                }}
-                className="min-h-12 rounded-full bg-[#C2E846] text-[#121316] font-label text-sm font-bold inline-flex items-center justify-center gap-2"
+                onClick={() => setSportPickerOpen(false)}
+                aria-label="Close activity menu"
+                className="w-9 h-9 rounded-full bg-[#1F2530] border border-white/10 flex items-center justify-center text-[#D1D5DB] hover:text-white"
               >
-                <Share2 className="w-4 h-4" aria-hidden="true" />
-                <span>Share</span>
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setJustFinishedSession(null);
-                  navigateTo('outdoor-history');
-                }}
-                className="min-h-12 rounded-full bg-[#202328] border border-[#2C3038] text-white font-label text-sm font-semibold inline-flex items-center justify-center gap-2"
-              >
-                <History className="w-4 h-4" aria-hidden="true" />
-                <span>Timeline</span>
-              </button>
+            </div>
+
+            <div role="listbox" aria-label="Activity sports" className="flex flex-col gap-2 pt-1">
+              {ACTIVITY_ORDER.map((type) => {
+                const profile = ACTIVITY_PROFILES[type];
+                const isSelected = selectedActivity === type;
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => handleSelectActivity(type)}
+                    className={`w-full rounded-2xl p-3.5 border flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] ${
+                      isSelected
+                        ? 'bg-[#1F2633] border-white/25'
+                        : 'bg-[#10141C] border-white/8 hover:bg-[#191F2A]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div
+                        className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                        style={{
+                          backgroundColor: `${profile.accentColor}22`,
+                          color: profile.accentColor,
+                        }}
+                      >
+                        <OutdoorActivityIcon type={type} className="w-6 h-6" strokeWidth={2.1} />
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-headline text-[15px] font-bold text-white leading-tight">
+                          {profile.label}
+                        </span>
+                        <span className="font-body text-xs text-[#9CA3AF] truncate">
+                          {profile.description}
+                        </span>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
+                        isSelected
+                          ? 'text-[#121316]'
+                          : 'border border-white/20 bg-transparent'
+                      }`}
+                      style={isSelected ? { backgroundColor: profile.accentColor } : undefined}
+                    >
+                      {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -963,19 +1140,19 @@ export function OutdoorActivityPage() {
           aria-modal="true"
           aria-labelledby="leave-outdoor-title"
           onClick={() => setConfirmLeaveTarget(null)}
-          className="fixed inset-0 z-50 bg-black/65 flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#191B1F] border border-[#2C3038] p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
+            className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] bg-[#141820] border border-white/12 p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
           >
             <div className="flex flex-col gap-1">
               <h2 id="leave-outdoor-title" className="font-headline text-lg font-bold text-white">
                 Save or discard activity?
               </h2>
-              <p className="font-body text-sm text-[#A1A6B0]">
-                You have an active {ACTIVITY_PROFILES[selectedActivity].label.toLowerCase()} session (
-                {displayDistance} {distanceUnit}).
+              <p className="font-body text-sm text-[#9CA3AF]">
+                You have an active {activeProfile.label.toLowerCase()} session ({displayDistance}{' '}
+                {distanceUnit}).
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
@@ -987,7 +1164,7 @@ export function OutdoorActivityPage() {
                   resetSessionState();
                   navigateTo(target === 'history' ? 'outdoor-history' : safeOutdoorReturnPage);
                 }}
-                className="min-h-12 rounded-full border border-[#2C3038] bg-[#202328] text-white font-label text-sm font-semibold"
+                className="min-h-12 rounded-full border border-white/12 bg-[#202632] text-white font-label text-sm font-semibold"
               >
                 Discard
               </button>
@@ -996,7 +1173,7 @@ export function OutdoorActivityPage() {
                 onClick={() => {
                   const target = confirmLeaveTarget;
                   setConfirmLeaveTarget(null);
-                  handleFinish();
+                  handleFinish({ showSavedToast: true });
                   setJustFinishedSession(null);
                   navigateTo(target === 'history' ? 'outdoor-history' : safeOutdoorReturnPage);
                 }}

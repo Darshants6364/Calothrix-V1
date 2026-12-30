@@ -1,7 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown,
-  ArrowUp,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -10,6 +8,7 @@ import {
   Flag,
   Flame,
   Footprints,
+  Gauge,
   Gem,
   History,
   Scale,
@@ -30,14 +29,21 @@ import {
   useAndroidBackHandler,
   useCalothrix,
 } from '../context/CalothrixContext';
+import { WeightGaugeCard } from '../components/WeightGaugeCard';
 import {
-  formatSignedWeightDelta,
   formatWeight,
   formatWeightValue,
   getWeightUnit,
   kmToMiles,
   mlToFlOz,
 } from '../utils/units';
+import {
+  estimateStepsForSession,
+  formatOutdoorDurationCompact,
+  formatSpeedWithUnit,
+  getDynamicOutdoorLabel,
+  parseHeightCm,
+} from '../utils/outdoorMetrics';
 
 export function TodayPage() {
   const {
@@ -53,6 +59,8 @@ export function TodayPage() {
     latestWeight,
     workoutMinutesByDate,
     caloriesBurnedByDate,
+    completedWorkoutsByDate,
+    todayExercises,
     outdoorSessions,
     completedWorkoutDays,
     streakDays,
@@ -165,26 +173,44 @@ export function TodayPage() {
   const carbsPct = Math.min(100, Math.round((nutritionTotals.carbs / safeCarbsGoal) * 100));
   const fatPct = Math.min(100, Math.round((nutritionTotals.fat / safeFatGoal) * 100));
 
+  const heightCm = useMemo(() => parseHeightCm(userProfile.height), [userProfile.height]);
   const todayMins = workoutMinutesByDate[selectedDateISO] ?? 0;
   const todayBurn = caloriesBurnedByDate[selectedDateISO] ?? 0;
-  const todayOutdoorList = outdoorSessions.filter((s) => s.dateISO === selectedDateISO);
+  const todayOutdoorList = useMemo(
+    () => outdoorSessions.filter((s) => s.dateISO === selectedDateISO),
+    [outdoorSessions, selectedDateISO]
+  );
   const todayOutdoorDistanceKm = todayOutdoorList.reduce((acc, s) => acc + s.distanceKm, 0);
-  const todayOutdoorMins = Math.round(
-    todayOutdoorList.reduce((acc, s) => acc + s.durationSeconds, 0) / 60
+  const todayOutdoorSeconds = todayOutdoorList.reduce((acc, s) => acc + s.durationSeconds, 0);
+  const todayOutdoorLoggedMins = todayOutdoorList.reduce(
+    (acc, s) => acc + Math.max(1, Math.round(s.durationSeconds / 60)),
+    0
   );
   const todayOutdoorCalories = todayOutdoorList.reduce((acc, s) => acc + s.caloriesBurned, 0);
+  const todayOutdoorSteps = todayOutdoorList.reduce(
+    (acc, s) => acc + estimateStepsForSession(s, heightCm),
+    0
+  );
+  const hasOnlyCyclingToday =
+    todayOutdoorList.length > 0 && todayOutdoorList.every((s) => s.type === 'cycling');
+  const todayOutdoorAvgSpeedKmh =
+    todayOutdoorSeconds > 0 ? todayOutdoorDistanceKm / (todayOutdoorSeconds / 3600) : 0;
+  const outdoorInfo = useMemo(() => getDynamicOutdoorLabel(todayOutdoorList), [todayOutdoorList]);
+
+  const gymMins = Math.max(0, todayMins - todayOutdoorLoggedMins);
+  const gymBurn = Math.max(0, todayBurn - todayOutdoorCalories);
+
   const isImperialUnits = userProfile.units === 'imperial';
+  const todayOutdoorDistText = isImperialUnits
+    ? `${kmToMiles(todayOutdoorDistanceKm).toFixed(1)} mi`
+    : `${todayOutdoorDistanceKm.toFixed(1)} km`;
   const outdoorHabitSubtitle =
     todayOutdoorList.length > 0
-      ? `${
-          isImperialUnits
-            ? `${kmToMiles(todayOutdoorDistanceKm).toFixed(2)} mi`
-            : `${todayOutdoorDistanceKm.toFixed(2)} km`
-        } · ${Math.max(1, todayOutdoorMins)} min · ${todayOutdoorCalories} kcal`
-      : 'Walking, jogging & running';
+      ? hasOnlyCyclingToday
+        ? `${todayOutdoorDistText} · ${formatOutdoorDurationCompact(todayOutdoorSeconds)} · ${todayOutdoorCalories} kcal`
+        : `${todayOutdoorDistText} · ${todayOutdoorSteps.toLocaleString()} steps · ${todayOutdoorCalories} kcal`
+      : 'Walk, jog, run & cycle';
   const workoutPct = Math.min(100, Math.round((completedWorkoutDays / safeWeeklyWorkoutDays) * 100));
-  const workoutTimePct = Math.min(100, Math.round((todayMins / safeWorkoutMinutes) * 100));
-  const burnPct = Math.min(100, Math.round((todayBurn / safeWorkoutBurnKcal) * 100));
   const workoutRingOffset = (314.16 * (1 - Math.min(1, completedWorkoutDays / safeWeeklyWorkoutDays))).toFixed(2);
 
   const useOz = goals.hydrationUnit
@@ -229,7 +255,7 @@ export function TodayPage() {
       : 0;
 
   const nutritionTitle = formatDatedSectionTitle(selectedDateISO, 'Nutrition', todayDate);
-  const workoutTitle = formatDatedSectionTitle(selectedDateISO, 'Workout', todayDate);
+  const workoutTitle = formatDatedSectionTitle(selectedDateISO, 'Activities', todayDate);
   const weightTitle = formatDatedSectionTitle(selectedDateISO, 'Weight', todayDate);
   const waterTitle = formatDatedSectionTitle(selectedDateISO, 'Water', todayDate);
 
@@ -417,214 +443,194 @@ export function TodayPage() {
 
   const selectedWeekday = parseISODate(selectedDateISO).getDay();
   const plannedToday = workoutPlan?.days.find((d) => d.dayIndex === selectedWeekday);
-  const workoutCardLabel = workoutPlan
-    ? plannedToday && !plannedToday.isRest
-      ? `${workoutPlan.split} · ${plannedToday.focus}`
-      : `${workoutPlan.split} · Rest`
-    : goals.preferredSplit ?? 'Push / Pull / Legs';
+  const completedTodayWorkout = completedWorkoutsByDate[selectedDateISO];
+  const todayGymExercises =
+    selectedDateISO === todayISO
+      ? todayExercises.filter((e) => e.muscleGroup !== 'Outdoor Cardio')
+      : [];
+
+  const workoutFocusTitle = completedTodayWorkout?.focusHeadline
+    ? completedTodayWorkout.focusHeadline
+    : todayGymExercises.length > 0
+      ? todayGymExercises[0].muscleGroup
+      : plannedToday
+        ? plannedToday.isRest
+          ? 'Rest day'
+          : plannedToday.focus
+        : 'Strength';
+
+  const workoutSplitSubtitle =
+    workoutPlan?.split ?? goals.preferredSplit ?? 'Push / pull / legs';
 
   const WorkoutCard = (
-    <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col gap-2.5 h-full">
-      <div className="flex items-center justify-between">
-        <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider truncate pr-2">
-          {workoutCardLabel}
+    <article className="rounded-3xl bg-surface p-4 min-[380px]:p-5 border border-outline-variant flex flex-col justify-between gap-3.5 h-full">
+      {/* Top Row: Combined active summary + Open activity */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-headline text-[15px] min-[380px]:text-base font-bold text-on-surface tabular-nums truncate">
+          {todayMins} min active, {todayBurn} kcal
         </span>
         <button
           type="button"
-          onClick={() => navigateTo('activity', { activityTab: 'volume', todaySlide: 1 })}
-          className="min-h-[40px] px-2.5 -mr-2.5 rounded-full inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface shrink-0"
+          onClick={() => navigateTo('activity', { activityTab: 'outdoor', todaySlide: 1 })}
+          className="min-h-[36px] px-2 -mr-2 rounded-full inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface shrink-0 whitespace-nowrap"
         >
           Open activity
         </button>
       </div>
 
-      <div className="grid grid-cols-[auto_1fr] items-center gap-3 min-[380px]:gap-4 my-auto">
+      {/* Middle Row: Gym Workout summary + Weekly days ring */}
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => navigateTo('activity', { activityTab: 'exercises', todaySlide: 1 })}
+          className="flex flex-col items-start text-left min-w-0 flex-1 active:scale-[0.98] transition-transform duration-100"
+        >
+          <span className="font-label text-xs font-medium text-on-surface-variant">
+            Workout
+          </span>
+          <span className="font-headline text-[26px] min-[380px]:text-[30px] leading-tight font-bold text-on-surface tracking-[-0.02em] truncate max-w-full mt-0.5">
+            {workoutFocusTitle}
+          </span>
+          <span className="font-body text-xs text-on-surface-variant truncate max-w-full mt-0.5">
+            {workoutSplitSubtitle}
+          </span>
+          <span className="font-title text-sm font-bold text-on-surface tabular-nums mt-1.5">
+            {gymMins} min, {gymBurn} kcal
+          </span>
+        </button>
+
         <button
           type="button"
           onClick={() => navigateTo('activity', { activityTab: 'time', todaySlide: 1 })}
-          aria-label="View workout activity"
-          className="relative w-28 h-28 min-[380px]:w-32 min-[380px]:h-32 mx-auto flex items-center justify-center shrink-0 active:scale-[0.98] transition-transform duration-100"
+          aria-label="View workout days progress"
+          className="relative w-24 h-24 min-[380px]:w-28 min-[380px]:h-28 flex items-center justify-center shrink-0 active:scale-[0.98] transition-transform duration-100"
         >
-          <svg viewBox="0 0 120 120" className="w-28 h-28 min-[380px]:w-32 min-[380px]:h-32 -rotate-90" aria-hidden="true">
-            <circle cx="60" cy="60" r="50" fill="none" stroke="#E2E4E9" strokeWidth="10" />
+          <svg
+            viewBox="0 0 120 120"
+            className="w-24 h-24 min-[380px]:w-28 min-[380px]:h-28 -rotate-90"
+            aria-hidden="true"
+          >
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#E2E4E9" strokeWidth="11" />
             <circle
               cx="60"
               cy="60"
               r="50"
               fill="none"
               stroke="#C6F24E"
-              strokeWidth="10"
-              strokeLinecap="round"
+              strokeWidth="11"
+              strokeLinecap="butt"
               strokeDasharray="314.16"
               strokeDashoffset={workoutRingOffset}
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-            <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
+            <span className="font-headline text-[19px] font-bold text-on-surface tabular-nums leading-none">
               {completedWorkoutDays} / {goals.weeklyWorkoutDays}
             </span>
             <span className="font-label text-[11px] text-on-surface-variant mt-1 leading-tight">
-              Days
+              days
               <br />
               done
             </span>
           </div>
         </button>
-
-        <div className="flex flex-col gap-1.5 min-w-0">
-          <button
-            type="button"
-            onClick={() => navigateTo('activity', { activityTab: 'time', todaySlide: 1 })}
-            className="rounded-2xl bg-brand-lime/15 px-3 py-1.5 border border-outline-variant flex flex-col gap-1 text-left active:scale-[0.98] transition-transform duration-100"
-          >
-            <div className="flex items-center gap-2">
-              <Timer className="w-4 h-4 text-on-surface shrink-0" aria-hidden="true" />
-              <div className="flex flex-col min-w-0">
-                <span className="font-label text-[11px] text-on-surface-variant">Workout Time</span>
-                <span className="font-title text-[14px] font-semibold text-on-surface tabular-nums leading-tight">
-                  {todayMins} min
-                </span>
-              </div>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
-              <div className="h-full rounded-full bg-brand-lime" style={{ width: `${workoutTimePct}%` }} />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigateTo('activity', { activityTab: 'calories', todaySlide: 1 })}
-            className="rounded-2xl bg-surface px-3 py-1.5 border border-outline-variant flex flex-col gap-1 text-left active:scale-[0.98] transition-transform duration-100"
-          >
-            <div className="flex items-center gap-2">
-              <Flame className="w-4 h-4 text-on-surface shrink-0" aria-hidden="true" />
-              <div className="flex flex-col min-w-0">
-                <span className="font-label text-[11px] text-on-surface-variant">Calories</span>
-                <span className="font-title text-[14px] font-semibold text-on-surface tabular-nums leading-tight">
-                  {todayBurn} kcal
-                </span>
-              </div>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
-              <div className="h-full rounded-full bg-macro-calories" style={{ width: `${burnPct}%` }} />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigateTo('activity', { activityTab: 'exercises', todaySlide: 1 })}
-            className="rounded-2xl bg-surface px-3 py-1.5 border border-outline-variant flex flex-col gap-1 text-left active:scale-[0.98] transition-transform duration-100"
-          >
-            <div className="flex items-center gap-2">
-              <Dumbbell className="w-4 h-4 text-on-surface shrink-0" aria-hidden="true" />
-              <div className="flex flex-col min-w-0">
-                <span className="font-label text-[11px] text-on-surface-variant">Weekly Days</span>
-                <span className="font-title text-[14px] font-semibold text-on-surface tabular-nums leading-tight">
-                  {completedWorkoutDays} / {goals.weeklyWorkoutDays}
-                </span>
-              </div>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
-              <div className="h-full rounded-full bg-brand-sky" style={{ width: `${workoutPct}%` }} />
-            </div>
-          </button>
-        </div>
       </div>
+
+      {/* Hairline divider separating Gym Workout from Outdoor Activity */}
+      <div className="border-t border-outline-variant/80" />
+
+      {/* Bottom Row: Dynamic Outdoor Activity (Walking / Jogging / Running / Cycling) */}
+      <button
+        type="button"
+        onClick={() =>
+          todayOutdoorList.length > 0
+            ? navigateTo('activity', { activityTab: 'outdoor', todaySlide: 1 })
+            : navigateTo('outdoor', { returnTo: 'today' })
+        }
+        className="w-full flex flex-col gap-3 text-left active:scale-[0.99] transition-transform duration-100"
+      >
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+            {outdoorInfo.label}
+          </span>
+          {todayOutdoorList.length > 0 ? (
+            <span className="font-headline text-2xl font-bold text-on-surface tabular-nums tracking-[-0.02em] shrink-0">
+              {todayOutdoorDistText}
+            </span>
+          ) : (
+            <span className="font-label text-xs font-semibold text-brand-green shrink-0">
+              Start tracking
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          {/* Metric 1: Steps (or Avg Speed when only Cycling) */}
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-9 h-9 rounded-full bg-[#FCEEE7] flex items-center justify-center shrink-0">
+              {hasOnlyCyclingToday ? (
+                <Gauge className="w-[18px] h-[18px] text-on-surface" strokeWidth={1.9} aria-hidden="true" />
+              ) : (
+                <Footprints className="w-[18px] h-[18px] text-on-surface" strokeWidth={1.9} aria-hidden="true" />
+              )}
+            </span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-label text-[11px] text-on-surface-variant leading-tight">
+                {hasOnlyCyclingToday ? 'Speed' : 'Steps'}
+              </span>
+              <span className="font-headline text-[14px] min-[380px]:text-[15px] font-bold text-on-surface tabular-nums leading-tight truncate">
+                {hasOnlyCyclingToday
+                  ? formatSpeedWithUnit(todayOutdoorAvgSpeedKmh, isImperialUnits)
+                  : todayOutdoorSteps.toLocaleString()}
+              </span>
+            </div>
+          </div>
+
+          {/* Metric 2: Outdoor Time */}
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-9 h-9 rounded-full bg-[#FCEEE7] flex items-center justify-center shrink-0">
+              <Timer className="w-[18px] h-[18px] text-on-surface" strokeWidth={1.9} aria-hidden="true" />
+            </span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-label text-[11px] text-on-surface-variant leading-tight">
+                Time
+              </span>
+              <span className="font-headline text-[14px] min-[380px]:text-[15px] font-bold text-on-surface tabular-nums leading-tight truncate">
+                {formatOutdoorDurationCompact(todayOutdoorSeconds)}
+              </span>
+            </div>
+          </div>
+
+          {/* Metric 3: Outdoor Calories */}
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-9 h-9 rounded-full bg-[#FCEEE7] flex items-center justify-center shrink-0">
+              <Flame className="w-[18px] h-[18px] text-on-surface" strokeWidth={1.9} aria-hidden="true" />
+            </span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-label text-[11px] text-on-surface-variant leading-tight">
+                Calories
+              </span>
+              <span className="font-headline text-[14px] min-[380px]:text-[15px] font-bold text-on-surface tabular-nums leading-tight truncate">
+                {todayOutdoorCalories}
+              </span>
+            </div>
+          </div>
+        </div>
+      </button>
     </article>
   );
 
   const WeightCard = (
-    <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col justify-between gap-4 h-full">
-      <button
-        type="button"
-        onClick={() => navigateTo('weight', { todaySlide: 2, returnTo: 'today' })}
-        aria-label="View weight tracking"
-        className="flex items-center justify-between gap-4 my-auto text-left active:scale-[0.98] transition-transform duration-100"
-      >
-        <div className="flex items-center gap-4 min-w-0">
-          <span className="w-12 h-12 rounded-2xl bg-brand-lime/20 border border-brand-lime/50 flex items-center justify-center text-brand-green shrink-0">
-            <Scale className="w-6 h-6" aria-hidden="true" />
-          </span>
-          <div className="flex flex-col min-w-0">
-            <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
-              Current Weight
-            </span>
-            <div className="flex items-baseline gap-1 mt-1">
-              <span className="font-display text-[32px] font-bold text-on-surface tabular-nums leading-none">
-                {latestWeight !== null ? formatWeightValue(latestWeight, weightUnit) : 'Not set'}
-              </span>
-              {latestWeight !== null && (
-                <span className="font-title text-lg font-semibold text-on-surface-variant">
-                  {weightUnit}
-                </span>
-              )}
-            </div>
-            {latestWeight !== null && weightStartKg !== null ? (
-              <div
-                className={`inline-flex items-center gap-1 py-1 w-fit mt-1 ${
-                  (weightIsGainGoal
-                    ? latestWeight >= weightStartKg
-                    : weightIsMaintainGoal
-                    ? Math.abs(latestWeight - weightStartKg) <= 0.5
-                    : latestWeight <= weightStartKg)
-                    ? 'text-brand-green'
-                    : 'text-on-surface-variant'
-                }`}
-              >
-                {latestWeight > weightStartKg ? (
-                  <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
-                ) : (
-                  <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
-                <span className="font-label text-[11px] font-semibold tabular-nums">
-                  {formatSignedWeightDelta(latestWeight - weightStartKg, weightUnit)} from start
-                </span>
-              </div>
-            ) : (
-              <span className="font-label text-[11px] font-medium text-on-surface-variant mt-1">
-                Log your weight to track progress
-              </span>
-            )}
-          </div>
-        </div>
-        <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
-      </button>
-
-      <div className="grid grid-cols-2 gap-4 border-t border-outline-variant pt-4">
-        <div className="flex flex-col gap-1 pr-4 border-r border-outline-variant">
-          <div className="flex items-center gap-1">
-            <Flag className="w-3.5 h-3.5 text-brand-coral" aria-hidden="true" />
-            <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
-              Target Weight
-            </span>
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
-              {weightGoalKg !== null ? formatWeightValue(weightGoalKg, weightUnit) : 'Not set'}
-            </span>
-            {weightGoalKg !== null && (
-              <span className="font-body text-sm text-on-surface-variant">{weightUnit}</span>
-            )}
-          </div>
-        </div>
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-1">
-            <History className="w-3.5 h-3.5 text-brand-sky" aria-hidden="true" />
-            <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
-              Starting Weight
-            </span>
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
-              {weightStartKg !== null ? formatWeightValue(weightStartKg, weightUnit) : 'Not set'}
-            </span>
-            {weightStartKg !== null && (
-              <span className="font-body text-sm text-on-surface-variant">{weightUnit}</span>
-            )}
-          </div>
-        </div>
-      </div>
-    </article>
+    <WeightGaugeCard
+      latestWeightKg={latestWeight}
+      weightStartKg={weightStartKg}
+      weightGoalKg={weightGoalKg}
+      weightUnit={weightUnit}
+      progressPct={weightProgressPct}
+      isGainGoal={weightIsGainGoal}
+      isMaintainGoal={weightIsMaintainGoal}
+      onClick={() => navigateTo('weight', { todaySlide: 2, returnTo: 'today' })}
+    />
   );
 
   const WaterCard = (
@@ -918,7 +924,7 @@ export function TodayPage() {
                     Exercise
                   </span>
                   <span className="font-body text-xs text-on-surface-variant truncate mt-0.5 tabular-nums">
-                    {todayMins} / {goals.workoutMinutes} min · {todayBurn} kcal burned
+                    {gymMins} / {goals.workoutMinutes} min · {gymBurn} kcal burned
                   </span>
                 </div>
               </div>

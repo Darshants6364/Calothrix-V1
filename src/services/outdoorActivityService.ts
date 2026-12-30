@@ -55,7 +55,10 @@ function clampNumber(val: number, min: number, max: number): number {
 function toDbPayload(userId: string, session: OutdoorActivitySession) {
   const safeId = session.id.trim().slice(0, 120);
   const safeType: OutdoorActivityType =
-    session.type === 'walking' || session.type === 'jogging' || session.type === 'running'
+    session.type === 'walking' ||
+    session.type === 'jogging' ||
+    session.type === 'running' ||
+    session.type === 'cycling'
       ? session.type
       : 'jogging';
   const safeMode =
@@ -72,10 +75,10 @@ function toDbPayload(userId: string, session: OutdoorActivitySession) {
     activity_type: safeType,
     distance_km: Number(clampNumber(session.distanceKm, 0, 500).toFixed(3)),
     duration_seconds: Math.round(clampNumber(session.durationSeconds, 1, 86400)),
-    avg_speed_kmh: Number(clampNumber(session.avgSpeedKmh, 0, 60).toFixed(2)),
+    avg_speed_kmh: Number(clampNumber(session.avgSpeedKmh, 0, 90).toFixed(2)),
     max_speed_kmh:
       typeof session.maxSpeedKmh === 'number' && Number.isFinite(session.maxSpeedKmh)
-        ? Number(clampNumber(session.maxSpeedKmh, 0, 60).toFixed(2))
+        ? Number(clampNumber(session.maxSpeedKmh, 0, 90).toFixed(2))
         : null,
     elevation_gain_m:
       typeof session.elevationGainM === 'number' && Number.isFinite(session.elevationGainM)

@@ -1,55 +1,124 @@
 import type { OutdoorActivityType, OutdoorLatLng } from '../types/calothrix';
 import { kmToMiles } from './units';
 
-export const ACTIVITY_PROFILES: Record<
-  OutdoorActivityType,
-  {
-    label: string;
-    speedKmh: number;
-    met: number;
-    accentColor: string;
-    routeName: string;
-  }
-> = {
+export interface ActivityProfile {
+  label: string;
+  shortLabel: string;
+  description: string;
+  speedKmh: number;
+  maxValidSpeedKmh: number;
+  met: number;
+  accentColor: string;
+  routeName: string;
+}
+
+export const ACTIVITY_ORDER: readonly OutdoorActivityType[] = [
+  'walking',
+  'jogging',
+  'running',
+  'cycling',
+] as const;
+
+export const ACTIVITY_PROFILES: Record<OutdoorActivityType, ActivityProfile> = {
   walking: {
     label: 'Walking',
+    shortLabel: 'Walk',
+    description: 'Easy outdoor walk & steps',
     speedKmh: 5.2,
+    maxValidSpeedKmh: 15,
     met: 3.8,
     accentColor: '#C2E846',
     routeName: 'Outdoor Walk',
   },
   jogging: {
     label: 'Jogging',
+    shortLabel: 'Jog',
+    description: 'Steady aerobic pace',
     speedKmh: 8.6,
+    maxValidSpeedKmh: 24,
     met: 7.5,
     accentColor: '#54BEF7',
     routeName: 'Outdoor Jog',
   },
   running: {
     label: 'Running',
+    shortLabel: 'Run',
+    description: 'Tempo, sprints & endurance',
     speedKmh: 11.4,
+    maxValidSpeedKmh: 34,
     met: 10.2,
     accentColor: '#FC7059',
     routeName: 'Outdoor Run',
   },
+  cycling: {
+    label: 'Cycling',
+    shortLabel: 'Ride',
+    description: 'Road, gravel & urban rides',
+    speedKmh: 19.5,
+    maxValidSpeedKmh: 75,
+    met: 7.5,
+    accentColor: '#A78BFA',
+    routeName: 'Outdoor Ride',
+  },
 };
+
+export function isOutdoorActivityType(value: unknown): value is OutdoorActivityType {
+  return (
+    value === 'walking' ||
+    value === 'jogging' ||
+    value === 'running' ||
+    value === 'cycling'
+  );
+}
 
 export function haversineKm(a: OutdoorLatLng, b: OutdoorLatLng): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const R = 6371;
+  const R = 6371.0088; // Mean Earth radius (IUGG)
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
   const lat1 = toRad(a.lat);
   const lat2 = toRad(b.lat);
-  const h =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-  return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  const sinDLat = Math.sin(dLat / 2);
+  const sinDLng = Math.sin(dLng / 2);
+  const h = sinDLat * sinDLat + Math.cos(lat1) * Math.cos(lat2) * sinDLng * sinDLng;
+  const clampedH = Math.min(1, Math.max(0, h));
+  return 2 * R * Math.atan2(Math.sqrt(clampedH), Math.sqrt(1 - clampedH));
 }
 
 /**
- * Production physiological calorie rate (kcal/sec) using ACSM walking/running VO2 equations
- * scaled by live user weight, speed, and optional positive incline grade.
+ * Compendium of Physical Activities interpolated MET values for cycling by speed (km/h).
+ */
+function cyclingMetForSpeed(speedKmh: number): number {
+  const points: Array<[number, number]> = [
+    [0.8, 2.0],
+    [8.0, 3.5],
+    [12.0, 4.5],
+    [16.1, 5.8], // <10 mph leisure
+    [19.3, 6.8], // 10–11.9 mph light
+    [22.5, 8.0], // 12–13.9 mph moderate
+    [25.7, 10.0], // 14–15.9 mph vigorous
+    [30.6, 12.0], // 16–19 mph racing
+    [35.0, 15.8], // >20 mph very fast
+    [50.0, 16.5],
+  ];
+
+  if (speedKmh <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i += 1) {
+    const [x1, y1] = points[i - 1];
+    const [x2, y2] = points[i];
+    if (speedKmh <= x2) {
+      const t = (speedKmh - x1) / (x2 - x1);
+      return y1 + t * (y2 - y1);
+    }
+  }
+  return points[points.length - 1][1];
+}
+
+/**
+ * Physiological gross calorie burn rate (kcal/sec) scaled by user weight, live speed,
+ * activity type, and positive climb grade.
+ * - Walking / Jogging / Running: ACSM VO2 equations with smooth 6.4–7.2 km/h blend.
+ * - Cycling: Compendium speed-MET curve + mechanical climbing power (24% gross efficiency).
  */
 export function calculateRealtimeKcalPerSecond(params: {
   speedKmh: number;
@@ -58,25 +127,60 @@ export function calculateRealtimeKcalPerSecond(params: {
   grade?: number;
 }): number {
   const safeWeightKg = Math.max(35, Math.min(200, params.weightKg || 70));
-  const speed = Number.isFinite(params.speedKmh) ? Math.max(0, Math.min(35, params.speedKmh)) : 0;
+  const maxSpeed = ACTIVITY_PROFILES[params.activityType].maxValidSpeedKmh;
+  const speed = Number.isFinite(params.speedKmh)
+    ? Math.max(0, Math.min(maxSpeed, params.speedKmh))
+    : 0;
   const positiveGrade =
     typeof params.grade === 'number' && Number.isFinite(params.grade)
       ? Math.max(0, Math.min(0.15, params.grade))
       : 0;
 
   if (speed < 0.8) {
-    const standingVo2 = 1.25 * 3.5;
-    return (standingVo2 * safeWeightKg) / 200 / 60;
+    const restingVo2 = 1.2 * 3.5; // light standing / stopped at signal
+    return (restingVo2 * safeWeightKg) / 200 / 60;
+  }
+
+  if (params.activityType === 'cycling') {
+    const baseMet = cyclingMetForSpeed(speed);
+    const baseKcalPerSec = (baseMet * 3.5 * safeWeightKg) / 200 / 60;
+    if (positiveGrade <= 0) return baseKcalPerSec;
+    // Extra climbing power: (m * g * v_vertical) / (0.24 gross efficiency * 4184 J/kcal)
+    const speedMps = speed / 3.6;
+    const verticalMps = speedMps * positiveGrade;
+    const climbKcalPerSec = (safeWeightKg * 9.81 * verticalMps) / (0.24 * 4184);
+    return baseKcalPerSec + climbKcalPerSec;
   }
 
   const speedMPerMin = (speed * 1000) / 60;
-  const useRunningEquation = params.activityType === 'running' || speed >= 6.8;
+  const walkVo2 = 3.5 + 0.1 * speedMPerMin + 1.8 * speedMPerMin * positiveGrade;
+  const runVo2 = 3.5 + 0.2 * speedMPerMin + 0.9 * speedMPerMin * positiveGrade;
 
-  const vo2MlKgMin = useRunningEquation
-    ? 3.5 + 0.2 * speedMPerMin + 0.9 * speedMPerMin * positiveGrade
-    : 3.5 + 0.1 * speedMPerMin + 1.8 * speedMPerMin * positiveGrade;
+  let vo2MlKgMin: number;
+  if (params.activityType === 'running' && speed >= 6.0) {
+    vo2MlKgMin = runVo2;
+  } else if (speed <= 6.4) {
+    vo2MlKgMin = walkVo2;
+  } else if (speed >= 7.2) {
+    vo2MlKgMin = runVo2;
+  } else {
+    // Smooth blend across walk/jog transition zone to prevent sudden jumps
+    const t = (speed - 6.4) / 0.8;
+    vo2MlKgMin = walkVo2 * (1 - t) + runVo2 * t;
+  }
 
   return (vo2MlKgMin * safeWeightKg) / 200 / 60;
+}
+
+/**
+ * Exact average speed in km/h from raw distance (km) and exact elapsed active time (ms).
+ */
+export function calculateAverageSpeedKmh(distanceKm: number, elapsedMs: number): number {
+  if (!Number.isFinite(distanceKm) || distanceKm <= 0) return 0;
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 500) return 0;
+  const hours = elapsedMs / 3_600_000;
+  const speed = distanceKm / hours;
+  return Number.isFinite(speed) && speed >= 0 ? speed : 0;
 }
 
 export function formatDurationHMS(totalSeconds: number): string {
@@ -209,6 +313,7 @@ export function evaluateGpsSample(params: {
   prevSmoothedSpeedKmh: number;
   prevGrade: number;
   isNative: boolean;
+  activityType?: OutdoorActivityType;
 }): EvaluatedGpsStep {
   const {
     lat,
@@ -222,7 +327,12 @@ export function evaluateGpsSample(params: {
     prevSmoothedSpeedKmh,
     prevGrade,
     isNative,
+    activityType = 'jogging',
   } = params;
+
+  const maxValidSpeedKmh = ACTIVITY_PROFILES[activityType].maxValidSpeedKmh;
+  const maxJumpSpeedKmh = maxValidSpeedKmh * 1.15;
+  const maxQuickJumpKm = activityType === 'cycling' ? 0.55 : 0.25;
 
   const coord: OutdoorLatLng = { lat, lng };
   const safeTs = Number.isFinite(ts) && ts > 0 ? ts : Date.now();
@@ -284,7 +394,7 @@ export function evaluateGpsSample(params: {
 
   if (!prevSample) {
     const initialSpeed =
-      safeSpeedMps !== null ? Math.min(36, Math.max(0, safeSpeedMps * 3.6)) : 0;
+      safeSpeedMps !== null ? Math.min(maxValidSpeedKmh, Math.max(0, safeSpeedMps * 3.6)) : 0;
     return {
       accepted: true,
       isFirstFix: true,
@@ -318,8 +428,8 @@ export function evaluateGpsSample(params: {
   const computedKmh = segKm / dtHours;
   const dopplerKmh = safeSpeedMps !== null ? safeSpeedMps * 3.6 : null;
 
-  // Reject impossible teleportation spikes or sudden single-reading multipath jumps
-  if (computedKmh > 42 || (segKm > 0.25 && dtSec < 15)) {
+  // Activity-aware rejection of teleportation spikes / single-reading multipath jumps
+  if (computedKmh > maxJumpSpeedKmh || (segKm > maxQuickJumpKm && dtSec < 15)) {
     return {
       accepted: false,
       reason: 'unrealistic_jump',
@@ -334,7 +444,8 @@ export function evaluateGpsSample(params: {
   }
 
   // Dynamic drift threshold scaled with reported horizontal accuracy
-  const baseMinMoveKm = safeAcc !== null ? Math.max(0.0035, Math.min(0.024, (safeAcc * 0.35) / 1000)) : 0.004;
+  const baseMinMoveKm =
+    safeAcc !== null ? Math.max(0.0035, Math.min(0.024, (safeAcc * 0.35) / 1000)) : 0.004;
   const isLikelyStationaryMultipath =
     dopplerKmh !== null && dopplerKmh < 0.8 && segKm < 0.0075;
 
@@ -372,7 +483,7 @@ export function evaluateGpsSample(params: {
 
   const rawInstantSpeed =
     dopplerKmh !== null ? dopplerKmh * 0.6 + computedKmh * 0.4 : computedKmh;
-  const clampedSpeed = Math.min(36, Math.max(0, rawInstantSpeed));
+  const clampedSpeed = Math.min(maxValidSpeedKmh, Math.max(0, rawInstantSpeed));
   const smoothedSpeedKmh =
     prevSmoothedSpeedKmh > 0
       ? prevSmoothedSpeedKmh * 0.52 + clampedSpeed * 0.48
@@ -447,11 +558,7 @@ export function readActiveOutdoorDraft(nowMs = Date.now()): PersistedActiveOutdo
     const parsed = JSON.parse(raw) as Partial<PersistedActiveOutdoorDraft>;
     if (!parsed || parsed.version !== 1) return null;
     if (parsed.trackingState !== 'active' && parsed.trackingState !== 'paused') return null;
-    if (
-      parsed.selectedActivity !== 'walking' &&
-      parsed.selectedActivity !== 'jogging' &&
-      parsed.selectedActivity !== 'running'
-    ) {
+    if (!isOutdoorActivityType(parsed.selectedActivity)) {
       return null;
     }
     const savedAt = typeof parsed.savedAtMs === 'number' ? parsed.savedAtMs : 0;
@@ -521,21 +628,150 @@ export function readActiveOutdoorDraft(nowMs = Date.now()): PersistedActiveOutdo
 export function computeRecoveredTiming(
   draft: PersistedActiveOutdoorDraft,
   nowMs = Date.now()
-): { elapsedSeconds: number; activeStartMs: number | null; accumulatedMs: number } {
+): { elapsedSeconds: number; totalMs: number; activeStartMs: number | null; accumulatedMs: number } {
   if (draft.trackingState === 'active' && draft.activeStartMs !== null) {
     const runningMs = Math.max(0, nowMs - draft.activeStartMs);
     const totalMs = draft.accumulatedMs + runningMs;
     return {
       elapsedSeconds: Math.floor(totalMs / 1000),
+      totalMs,
       activeStartMs: draft.activeStartMs,
       accumulatedMs: draft.accumulatedMs,
     };
   }
+  const totalMs = Math.max(0, draft.accumulatedMs);
   return {
-    elapsedSeconds: Math.floor(Math.max(0, draft.accumulatedMs) / 1000),
+    elapsedSeconds: Math.floor(totalMs / 1000),
+    totalMs,
     activeStartMs: null,
     accumulatedMs: draft.accumulatedMs,
   };
 }
 
+/**
+ * Parses common height string formats ("175 cm", "1.75 m", "5'9\"", "5 ft 9 in") into cm.
+ */
+export function parseHeightCm(raw?: string | null): number | null {
+  if (!raw) return null;
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return null;
+
+  const cmMatch = trimmed.match(/(\d+(?:\.\d+)?)\s*cm/);
+  if (cmMatch) {
+    const cm = Number(cmMatch[1]);
+    return cm >= 120 && cm <= 230 ? cm : null;
+  }
+
+  const ftInMatch = trimmed.match(/(\d+)\s*(?:'|ft)\s*(\d+(?:\.\d+)?)?/);
+  if (ftInMatch) {
+    const ft = Number(ftInMatch[1]);
+    const inches = ftInMatch[2] ? Number(ftInMatch[2]) : 0;
+    const cm = (ft * 12 + inches) * 2.54;
+    return cm >= 120 && cm <= 230 ? cm : null;
+  }
+
+  const mMatch = trimmed.match(/^(1\.\d+|2\.\d+)\s*m?$/);
+  if (mMatch) {
+    const cm = Number(mMatch[1]) * 100;
+    return cm >= 120 && cm <= 230 ? cm : null;
+  }
+
+  const bareNum = Number(trimmed);
+  if (Number.isFinite(bareNum) && bareNum >= 120 && bareNum <= 230) {
+    return bareNum;
+  }
+  return null;
+}
+
+/**
+ * Estimates steps for foot-based outdoor activities (walking, jogging, running)
+ * using biomechanics stride length scaled by user height and speed.
+ * Returns 0 for cycling since pedaling does not count walking/running steps.
+ */
+export function estimateStepsForSession(
+  session: {
+    type: OutdoorActivityType;
+    distanceKm: number;
+    avgSpeedKmh?: number;
+  },
+  heightCm?: number | null
+): number {
+  if (session.type === 'cycling') return 0;
+  if (!Number.isFinite(session.distanceKm) || session.distanceKm <= 0) return 0;
+
+  const safeHeightM =
+    heightCm && Number.isFinite(heightCm) && heightCm >= 120 && heightCm <= 230
+      ? heightCm / 100
+      : 1.72;
+  const speed = Math.max(0, session.avgSpeedKmh ?? 0);
+
+  let strideM: number;
+  if (session.type === 'walking') {
+    const base = safeHeightM * 0.415; // ~0.71m at 172cm
+    const speedFactor = speed > 0 ? Math.max(0.88, Math.min(1.14, 0.94 + (speed - 4.5) * 0.04)) : 1;
+    strideM = base * speedFactor;
+  } else if (session.type === 'jogging') {
+    const base = safeHeightM * 0.54; // ~0.93m at 172cm (~1,075 steps/km)
+    const speedFactor = speed > 0 ? Math.max(0.9, Math.min(1.15, 0.98 + (speed - 8.5) * 0.03)) : 1;
+    strideM = base * speedFactor;
+  } else {
+    // running
+    const base = safeHeightM * 0.59; // ~1.01m at 172cm (~990 steps/km)
+    const speedFactor = speed > 0 ? Math.max(0.9, Math.min(1.22, 0.96 + (speed - 10) * 0.035)) : 1;
+    strideM = base * speedFactor;
+  }
+
+  return Math.max(0, Math.round((session.distanceKm * 1000) / Math.max(0.45, strideM)));
+}
+
+/**
+ * Formats outdoor duration compactly for summary cards ("16 min", "<1 min", "1h 12m").
+ */
+export function formatOutdoorDurationCompact(totalSeconds: number): string {
+  const safe = Math.max(0, Math.round(totalSeconds));
+  if (safe === 0) return '0 min';
+  if (safe < 60) return '<1 min';
+  const totalMins = Math.round(safe / 60);
+  if (totalMins < 60) return `${totalMins} min`;
+  const hrs = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  return mins === 0 ? `${hrs}h` : `${hrs}h ${mins}m`;
+}
+
+/**
+ * Computes a dynamic display label for the day's outdoor activities
+ * (e.g., "Running", "Walking", "Walk & Run", "Cycling", or "Outdoor Activity").
+ */
+export function getDynamicOutdoorLabel(
+  sessions: Array<{ type: OutdoorActivityType; completedAtISO: string }>
+): { label: string; primaryType: OutdoorActivityType | null } {
+  if (sessions.length === 0) {
+    return { label: 'Outdoor Activity', primaryType: null };
+  }
+
+  const ordered = [...sessions].sort((a, b) => b.completedAtISO.localeCompare(a.completedAtISO));
+  const uniqueTypes: OutdoorActivityType[] = [];
+  for (const s of ordered) {
+    if (!uniqueTypes.includes(s.type)) uniqueTypes.push(s.type);
+  }
+
+  if (uniqueTypes.length === 1) {
+    return {
+      label: ACTIVITY_PROFILES[uniqueTypes[0]].label,
+      primaryType: uniqueTypes[0],
+    };
+  }
+
+  if (uniqueTypes.length === 2) {
+    return {
+      label: `${ACTIVITY_PROFILES[uniqueTypes[0]].shortLabel} & ${ACTIVITY_PROFILES[uniqueTypes[1]].shortLabel}`,
+      primaryType: uniqueTypes[0],
+    };
+  }
+
+  return {
+    label: `${ACTIVITY_PROFILES[uniqueTypes[0]].shortLabel} + ${uniqueTypes.length - 1} more`,
+    primaryType: uniqueTypes[0],
+  };
+}
 
