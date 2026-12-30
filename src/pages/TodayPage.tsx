@@ -181,7 +181,7 @@ export function TodayPage() {
             ? `${kmToMiles(todayOutdoorDistanceKm).toFixed(2)} mi`
             : `${todayOutdoorDistanceKm.toFixed(2)} km`
         } · ${Math.max(1, todayOutdoorMins)} min · ${todayOutdoorCalories} kcal`
-      : 'Walking, jogging & running';
+      : 'Walk, jog, run & cycle';
   const workoutPct = Math.min(100, Math.round((completedWorkoutDays / safeWeeklyWorkoutDays) * 100));
   const workoutTimePct = Math.min(100, Math.round((todayMins / safeWorkoutMinutes) * 100));
   const burnPct = Math.min(100, Math.round((todayBurn / safeWorkoutBurnKcal) * 100));

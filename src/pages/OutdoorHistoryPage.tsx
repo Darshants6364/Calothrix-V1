@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
+  Bike,
   Footprints,
   Plus,
   Share2,
@@ -57,6 +58,9 @@ function ActivityTypeIcon({ type }: { type: OutdoorActivityType }) {
   }
   if (type === 'jogging') {
     return <Activity className="w-4 h-4 text-[#121316]" aria-hidden="true" />;
+  }
+  if (type === 'cycling') {
+    return <Bike className="w-4 h-4 text-[#121316]" aria-hidden="true" />;
   }
   return <Zap className="w-4 h-4 text-[#121316]" aria-hidden="true" />;
 }
@@ -161,7 +165,7 @@ export function OutdoorHistoryPage() {
           {/* Activity Filter Tabs */}
           <section
             aria-label="Filter outdoor activities"
-            className="grid grid-cols-4 gap-1 bg-[#191B1F] p-1 rounded-full border border-[#2C3038]"
+            className="grid grid-cols-5 gap-1 bg-[#191B1F] p-1 rounded-full border border-[#2C3038]"
           >
             {(
               [
@@ -169,6 +173,7 @@ export function OutdoorHistoryPage() {
                 { id: 'walking', label: 'Walk' },
                 { id: 'jogging', label: 'Jog' },
                 { id: 'running', label: 'Run' },
+                { id: 'cycling', label: 'Ride' },
               ] as const
             ).map(({ id, label }) => {
               const active = filter === id;
@@ -178,7 +183,7 @@ export function OutdoorHistoryPage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setFilter(id)}
-                  className={`min-h-[38px] py-1.5 px-2 rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`min-h-[38px] py-1.5 px-1.5 rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
                     active ? 'bg-white text-[#121316]' : 'text-[#A1A6B0] hover:text-white'
                   }`}
                 >
@@ -232,8 +237,8 @@ export function OutdoorHistoryPage() {
                     : `No ${ACTIVITY_PROFILES[filter].label.toLowerCase()} sessions yet`}
                 </h2>
                 <p className="font-body text-sm text-[#A1A6B0]">
-                  Your completed walks, jogs, and runs will appear here in chronological order so
-                  you can review and share them.
+                  Your completed walks, jogs, runs, and rides will appear here in chronological
+                  order so you can review and share them.
                 </p>
               </div>
               <button

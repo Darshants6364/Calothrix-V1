@@ -308,7 +308,7 @@ export interface DaySummary {
 
 export type StreakCircleStatus = 'complete' | 'over' | 'partial' | 'empty';
 
-export type OutdoorActivityType = 'walking' | 'jogging' | 'running';
+export type OutdoorActivityType = 'walking' | 'jogging' | 'running' | 'cycling';
 
 export interface OutdoorLatLng {
   lat: number;

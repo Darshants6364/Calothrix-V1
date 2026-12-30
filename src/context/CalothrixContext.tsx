@@ -2837,6 +2837,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       walking: 'Walking',
       jogging: 'Jogging',
       running: 'Running',
+      cycling: 'Cycling',
     };
     const mins = Math.max(1, Math.round(session.durationSeconds / 60));
     const targetISO = session.dateISO || todayISO;
