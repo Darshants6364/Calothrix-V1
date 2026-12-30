@@ -1,15 +1,53 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, ChevronDown, Dumbbell, Flame, Plus, Timer, Trophy, X } from 'lucide-react';
+import {
+  Calendar,
+  ChevronDown,
+  ChevronRight,
+  Dumbbell,
+  Flame,
+  Footprints,
+  Gauge,
+  Plus,
+  Share2,
+  Timer,
+  Trophy,
+  X,
+} from 'lucide-react';
+import { OutdoorActivityIcon } from '../components/outdoor/OutdoorActivityIcon';
+import { ShareOutdoorModal } from '../components/outdoor/ShareOutdoorModal';
 import { TrackerHeader } from '../components/TrackerHeader';
 import { WeekStreakStrip } from '../components/WeekStreakStrip';
-import { addDays, formatDatedSectionTitle, getSundayOfWeek, toISODate, useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
-import type { ActivityTab, TimeframeRange } from '../types/calothrix';
+import {
+  addDays,
+  formatDatedSectionTitle,
+  getSundayOfWeek,
+  toISODate,
+  useAndroidBackHandler,
+  useCalothrix,
+} from '../context/CalothrixContext';
+import type {
+  ActivityTab,
+  OutdoorActivitySession,
+  OutdoorActivityType,
+  TimeframeRange,
+} from '../types/calothrix';
+import {
+  ACTIVITY_ORDER,
+  ACTIVITY_PROFILES,
+  estimateStepsForSession,
+  formatDistanceWithUnit,
+  formatOutdoorDurationCompact,
+  formatSpeedWithUnit,
+  parseHeightCm,
+} from '../utils/outdoorMetrics';
+import { OutdoorSummaryPage } from './OutdoorSummaryPage';
 
 const ACTIVITY_TABS: Array<{ id: ActivityTab; label: string }> = [
   { id: 'volume', label: 'Best & PRs' },
   { id: 'time', label: 'Workout time' },
   { id: 'calories', label: 'Calories' },
   { id: 'exercises', label: 'Exercises' },
+  { id: 'outdoor', label: 'Outdoor' },
 ];
 
 const RANGE_OPTIONS: Array<{ id: TimeframeRange; label: string }> = [
@@ -46,11 +84,15 @@ export function ActivityPage() {
     logWorkoutSession,
     workoutMinutesByDate,
     caloriesBurnedByDate,
+    outdoorSessions,
     completedWorkoutDays,
     activityReturnPage,
     navigateTo,
     userProfile,
   } = useCalothrix();
+
+  const isImperial = userProfile.units === 'imperial';
+  const heightCm = useMemo(() => parseHeightCm(userProfile.height), [userProfile.height]);
 
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [trackModalOpen, setTrackModalOpen] = useState(false);
@@ -65,12 +107,29 @@ export function ActivityPage() {
   const [logBurn, setLogBurn] = useState('210');
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(3);
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(5);
+  const [outdoorFilter, setOutdoorFilter] = useState<'all' | OutdoorActivityType>('all');
+  const [selectedOutdoorSession, setSelectedOutdoorSession] =
+    useState<OutdoorActivitySession | null>(null);
+  const [shareOutdoorSession, setShareOutdoorSession] = useState<OutdoorActivitySession | null>(
+    null
+  );
 
-  useAndroidBackHandler(Boolean(calendarOpen || trackModalOpen || logModalOpen), () => {
-    setCalendarOpen(false);
-    setTrackModalOpen(false);
-    setLogModalOpen(false);
-  });
+  useAndroidBackHandler(
+    Boolean(calendarOpen || trackModalOpen || logModalOpen || selectedOutdoorSession || shareOutdoorSession),
+    () => {
+      if (shareOutdoorSession) {
+        setShareOutdoorSession(null);
+        return;
+      }
+      if (selectedOutdoorSession) {
+        setSelectedOutdoorSession(null);
+        return;
+      }
+      setCalendarOpen(false);
+      setTrackModalOpen(false);
+      setLogModalOpen(false);
+    }
+  );
 
   useEffect(() => {
     if (!calendarOpen && !trackModalOpen && !logModalOpen) return;
@@ -200,14 +259,129 @@ export function ActivityPage() {
   const displayBurnGoal = goals.workoutBurnKcal;
   const burnPct = Math.min(100, Math.round((displayBurn / Math.max(1, displayBurnGoal)) * 100));
 
-  const activeDurationSplit = Math.round(displayMins * 0.75);
-  const restDurationSplit = Math.max(0, displayMins - activeDurationSplit);
-  const liftingBurnSplit = Math.round(displayBurn * 0.76);
-  const warmupBurnSplit = Math.max(0, displayBurn - liftingBurnSplit);
+  // Compute real Gym vs Outdoor totals for active timeframe (Day / Week / Month)
+  const outdoorTotalsForRange = useMemo(() => {
+    const startEndForSlot = () => {
+      if (timeframe === 'day') return { start: selectedDateISO, end: selectedDateISO };
+      if (timeframe === 'week') {
+        const thisSunday = getSundayOfWeek(todayDate);
+        const delta = (selectedWeekIdx - 3) * 7;
+        const start = addDays(thisSunday, delta);
+        const end = addDays(start, 6);
+        return { start: toISODate(start), end: toISODate(end) };
+      }
+      const offset = selectedMonthIdx - 5;
+      const start = new Date(todayDate.getFullYear(), todayDate.getMonth() + offset, 1);
+      const end = new Date(todayDate.getFullYear(), todayDate.getMonth() + offset + 1, 0);
+      return { start: toISODate(start), end: toISODate(end) };
+    };
+
+    const { start, end } = startEndForSlot();
+    const inRange = outdoorSessions
+      .filter((s) => s.dateISO >= start && s.dateISO <= end)
+      .sort((a, b) => b.completedAtISO.localeCompare(a.completedAtISO));
+    const filtered =
+      outdoorFilter === 'all' ? inRange : inRange.filter((s) => s.type === outdoorFilter);
+
+    const activeDates = new Set(inRange.map((s) => s.dateISO));
+    const divisor = timeframe === 'day' ? 1 : Math.max(1, activeDates.size);
+
+    const allLoggedMins = inRange.reduce(
+      (sum, s) => sum + Math.max(1, Math.round(s.durationSeconds / 60)),
+      0
+    );
+    const allBurn = inRange.reduce((sum, s) => sum + s.caloriesBurned, 0);
+
+    const distanceKm = filtered.reduce((sum, s) => sum + s.distanceKm, 0);
+    const seconds = filtered.reduce((sum, s) => sum + s.durationSeconds, 0);
+    const calories = filtered.reduce((sum, s) => sum + s.caloriesBurned, 0);
+    const steps = filtered.reduce((sum, s) => sum + estimateStepsForSession(s, heightCm), 0);
+    const avgSpeedKmh = seconds > 0 ? distanceKm / (seconds / 3600) : 0;
+
+    return {
+      inRange,
+      filtered,
+      allAvgOutdoorMins: Math.round(allLoggedMins / divisor),
+      allAvgOutdoorBurn: Math.round(allBurn / divisor),
+      distanceKm,
+      seconds,
+      calories,
+      steps,
+      avgSpeedKmh,
+      hasOnlyCycling:
+        filtered.length > 0 && filtered.every((s) => s.type === 'cycling'),
+      byType: ACTIVITY_ORDER.map((type) => {
+        const list = inRange.filter((s) => s.type === type);
+        return {
+          type,
+          count: list.length,
+          distanceKm: list.reduce((sum, s) => sum + s.distanceKm, 0),
+          seconds: list.reduce((sum, s) => sum + s.durationSeconds, 0),
+          calories: list.reduce((sum, s) => sum + s.caloriesBurned, 0),
+          steps: list.reduce((sum, s) => sum + estimateStepsForSession(s, heightCm), 0),
+        };
+      }),
+    };
+  }, [
+    heightCm,
+    outdoorFilter,
+    outdoorSessions,
+    selectedDateISO,
+    selectedMonthIdx,
+    selectedWeekIdx,
+    timeframe,
+    todayDate,
+  ]);
+
+  const outdoorWeeklyBars = useMemo(() => {
+    return days.map((d) => {
+      const list = outdoorSessions.filter(
+        (s) => s.dateISO === d.dateISO && (outdoorFilter === 'all' || s.type === outdoorFilter)
+      );
+      const distanceKm = list.reduce((sum, s) => sum + s.distanceKm, 0);
+      const steps = list.reduce((sum, s) => sum + estimateStepsForSession(s, heightCm), 0);
+      const seconds = list.reduce((sum, s) => sum + s.durationSeconds, 0);
+      return { dateISO: d.dateISO, weekdayShort: d.weekdayShort, distanceKm, steps, seconds };
+    });
+  }, [days, heightCm, outdoorFilter, outdoorSessions]);
+
+  const maxWeeklyOutdoorDist = Math.max(
+    1,
+    ...outdoorWeeklyBars.map((b) => b.distanceKm)
+  );
+  const weeklyOutdoorDistTotal = outdoorWeeklyBars.reduce((s, b) => s + b.distanceKm, 0);
+
+  const outdoorPRs = useMemo(() => {
+    if (outdoorSessions.length === 0) return null;
+    const longest = [...outdoorSessions].sort((a, b) => b.distanceKm - a.distanceKm)[0];
+    const highestBurn = [...outdoorSessions].sort((a, b) => b.caloriesBurned - a.caloriesBurned)[0];
+    const fastest = [...outdoorSessions].sort((a, b) => b.avgSpeedKmh - a.avgSpeedKmh)[0];
+    const footSessions = outdoorSessions.filter((s) => s.type !== 'cycling');
+    const mostStepsSession =
+      footSessions.length > 0
+        ? [...footSessions].sort(
+            (a, b) => estimateStepsForSession(b, heightCm) - estimateStepsForSession(a, heightCm)
+          )[0]
+        : null;
+    return {
+      longest,
+      highestBurn,
+      fastest,
+      mostStepsSession,
+      mostSteps: mostStepsSession ? estimateStepsForSession(mostStepsSession, heightCm) : 0,
+    };
+  }, [heightCm, outdoorSessions]);
+
+  const outdoorDurationSplit = Math.min(displayMins, outdoorTotalsForRange.allAvgOutdoorMins);
+  const gymDurationSplit = Math.max(0, displayMins - outdoorDurationSplit);
+  const outdoorBurnSplit = Math.min(displayBurn, outdoorTotalsForRange.allAvgOutdoorBurn);
+  const gymBurnSplit = Math.max(0, displayBurn - outdoorBurnSplit);
 
   const displayedExercises = useMemo(() => {
     if (selectedDateISO === todayISO) {
-      if (todayExercises.length > 0) return todayExercises;
+      if (todayExercises.length > 0) {
+        return todayExercises.filter((e) => e.muscleGroup !== 'Outdoor Cardio');
+      }
     }
     const completed = completedWorkoutsByDate[selectedDateISO];
     if (completed && completed.muscleSummaries.length > 0) {
@@ -222,6 +396,11 @@ export function ActivityPage() {
     }
     return [];
   }, [completedWorkoutsByDate, selectedDateISO, todayExercises, todayISO]);
+
+  const selectedDayOutdoorCount = useMemo(
+    () => outdoorSessions.filter((s) => s.dateISO === selectedDateISO).length,
+    [outdoorSessions, selectedDateISO]
+  );
 
   const prCount = displayedExercises.filter((e) => e.isPr).length;
   const totalSetsEst =
@@ -242,7 +421,11 @@ export function ActivityPage() {
 
   const sectionHeading =
     timeframe === 'day'
-      ? formatDatedSectionTitle(selectedDateISO, 'workout', todayDate)
+      ? formatDatedSectionTitle(
+          selectedDateISO,
+          activityTab === 'outdoor' ? 'Outdoor' : 'Activities',
+          todayDate
+        )
       : timeframe === 'week'
       ? 'Weekly avg'
       : 'Monthly avg';
@@ -275,6 +458,34 @@ export function ActivityPage() {
     setLogName('');
     setLogModalOpen(false);
   };
+
+  if (selectedOutdoorSession) {
+    return (
+      <>
+        <OutdoorSummaryPage
+          session={selectedOutdoorSession}
+          isImperial={isImperial}
+          onClose={() => setSelectedOutdoorSession(null)}
+          onBackHome={() => {
+            setSelectedOutdoorSession(null);
+            navigateTo('today');
+          }}
+          onShare={(session) => setShareOutdoorSession(session)}
+          onOpenTimeline={() => {
+            setSelectedOutdoorSession(null);
+            navigateTo('outdoor-history');
+          }}
+        />
+        {shareOutdoorSession && (
+          <ShareOutdoorModal
+            session={shareOutdoorSession}
+            isImperial={isImperial}
+            onClose={() => setShareOutdoorSession(null)}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface lg:bg-surface-container-low text-on-surface flex flex-col">
@@ -493,6 +704,127 @@ export function ActivityPage() {
               </div>
             </article>
 
+            {/* Outdoor Personal Bests (separate from gym lifts) */}
+            <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-title text-[15px] font-semibold text-on-surface">
+                    Outdoor personal bests
+                  </h3>
+                  <p className="font-label text-xs text-on-surface-variant">
+                    Walk, jog, run &amp; cycling records
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    outdoorPRs ? setActivityTab('outdoor') : navigateTo('outdoor', { returnTo: 'activity' })
+                  }
+                  className="inline-flex items-center gap-1 px-3.5 min-h-[38px] py-1.5 rounded-full bg-surface-container-low text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all shrink-0"
+                >
+                  <span>{outdoorPRs ? 'View outdoor' : 'Start tracking'}</span>
+                </button>
+              </div>
+
+              {!outdoorPRs ? (
+                <p className="font-body text-sm text-on-surface-variant">
+                  Record a walk, jog, run, or ride to track distance, pace, and step records here.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOutdoorSession(outdoorPRs.longest)}
+                    className="rounded-2xl bg-surface-container-low p-3 flex items-center gap-3 border border-outline-variant/60 text-left hover:border-outline transition-colors"
+                  >
+                    <span className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface shrink-0">
+                      <OutdoorActivityIcon
+                        type={outdoorPRs.longest.type}
+                        className="w-[18px] h-[18px]"
+                        strokeWidth={2.1}
+                      />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-title text-[15px] font-semibold text-on-surface truncate">
+                        Longest distance
+                      </p>
+                      <p className="font-label text-xs text-on-surface-variant truncate">
+                        {ACTIVITY_PROFILES[outdoorPRs.longest.type].label}
+                      </p>
+                    </div>
+                    <span className="font-mono text-xs font-semibold text-on-surface tabular-nums shrink-0">
+                      {formatDistanceWithUnit(outdoorPRs.longest.distanceKm, isImperial)}
+                    </span>
+                  </button>
+
+                  {outdoorPRs.mostStepsSession && outdoorPRs.mostSteps > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOutdoorSession(outdoorPRs.mostStepsSession!)}
+                      className="rounded-2xl bg-surface-container-low p-3 flex items-center gap-3 border border-outline-variant/60 text-left hover:border-outline transition-colors"
+                    >
+                      <span className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface shrink-0">
+                        <Footprints className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-title text-[15px] font-semibold text-on-surface truncate">
+                          Most steps
+                        </p>
+                        <p className="font-label text-xs text-on-surface-variant truncate">
+                          {ACTIVITY_PROFILES[outdoorPRs.mostStepsSession.type].label}
+                        </p>
+                      </div>
+                      <span className="font-mono text-xs font-semibold text-on-surface tabular-nums shrink-0">
+                        {outdoorPRs.mostSteps.toLocaleString()}
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOutdoorSession(outdoorPRs.fastest)}
+                    className="rounded-2xl bg-surface-container-low p-3 flex items-center gap-3 border border-outline-variant/60 text-left hover:border-outline transition-colors"
+                  >
+                    <span className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface shrink-0">
+                      <Gauge className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-title text-[15px] font-semibold text-on-surface truncate">
+                        Fastest avg speed
+                      </p>
+                      <p className="font-label text-xs text-on-surface-variant truncate">
+                        {ACTIVITY_PROFILES[outdoorPRs.fastest.type].label}
+                      </p>
+                    </div>
+                    <span className="font-mono text-xs font-semibold text-on-surface tabular-nums shrink-0">
+                      {formatSpeedWithUnit(outdoorPRs.fastest.avgSpeedKmh, isImperial)}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOutdoorSession(outdoorPRs.highestBurn)}
+                    className="rounded-2xl bg-surface-container-low p-3 flex items-center gap-3 border border-outline-variant/60 text-left hover:border-outline transition-colors"
+                  >
+                    <span className="w-9 h-9 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface shrink-0">
+                      <Flame className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-title text-[15px] font-semibold text-on-surface truncate">
+                        Highest burn
+                      </p>
+                      <p className="font-label text-xs text-on-surface-variant truncate">
+                        {ACTIVITY_PROFILES[outdoorPRs.highestBurn.type].label}
+                      </p>
+                    </div>
+                    <span className="font-mono text-xs font-semibold text-on-surface tabular-nums shrink-0">
+                      {outdoorPRs.highestBurn.caloriesBurned} kcal
+                    </span>
+                  </button>
+                </div>
+              )}
+            </article>
+
             {/* Muscle Recovery */}
             <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col gap-3">
               <div className="flex items-center justify-between">
@@ -553,15 +885,15 @@ export function ActivityPage() {
 
                 <div className="grid grid-cols-3 gap-2 pt-2 border-t border-outline-variant">
                   <div className="flex flex-col">
-                    <span className="font-label text-[11px] text-on-surface-variant">Active</span>
+                    <span className="font-label text-[11px] text-on-surface-variant">Workout</span>
                     <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
-                      {activeDurationSplit} min
+                      {gymDurationSplit} min
                     </span>
                   </div>
                   <div className="flex flex-col">
-                    <span className="font-label text-[11px] text-on-surface-variant">Rest</span>
+                    <span className="font-label text-[11px] text-on-surface-variant">Outdoor</span>
                     <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
-                      {restDurationSplit} min
+                      {outdoorDurationSplit} min
                     </span>
                   </div>
                   <div className="flex flex-col">
@@ -668,15 +1000,15 @@ export function ActivityPage() {
 
               <div className="grid grid-cols-3 gap-2 pt-2 border-t border-outline-variant">
                 <div className="flex flex-col">
-                  <span className="font-label text-[11px] text-on-surface-variant">Lifting</span>
+                  <span className="font-label text-[11px] text-on-surface-variant">Workout</span>
                   <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
-                    {liftingBurnSplit} kcal
+                    {gymBurnSplit} kcal
                   </span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-label text-[11px] text-on-surface-variant">Warm-up</span>
+                  <span className="font-label text-[11px] text-on-surface-variant">Outdoor</span>
                   <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
-                    {warmupBurnSplit} kcal
+                    {outdoorBurnSplit} kcal
                   </span>
                 </div>
                 <div className="flex flex-col">
@@ -825,6 +1157,326 @@ export function ActivityPage() {
                     )}
                   </div>
                 ))}
+              </article>
+            )}
+            {selectedDayOutdoorCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setActivityTab('outdoor')}
+                className="rounded-2xl bg-surface px-4 py-3 border border-outline-variant flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+              >
+                <span className="font-label text-xs font-medium text-on-surface-variant">
+                  {selectedDayOutdoorCount} outdoor{' '}
+                  {selectedDayOutdoorCount === 1 ? 'session' : 'sessions'} also logged on this day
+                </span>
+                <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface shrink-0">
+                  <span>View Outdoor</span>
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+              </button>
+            )}
+          </section>
+        )}
+
+        {/* OUTDOOR CARDIO & STEPS PANEL (separate from gym workouts) */}
+        {activityTab === 'outdoor' && (
+          <section className="flex flex-col gap-4">
+            {/* Sport filter pills */}
+            <div
+              role="group"
+              aria-label="Filter outdoor sport"
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+            >
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'walking', label: 'Walk' },
+                  { id: 'jogging', label: 'Jog' },
+                  { id: 'running', label: 'Run' },
+                  { id: 'cycling', label: 'Ride' },
+                ] as const
+              ).map(({ id, label }) => {
+                const active = outdoorFilter === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setOutdoorFilter(id)}
+                    className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                      active
+                        ? 'bg-primary text-on-primary'
+                        : 'border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    {id !== 'all' && (
+                      <OutdoorActivityIcon type={id} className="w-3.5 h-3.5" strokeWidth={2.2} />
+                    )}
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Hero Distance + Steps/Time/Calories + Weekly Bars */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col justify-between gap-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
+                      {outdoorFilter === 'all'
+                        ? 'Outdoor distance'
+                        : `${ACTIVITY_PROFILES[outdoorFilter].label} distance`}
+                    </span>
+                    <div className="flex items-baseline gap-1.5 mt-1">
+                      <span className="font-display text-[32px] font-bold text-on-surface tabular-nums leading-none">
+                        {formatDistanceWithUnit(outdoorTotalsForRange.distanceKm, isImperial)}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('outdoor', { returnTo: 'activity' })}
+                    className="inline-flex items-center gap-1.5 px-3.5 min-h-10 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <span>Track</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 pt-3 border-t border-outline-variant">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-9 h-9 rounded-full bg-[#FCEEE7] flex items-center justify-center shrink-0">
+                      {outdoorFilter === 'cycling' || outdoorTotalsForRange.hasOnlyCycling ? (
+                        <Gauge className="w-4 h-4 text-on-surface" aria-hidden="true" />
+                      ) : (
+                        <Footprints className="w-4 h-4 text-on-surface" aria-hidden="true" />
+                      )}
+                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-label text-[11px] text-on-surface-variant">
+                        {outdoorFilter === 'cycling' || outdoorTotalsForRange.hasOnlyCycling
+                          ? 'Avg speed'
+                          : 'Steps'}
+                      </span>
+                      <span className="font-title text-[14px] font-bold text-on-surface tabular-nums truncate">
+                        {outdoorFilter === 'cycling' || outdoorTotalsForRange.hasOnlyCycling
+                          ? formatSpeedWithUnit(outdoorTotalsForRange.avgSpeedKmh, isImperial)
+                          : outdoorTotalsForRange.steps.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-9 h-9 rounded-full bg-[#FCEEE7] flex items-center justify-center shrink-0">
+                      <Timer className="w-4 h-4 text-on-surface" aria-hidden="true" />
+                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-label text-[11px] text-on-surface-variant">Time</span>
+                      <span className="font-title text-[14px] font-bold text-on-surface tabular-nums truncate">
+                        {formatOutdoorDurationCompact(outdoorTotalsForRange.seconds)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-9 h-9 rounded-full bg-[#FCEEE7] flex items-center justify-center shrink-0">
+                      <Flame className="w-4 h-4 text-on-surface" aria-hidden="true" />
+                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-label text-[11px] text-on-surface-variant">Calories</span>
+                      <span className="font-title text-[14px] font-bold text-on-surface tabular-nums truncate">
+                        {outdoorTotalsForRange.calories}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              {/* Weekly Outdoor Bars */}
+              <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col justify-between gap-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="font-title text-[15px] font-semibold text-on-surface">This week</h3>
+                  <span className="font-label text-xs text-on-surface-variant tabular-nums">
+                    {formatDistanceWithUnit(weeklyOutdoorDistTotal, isImperial)} total
+                  </span>
+                </div>
+                <div className="grid grid-cols-7 gap-2 items-end h-28 pt-2">
+                  {outdoorWeeklyBars.map((bar) => {
+                    const isSelected = bar.dateISO === selectedDateISO;
+                    const pct =
+                      bar.distanceKm === 0
+                        ? 10
+                        : Math.max(
+                            18,
+                            Math.min(100, Math.round((bar.distanceKm / maxWeeklyOutdoorDist) * 100))
+                          );
+                    return (
+                      <button
+                        key={bar.dateISO}
+                        type="button"
+                        onClick={() => setSelectedDateISO(bar.dateISO)}
+                        className="flex flex-col items-center gap-1.5 h-full justify-end"
+                      >
+                        <div
+                          className={`w-full max-w-[24px] rounded-t-md transition-all duration-200 ${
+                            bar.distanceKm === 0
+                              ? 'bg-surface-container'
+                              : isSelected
+                              ? 'bg-primary'
+                              : 'bg-brand-lime'
+                          }`}
+                          style={{ height: `${pct}%` }}
+                        />
+                        <span
+                          className={`font-label text-[11px] ${
+                            isSelected ? 'text-on-surface font-semibold' : 'text-on-surface-variant'
+                          }`}
+                        >
+                          {bar.weekdayShort}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </article>
+            </div>
+
+            {/* Breakdown by Outdoor Activity Type */}
+            <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-title text-[15px] font-semibold text-on-surface">
+                  By activity type
+                </h3>
+                <span className="font-label text-xs text-on-surface-variant">
+                  Steps estimated by stride
+                </span>
+              </div>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {outdoorTotalsForRange.byType.map((item) => {
+                  const prof = ACTIVITY_PROFILES[item.type];
+                  return (
+                    <button
+                      key={item.type}
+                      type="button"
+                      onClick={() =>
+                        setOutdoorFilter((prev) => (prev === item.type ? 'all' : item.type))
+                      }
+                      className={`rounded-2xl p-3 border text-left flex flex-col gap-1.5 transition-colors ${
+                        outdoorFilter === item.type
+                          ? 'bg-surface-container-low border-primary'
+                          : 'bg-surface-container-low/60 border-outline-variant/60 hover:border-outline'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-on-surface">
+                          <OutdoorActivityIcon
+                            type={item.type}
+                            className="w-4 h-4"
+                            strokeWidth={2.2}
+                          />
+                          <span>{prof.label}</span>
+                        </span>
+                        <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
+                          {item.count}
+                        </span>
+                      </div>
+                      <span className="font-headline text-base font-bold text-on-surface tabular-nums">
+                        {formatDistanceWithUnit(item.distanceKm, isImperial)}
+                      </span>
+                      <span className="font-label text-[11px] text-on-surface-variant tabular-nums">
+                        {item.type === 'cycling'
+                          ? `${formatOutdoorDurationCompact(item.seconds)} · ${item.calories} kcal`
+                          : `${item.steps.toLocaleString()} steps · ${item.calories} kcal`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </article>
+
+            {/* Recorded Outdoor Sessions */}
+            {outdoorTotalsForRange.filtered.length === 0 ? (
+              <article className="rounded-3xl bg-surface p-5 border border-dashed border-outline-variant flex items-center justify-between gap-3">
+                <p className="font-body text-sm text-on-surface-variant">
+                  No outdoor activities recorded for this timeframe yet.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('outdoor', { returnTo: 'activity' })}
+                  className="px-4 min-h-10 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                >
+                  Start activity
+                </button>
+              </article>
+            ) : (
+              <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-title text-[15px] font-semibold text-on-surface">
+                    Sessions ({outdoorTotalsForRange.filtered.length})
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('outdoor-history')}
+                    className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+                  >
+                    <span>Full timeline</span>
+                    <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="flex flex-col divide-y divide-outline-variant">
+                  {outdoorTotalsForRange.filtered.map((session) => {
+                    const prof = ACTIVITY_PROFILES[session.type];
+                    const steps = estimateStepsForSession(session, heightCm);
+                    return (
+                      <div
+                        key={session.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelectedOutdoorSession(session)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedOutdoorSession(session);
+                          }
+                        }}
+                        className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3 cursor-pointer hover:bg-surface-container-low/50 rounded-xl px-1.5 -mx-1.5 transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="w-10 h-10 rounded-full bg-[#FCEEE7] flex items-center justify-center text-on-surface shrink-0">
+                            <OutdoorActivityIcon
+                              type={session.type}
+                              className="w-5 h-5"
+                              strokeWidth={2.1}
+                            />
+                          </span>
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                              {prof.label} · {formatDistanceWithUnit(session.distanceKm, isImperial)}
+                            </span>
+                            <span className="font-label text-xs text-on-surface-variant truncate tabular-nums">
+                              {session.type === 'cycling'
+                                ? `${formatSpeedWithUnit(session.avgSpeedKmh, isImperial)} · ${formatOutdoorDurationCompact(session.durationSeconds)} · ${session.caloriesBurned} kcal`
+                                : `${steps.toLocaleString()} steps · ${formatOutdoorDurationCompact(session.durationSeconds)} · ${session.caloriesBurned} kcal`}
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Share ${prof.label}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShareOutdoorSession(session);
+                          }}
+                          className="w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                        >
+                          <Share2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
               </article>
             )}
           </section>

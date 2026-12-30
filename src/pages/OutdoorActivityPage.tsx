@@ -64,7 +64,7 @@ export function OutdoorActivityPage() {
   const isImperial = userProfile.units === 'imperial';
   const weightKg = Math.max(35, Math.min(200, latestWeight ?? 70));
 
-  const [selectedActivity, setSelectedActivity] = useState<OutdoorActivityType>('jogging');
+  const [selectedActivity, setSelectedActivity] = useState<OutdoorActivityType>('walking');
   const [sportPickerOpen, setSportPickerOpen] = useState(false);
   const [trackingState, setTrackingState] = useState<'idle' | 'active' | 'paused'>('idle');
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -636,7 +636,7 @@ export function OutdoorActivityPage() {
     }
   };
 
-  const handleFinish = (): OutdoorActivitySession => {
+  const handleFinish = (options?: { showSavedToast?: boolean }): OutdoorActivitySession => {
     syncElapsedAndCalories();
     stopGpsWatch();
     const totalMs =
@@ -669,9 +669,11 @@ export function OutdoorActivityPage() {
     };
 
     logOutdoorSession(session);
-    showToast(
-      `${activityLabel} saved · ${formatDistanceWithUnit(finalDistKm, isImperial)} in ${formatDurationHMS(finalSecs)}`
-    );
+    if (options?.showSavedToast) {
+      showToast(
+        `${activityLabel} saved · ${formatDistanceWithUnit(finalDistKm, isImperial)} in ${formatDurationHMS(finalSecs)}`
+      );
+    }
     resetSessionState();
     setJustFinishedSession(session);
     return session;
@@ -737,7 +739,12 @@ export function OutdoorActivityPage() {
         <OutdoorSummaryPage
           session={justFinishedSession}
           isImperial={isImperial}
+          justSaved
           onClose={() => setJustFinishedSession(null)}
+          onBackHome={() => {
+            setJustFinishedSession(null);
+            navigateTo(safeOutdoorReturnPage);
+          }}
           onShare={(session) => setShareSession(session)}
           onOpenTimeline={() => {
             setJustFinishedSession(null);
@@ -1166,7 +1173,7 @@ export function OutdoorActivityPage() {
                 onClick={() => {
                   const target = confirmLeaveTarget;
                   setConfirmLeaveTarget(null);
-                  handleFinish();
+                  handleFinish({ showSavedToast: true });
                   setJustFinishedSession(null);
                   navigateTo(target === 'history' ? 'outdoor-history' : safeOutdoorReturnPage);
                 }}

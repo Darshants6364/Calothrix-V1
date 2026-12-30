@@ -647,3 +647,131 @@ export function computeRecoveredTiming(
     accumulatedMs: draft.accumulatedMs,
   };
 }
+
+/**
+ * Parses common height string formats ("175 cm", "1.75 m", "5'9\"", "5 ft 9 in") into cm.
+ */
+export function parseHeightCm(raw?: string | null): number | null {
+  if (!raw) return null;
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return null;
+
+  const cmMatch = trimmed.match(/(\d+(?:\.\d+)?)\s*cm/);
+  if (cmMatch) {
+    const cm = Number(cmMatch[1]);
+    return cm >= 120 && cm <= 230 ? cm : null;
+  }
+
+  const ftInMatch = trimmed.match(/(\d+)\s*(?:'|ft)\s*(\d+(?:\.\d+)?)?/);
+  if (ftInMatch) {
+    const ft = Number(ftInMatch[1]);
+    const inches = ftInMatch[2] ? Number(ftInMatch[2]) : 0;
+    const cm = (ft * 12 + inches) * 2.54;
+    return cm >= 120 && cm <= 230 ? cm : null;
+  }
+
+  const mMatch = trimmed.match(/^(1\.\d+|2\.\d+)\s*m?$/);
+  if (mMatch) {
+    const cm = Number(mMatch[1]) * 100;
+    return cm >= 120 && cm <= 230 ? cm : null;
+  }
+
+  const bareNum = Number(trimmed);
+  if (Number.isFinite(bareNum) && bareNum >= 120 && bareNum <= 230) {
+    return bareNum;
+  }
+  return null;
+}
+
+/**
+ * Estimates steps for foot-based outdoor activities (walking, jogging, running)
+ * using biomechanics stride length scaled by user height and speed.
+ * Returns 0 for cycling since pedaling does not count walking/running steps.
+ */
+export function estimateStepsForSession(
+  session: {
+    type: OutdoorActivityType;
+    distanceKm: number;
+    avgSpeedKmh?: number;
+  },
+  heightCm?: number | null
+): number {
+  if (session.type === 'cycling') return 0;
+  if (!Number.isFinite(session.distanceKm) || session.distanceKm <= 0) return 0;
+
+  const safeHeightM =
+    heightCm && Number.isFinite(heightCm) && heightCm >= 120 && heightCm <= 230
+      ? heightCm / 100
+      : 1.72;
+  const speed = Math.max(0, session.avgSpeedKmh ?? 0);
+
+  let strideM: number;
+  if (session.type === 'walking') {
+    const base = safeHeightM * 0.415; // ~0.71m at 172cm
+    const speedFactor = speed > 0 ? Math.max(0.88, Math.min(1.14, 0.94 + (speed - 4.5) * 0.04)) : 1;
+    strideM = base * speedFactor;
+  } else if (session.type === 'jogging') {
+    const base = safeHeightM * 0.54; // ~0.93m at 172cm (~1,075 steps/km)
+    const speedFactor = speed > 0 ? Math.max(0.9, Math.min(1.15, 0.98 + (speed - 8.5) * 0.03)) : 1;
+    strideM = base * speedFactor;
+  } else {
+    // running
+    const base = safeHeightM * 0.59; // ~1.01m at 172cm (~990 steps/km)
+    const speedFactor = speed > 0 ? Math.max(0.9, Math.min(1.22, 0.96 + (speed - 10) * 0.035)) : 1;
+    strideM = base * speedFactor;
+  }
+
+  return Math.max(0, Math.round((session.distanceKm * 1000) / Math.max(0.45, strideM)));
+}
+
+/**
+ * Formats outdoor duration compactly for summary cards ("16 min", "<1 min", "1h 12m").
+ */
+export function formatOutdoorDurationCompact(totalSeconds: number): string {
+  const safe = Math.max(0, Math.round(totalSeconds));
+  if (safe === 0) return '0 min';
+  if (safe < 60) return '<1 min';
+  const totalMins = Math.round(safe / 60);
+  if (totalMins < 60) return `${totalMins} min`;
+  const hrs = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  return mins === 0 ? `${hrs}h` : `${hrs}h ${mins}m`;
+}
+
+/**
+ * Computes a dynamic display label for the day's outdoor activities
+ * (e.g., "Running", "Walking", "Walk & Run", "Cycling", or "Outdoor Activity").
+ */
+export function getDynamicOutdoorLabel(
+  sessions: Array<{ type: OutdoorActivityType; completedAtISO: string }>
+): { label: string; primaryType: OutdoorActivityType | null } {
+  if (sessions.length === 0) {
+    return { label: 'Outdoor Activity', primaryType: null };
+  }
+
+  const ordered = [...sessions].sort((a, b) => b.completedAtISO.localeCompare(a.completedAtISO));
+  const uniqueTypes: OutdoorActivityType[] = [];
+  for (const s of ordered) {
+    if (!uniqueTypes.includes(s.type)) uniqueTypes.push(s.type);
+  }
+
+  if (uniqueTypes.length === 1) {
+    return {
+      label: ACTIVITY_PROFILES[uniqueTypes[0]].label,
+      primaryType: uniqueTypes[0],
+    };
+  }
+
+  if (uniqueTypes.length === 2) {
+    return {
+      label: `${ACTIVITY_PROFILES[uniqueTypes[0]].shortLabel} & ${ACTIVITY_PROFILES[uniqueTypes[1]].shortLabel}`,
+      primaryType: uniqueTypes[0],
+    };
+  }
+
+  return {
+    label: `${ACTIVITY_PROFILES[uniqueTypes[0]].shortLabel} + ${uniqueTypes.length - 1} more`,
+    primaryType: uniqueTypes[0],
+  };
+}
+

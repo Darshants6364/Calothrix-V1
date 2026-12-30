@@ -16,7 +16,7 @@ export type AppPage =
 
 export type ProgressTab = 'overview' | 'calories' | 'macros' | 'workouts' | 'weight' | 'photos';
 export type NutritionTab = 'all' | 'protein' | 'carbs' | 'fat' | 'fibre';
-export type ActivityTab = 'volume' | 'time' | 'calories' | 'exercises';
+export type ActivityTab = 'volume' | 'time' | 'calories' | 'exercises' | 'outdoor';
 export type TimeframeRange = 'day' | 'week' | 'month';
 export type WeightRange = '1 Week' | '1 Month' | '3 Months' | '1 Year' | 'All';
 export type MealSlot = 'breakfast' | 'lunch' | 'snack' | 'dinner';

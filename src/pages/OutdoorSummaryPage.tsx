@@ -1,24 +1,25 @@
 import { useMemo } from 'react';
+import { motion } from 'motion/react';
 import {
   ArrowLeft,
+  Check,
+  ChevronRight,
   Flame,
-  Gauge,
   History,
-  Mountain,
-  Navigation,
+  Home,
   Share2,
-  Timer,
-  TrendingUp,
 } from 'lucide-react';
-import { useAndroidBackHandler } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { OutdoorActivitySession } from '../types/calothrix';
 import {
   ACTIVITY_PROFILES,
+  estimateStepsForSession,
   formatDistanceValue,
   formatDurationHMS,
   formatPace,
   formatSpeedValue,
   formatSpeedWithUnit,
+  parseHeightCm,
   projectRoutePointsToCanvas,
 } from '../utils/outdoorMetrics';
 import { OutdoorActivityIcon } from '../components/outdoor/OutdoorActivityIcon';
@@ -26,10 +27,17 @@ import { OutdoorActivityIcon } from '../components/outdoor/OutdoorActivityIcon';
 interface OutdoorSummaryPageProps {
   session: OutdoorActivitySession;
   isImperial: boolean;
+  justSaved?: boolean;
   onClose: () => void;
+  onBackHome: () => void;
   onShare: (session: OutdoorActivitySession) => void;
   onOpenTimeline?: () => void;
-  primaryActionLabel?: string;
+}
+
+interface FlowArrow {
+  x: number;
+  y: number;
+  angleDeg: number;
 }
 
 function getTimeOfDayTitle(iso: string, type: OutdoorActivitySession['type']): string {
@@ -77,7 +85,7 @@ function formatDateSubtitle(iso: string, fallbackDateISO: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return fallbackDateISO;
   const datePart = d.toLocaleDateString('en-US', {
-    weekday: 'short',
+    weekday: 'long',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -89,13 +97,47 @@ function formatDateSubtitle(iso: string, fallbackDateISO: string): string {
   return `${datePart} · ${timePart}`;
 }
 
+function computeFlowArrows(points: Array<[number, number]>): FlowArrow[] {
+  if (points.length < 2) return [];
+  const cumLen: number[] = [0];
+  let total = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    const dx = points[i][0] - points[i - 1][0];
+    const dy = points[i][1] - points[i - 1][1];
+    total += Math.hypot(dx, dy);
+    cumLen.push(total);
+  }
+  if (total < 75) return [];
+
+  const arrowCount = Math.min(4, Math.max(1, Math.floor(total / 95)));
+  const arrows: FlowArrow[] = [];
+  for (let k = 1; k <= arrowCount; k += 1) {
+    const target = (total * k) / (arrowCount + 1);
+    let segIdx = 1;
+    while (segIdx < cumLen.length - 1 && cumLen[segIdx] < target) {
+      segIdx += 1;
+    }
+    const prevLen = cumLen[segIdx - 1];
+    const segLen = Math.max(0.001, cumLen[segIdx] - prevLen);
+    const t = Math.max(0, Math.min(1, (target - prevLen) / segLen));
+    const p1 = points[segIdx - 1];
+    const p2 = points[segIdx];
+    const x = p1[0] + (p2[0] - p1[0]) * t;
+    const y = p1[1] + (p2[1] - p1[1]) * t;
+    const angleDeg = (Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) * 180) / Math.PI;
+    arrows.push({ x, y, angleDeg });
+  }
+  return arrows;
+}
+
 export function OutdoorSummaryPage({
   session,
   isImperial,
+  justSaved = false,
   onClose,
+  onBackHome,
   onShare,
   onOpenTimeline,
-  primaryActionLabel = 'Share Activity',
 }: OutdoorSummaryPageProps) {
   useAndroidBackHandler(true, () => {
     onClose();
@@ -118,12 +160,29 @@ export function OutdoorSummaryPage({
 
   const routeCanvas = useMemo(() => {
     if (!hasRoute) return null;
-    return projectRoutePointsToCanvas(session.routePoints!, 420, 280, 44);
+    return projectRoutePointsToCanvas(session.routePoints!, 480, 320, 56);
   }, [hasRoute, session.routePoints]);
 
   const routePathD = useMemo(() => {
     if (!routeCanvas || routeCanvas.length < 2) return '';
     return routeCanvas.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
+  }, [routeCanvas]);
+
+  const flowArrows = useMemo(
+    () => (routeCanvas ? computeFlowArrows(routeCanvas) : []),
+    [routeCanvas]
+  );
+
+  const routeCenter = useMemo(() => {
+    if (!routeCanvas || routeCanvas.length === 0) return { x: 240, y: 160 };
+    const sum = routeCanvas.reduce(
+      (acc, p) => ({ x: acc.x + p[0], y: acc.y + p[1] }),
+      { x: 0, y: 0 }
+    );
+    return {
+      x: sum.x / routeCanvas.length,
+      y: sum.y / routeCanvas.length,
+    };
   }, [routeCanvas]);
 
   const distValue = formatDistanceValue(session.distanceKm, isImperial);
@@ -135,12 +194,22 @@ export function OutdoorSummaryPage({
   const maxSpeedDisplay = formatSpeedValue(maxSpeedRaw, isImperial);
   const paceText = formatPace(session.avgSpeedKmh, isImperial);
 
-  const kcalPerUnit =
-    session.distanceKm >= 0.05
-      ? Math.round(
-          session.caloriesBurned /
-            (isImperial ? session.distanceKm * 0.621371 : session.distanceKm)
-        )
+  const { userProfile } = useCalothrix();
+  const estSteps = useMemo(
+    () => estimateStepsForSession(session, parseHeightCm(userProfile.height)),
+    [session, userProfile.height]
+  );
+
+  const hasEnoughDistanceForPace = session.distanceKm >= 0.05;
+  const kcalPerUnit = hasEnoughDistanceForPace
+    ? Math.round(
+        session.caloriesBurned /
+          (isImperial ? session.distanceKm * 0.621371 : session.distanceKm)
+      )
+    : null;
+  const kcalPerMin =
+    session.durationSeconds >= 30
+      ? Math.max(0, Math.round((session.caloriesBurned / (session.durationSeconds / 60)) * 10) / 10)
       : null;
 
   const avgToMaxRatio =
@@ -148,66 +217,92 @@ export function OutdoorSummaryPage({
       ? Math.max(8, Math.min(100, Math.round((session.avgSpeedKmh / maxSpeedRaw) * 100)))
       : 0;
 
+  const startPt = routeCanvas?.[0];
+  const endPt = routeCanvas?.[routeCanvas.length - 1];
+  const markersSeparated =
+    startPt && endPt ? Math.hypot(endPt[0] - startPt[0], endPt[1] - startPt[1]) >= 42 : false;
+
+  const modeCaption =
+    session.gpsMode === 'indoor'
+      ? 'Indoor session'
+      : hasRoute
+        ? 'GPS route recorded'
+        : 'Short session · No GPS track';
+
   return (
-    <div className="min-h-[100dvh] w-full bg-[#0B0E13] text-white flex flex-col overflow-x-clip">
-      {/* HERO ROUTE MAP / INDOOR HEADER */}
-      <div className="relative w-full h-[36dvh] min-h-[248px] max-h-[360px] bg-[#0F131A] overflow-hidden shrink-0">
-        {/* Dark stylized route canvas */}
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, ease: 'easeOut' }}
+      className="fixed inset-0 z-40 overflow-hidden bg-[#0B0E13] text-white flex flex-col"
+    >
+      <div className="flex-1 overflow-y-auto overflow-x-clip flex flex-col">
+      {/* FULL-BLEED ROUTE FLOW MAP HERO */}
+      <div className="relative w-full h-[38dvh] min-h-[260px] max-h-[390px] bg-[#0C1016] overflow-hidden shrink-0">
         <svg
-          viewBox="0 0 420 280"
+          viewBox="0 0 480 320"
           preserveAspectRatio="xMidYMid slice"
           className="absolute inset-0 w-full h-full block"
           role="img"
-          aria-label={hasRoute ? `${profile.label} GPS route` : `${profile.label} indoor session`}
+          aria-label={hasRoute ? `${profile.label} route flow map` : `${profile.label} session summary`}
         >
           <defs>
-            <radialGradient id="summaryGlow" cx="50%" cy="50%" r="55%">
+            <radialGradient id="summaryRouteAura" cx={routeCenter.x / 480} cy={routeCenter.y / 320} r="0.52">
               <stop offset="0%" stopColor={profile.accentColor} stopOpacity="0.22" />
+              <stop offset="65%" stopColor={profile.accentColor} stopOpacity="0.06" />
               <stop offset="100%" stopColor={profile.accentColor} stopOpacity="0" />
             </radialGradient>
-            <pattern id="summaryGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+            <radialGradient id="summaryIndoorGlow" cx="50%" cy="52%" r="48%">
+              <stop offset="0%" stopColor={profile.accentColor} stopOpacity="0.20" />
+              <stop offset="100%" stopColor={profile.accentColor} stopOpacity="0" />
+            </radialGradient>
+            <pattern id="summaryMapGrid" width="36" height="36" patternUnits="userSpaceOnUse">
               <path
-                d="M 32 0 L 0 0 0 32"
+                d="M 36 0 L 0 0 0 36"
                 fill="none"
-                stroke="#1E2633"
+                stroke="#1A222E"
                 strokeWidth="0.8"
-                opacity="0.7"
+                opacity="0.72"
               />
             </pattern>
           </defs>
 
-          <rect width="420" height="280" fill="#0D1117" />
-          <rect width="420" height="280" fill="url(#summaryGrid)" />
+          <rect width="480" height="320" fill="#0B0F15" />
+          <rect width="480" height="320" fill="url(#summaryMapGrid)" />
 
-          {hasRoute && routePathD ? (
+          {hasRoute && routePathD && startPt && endPt ? (
             <>
-              {/* Subtle ambient map blocks for Strava poster feel */}
-              <rect x="18" y="34" width="84" height="58" rx="10" fill="#131B24" />
-              <rect x="298" y="148" width="98" height="72" rx="12" fill="#13211B" opacity="0.8" />
-              <rect x="150" y="16" width="112" height="44" rx="10" fill="#131B24" />
+              {/* Subtle urban blocks & arterial roads */}
+              <rect x="20" y="38" width="96" height="66" rx="12" fill="#121A24" opacity="0.85" />
+              <rect x="332" y="168" width="118" height="84" rx="14" fill="#111F1B" opacity="0.85" />
+              <rect x="176" y="20" width="128" height="52" rx="10" fill="#121A24" opacity="0.7" />
+              <rect x="38" y="196" width="84" height="62" rx="12" fill="#121922" opacity="0.75" />
               <path
-                d="M -20 120 L 440 96 M -20 212 L 440 198 M 110 -20 L 122 300 M 280 -20 L 266 300"
-                stroke="#202938"
+                d="M -20 132 L 500 108 M -20 238 L 500 220 M 126 -20 L 142 340 M 322 -20 L 304 340"
+                stroke="#1D2634"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 fill="none"
               />
 
-              {/* Glow + dark casing + accent path */}
+              {/* Ambient glow behind route */}
+              <rect width="480" height="320" fill="url(#summaryRouteAura)" />
+
+              {/* Layered route flow: halo + dark casing + solid path */}
               <path
                 d={routePathD}
                 fill="none"
                 stroke={profile.accentColor}
-                strokeWidth="18"
+                strokeWidth="22"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                opacity="0.16"
+                opacity="0.14"
               />
               <path
                 d={routePathD}
                 fill="none"
                 stroke="#0B0E13"
-                strokeWidth="9"
+                strokeWidth="10"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -215,57 +310,97 @@ export function OutdoorSummaryPage({
                 d={routePathD}
                 fill="none"
                 stroke={profile.accentColor}
-                strokeWidth="4.5"
+                strokeWidth="4.75"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
+
+              {/* Directional flow chevrons along the route */}
+              {flowArrows.map((arrow, idx) => (
+                <g
+                  key={idx}
+                  transform={`translate(${arrow.x.toFixed(1)}, ${arrow.y.toFixed(1)}) rotate(${arrow.angleDeg.toFixed(1)})`}
+                >
+                  <path
+                    d="M -3.5 -3.5 L 2.5 0 L -3.5 3.5"
+                    fill="none"
+                    stroke="#0B0E13"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              ))}
 
               {/* Start Marker */}
-              <circle
-                cx={routeCanvas![0][0]}
-                cy={routeCanvas![0][1]}
-                r="6"
-                fill="#FFFFFF"
-                stroke="#0B0E13"
-                strokeWidth="2.5"
-              />
+              <circle cx={startPt[0]} cy={startPt[1]} r="6.5" fill="#FFFFFF" stroke="#0B0E13" strokeWidth="2.5" />
+              {markersSeparated && (
+                <text
+                  x={startPt[0]}
+                  y={startPt[1] < 24 ? startPt[1] + 20 : startPt[1] - 13}
+                  textAnchor="middle"
+                  fill="#E5E7EB"
+                  fontSize="9"
+                  fontWeight="700"
+                  letterSpacing="0.08em"
+                >
+                  START
+                </text>
+              )}
+
               {/* Finish Marker */}
+              <circle cx={endPt[0]} cy={endPt[1]} r="13" fill={profile.accentColor} opacity="0.26" />
               <circle
-                cx={routeCanvas![routeCanvas!.length - 1][0]}
-                cy={routeCanvas![routeCanvas!.length - 1][1]}
-                r="11"
-                fill={profile.accentColor}
-                opacity="0.28"
-              />
-              <circle
-                cx={routeCanvas![routeCanvas!.length - 1][0]}
-                cy={routeCanvas![routeCanvas!.length - 1][1]}
-                r="6.5"
+                cx={endPt[0]}
+                cy={endPt[1]}
+                r="7"
                 fill={profile.accentColor}
                 stroke="#0B0E13"
                 strokeWidth="2.5"
               />
+              {markersSeparated && (
+                <text
+                  x={endPt[0]}
+                  y={endPt[1] > 292 ? endPt[1] - 15 : endPt[1] + 22}
+                  textAnchor="middle"
+                  fill={profile.accentColor}
+                  fontSize="9"
+                  fontWeight="700"
+                  letterSpacing="0.08em"
+                >
+                  FINISH
+                </text>
+              )}
             </>
           ) : (
             <>
-              <circle cx="210" cy="138" r="110" fill="url(#summaryGlow)" />
+              <circle cx="240" cy="164" r="136" fill="url(#summaryIndoorGlow)" />
               <circle
-                cx="210"
-                cy="138"
-                r="72"
+                cx="240"
+                cy="164"
+                r="92"
                 fill="none"
                 stroke={profile.accentColor}
-                strokeOpacity="0.22"
-                strokeWidth="1.5"
+                strokeOpacity="0.14"
+                strokeWidth="1.2"
+              />
+              <circle
+                cx="240"
+                cy="164"
+                r="66"
+                fill="none"
+                stroke={profile.accentColor}
+                strokeOpacity="0.28"
+                strokeWidth="1.4"
                 strokeDasharray="4 6"
               />
               <circle
-                cx="210"
-                cy="138"
-                r="46"
+                cx="240"
+                cy="164"
+                r="44"
                 fill="#141820"
                 stroke={profile.accentColor}
-                strokeOpacity="0.55"
+                strokeOpacity="0.65"
                 strokeWidth="2"
               />
             </>
@@ -273,91 +408,106 @@ export function OutdoorSummaryPage({
         </svg>
 
         {!hasRoute && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pt-2 gap-3">
             <div
-              className="w-16 h-16 rounded-full flex items-center justify-center"
+              className="w-16 h-16 flex items-center justify-center"
               style={{ color: profile.accentColor }}
             >
-              <OutdoorActivityIcon type={session.type} className="w-9 h-9" strokeWidth={2.2} />
+              <OutdoorActivityIcon type={session.type} className="w-10 h-10" strokeWidth={2.2} />
             </div>
+            <span className="font-label text-xs font-medium text-[#9CA3AF] tracking-wide mt-7">
+              {modeCaption}
+            </span>
           </div>
         )}
 
-        {/* Seamless fade into dark page body */}
+        {/* Top & bottom gradient fades into the dark body */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#0B0E13]/80 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#0B0E13]/82 to-transparent"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0B0E13] via-[#0B0E13]/65 to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0B0E13] via-[#0B0E13]/70 to-transparent"
         />
 
-        {/* Floating Top Controls */}
-        <header className="relative z-10 max-w-2xl mx-auto px-4 sm:px-6 pt-[max(1rem,env(safe-area-inset-top))] flex items-center justify-between">
+        {/* Floating Top Navigation */}
+        <header className="relative z-10 w-full max-w-2xl mx-auto px-4 sm:px-6 pt-[max(1rem,env(safe-area-inset-top))] flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onClose}
             aria-label="Back"
-            className="w-10 h-10 rounded-full bg-[#141820]/88 backdrop-blur-md border border-white/12 text-white flex items-center justify-center shadow-lg hover:bg-[#1E2430] active:scale-95 transition-all"
+            className="w-11 h-11 rounded-full bg-[#141820]/88 backdrop-blur-md border border-white/12 text-white flex items-center justify-center hover:bg-[#1E2430] active:scale-95 transition-all shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <span className="rounded-full bg-[#141820]/85 backdrop-blur-md border border-white/12 px-3 py-1.5 font-label text-[11px] font-semibold uppercase tracking-wider text-white/90 inline-flex items-center gap-1.5">
-            <Navigation className="w-3 h-3" style={{ color: profile.accentColor }} aria-hidden="true" />
-            <span>{session.gpsMode === 'indoor' ? 'Indoor Mode' : hasRoute ? 'GPS Route' : 'Recorded'}</span>
-          </span>
+          {justSaved ? (
+            <span className="inline-flex items-center gap-1.5 font-label text-xs font-semibold text-white/90 tracking-wide">
+              <Check className="w-4 h-4" style={{ color: profile.accentColor }} aria-hidden="true" />
+              <span>Activity Saved</span>
+            </span>
+          ) : (
+            <span className="font-label text-xs font-semibold text-white/75 tracking-wide">
+              Activity Summary
+            </span>
+          )}
 
           <button
             type="button"
             onClick={() => onShare(session)}
             aria-label="Share activity"
-            className="w-10 h-10 rounded-full bg-[#141820]/88 backdrop-blur-md border border-white/12 text-white flex items-center justify-center shadow-lg hover:bg-[#1E2430] active:scale-95 transition-all"
+            className="w-11 h-11 rounded-full bg-[#141820]/88 backdrop-blur-md border border-white/12 text-white flex items-center justify-center hover:bg-[#1E2430] active:scale-95 transition-all shrink-0"
           >
             <Share2 className="w-[18px] h-[18px]" aria-hidden="true" />
           </button>
         </header>
       </div>
 
-      {/* MAIN CONTENT */}
-      <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 pt-1 pb-[max(7rem,calc(env(safe-area-inset-bottom)+6.25rem))] flex flex-col gap-5">
-        {/* Identity & Badges */}
-        <section className="flex flex-col gap-2">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-label text-xs font-bold text-[#121316]"
-              style={{ backgroundColor: profile.accentColor }}
-            >
-              <OutdoorActivityIcon type={session.type} className="w-3.5 h-3.5" strokeWidth={2.4} />
+      {/* MAIN OPEN EDITORIAL SUMMARY */}
+      <main className="flex-1 w-full max-w-2xl mx-auto px-5 sm:px-8 pt-2 pb-8 flex flex-col">
+        {/* Clean unboxed identity kicker + title */}
+        <section className="flex flex-col gap-1.5 pb-6 border-b border-white/10">
+          <div className="flex items-center gap-2 font-label text-xs font-semibold text-[#9CA3AF]">
+            <span className="inline-flex items-center gap-1.5" style={{ color: profile.accentColor }}>
+              <OutdoorActivityIcon type={session.type} className="w-4 h-4" strokeWidth={2.3} />
               <span>{profile.label}</span>
             </span>
-            <span className="inline-flex items-center rounded-full px-2.5 py-1 bg-[#181D26] border border-white/10 font-label text-[11px] font-semibold text-[#D1D5DB]">
-              {effortLabel}
+            <span aria-hidden="true" className="text-white/25">
+              ·
             </span>
+            <span>{effortLabel}</span>
+            {hasRoute && (
+              <>
+                <span aria-hidden="true" className="text-white/25">
+                  ·
+                </span>
+                <span>GPS Route</span>
+              </>
+            )}
           </div>
 
-          <h1 className="font-headline text-[28px] sm:text-[32px] leading-tight font-bold tracking-[-0.02em] text-white">
+          <h1 className="font-headline text-[30px] sm:text-[36px] leading-[1.12] font-bold tracking-[-0.025em] text-white">
             {title}
           </h1>
           <p className="font-body text-sm text-[#9CA3AF]">{dateSubtitle}</p>
         </section>
 
-        {/* Hero Stat Banner (Nike Run Club / Strava focal point) */}
+        {/* Primary Focal Metrics: Total Distance & Calories Burned */}
         <section
-          aria-label="Primary activity totals"
-          className="rounded-[24px] bg-[#141820] border border-white/10 p-5 grid grid-cols-2 gap-4"
+          aria-label="Primary workout totals"
+          className="grid grid-cols-2 gap-6 py-7 border-b border-white/10"
         >
-          <div className="flex flex-col gap-1 min-w-0">
-            <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
-              Total Distance
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <span className="font-label text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9CA3AF]">
+              Distance
             </span>
             <div className="flex items-baseline gap-1.5 min-w-0">
-              <span className="font-headline text-[40px] sm:text-[46px] leading-none font-bold tracking-[-0.03em] text-white tabular-nums">
+              <span className="font-headline text-[42px] sm:text-[52px] leading-none font-bold tracking-[-0.03em] text-white tabular-nums">
                 {distValue}
               </span>
               <span
-                className="font-headline text-lg font-bold"
+                className="font-headline text-lg sm:text-xl font-bold"
                 style={{ color: profile.accentColor }}
               >
                 {distUnit}
@@ -365,149 +515,169 @@ export function OutdoorSummaryPage({
             </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-1 pl-4 border-l border-white/10 min-w-0">
-            <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF] inline-flex items-center gap-1">
-              <Timer className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Duration</span>
+          <div className="flex flex-col gap-1.5 min-w-0 pl-6 border-l border-white/10">
+            <span className="font-label text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9CA3AF] inline-flex items-center gap-1.5">
+              <Flame className="w-3.5 h-3.5 text-[#FC7059]" aria-hidden="true" />
+              <span>Calories</span>
             </span>
-            <span className="font-mono text-[26px] sm:text-[30px] leading-tight font-bold text-white tabular-nums truncate">
-              {durationText}
-            </span>
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="font-headline text-[42px] sm:text-[52px] leading-none font-bold tracking-[-0.03em] text-[#FC7059] tabular-nums">
+                {session.caloriesBurned}
+              </span>
+              <span className="font-label text-sm sm:text-base font-semibold text-[#9CA3AF]">
+                kcal
+              </span>
+            </div>
           </div>
         </section>
 
-        {/* Detailed Telemetry Grid */}
-        <section aria-label="Activity metrics breakdown" className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-          <div className="rounded-2xl bg-[#141820] border border-white/8 p-3.5 flex flex-col gap-1">
-            <span className="font-label text-[11px] font-medium text-[#9CA3AF] inline-flex items-center gap-1">
-              <Gauge className="w-3.5 h-3.5 text-[#54BEF7]" aria-hidden="true" />
-              <span>Avg Speed</span>
-            </span>
-            <span className="font-mono text-lg font-bold text-[#54BEF7] tabular-nums">
-              {avgSpeedDisplay} <span className="text-xs font-semibold text-[#9CA3AF]">{speedUnit}</span>
+        {/* Secondary Performance Grid — hairline separated, no boxy cards */}
+        <section
+          aria-label="Workout breakdown"
+          className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-6 py-7 border-b border-white/10"
+        >
+          <div className="flex flex-col gap-1 min-w-0">
+            <span className="font-label text-[11px] font-medium text-[#9CA3AF]">Duration</span>
+            <span className="font-mono text-xl font-bold text-white tabular-nums truncate">
+              {durationText}
             </span>
           </div>
 
-          <div className="rounded-2xl bg-[#141820] border border-white/8 p-3.5 flex flex-col gap-1">
-            <span className="font-label text-[11px] font-medium text-[#9CA3AF] inline-flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5" style={{ color: profile.accentColor }} aria-hidden="true" />
-              <span>{isCycling ? 'Max Speed' : 'Avg Pace'}</span>
+          <div className="flex flex-col gap-1 min-w-0">
+            <span className="font-label text-[11px] font-medium text-[#9CA3AF]">Avg Speed</span>
+            <span className="font-mono text-xl font-bold text-[#54BEF7] tabular-nums truncate">
+              {avgSpeedDisplay}{' '}
+              <span className="text-xs font-semibold text-[#9CA3AF]">{speedUnit}</span>
             </span>
-            <span className="font-mono text-lg font-bold text-white tabular-nums">
+          </div>
+
+          <div className="flex flex-col gap-1 min-w-0">
+            <span className="font-label text-[11px] font-medium text-[#9CA3AF]">
+              {isCycling ? 'Max Speed' : 'Avg Pace'}
+            </span>
+            <span className="font-mono text-xl font-bold text-white tabular-nums truncate">
               {isCycling ? (
                 <>
                   {maxSpeedDisplay}{' '}
                   <span className="text-xs font-semibold text-[#9CA3AF]">{speedUnit}</span>
                 </>
-              ) : (
+              ) : hasEnoughDistanceForPace ? (
                 paceText
+              ) : (
+                `-- /${distUnit}`
               )}
             </span>
           </div>
 
-          <div className="rounded-2xl bg-[#141820] border border-white/8 p-3.5 flex flex-col gap-1">
-            <span className="font-label text-[11px] font-medium text-[#9CA3AF] inline-flex items-center gap-1">
-              <Flame className="w-3.5 h-3.5 text-[#FC7059]" aria-hidden="true" />
-              <span>Calories</span>
-            </span>
-            <span className="font-mono text-lg font-bold text-[#FC7059] tabular-nums">
-              {session.caloriesBurned} <span className="text-xs font-semibold text-[#9CA3AF]">kcal</span>
-            </span>
-          </div>
-
-          <div className="rounded-2xl bg-[#141820] border border-white/8 p-3.5 flex flex-col gap-1">
+          <div className="flex flex-col gap-1 min-w-0">
             <span className="font-label text-[11px] font-medium text-[#9CA3AF]">
               {isCycling ? 'Avg Pace' : 'Max Speed'}
             </span>
-            <span className="font-mono text-base font-bold text-white tabular-nums">
-              {isCycling ? paceText : formatSpeedWithUnit(maxSpeedRaw, isImperial)}
+            <span className="font-mono text-lg font-semibold text-white/95 tabular-nums truncate">
+              {isCycling
+                ? hasEnoughDistanceForPace
+                  ? paceText
+                  : `-- /${distUnit}`
+                : formatSpeedWithUnit(maxSpeedRaw, isImperial)}
             </span>
           </div>
 
-          <div className="rounded-2xl bg-[#141820] border border-white/8 p-3.5 flex flex-col gap-1">
-            <span className="font-label text-[11px] font-medium text-[#9CA3AF] inline-flex items-center gap-1">
-              <Mountain className="w-3.5 h-3.5 text-[#C2E846]" aria-hidden="true" />
-              <span>Elevation Gain</span>
-            </span>
-            <span className="font-mono text-base font-bold text-white tabular-nums">
-              {(session.elevationGainM ?? 0) >= 1 ? `+${session.elevationGainM} m` : 'Flat · 0 m'}
-            </span>
-          </div>
-
-          <div className="rounded-2xl bg-[#141820] border border-white/8 p-3.5 flex flex-col gap-1">
+          <div className="flex flex-col gap-1 min-w-0">
             <span className="font-label text-[11px] font-medium text-[#9CA3AF]">
-              Energy / {distUnit}
+              Elevation Gain
             </span>
-            <span className="font-mono text-base font-bold text-white tabular-nums">
-              {kcalPerUnit !== null ? `${kcalPerUnit} kcal` : '--'}
+            <span className="font-mono text-lg font-semibold text-white/95 tabular-nums truncate">
+              {(session.elevationGainM ?? 0) >= 1 ? `+${session.elevationGainM} m` : '0 m'}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-1 min-w-0">
+            <span className="font-label text-[11px] font-medium text-[#9CA3AF]">
+              {!isCycling
+                ? 'Est. Steps'
+                : kcalPerUnit !== null
+                  ? `Energy / ${distUnit}`
+                  : 'Burn Rate'}
+            </span>
+            <span className="font-mono text-lg font-semibold text-white/95 tabular-nums truncate">
+              {!isCycling
+                ? estSteps.toLocaleString()
+                : kcalPerUnit !== null
+                  ? `${kcalPerUnit} kcal`
+                  : kcalPerMin !== null
+                    ? `${kcalPerMin} kcal/min`
+                    : '--'}
             </span>
           </div>
         </section>
 
-        {/* Speed Consistency Visual Insight */}
-        <section className="rounded-2xl bg-[#141820] border border-white/8 p-4 flex flex-col gap-3">
+        {/* Pace Consistency & Quick Timeline Link */}
+        <section className="py-6 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-headline text-sm font-bold text-white">Pace Consistency</span>
-            <span className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
-              {avgToMaxRatio > 0 ? `Avg ${avgToMaxRatio}% of peak` : 'Recorded'}
+            <h2 className="font-headline text-sm font-bold text-white">Pace Consistency</h2>
+            <span className="font-mono text-xs text-[#9CA3AF] tabular-nums">
+              {avgToMaxRatio > 0 ? `${avgToMaxRatio}% of peak speed` : 'Completed'}
             </span>
           </div>
 
-          <div className="h-2.5 w-full rounded-full bg-[#0B0E13] overflow-hidden border border-white/5">
+          <div className="h-2.5 w-full rounded-full bg-[#191F2B] overflow-hidden">
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{
-                width: `${Math.max(6, avgToMaxRatio)}%`,
+                width: `${Math.max(avgToMaxRatio > 0 ? 8 : 0, avgToMaxRatio)}%`,
                 backgroundColor: profile.accentColor,
               }}
             />
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-mono text-[#9CA3AF] tabular-nums">
+          <div className="flex items-center justify-between font-mono text-xs text-[#9CA3AF] tabular-nums">
             <span>Avg {formatSpeedWithUnit(session.avgSpeedKmh, isImperial)}</span>
             <span>Peak {formatSpeedWithUnit(maxSpeedRaw, isImperial)}</span>
           </div>
 
-          <p className="font-body text-xs text-[#9CA3AF] leading-relaxed pt-1 border-t border-white/8">
-            Calorie burn is estimated from your logged weight, live speed profile, and elevation
-            gain using standard metabolic equations.
+          <p className="font-body text-xs text-[#9CA3AF] leading-relaxed pt-1">
+            Calories burned are calculated using your body weight, recorded speed profile, and
+            elevation climb.
           </p>
-        </section>
-      </main>
 
-      {/* STICKY BOTTOM ACTION BAR */}
-      <footer className="fixed inset-x-0 bottom-0 z-20 bg-[#0B0E13]/92 backdrop-blur-xl border-t border-white/10 px-4 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="max-w-2xl mx-auto flex items-center gap-2.5">
           {onOpenTimeline && (
             <button
               type="button"
               onClick={onOpenTimeline}
-              className="min-h-[52px] px-4 rounded-full bg-[#191E28] border border-white/12 text-white font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#232A38] active:scale-[0.98] transition-all shrink-0"
+              className="self-start mt-1 min-h-[44px] inline-flex items-center gap-2 font-label text-sm font-semibold text-white/85 hover:text-white transition-colors"
             >
-              <History className="w-4 h-4" aria-hidden="true" />
-              <span>Timeline</span>
+              <History className="w-4 h-4 text-[#9CA3AF]" aria-hidden="true" />
+              <span>View all activities</span>
+              <ChevronRight className="w-4 h-4 text-[#9CA3AF]" aria-hidden="true" />
             </button>
           )}
+        </section>
+      </main>
+      </div>
+
+      {/* PINNED BOTTOM BAR: BACK HOME & SHARE */}
+      <footer className="shrink-0 bg-[#0B0E13]/94 backdrop-blur-xl border-t border-white/10 px-4 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="max-w-2xl mx-auto grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="min-h-[54px] px-5 rounded-full bg-[#1B212C] border border-white/12 text-white font-headline text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-[#252D3C] active:scale-[0.98] transition-all"
+          >
+            <Home className="w-[18px] h-[18px]" aria-hidden="true" />
+            <span>Back Home</span>
+          </button>
 
           <button
             type="button"
             onClick={() => onShare(session)}
             style={{ backgroundColor: profile.accentColor }}
-            className="flex-1 min-h-[52px] px-5 rounded-full text-[#121316] font-headline text-sm font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-lg hover:brightness-95 active:scale-[0.98] transition-all"
+            className="min-h-[54px] px-5 rounded-full text-[#121316] font-headline text-sm font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-lg hover:brightness-95 active:scale-[0.98] transition-all"
           >
-            <Share2 className="w-4 h-4" aria-hidden="true" />
-            <span>{primaryActionLabel}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[52px] px-5 rounded-full bg-white text-[#121316] font-label text-sm font-bold hover:bg-white/90 active:scale-[0.98] transition-all shrink-0"
-          >
-            Done
+            <Share2 className="w-[18px] h-[18px]" aria-hidden="true" />
+            <span>Share</span>
           </button>
         </div>
       </footer>
-    </div>
+    </motion.div>
   );
 }

@@ -125,6 +125,10 @@ export function OutdoorHistoryPage() {
           session={selectedSession}
           isImperial={isImperial}
           onClose={() => setSelectedSession(null)}
+          onBackHome={() => {
+            setSelectedSession(null);
+            navigateTo('today');
+          }}
           onShare={(session) => setShareSession(session)}
         />
         {shareSession && (
@@ -235,7 +239,7 @@ export function OutdoorHistoryPage() {
             <section className="flex-1 flex flex-col items-center justify-center text-center py-12 px-4 gap-3">
               <div className="w-14 h-14 rounded-full bg-[#191B1F] border border-[#2C3038] flex items-center justify-center">
                 <OutdoorActivityIcon
-                  type={filter === 'all' ? 'running' : filter}
+                  type={filter === 'all' ? 'walking' : filter}
                   className="w-7 h-7 text-[#C2E846]"
                   strokeWidth={2.1}
                 />
