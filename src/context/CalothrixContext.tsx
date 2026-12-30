@@ -2467,14 +2467,35 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       const { data, error } = await backend().rpc('calothrix_connect', { code });
       if (error) throw error;
       const targetUserId = userId || store.userProfile?.email?.trim().toLowerCase() || 'member-local';
+      const payload =
+        data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
+      const payloadCoachId =
+        typeof payload?.coach_id === 'string' ? payload.coach_id : '';
+      if (!payloadCoachId) {
+        setNetworkVersion((v) => v + 1);
+        showToast('Trainer invite processed');
+        return true;
+      }
       const { status, coachName } = recordConnectRpcRequest(data, targetUserId);
+      if (
+        supabase &&
+        isUuid(payloadCoachId) &&
+        isUuid(targetUserId) &&
+        status !== 'already_connected'
+      ) {
+        void supabase
+          .from('calothrix_coaching_inquiries')
+          .update({ client_removed_at: null })
+          .eq('coach_id', payloadCoachId)
+          .eq('user_id', targetUserId);
+      }
       if (status === 'already_connected') {
         setNetworkVersion((v) => v + 1);
         showToast(`Already connected to ${coachName}`);
       } else if (isPendingUserApprovalStatus(status)) {
         showToast(`${coachName} accepted your request — tap Approve to connect`);
       } else {
-        showToast(`Request sent to ${coachName} — waiting for trainer acceptance`);
+        showToast(`Invite sent to ${coachName}`);
       }
       return true;
     } catch (error) { showToast(errorText(error)); return false; }
@@ -2498,14 +2519,13 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
             ? null
             : prev.workoutPlan,
       }));
-      if (userId) {
-        const displayName = store.userProfile?.name?.trim() || 'Client';
-        await resetInquiryStatusOnDisconnect(userId, prevCoachId, {
-          userName: displayName,
-          userInitials: getInitialsFromName(displayName),
-          avatarUrl: store.userProfile?.avatarUrl || undefined,
-        });
-      }
+      const targetUid = userId || store.userProfile?.email?.trim().toLowerCase() || 'member-local';
+      const displayName = store.userProfile?.name?.trim() || 'Client';
+      await resetInquiryStatusOnDisconnect(targetUid, prevCoachId, {
+        userName: displayName,
+        userInitials: getInitialsFromName(displayName),
+        avatarUrl: store.userProfile?.avatarUrl || undefined,
+      });
       setNetworkVersion((v) => v + 1);
       showToast('Disconnected from trainer');
       return true;

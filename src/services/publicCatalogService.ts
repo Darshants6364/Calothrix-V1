@@ -159,6 +159,11 @@ function rowToInquiry(row: Record<string, unknown>): PublicCoachingInquiry {
     rawStatus === 'invited'
       ? rawStatus
       : 'open';
+  const normalizedStatus = status;
+  const isActiveOrPending =
+    normalizedStatus === 'pending_coach' ||
+    isPendingUserApprovalStatus(normalizedStatus) ||
+    normalizedStatus === 'connected';
   return {
     id: String(row.id ?? ''),
     coachId: String(row.coach_id ?? ''),
@@ -170,8 +175,11 @@ function rowToInquiry(row: Record<string, unknown>): PublicCoachingInquiry {
     recipeName: row.recipe_name ? String(row.recipe_name) : undefined,
     goalSummary: row.goal_summary ? String(row.goal_summary) : undefined,
     source: row.source === 'invite_code' ? 'invite_code' : 'inquiry',
-    status,
-    clientRemovedAt: row.client_removed_at ? String(row.client_removed_at) : undefined,
+    status: normalizedStatus,
+    clientRemovedAt:
+      !isActiveOrPending && row.client_removed_at
+        ? String(row.client_removed_at)
+        : undefined,
     updatedAtISO: String(row.updated_at ?? new Date().toISOString()),
     messages: Array.isArray(row.messages) ? (row.messages as PublicInquiryMessage[]) : [],
   };
@@ -516,16 +524,24 @@ export function upsertLocalCoachingInquiry(inquiry: PublicCoachingInquiry): void
   const existing = all.find(
     (item) => item.coachId === inquiry.coachId && item.userId === inquiry.userId
   );
+  const isActiveOrPending =
+    inquiry.status === 'pending_coach' ||
+    isPendingUserApprovalStatus(inquiry.status) ||
+    inquiry.status === 'connected';
   const merged: PublicCoachingInquiry = existing
     ? {
         ...existing,
         ...inquiry,
+        clientRemovedAt: isActiveOrPending ? undefined : inquiry.clientRemovedAt,
         messages:
           inquiry.messages.length >= existing.messages.length
             ? inquiry.messages
             : existing.messages,
       }
-    : inquiry;
+    : {
+        ...inquiry,
+        clientRemovedAt: isActiveOrPending ? undefined : inquiry.clientRemovedAt,
+      };
   const localAll = all.filter(
     (item) => !(item.coachId === inquiry.coachId && item.userId === inquiry.userId)
   );
@@ -1182,14 +1198,13 @@ export async function resetInquiryStatusOnDisconnect(
         p_coach_id: coachId,
       });
       if (error && isMissingFunctionError(error)) {
-        const { data: existingRow } = await supabase
+        const { data: existingRows } = await supabase
           .from('calothrix_coaching_inquiries')
           .select('id, source, messages')
           .eq('user_id', userId)
           .eq('coach_id', coachId)
-          .neq('status', 'closed')
-          .maybeSingle();
-        if (existingRow) {
+          .neq('status', 'closed');
+        for (const existingRow of existingRows ?? []) {
           const shouldClose =
             existingRow.source === 'invite_code' ||
             !Array.isArray(existingRow.messages) ||
@@ -1210,6 +1225,7 @@ export async function resetInquiryStatusOnDisconnect(
 }
 
 const INBOX_READ_PREFIX = 'calothrix_user_inbox_read_v1_';
+const COACH_INBOX_READ_PREFIX = 'calothrix_coach_inbox_read_v1_';
 
 export function getInboxReadMap(userId: string): Record<string, string> {
   if (!userId) return {};
@@ -1250,4 +1266,44 @@ export function isActiveCoachChatUnread(
   if (!coachId || !latestCoachMessageISO) return false;
   const lastRead = readMap[coachId] || '';
   return latestCoachMessageISO > lastRead;
+}
+
+export function getCoachInboxReadMap(coachId: string): Record<string, string> {
+  if (!coachId) return {};
+  return readJson<Record<string, string>>(`${COACH_INBOX_READ_PREFIX}${coachId}`, {});
+}
+
+export function markCoachInboxThreadRead(
+  coachId: string,
+  peerId: string,
+  atISO?: string
+): void {
+  if (!coachId || !peerId) return;
+  const map = getCoachInboxReadMap(coachId);
+  const targetISO = atISO || new Date().toISOString();
+  const prev = map[peerId] || '';
+  if (targetISO > prev) {
+    map[peerId] = targetISO;
+    writeJson(`${COACH_INBOX_READ_PREFIX}${coachId}`, map);
+  }
+}
+
+export function isCoachInquiryUnread(
+  inquiry: PublicCoachingInquiry,
+  readMap: Record<string, string>
+): boolean {
+  const lastMsg = inquiry.messages[inquiry.messages.length - 1];
+  if (!lastMsg || lastMsg.senderRole !== 'user') return false;
+  const lastRead = readMap[inquiry.userId] || '';
+  return lastMsg.createdAtISO > lastRead;
+}
+
+export function isCoachClientChatUnread(
+  clientId: string,
+  latestClientMessageISO: string | null,
+  readMap: Record<string, string>
+): boolean {
+  if (!clientId || !latestClientMessageISO) return false;
+  const lastRead = readMap[clientId] || '';
+  return latestClientMessageISO > lastRead;
 }

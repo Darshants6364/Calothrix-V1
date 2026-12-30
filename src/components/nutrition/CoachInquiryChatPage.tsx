@@ -155,7 +155,9 @@ export function CoachInquiryChatPage({
       : [
           'Happy to help! Tell me a bit about your goal and schedule.',
           'Yes, I have spots open for online coaching. What are you aiming for?',
-          'Let me accept your request so we can get started.',
+          inquiry?.source === 'invite_code' && inquiry?.status === 'pending_coach'
+            ? 'Let me accept your request so we can get started.'
+            : 'Let me know if you have any questions about this recipe!',
         ];
 
   const earlierMessages = groupedMessages.filter((m) => m.dayGroup === 'Earlier');

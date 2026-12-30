@@ -732,10 +732,7 @@ export function TodayPage() {
           <ConnectTrainerView
             onBack={() => setTodayTrainerOpen(false)}
             onSkip={() => setTodayTrainerOpen(false)}
-            onConnect={async (code) => {
-              if (!(await connectTrainer(code))) return;
-              setTodayTrainerOpen(false);
-            }}
+            onConnect={(code) => connectTrainer(code)}
           />
         </div>
       </div>

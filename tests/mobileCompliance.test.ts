@@ -392,12 +392,14 @@ test('Food Search Messages Inbox, unlimited multi-coach inquiries, and app-open 
   assert.match(coachProfileCode, /approveTrainer/);
 
   assert.match(connectCode, /Send Request/);
+  assert.match(connectCode, /Invite sent to/);
 
   assert.match(catalogSvcCode, /calothrix_approve_coach/);
   assert.match(catalogSvcCode, /calothrix_decline_user_invite/);
   assert.match(catalogSvcCode, /calothrix_disconnect_coach/);
   assert.match(catalogSvcCode, /acknowledgeCoachDisconnectNotice/);
   assert.match(catalogSvcCode, /isInquiryUnread/);
+  assert.match(catalogSvcCode, /isCoachInquiryUnread/);
   assert.match(contextCode, /approveTrainer/);
   assert.match(contextCode, /declineTrainerInvite/);
   assert.ok(
@@ -407,12 +409,14 @@ test('Food Search Messages Inbox, unlimited multi-coach inquiries, and app-open 
   assert.match(coachDashCode, /waiting for their approval/i);
   assert.match(
     coachDashCode,
-    /inq\.source === 'invite_code' &&\s*!inq\.clientRemovedAt &&\s*\(inq\.status === 'pending_coach' \|\| isPendingUserApprovalStatus\(inq\.status\)\)/
+    /inq\.source === 'invite_code' &&\s*\(inq\.status === 'pending_coach' \|\| isPendingUserApprovalStatus\(inq\.status\)\)/
   );
+  assert.match(coachDashCode, /<CoachMessagesInboxView/);
+  assert.match(coachDashCode, /New Messages/);
   assert.match(contextCode, /await resetInquiryStatusOnDisconnect\(/);
   assert.match(contextCode, /clearUserInquiriesCache\(/);
   assert.match(coachDashCode, /<CoachClientRemovedModal/);
-  assert.match(removedModalCode, /Client removed/);
+  assert.match(removedModalCode, /Client exited/);
   assert.match(removedModalCode, /useAndroidBackHandler/);
 
   assert.match(mutualSql, /'pending_coach'/);
@@ -437,6 +441,7 @@ test('Food Search Messages Inbox, unlimited multi-coach inquiries, and app-open 
     inquiryChatCode,
     coachProfileCode,
     connectCode,
+    readProjectFile('src/components/coach/CoachMessagesInboxView.tsx'),
   ]) {
     assert.ok(!code.includes('window.confirm') && !code.includes('window.alert') && !code.includes('window.open'));
     assert.ok(!code.includes('100vh') && !code.includes('h-screen'));

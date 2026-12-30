@@ -152,10 +152,7 @@ export function WorkoutPage() {
           <ConnectTrainerView
             onBack={() => setWorkoutSubView('setup')}
             onSkip={() => setWorkoutSubView('setup')}
-            onConnect={async (code) => {
-              if (!(await connectTrainer(code))) return;
-              setWorkoutSubView('setup');
-            }}
+            onConnect={(code) => connectTrainer(code)}
           />
         </div>
       </div>

@@ -149,10 +149,7 @@ export function ProfilePage() {
           <ConnectTrainerView
             onBack={() => setActiveSubView(null)}
             onSkip={() => setActiveSubView(null)}
-            onConnect={async (code) => {
-              if (!(await connectTrainer(code))) return;
-              setActiveSubView(null);
-            }}
+            onConnect={(code) => connectTrainer(code)}
           />
         </div>
       </div>

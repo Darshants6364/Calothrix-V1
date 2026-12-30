@@ -238,6 +238,57 @@ begin
 end;
 $$;
 
+-- Ensure accepting a request also clears any prior client_removed_at marker
+create or replace function public.calothrix_accept_inquiry(p_inquiry_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  inq public.calothrix_coaching_inquiries%rowtype;
+begin
+  select * into inq from public.calothrix_coaching_inquiries where id = p_inquiry_id;
+  if not found then
+    raise exception 'Coaching request not found';
+  end if;
+  if inq.coach_id <> auth.uid() then
+    raise exception 'Only the target coach can accept this request';
+  end if;
+  if not exists (
+    select 1
+    from public.calothrix_user_roles r
+    join public.calothrix_accounts a on a.user_id = r.user_id
+    where r.user_id = auth.uid()
+      and r.role = 'coach'
+      and a.trainer_status = 'approved'
+  ) then
+    raise exception 'Approved trainer account required';
+  end if;
+
+  if exists (
+    select 1
+    from public.calothrix_links l
+    where l.client_id = inq.user_id
+      and l.coach_id = inq.coach_id
+  ) then
+    update public.calothrix_coaching_inquiries
+    set status = 'connected', client_removed_at = null, updated_at = now()
+    where id = p_inquiry_id;
+    return 'connected';
+  end if;
+
+  update public.calothrix_coaching_inquiries
+  set status = 'pending_user', client_removed_at = null, updated_at = now()
+  where id = p_inquiry_id;
+
+  return 'pending_user';
+end;
+$$;
+
+revoke all on function public.calothrix_accept_inquiry(uuid) from public, anon;
+grant execute on function public.calothrix_accept_inquiry(uuid) to authenticated;
+
 -- Called when a connected member disconnects/exits from their coach
 create or replace function public.calothrix_disconnect_coach(p_coach_id uuid)
 returns void

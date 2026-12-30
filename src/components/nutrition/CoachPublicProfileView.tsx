@@ -473,9 +473,7 @@ export function CoachPublicProfileView({
             ? 'Message active coach'
             : isPendingUserApprovalStatus(inquiry?.status)
             ? 'Accept invite'
-            : inquiry && inquiry.messages.length > 0
-            ? 'Message coach'
-            : 'Message & request coaching'}
+            : 'Message coach'}
         </button>
         <p className="font-label text-[11px] text-on-surface-variant text-center">
           {isConnectedToThisCoach

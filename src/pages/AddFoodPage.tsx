@@ -1329,10 +1329,7 @@ export function AddFoodPage() {
           <ConnectTrainerView
             onBack={() => setSubView('add-food')}
             onSkip={closeMealLogger}
-            onConnect={async (code) => {
-              if (!(await connectTrainer(code))) return;
-              setSubView('add-food');
-            }}
+            onConnect={(code) => connectTrainer(code)}
           />
         ) : subView === 'food-detail' && selectedFoodDetail ? (
           <>

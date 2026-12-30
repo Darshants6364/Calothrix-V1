@@ -82,10 +82,10 @@ export function CoachClientRemovedModal({
                   id="coach-client-removed-title"
                   className="font-headline text-[20px] leading-[26px] font-bold text-on-surface text-balance"
                 >
-                  Client removed
+                  Client exited
                 </h2>
                 <p className="font-body text-sm leading-5 text-on-surface-variant text-pretty">
-                  {displayName} exited and removed you as their trainer. They have been removed from your active client list.
+                  {displayName} exited and disconnected as your client. They have been removed from your active client list.
                 </p>
               </div>
             </div>

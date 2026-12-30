@@ -34,6 +34,7 @@ import {
 import { CoachCreateWorkoutView } from '../components/coach/CoachCreateWorkoutView';
 import { CoachEmptyState } from '../components/coach/CoachEmptyState';
 import { CoachInviteClientsView } from '../components/coach/CoachInviteClientsView';
+import { CoachMessagesInboxView } from '../components/coach/CoachMessagesInboxView';
 import { CoachPlanBuilderPage } from '../components/coach/CoachPlanBuilderPage';
 import { CoachPlanDetailView } from '../components/coach/CoachPlanDetailView';
 import {
@@ -52,10 +53,14 @@ import {
   PUBLIC_CATALOG_EVENT,
   acceptCoachingInquiry,
   acknowledgeCoachDisconnectNotice,
+  getCoachInboxReadMap,
   getInitialsFromName,
+  isCoachClientChatUnread,
+  isCoachInquiryUnread,
   isPendingUserApprovalStatus,
   listCoachDisconnectNotices,
   listCoachingInquiries,
+  markCoachInboxThreadRead,
   parseYearsFromExperience,
   publishPublicCoachRecipe,
   sendCoachingInquiryMessage,
@@ -304,11 +309,14 @@ export function CoachDashboardPage() {
   const [quickSheetOpen, setQuickSheetOpen] = useState(false);
   const [invitePageOpen, setInvitePageOpen] = useState(false);
   const [inviteStartInQr, setInviteStartInQr] = useState(false);
+  const [messagesInboxOpen, setMessagesInboxOpen] = useState(false);
+  const [coachReadMap, setCoachReadMap] = useState<Record<string, string>>({});
   const [inquiries, setInquiries] = useState<PublicCoachingInquiry[]>([]);
   const [activeInquiry, setActiveInquiry] = useState<PublicCoachingInquiry | null>(null);
 
   const hasCoachBackTarget =
     Boolean(activeInquiry) ||
+    messagesInboxOpen ||
     quickSheetOpen ||
     invitePageOpen ||
     Boolean(planBuilderMode) ||
@@ -323,6 +331,10 @@ export function CoachDashboardPage() {
     if (!hasCoachBackTarget) return false;
     if (activeInquiry) {
       setActiveInquiry(null);
+      return true;
+    }
+    if (messagesInboxOpen) {
+      setMessagesInboxOpen(false);
       return true;
     }
     if (quickSheetOpen) {
@@ -734,6 +746,7 @@ export function CoachDashboardPage() {
   useEffect(() => {
     let active = true;
     const load = async () => {
+      setCoachReadMap(getCoachInboxReadMap(effectiveCoachId));
       const list = await listCoachingInquiries(effectiveCoachId, 'coach');
       if (!active) return;
       setInquiries(list);
@@ -827,7 +840,13 @@ export function CoachDashboardPage() {
     }
 
     for (const inq of inquiries) {
-      if (inq.clientRemovedAt && inq.status !== 'connected' && !activeIds.has(inq.userId)) {
+      if (
+        inq.clientRemovedAt &&
+        inq.status !== 'connected' &&
+        inq.status !== 'pending_coach' &&
+        !isPendingUserApprovalStatus(inq.status) &&
+        !activeIds.has(inq.userId)
+      ) {
         candidates.push({
           coachId: effectiveCoachId,
           userId: inq.userId,
@@ -1040,25 +1059,78 @@ export function CoachDashboardPage() {
     }
   };
 
+  const handleOpenInquiryChat = (inq: PublicCoachingInquiry) => {
+    const lastMsgISO = inq.messages[inq.messages.length - 1]?.createdAtISO;
+    const markAt =
+      lastMsgISO && lastMsgISO > inq.updatedAtISO ? lastMsgISO : inq.updatedAtISO;
+    markCoachInboxThreadRead(effectiveCoachId, inq.userId, markAt);
+    setCoachReadMap(getCoachInboxReadMap(effectiveCoachId));
+    setActiveInquiry(inq);
+  };
+
+  const handleOpenClientMessages = (clientId: string, latestISO?: string) => {
+    markCoachInboxThreadRead(
+      effectiveCoachId,
+      clientId,
+      latestISO || new Date().toISOString()
+    );
+    setCoachReadMap(getCoachInboxReadMap(effectiveCoachId));
+    setMessagesInboxOpen(false);
+    handleOpenClient(clientId, 'messages');
+  };
+
   const pendingRequests = workspace.clientRequests ?? [];
   const inviteCodeRequests = inquiries.filter(
     (inq) =>
       inq.source === 'invite_code' &&
-      !inq.clientRemovedAt &&
       (inq.status === 'pending_coach' || isPendingUserApprovalStatus(inq.status))
   );
-  const visibleInquiries = inquiries.filter(
-    (inq) => inq.source !== 'invite_code' && inq.status !== 'closed'
+  const connectedClientIdSet = useMemo(
+    () => new Set(allClients.flatMap((c) => [c.id, c.id.replace(/^c-inq-/, '')])),
+    [allClients]
   );
+  const memberMessageInquiries = inquiries.filter(
+    (inq) =>
+      inq.status !== 'closed' &&
+      !connectedClientIdSet.has(inq.userId) &&
+      (inq.source !== 'invite_code' || inq.messages.length > 0)
+  );
+  const unreadInquiryMessages = memberMessageInquiries.filter((inq) =>
+    isCoachInquiryUnread(inq, coachReadMap)
+  );
+  const unreadClientMessageAlerts = useMemo(() => {
+    return allClients
+      .map((client) => {
+        const incomingRows = cloudMessages.filter(
+          (m) => m.client_id === client.id && m.sender_id !== effectiveCoachId
+        );
+        const latestIncoming = incomingRows[incomingRows.length - 1] ?? null;
+        if (
+          !latestIncoming ||
+          !isCoachClientChatUnread(client.id, latestIncoming.created_at, coachReadMap)
+        ) {
+          return null;
+        }
+        return {
+          client,
+          body: latestIncoming.body,
+          createdAtISO: latestIncoming.created_at,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+  }, [allClients, cloudMessages, effectiveCoachId, coachReadMap]);
+
+  const coachUnreadMessagesCount =
+    unreadInquiryMessages.length + unreadClientMessageAlerts.length;
   const pendingCodeAcceptCount = inviteCodeRequests.filter(
     (inq) => inq.status === 'pending_coach'
   ).length;
-  const openInquiriesCount = visibleInquiries.filter(
-    (inq) => inq.status === 'open' || inq.status === 'pending_coach'
-  ).length;
   const totalRequestsCount = pendingRequests.length + inviteCodeRequests.length;
   const checkinsBadgeCount =
-    rosterMetrics.review + pendingRequests.length + pendingCodeAcceptCount + openInquiriesCount;
+    rosterMetrics.review +
+    pendingRequests.length +
+    pendingCodeAcceptCount +
+    coachUnreadMessagesCount;
   const safeActiveRequestIndex = Math.min(
     activeRequestIndex,
     Math.max(0, pendingRequests.length - 1)
@@ -2628,17 +2700,36 @@ export function CoachDashboardPage() {
               </div>
             </div>
 
-            {activeTab === 'profile' && (
+            <div className="flex items-center gap-2 shrink-0">
+              {activeTab === 'profile' && (
+                <button
+                  type="button"
+                  onClick={handleOpenInviteQrPage}
+                  aria-label="Open coach QR code"
+                  className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.05)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+                >
+                  <QrCode className="w-4 h-4" aria-hidden="true" />
+                  <span>QR Pass</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={handleOpenInviteQrPage}
-                aria-label="Open coach QR code"
-                className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.05)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+                onClick={() => setMessagesInboxOpen(true)}
+                aria-label={
+                  coachUnreadMessagesCount > 0
+                    ? `Messages (${coachUnreadMessagesCount} unread)`
+                    : 'Messages'
+                }
+                className="relative w-10 h-10 rounded-full bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.05)] flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
               >
-                <QrCode className="w-4 h-4" aria-hidden="true" />
-                <span>QR Pass</span>
+                <MessageSquare className="w-[18px] h-[18px]" aria-hidden="true" />
+                {coachUnreadMessagesCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-coral text-white font-mono text-[10px] font-bold flex items-center justify-center ring-2 ring-surface-page">
+                    {coachUnreadMessagesCount > 9 ? '9+' : coachUnreadMessagesCount}
+                  </span>
+                )}
               </button>
-            )}
+            </div>
           </header>
         )}
 
@@ -2945,6 +3036,120 @@ export function CoachDashboardPage() {
               </div>
             )}
 
+            {/* Incoming Messages Alert (Pure chat — zero approval prompts) */}
+            {(coachUnreadMessagesCount > 0 || memberMessageInquiries.length > 0) && (
+              <section className="flex flex-col gap-2.5" aria-label="Messages alert">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-title text-[15px] font-semibold text-on-surface">
+                    {coachUnreadMessagesCount > 0
+                      ? `New Messages (${coachUnreadMessagesCount})`
+                      : 'Messages'}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setMessagesInboxOpen(true)}
+                    className="font-label text-xs font-semibold text-primary hover:underline"
+                  >
+                    Open inbox
+                  </button>
+                </div>
+
+                {coachUnreadMessagesCount === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setMessagesInboxOpen(true)}
+                    className="w-full rounded-3xl bg-surface border border-outline-variant/80 px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 active:scale-[0.99] transition-all"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface shrink-0">
+                        <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-title text-sm font-semibold text-on-surface">
+                          View member &amp; client chats
+                        </span>
+                        <span className="font-body text-xs text-on-surface-variant truncate">
+                          {memberMessageInquiries.length}{' '}
+                          {memberMessageInquiries.length === 1 ? 'conversation' : 'conversations'} ready to reply anytime
+                        </span>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {unreadInquiryMessages.map((inq) => {
+                      const lastMsg = inq.messages[inq.messages.length - 1];
+                      return (
+                        <button
+                          key={`msg-alert-${inq.id}`}
+                          type="button"
+                          onClick={() => handleOpenInquiryChat(inq)}
+                          className="w-full rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 active:scale-[0.99] transition-all"
+                        >
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div className="w-11 h-11 rounded-full bg-brand-lime text-primary font-title text-sm font-bold flex items-center justify-center shrink-0">
+                              {inq.userInitials || getInitialsFromName(inq.userName)}
+                            </div>
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                                  {inq.userName}
+                                </span>
+                                <span className="w-2 h-2 rounded-full bg-brand-coral shrink-0" aria-hidden="true" />
+                              </div>
+                              {inq.recipeName && (
+                                <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
+                                  Via {inq.recipeName}
+                                </span>
+                              )}
+                              {lastMsg && (
+                                <span className="font-body text-xs text-on-surface-variant line-clamp-1 mt-0.5">
+                                  {lastMsg.body}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface shrink-0 px-2">
+                            <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                            <span>Chat</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+
+                    {unreadClientMessageAlerts.map(({ client, body, createdAtISO }) => (
+                      <button
+                        key={`client-msg-alert-${client.id}`}
+                        type="button"
+                        onClick={() => handleOpenClientMessages(client.id, createdAtISO)}
+                        className="w-full rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 active:scale-[0.99] transition-all"
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <ClientAvatar client={client} />
+                          <div className="flex flex-col min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                                {client.name}
+                              </span>
+                              <span className="w-2 h-2 rounded-full bg-brand-coral shrink-0" aria-hidden="true" />
+                            </div>
+                            <span className="font-body text-xs text-on-surface-variant line-clamp-1 mt-0.5">
+                              {body}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface shrink-0 px-2">
+                          <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                          <span>Chat</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* Incoming Client Requests (Invite Codes + Local Requests) */}
             <section className="flex flex-col gap-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2952,7 +3157,7 @@ export function CoachDashboardPage() {
                   Client Requests ({totalRequestsCount})
                 </h2>
                 <span className="font-label text-xs text-on-surface-variant">
-                  Invite code &amp; direct requests
+                  Invite code &amp; connection requests
                 </span>
               </div>
 
@@ -2994,7 +3199,7 @@ export function CoachDashboardPage() {
                             <div className="flex items-center justify-between gap-3">
                               <button
                                 type="button"
-                                onClick={() => setActiveInquiry(reqInq)}
+                                onClick={() => handleOpenInquiryChat(reqInq)}
                                 className="flex items-center gap-3 min-w-0 flex-1 text-left"
                               >
                                 <div className="w-11 h-11 text-sm rounded-full bg-brand-lime text-primary font-title font-bold flex items-center justify-center shrink-0">
@@ -3014,7 +3219,7 @@ export function CoachDashboardPage() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setActiveInquiry(reqInq)}
+                                onClick={() => handleOpenInquiryChat(reqInq)}
                                 className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface shrink-0 min-h-9 px-2"
                               >
                                 <MessageSquare className="w-4 h-4" aria-hidden="true" />
@@ -3177,131 +3382,6 @@ export function CoachDashboardPage() {
                 </>
               )}
             </section>
-
-            {/* Public Recipe Coaching Inquiries */}
-            {visibleInquiries.length > 0 && (
-              <section className="flex flex-col gap-2.5" aria-label="Coaching inquiries">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-title text-[15px] font-semibold text-on-surface">
-                    Coaching Inquiries ({openInquiriesCount > 0 ? openInquiriesCount : visibleInquiries.length})
-                  </h2>
-                  <span className="font-label text-xs text-on-surface-variant">
-                    From your public recipes
-                  </span>
-                </div>
-                <div className="flex flex-col gap-2.5">
-                  {visibleInquiries.map((inq) => {
-                    const lastMsg = inq.messages[inq.messages.length - 1];
-                    const isConnected = inq.status === 'connected';
-                    const isWaitingUser = isPendingUserApprovalStatus(inq.status);
-                    return (
-                      <article
-                        key={inq.id}
-                        className="w-full rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setActiveInquiry(inq)}
-                          className="w-full flex items-start justify-between gap-3 text-left hover:opacity-90 active:scale-[0.995] transition-all"
-                        >
-                          <div className="flex items-start gap-3 min-w-0 flex-1">
-                            <div className="w-11 h-11 rounded-full bg-brand-lime text-primary font-title text-sm font-bold flex items-center justify-center shrink-0">
-                              {inq.userInitials || getInitialsFromName(inq.userName)}
-                            </div>
-                            <div className="flex flex-col min-w-0 flex-1">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="font-title text-[15px] font-semibold text-on-surface truncate">
-                                  {inq.userName}
-                                </span>
-                                {isConnected && (
-                                  <span className="font-label text-[11px] font-semibold text-accent-emerald shrink-0">
-                                    · Connected
-                                  </span>
-                                )}
-                                {!isConnected && isWaitingUser && (
-                                  <span className="font-label text-[11px] font-semibold text-primary shrink-0">
-                                    · Waiting for approval
-                                  </span>
-                                )}
-                              </div>
-                              {inq.recipeName && (
-                                <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
-                                  Via {inq.recipeName}
-                                </span>
-                              )}
-                              {lastMsg && (
-                                <span className="font-body text-xs text-on-surface-variant line-clamp-2 mt-1">
-                                  {lastMsg.senderRole === 'coach' ? 'You: ' : ''}
-                                  {lastMsg.body}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface shrink-0 pt-1">
-                            <MessageSquare className="w-4 h-4" aria-hidden="true" />
-                            <span>Chat</span>
-                          </span>
-                        </button>
-
-                        {isConnected ? (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenConnectedInquiryClient(inq)}
-                            className="w-full min-h-11 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1.5"
-                          >
-                            <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Open Client Thread</span>
-                          </button>
-                        ) : isWaitingUser ? (
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => void handleDeclineInquiry(inq)}
-                              className="min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1.5"
-                            >
-                              <X className="w-3.5 h-3.5" aria-hidden="true" />
-                              Cancel
-                            </button>
-                            <div className="flex-1 min-h-11 px-3.5 rounded-full bg-surface-container-low border border-outline-variant/80 font-label text-xs font-semibold text-on-surface-variant inline-flex items-center justify-center gap-1.5">
-                              <Clock className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
-                              <span>Accepted · Waiting for member approval</span>
-                            </div>
-                          </div>
-                        ) : inq.clientRemovedAt ? (
-                          <button
-                            type="button"
-                            onClick={() => setActiveInquiry(inq)}
-                            className="w-full min-h-11 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface-variant hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1.5"
-                          >
-                            <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Disconnected · Message in chat</span>
-                          </button>
-                        ) : (
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => void handleDeclineInquiry(inq)}
-                              className="flex-1 min-h-11 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1.5"
-                            >
-                              <X className="w-3.5 h-3.5" aria-hidden="true" />
-                              Decline
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleAcceptInquiry(inq)}
-                              className="flex-1 min-h-11 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors inline-flex items-center justify-center gap-1.5"
-                            >
-                              <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                              Accept
-                            </button>
-                          </div>
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
 
             <section
               className={`flex flex-col gap-2.5 ${
@@ -3595,6 +3675,21 @@ export function CoachDashboardPage() {
         onOpenInvite={handleOpenInvitePage}
       />
 
+      <CoachMessagesInboxView
+        open={messagesInboxOpen}
+        coachId={effectiveCoachId}
+        clients={allClients}
+        cloudMessages={cloudMessages}
+        inquiries={inquiries}
+        readMap={coachReadMap}
+        onBack={() => setMessagesInboxOpen(false)}
+        onOpenClientMessages={handleOpenClientMessages}
+        onOpenInquiryChat={(inq) => {
+          setMessagesInboxOpen(false);
+          handleOpenInquiryChat(inq);
+        }}
+      />
+
       <CoachInquiryChatPage
         open={Boolean(activeInquiry)}
         viewerRole="coach"
@@ -3608,8 +3703,8 @@ export function CoachDashboardPage() {
         onSendMessage={handleReplyToInquiry}
         onAcceptRequest={
           activeInquiry &&
-          (activeInquiry.status === 'pending_coach' ||
-            (activeInquiry.status === 'open' && activeInquiry.source !== 'invite_code'))
+          activeInquiry.source === 'invite_code' &&
+          activeInquiry.status === 'pending_coach'
             ? () => handleAcceptInquiry(activeInquiry)
             : undefined
         }

@@ -288,9 +288,7 @@ export function TrainerHubPage() {
           <ConnectTrainerView
             onBack={() => navigateTo('today')}
             onSkip={() => navigateTo('today')}
-            onConnect={async (code) => {
-              if (!(await connectTrainer(code))) return;
-            }}
+            onConnect={(code) => connectTrainer(code)}
           />
         </div>
       </div>
