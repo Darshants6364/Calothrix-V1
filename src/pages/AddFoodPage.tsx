@@ -41,7 +41,6 @@ import {
   getInboxReadMap,
   isActiveCoachChatUnread,
   isInquiryUnread,
-  isPendingUserApprovalStatus,
   listCoachingInquiries,
   PUBLIC_CATALOG_EVENT,
   getPublicCoachProfile,
@@ -61,7 +60,6 @@ import {
 import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import { COMMON_FOODS } from '../data/foodCatalog';
 import type {
-  PublicCoachingInquiry,
   PublicCoachProfile,
   PublicCoachRecipe,
 } from '../types/coach';
@@ -306,8 +304,6 @@ export function AddFoodPage() {
     trainerRecipes,
     connectTrainer,
     disconnectTrainer,
-    approveTrainer,
-    declineTrainerInvite,
     favoriteFoods,
     toggleFavoriteFood,
     removeFavoriteFood,
@@ -325,8 +321,6 @@ export function AddFoodPage() {
   } | null>(null);
   const [messagesInboxOpen, setMessagesInboxOpen] = useState(false);
   const [inboxUnreadCount, setInboxUnreadCount] = useState(0);
-  const [memberInquiries, setMemberInquiries] = useState<PublicCoachingInquiry[]>([]);
-  const [tab2BusyCoachId, setTab2BusyCoachId] = useState<string | null>(null);
   const [mealDraftTarget, setMealDraftTarget] = useState<'create-meal' | null>(null);
   const [createMealDraft, setCreateMealDraft] = useState<CreateMealDraft>(() =>
     createInitialMealDraft(mealModalSlot)
@@ -426,7 +420,6 @@ export function AddFoodPage() {
           : Promise.resolve([]),
       ]);
       if (!active) return;
-      setMemberInquiries(inquiries);
 
       let unread = 0;
       const activeCoachId = trainerConnected ? trainerProfile.id : null;
@@ -1780,84 +1773,9 @@ export function AddFoodPage() {
 
                       {/* Tab 2: Unconnected Trainer / Empty Trainer Recipes State */}
                       {activeTab === 2 && (
-                        <div className="flex-1 flex flex-col items-center justify-start text-center gap-2.5 pt-2">
+                        <div className="flex-1 flex flex-col items-center justify-center text-center gap-2.5">
                           {!trainerConnected ? (
                             <>
-                              {(() => {
-                                const awaitingUser = memberInquiries.filter((inq) =>
-                                  isPendingUserApprovalStatus(inq.status)
-                                );
-                                const awaitingCoach = memberInquiries.find(
-                                  (inq) => inq.status === 'pending_coach'
-                                );
-                                if (awaitingUser.length > 0) {
-                                  const first = awaitingUser[0];
-                                  const busy = tab2BusyCoachId === first.coachId;
-                                  return (
-                                    <div className="w-full max-w-[340px] rounded-[20px] bg-surface border border-primary/30 p-4 text-left flex flex-col gap-3 mb-2">
-                                      <div className="flex flex-col gap-0.5">
-                                        <span className="font-label text-[11px] font-semibold text-primary">
-                                          Accepted · Approval needed
-                                        </span>
-                                        <span className="font-title text-[15px] font-bold text-on-surface">
-                                          {first.coachName} accepted your request
-                                        </span>
-                                        <span className="font-body text-xs text-on-surface-variant">
-                                          Approve to connect and unlock custom trainer recipes &amp; meal plans.
-                                        </span>
-                                      </div>
-                                      <div className="flex items-center gap-2">
-                                        <button
-                                          type="button"
-                                          disabled={busy}
-                                          onClick={async () => {
-                                            setTab2BusyCoachId(first.coachId);
-                                            try {
-                                              await declineTrainerInvite(first.coachId, first.coachName);
-                                            } finally {
-                                              setTab2BusyCoachId(null);
-                                            }
-                                          }}
-                                          className="min-h-10 px-4 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface hover:bg-surface-container disabled:opacity-50"
-                                        >
-                                          Decline
-                                        </button>
-                                        <button
-                                          type="button"
-                                          disabled={busy}
-                                          onClick={async () => {
-                                            setTab2BusyCoachId(first.coachId);
-                                            try {
-                                              await approveTrainer(first.coachId, first.coachName);
-                                            } finally {
-                                              setTab2BusyCoachId(null);
-                                            }
-                                          }}
-                                          className="flex-1 min-h-10 px-4 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold hover:bg-secondary disabled:opacity-50"
-                                        >
-                                          {busy ? 'Approving…' : 'Approve & Connect'}
-                                        </button>
-                                      </div>
-                                    </div>
-                                  );
-                                }
-                                if (awaitingCoach) {
-                                  return (
-                                    <div className="w-full max-w-[340px] rounded-[20px] bg-surface border border-outline-variant p-3.5 text-left flex flex-col gap-1 mb-2">
-                                      <span className="font-label text-[11px] font-semibold text-primary">
-                                        Request pending
-                                      </span>
-                                      <span className="font-title text-sm font-semibold text-on-surface">
-                                        Sent to {awaitingCoach.coachName}
-                                      </span>
-                                      <span className="font-body text-xs text-on-surface-variant">
-                                        Waiting for your trainer to accept — then you approve to sync recipes.
-                                      </span>
-                                    </div>
-                                  );
-                                }
-                                return null;
-                              })()}
                               <img
                                 src="/assets/illustrations/connect-trainer.png"
                                 alt="Connect with your personal trainer illustration"
@@ -1871,7 +1789,7 @@ export function AddFoodPage() {
                                   Connect with your trainer.
                                 </h1>
                                 <p className="font-body text-sm text-on-surface-variant text-pretty">
-                                  Send your trainer’s invite code, wait for them to accept, and approve to sync custom recipes and meal plans.
+                                  Enter your trainer’s invite code, wait for them to accept, then accept their invite to sync custom recipes and meal plans.
                                 </p>
                               </div>
                               <button

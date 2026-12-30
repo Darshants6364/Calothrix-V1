@@ -22,7 +22,6 @@ import { MealsSection } from '../components/MealsSection';
 import { TrainerAvatar } from '../components/TrainerAvatar';
 import { WeekStreakStrip } from '../components/WeekStreakStrip';
 import {
-  isPendingUserApprovalStatus,
   listCoachingInquiries,
   PUBLIC_CATALOG_EVENT,
 } from '../services/publicCatalogService';
@@ -80,8 +79,6 @@ export function TodayPage() {
     trainerRecipes,
     trainerWorkoutPlan,
     connectTrainer,
-    approveTrainer,
-    declineTrainerInvite,
     todayTrainerOpen,
     setTodayTrainerOpen,
     userId,
@@ -92,8 +89,6 @@ export function TodayPage() {
   const currentMemberId = userId || userProfile.email?.trim().toLowerCase() || 'member-local';
 
   const [coachingInquiries, setCoachingInquiries] = useState<PublicCoachingInquiry[]>([]);
-  const [approvingCoachId, setApprovingCoachId] = useState<string | null>(null);
-  const [switchConfirmTarget, setSwitchConfirmTarget] = useState<PublicCoachingInquiry | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -116,16 +111,6 @@ export function TodayPage() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [currentMemberId, trainerConnected]);
-
-  const pendingUserApprovals = useMemo(
-    () =>
-      coachingInquiries.filter(
-        (inq) =>
-          isPendingUserApprovalStatus(inq.status) &&
-          (!trainerConnected || trainerProfile.id !== inq.coachId)
-      ),
-    [coachingInquiries, trainerConnected, trainerProfile.id]
-  );
 
   const pendingCoachRequest = useMemo(
     () => coachingInquiries.find((inq) => inq.status === 'pending_coach') ?? null,
@@ -1031,71 +1016,6 @@ export function TodayPage() {
         <section aria-label="Trainer" className="flex flex-col gap-2.5">
           <h2 className="font-title text-lg font-semibold text-on-surface">Trainer</h2>
 
-          {pendingUserApprovals.map((inq) => {
-            const coachLabel = inq.coachName.replace(/^Coach\s+/i, '').trim() || inq.coachName;
-            const busy = approvingCoachId === inq.coachId;
-            return (
-              <div
-                key={inq.id}
-                className="w-full rounded-2xl bg-surface border border-primary/25 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
-              >
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-label text-[11px] font-semibold text-primary">
-                    Ready for your approval
-                  </span>
-                  <span className="font-title text-[15px] font-bold text-on-surface">
-                    {coachLabel} accepted your request
-                  </span>
-                  <span className="font-body text-xs text-on-surface-variant">
-                    {trainerConnected
-                      ? `Approve to switch your active coach from ${trainerProfile.name}.`
-                      : 'Approve to connect and sync personalized plans.'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={async () => {
-                      setApprovingCoachId(inq.coachId);
-                      try {
-                        await declineTrainerInvite(inq.coachId, inq.coachName);
-                      } finally {
-                        setApprovingCoachId(null);
-                      }
-                    }}
-                    className="min-h-10 px-4 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface hover:bg-surface-container disabled:opacity-50"
-                  >
-                    Decline
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={async () => {
-                      if (trainerConnected) {
-                        setSwitchConfirmTarget(inq);
-                        return;
-                      }
-                      setApprovingCoachId(inq.coachId);
-                      try {
-                        await approveTrainer(inq.coachId, inq.coachName);
-                      } finally {
-                        setApprovingCoachId(null);
-                      }
-                    }}
-                    className="flex-1 min-h-10 px-4 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold hover:bg-secondary disabled:opacity-50"
-                  >
-                    {busy
-                      ? 'Approving…'
-                      : trainerConnected
-                      ? 'Approve & Switch'
-                      : 'Approve & Connect'}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-
           <button
             type="button"
             onClick={() => {
@@ -1137,7 +1057,7 @@ export function TodayPage() {
                         trainerWorkoutPlan.days.filter((d) => !d.isRest && d.exercises.length > 0).length
                       } workouts · ${trainerRecipes.length} ${trainerRecipes.length === 1 ? 'recipe' : 'recipes'}`
                     : pendingCoachRequest
-                    ? 'Waiting for trainer to accept before you approve'
+                    ? 'Waiting for your trainer to accept'
                     : 'Enter your coach code to send a request'}
                 </span>
               </div>
@@ -1145,62 +1065,6 @@ export function TodayPage() {
 
             <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
           </button>
-
-          {switchConfirmTarget && (
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="today-switch-coach-title"
-              className="fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
-              onClick={(e) => {
-                if (e.target === e.currentTarget && !approvingCoachId) {
-                  setSwitchConfirmTarget(null);
-                }
-              }}
-            >
-              <div className="w-full max-w-sm bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <h2
-                    id="today-switch-coach-title"
-                    className="font-headline text-lg font-bold text-on-surface"
-                  >
-                    Switch to {switchConfirmTarget.coachName}?
-                  </h2>
-                  <p className="font-body text-sm text-on-surface-variant leading-relaxed">
-                    Your active meal and workout plans will switch from {trainerProfile.name} to{' '}
-                    {switchConfirmTarget.coachName}. Your food logs, workouts, and past chats stay saved.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={Boolean(approvingCoachId)}
-                    onClick={() => setSwitchConfirmTarget(null)}
-                    className="flex-1 min-h-[44px] rounded-full border border-outline-variant bg-surface-container-low font-label text-sm font-semibold text-on-surface hover:bg-surface-container disabled:opacity-50"
-                  >
-                    Keep current
-                  </button>
-                  <button
-                    type="button"
-                    disabled={Boolean(approvingCoachId)}
-                    onClick={async () => {
-                      const target = switchConfirmTarget;
-                      setApprovingCoachId(target.coachId);
-                      try {
-                        await approveTrainer(target.coachId, target.coachName);
-                        setSwitchConfirmTarget(null);
-                      } finally {
-                        setApprovingCoachId(null);
-                      }
-                    }}
-                    className="flex-1 min-h-[44px] rounded-full bg-primary text-brand-lime font-label text-sm font-semibold hover:bg-secondary disabled:opacity-50"
-                  >
-                    {approvingCoachId ? 'Switching…' : 'Approve & Switch'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
         </section>
       </main>
 

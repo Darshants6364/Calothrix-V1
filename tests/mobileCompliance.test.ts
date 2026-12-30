@@ -344,7 +344,9 @@ test('Native Capacitor background GPS, Android/iOS permissions, interruption rec
   assert.equal(pausedTiming.elapsedSeconds, 90);
 });
 
-test('Food Search Messages Inbox, unlimited multi-coach inquiries, and mutual approval coach switching are wired cleanly', () => {
+test('Food Search Messages Inbox, unlimited multi-coach inquiries, and app-open mutual coach invite popup are wired cleanly', () => {
+  const appCode = readProjectFile('src/App.tsx');
+  const inviteModalCode = readProjectFile('src/components/trainer/TrainerInviteApprovalModal.tsx');
   const addFoodCode = readProjectFile('src/pages/AddFoodPage.tsx');
   const todayCode = readProjectFile('src/pages/TodayPage.tsx');
   const connectCode = readProjectFile('src/components/food-library/ConnectTrainerView.tsx');
@@ -356,12 +358,21 @@ test('Food Search Messages Inbox, unlimited multi-coach inquiries, and mutual ap
   const coachDashCode = readProjectFile('src/pages/CoachDashboardPage.tsx');
   const mutualSql = readProjectFile('supabase/migrations/20261231020000_calothrix_mutual_coach_approval.sql');
 
+  assert.match(appCode, /<TrainerInviteApprovalModal \/>/);
+  assert.match(inviteModalCode, /isPendingUserApprovalStatus/);
+  assert.match(inviteModalCode, /Accept Invite/);
+  assert.match(inviteModalCode, /Switch & Accept/);
+  assert.match(inviteModalCode, /Decline/);
+  assert.match(inviteModalCode, /useAndroidBackHandler/);
+
   assert.match(addFoodCode, /UserMessagesInboxView/);
   assert.match(addFoodCode, /setMessagesInboxOpen\(true\)/);
   assert.match(addFoodCode, /inboxUnreadCount/);
 
   assert.match(inboxCode, /Active coach/);
-  assert.match(inboxCode, /Waiting for your approval/);
+  assert.ok(!inboxCode.includes('Waiting for your approval'), 'UserMessagesInboxView must not render inline approval card boxes');
+  assert.ok(!todayCode.includes('Approve & Connect'), 'TodayPage must not render inline approval boxes');
+  assert.ok(!connectCode.includes('Approve & Connect'), 'ConnectTrainerView must not render inline approval boxes');
   assert.match(inboxCode, /CoachMessagesView/);
   assert.match(inboxCode, /CoachInquiryChatPage/);
   assert.match(inboxCode, /useAndroidBackHandler/);
@@ -369,19 +380,16 @@ test('Food Search Messages Inbox, unlimited multi-coach inquiries, and mutual ap
 
   assert.match(inquiryChatCode, /switch-coach-dialog-title/);
   assert.match(inquiryChatCode, /isConnectedToOtherCoach/);
-  assert.match(inquiryChatCode, /Approve &amp; Switch/);
-  assert.match(inquiryChatCode, /Approve & Connect/);
+  assert.match(inquiryChatCode, /Accept &amp; Switch/);
+  assert.match(inquiryChatCode, /Accept Invite/);
 
   assert.ok(
     !coachProfileCode.includes("inquiry?.status === 'connected'"),
     'CoachPublicProfileView must not use stale inquiry connected status to infer active connection'
   );
   assert.match(coachProfileCode, /approveTrainer/);
-  assert.match(coachProfileCode, /declineTrainerInvite/);
 
   assert.match(connectCode, /Send Request/);
-  assert.match(connectCode, /Approve & Connect/);
-  assert.match(todayCode, /Approve & Connect/);
 
   assert.match(catalogSvcCode, /calothrix_approve_coach/);
   assert.match(catalogSvcCode, /calothrix_decline_user_invite/);
@@ -407,7 +415,7 @@ test('Food Search Messages Inbox, unlimited multi-coach inquiries, and mutual ap
     'calothrix_connect must create a pending_coach request rather than inserting into calothrix_links directly'
   );
 
-  for (const code of [inboxCode, inquiryChatCode, coachProfileCode, connectCode]) {
+  for (const code of [inviteModalCode, inboxCode, inquiryChatCode, coachProfileCode, connectCode]) {
     assert.ok(!code.includes('window.confirm') && !code.includes('window.alert') && !code.includes('window.open'));
     assert.ok(!code.includes('100vh') && !code.includes('h-screen'));
   }

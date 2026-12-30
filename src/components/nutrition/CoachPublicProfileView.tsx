@@ -45,7 +45,6 @@ export function CoachPublicProfileView({
     trainerWorkoutPlan,
     trainerWorkoutNote,
     approveTrainer,
-    declineTrainerInvite,
     navigateTo,
     showToast,
   } = useCalothrix();
@@ -473,21 +472,19 @@ export function CoachPublicProfileView({
           {isConnectedToThisCoach
             ? 'Message active coach'
             : isPendingUserApprovalStatus(inquiry?.status)
-            ? 'Approve & connect'
-            : inquiry?.status === 'pending_coach'
-            ? 'Request sent · View chat'
+            ? 'Accept invite'
             : inquiry && inquiry.messages.length > 0
-            ? 'Continue chat with coach'
-            : 'Request coaching'}
+            ? 'Message coach'
+            : 'Message & request coaching'}
         </button>
         <p className="font-label text-[11px] text-on-surface-variant text-center">
           {isConnectedToThisCoach
             ? `${profile.name} is your active coach.`
             : isPendingUserApprovalStatus(inquiry?.status)
-            ? `${profile.name} accepted your request — tap to review & approve.`
+            ? `${profile.name} invited you to connect.`
             : inquiry?.status === 'pending_coach'
-            ? 'Waiting for this trainer to accept your code request.'
-            : 'Your food logs stay private until you both accept and approve.'}
+            ? 'Connection request sent — you can still message directly anytime.'
+            : 'Chat directly anytime — your logs stay private until you connect.'}
         </p>
       </footer>
 
@@ -522,9 +519,6 @@ export function CoachPublicProfileView({
           }}
           onConnectThisCoach={async () => {
             await approveTrainer(profile.coachId, profile.name);
-          }}
-          onDeclineInvite={async () => {
-            await declineTrainerInvite(profile.coachId, profile.name);
           }}
           onBack={() => setChatOpen(false)}
           onSendMessage={handleSendMessage}
