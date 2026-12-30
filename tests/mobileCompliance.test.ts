@@ -344,21 +344,24 @@ test('Native Capacitor background GPS, Android/iOS permissions, interruption rec
   assert.equal(pausedTiming.elapsedSeconds, 90);
 });
 
-test('Food Search Messages Inbox, unlimited multi-coach inquiries, and one-tap coach switching are wired cleanly', () => {
+test('Food Search Messages Inbox, unlimited multi-coach inquiries, and mutual approval coach switching are wired cleanly', () => {
   const addFoodCode = readProjectFile('src/pages/AddFoodPage.tsx');
+  const todayCode = readProjectFile('src/pages/TodayPage.tsx');
+  const connectCode = readProjectFile('src/components/food-library/ConnectTrainerView.tsx');
   const inboxCode = readProjectFile('src/components/nutrition/UserMessagesInboxView.tsx');
   const inquiryChatCode = readProjectFile('src/components/nutrition/CoachInquiryChatPage.tsx');
   const coachProfileCode = readProjectFile('src/components/nutrition/CoachPublicProfileView.tsx');
   const catalogSvcCode = readProjectFile('src/services/publicCatalogService.ts');
   const contextCode = readProjectFile('src/context/CalothrixContext.tsx');
   const coachDashCode = readProjectFile('src/pages/CoachDashboardPage.tsx');
-  const switchSql = readProjectFile('supabase/migrations/20261231010000_calothrix_coach_switch_and_inquiries.sql');
+  const mutualSql = readProjectFile('supabase/migrations/20261231020000_calothrix_mutual_coach_approval.sql');
 
   assert.match(addFoodCode, /UserMessagesInboxView/);
   assert.match(addFoodCode, /setMessagesInboxOpen\(true\)/);
   assert.match(addFoodCode, /inboxUnreadCount/);
 
   assert.match(inboxCode, /Active coach/);
+  assert.match(inboxCode, /Waiting for your approval/);
   assert.match(inboxCode, /CoachMessagesView/);
   assert.match(inboxCode, /CoachInquiryChatPage/);
   assert.match(inboxCode, /useAndroidBackHandler/);
@@ -366,23 +369,45 @@ test('Food Search Messages Inbox, unlimited multi-coach inquiries, and one-tap c
 
   assert.match(inquiryChatCode, /switch-coach-dialog-title/);
   assert.match(inquiryChatCode, /isConnectedToOtherCoach/);
-  assert.match(inquiryChatCode, /onSwitchToThisCoach/);
+  assert.match(inquiryChatCode, /Approve &amp; Switch/);
+  assert.match(inquiryChatCode, /Approve & Connect/);
 
   assert.ok(
     !coachProfileCode.includes("inquiry?.status === 'connected'"),
     'CoachPublicProfileView must not use stale inquiry connected status to infer active connection'
   );
-  assert.match(coachProfileCode, /switchTrainer/);
+  assert.match(coachProfileCode, /approveTrainer/);
+  assert.match(coachProfileCode, /declineTrainerInvite/);
 
-  assert.match(catalogSvcCode, /calothrix_switch_coach/);
+  assert.match(connectCode, /Send Request/);
+  assert.match(connectCode, /Approve & Connect/);
+  assert.match(todayCode, /Approve & Connect/);
+
+  assert.match(catalogSvcCode, /calothrix_approve_coach/);
+  assert.match(catalogSvcCode, /calothrix_decline_user_invite/);
   assert.match(catalogSvcCode, /isInquiryUnread/);
-  assert.match(contextCode, /switchTrainer/);
-  assert.match(coachDashCode, /outcome === 'invited'/);
+  assert.match(contextCode, /approveTrainer/);
+  assert.match(contextCode, /declineTrainerInvite/);
+  assert.ok(
+    !coachDashCode.includes('already has a coach'),
+    'CoachDashboardPage must not display confusing already-has-a-coach switch invite message'
+  );
+  assert.match(coachDashCode, /waiting for their approval/i);
 
-  assert.match(switchSql, /'invited'/);
-  assert.match(switchSql, /create or replace function public\.calothrix_switch_coach/);
+  assert.match(mutualSql, /'pending_coach'/);
+  assert.match(mutualSql, /'pending_user'/);
+  assert.match(mutualSql, /create or replace function public\.calothrix_approve_coach/);
+  assert.match(mutualSql, /create or replace function public\.calothrix_decline_user_invite/);
+  const connectFnBody = mutualSql.slice(
+    mutualSql.indexOf('create function public.calothrix_connect'),
+    mutualSql.indexOf('drop function if exists public.calothrix_accept_inquiry')
+  );
+  assert.ok(
+    !connectFnBody.includes('insert into public.calothrix_links'),
+    'calothrix_connect must create a pending_coach request rather than inserting into calothrix_links directly'
+  );
 
-  for (const code of [inboxCode, inquiryChatCode, coachProfileCode]) {
+  for (const code of [inboxCode, inquiryChatCode, coachProfileCode, connectCode]) {
     assert.ok(!code.includes('window.confirm') && !code.includes('window.alert') && !code.includes('window.open'));
     assert.ok(!code.includes('100vh') && !code.includes('h-screen'));
   }

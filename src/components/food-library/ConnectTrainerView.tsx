@@ -1,14 +1,22 @@
 import { getInviteFromLocation } from '../../services/invites';
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
+  Clock,
   Dumbbell,
   Info,
   KeyRound,
   MessageSquare,
   Utensils,
 } from 'lucide-react';
+import { useCalothrix } from '../../context/CalothrixContext';
+import {
+  isPendingUserApprovalStatus,
+  listCoachingInquiries,
+  PUBLIC_CATALOG_EVENT,
+} from '../../services/publicCatalogService';
+import type { PublicCoachingInquiry } from '../../types/coach';
 
 interface ConnectTrainerViewProps {
   onBack: () => void;
@@ -16,16 +24,68 @@ interface ConnectTrainerViewProps {
   onConnect: (code: string) => Promise<void>;
 }
 
+function cleanCoachName(name: string): string {
+  const cleaned = name.replace(/^Coach\s+/i, '').trim();
+  return cleaned || name || 'Coach';
+}
+
 export function ConnectTrainerView({
   onBack,
   onSkip,
   onConnect,
 }: ConnectTrainerViewProps) {
+  const {
+    userId,
+    userProfile,
+    trainerConnected,
+    trainerProfile,
+    approveTrainer,
+    declineTrainerInvite,
+  } = useCalothrix();
   const [code, setCode] = useState(getInviteFromLocation);
   const [showError, setShowError] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
+  const [inquiries, setInquiries] = useState<PublicCoachingInquiry[]>([]);
+  const [busyCoachId, setBusyCoachId] = useState<string | null>(null);
+  const [confirmSwitch, setConfirmSwitch] = useState<PublicCoachingInquiry | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const connecting = useRef(false);
+
+  const currentUserId = userId || userProfile.email?.trim().toLowerCase() || 'member-local';
+
+  const refreshRequests = useCallback(async () => {
+    const list = await listCoachingInquiries(currentUserId, 'user');
+    setInquiries(list);
+  }, [currentUserId]);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const list = await listCoachingInquiries(currentUserId, 'user');
+      if (active) setInquiries(list);
+    };
+    void load();
+    const intervalId = window.setInterval(() => void load(), 8000);
+    const onCatalog = () => void load();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    window.addEventListener(PUBLIC_CATALOG_EVENT, onCatalog);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener(PUBLIC_CATALOG_EVENT, onCatalog);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [currentUserId]);
+
+  const pendingApprovals = inquiries.filter(
+    (inq) =>
+      isPendingUserApprovalStatus(inq.status) &&
+      (!trainerConnected || trainerProfile.id !== inq.coachId)
+  );
+  const pendingTrainerAccepts = inquiries.filter((inq) => inq.status === 'pending_coach');
 
   const handleSubmit = async () => {
     if (connecting.current) return;
@@ -38,7 +98,36 @@ export function ConnectTrainerView({
     setShowError(false);
     connecting.current = true;
     setIsConnecting(true);
-    try { await onConnect(normalized); } finally { connecting.current = false; setIsConnecting(false); }
+    try {
+      await onConnect(normalized);
+      await refreshRequests();
+    } finally {
+      connecting.current = false;
+      setIsConnecting(false);
+    }
+  };
+
+  const handleApprove = async (inq: PublicCoachingInquiry) => {
+    setBusyCoachId(inq.coachId);
+    try {
+      const ok = await approveTrainer(inq.coachId, inq.coachName);
+      setConfirmSwitch(null);
+      if (ok) {
+        onBack();
+      }
+    } finally {
+      setBusyCoachId(null);
+    }
+  };
+
+  const handleDecline = async (inq: PublicCoachingInquiry) => {
+    setBusyCoachId(inq.coachId);
+    try {
+      await declineTrainerInvite(inq.coachId, inq.coachName);
+      await refreshRequests();
+    } finally {
+      setBusyCoachId(null);
+    }
   };
 
   return (
@@ -72,6 +161,89 @@ export function ConnectTrainerView({
 
       {/* Main Onboarding Surface */}
       <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-between bg-surface rounded-t-[28px] border-t border-outline-variant px-4 sm:px-5 lg:px-8 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] lg:pb-6 gap-2.5">
+        {/* Pending User Approvals & Sent Requests */}
+        {(pendingApprovals.length > 0 || pendingTrainerAccepts.length > 0) && (
+          <section aria-label="Pending connection updates" className="flex flex-col gap-2">
+            {pendingApprovals.map((inq) => {
+              const busy = busyCoachId === inq.coachId;
+              const isOtherCoach = trainerConnected && trainerProfile.id !== inq.coachId;
+              const coachLabel = cleanCoachName(inq.coachName);
+              return (
+                <div
+                  key={inq.id}
+                  className="rounded-[20px] bg-surface-container-low border border-primary/30 p-3.5 flex flex-col gap-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-label text-[11px] font-semibold text-primary">
+                        Accepted · Approval needed
+                      </span>
+                      <span className="font-title text-sm font-bold text-on-surface truncate">
+                        {coachLabel} accepted your request
+                      </span>
+                      <span className="font-body text-xs text-on-surface-variant">
+                        {isOtherCoach
+                          ? `Approve to switch from ${cleanCoachName(trainerProfile.name)}.`
+                          : 'Approve to connect and unlock custom plans.'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleDecline(inq)}
+                      className="min-h-10 px-4 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container disabled:opacity-50"
+                    >
+                      Decline
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        if (isOtherCoach) {
+                          setConfirmSwitch(inq);
+                        } else {
+                          void handleApprove(inq);
+                        }
+                      }}
+                      className="flex-1 min-h-10 px-4 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold hover:bg-secondary disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+                    >
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>
+                        {busy
+                          ? 'Approving…'
+                          : isOtherCoach
+                          ? 'Approve & Switch'
+                          : 'Approve & Connect'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+
+            {pendingTrainerAccepts.map((inq) => (
+              <div
+                key={inq.id}
+                className="rounded-[18px] bg-surface-container-low border border-outline-variant p-3 flex items-center gap-2.5"
+              >
+                <span className="w-8 h-8 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-primary shrink-0">
+                  <Clock className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-xs font-semibold text-on-surface truncate">
+                    Request sent to {cleanCoachName(inq.coachName)}
+                  </span>
+                  <span className="font-body text-[11px] text-on-surface-variant">
+                    Waiting for your trainer to accept before you approve
+                  </span>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
         {/* Hero Illustration + Headline */}
         <section className="flex flex-col items-center text-center gap-1.5">
           <div className="w-full max-w-[116px] sm:max-w-[140px] flex items-center justify-center">
@@ -87,10 +259,10 @@ export function ConnectTrainerView({
 
           <div className="flex flex-col items-center gap-0.5 max-w-[320px]">
             <h1 className="font-headline text-xl sm:text-2xl font-bold leading-tight tracking-[-0.25px] text-on-surface text-balance">
-              Link with your trainer.
+              Request your trainer.
             </h1>
             <p className="font-body text-[13px] sm:text-sm leading-4 sm:leading-5 text-on-surface-variant text-pretty">
-              Enter the unique invite code from your personal trainer to unlock personalized coaching.
+              Enter your trainer’s invite code to send a coaching request. Once they accept, you approve to sync plans.
             </p>
           </div>
         </section>
@@ -183,7 +355,7 @@ export function ConnectTrainerView({
                 role="alert"
                 className="font-label text-[11px] font-medium leading-[14px] tracking-[0.25px] text-brand-coral"
               >
-                Please enter your trainer’s invite code to connect.
+                Please enter your trainer’s invite code to send a request.
               </p>
             )}
           </div>
@@ -193,7 +365,7 @@ export function ConnectTrainerView({
             <div className="flex items-center gap-1.5">
               <Info className="w-4 h-4 text-on-surface shrink-0" aria-hidden="true" />
               <h2 className="font-label text-xs sm:text-sm font-semibold tracking-[0.1px] text-on-surface">
-                How to get your code
+                How connecting works
               </h2>
             </div>
             <ul className="flex flex-col gap-1 text-left">
@@ -202,9 +374,7 @@ export function ConnectTrainerView({
                   1.
                 </span>
                 <span className="font-body text-xs sm:text-sm leading-4 sm:leading-5 text-on-surface-variant">
-                  Ask your personal trainer to open{' '}
-                  <strong className="font-semibold text-on-surface">Invite Client</strong> in their
-                  Calothrix Coach dashboard.
+                  Submit your trainer’s code above — your request goes to them to accept.
                 </span>
               </li>
               <li className="flex items-start gap-2">
@@ -212,7 +382,7 @@ export function ConnectTrainerView({
                   2.
                 </span>
                 <span className="font-body text-xs sm:text-sm leading-4 sm:leading-5 text-on-surface-variant">
-                  Have them share their unique 8-character code and enter it above.
+                  Once your trainer accepts, approve the connection to sync plans.
                 </span>
               </li>
             </ul>
@@ -228,14 +398,59 @@ export function ConnectTrainerView({
             onClick={handleSubmit}
             className="w-full h-12 px-6 rounded-full bg-primary text-on-primary font-label text-sm font-semibold tracking-[0.1px] inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-95 transition-all duration-100 disabled:opacity-60"
           >
-            <span>{isConnecting ? 'Connecting…' : 'Connect'}</span>
+            <span>{isConnecting ? 'Sending request…' : 'Send Request'}</span>
             {!isConnecting && <Check className="w-4 h-4" aria-hidden="true" />}
           </button>
           <p className="font-label text-[11px] font-medium leading-[14px] tracking-[0.25px] text-on-surface-variant text-center">
-            Your meal plans &amp; coach notes sync right away
+            Plans sync only after your trainer accepts and you approve
           </p>
         </section>
       </main>
+
+      {confirmSwitch && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="connect-switch-coach-title"
+          className="fixed inset-0 z-[80] bg-on-surface/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !busyCoachId) setConfirmSwitch(null);
+          }}
+        >
+          <div className="w-full max-w-sm bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
+              <h2
+                id="connect-switch-coach-title"
+                className="font-headline text-lg font-bold text-on-surface"
+              >
+                Switch to {cleanCoachName(confirmSwitch.coachName)}?
+              </h2>
+              <p className="font-body text-sm text-on-surface-variant leading-relaxed">
+                Your active meal and workout plans will switch from{' '}
+                {cleanCoachName(trainerProfile.name)} to {cleanCoachName(confirmSwitch.coachName)}. Your logged food history, workouts, and past chats stay saved.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={Boolean(busyCoachId)}
+                onClick={() => setConfirmSwitch(null)}
+                className="flex-1 min-h-[44px] rounded-full border border-outline-variant bg-surface-container-low font-label text-sm font-semibold text-on-surface hover:bg-surface-container disabled:opacity-50"
+              >
+                Keep current
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(busyCoachId)}
+                onClick={() => void handleApprove(confirmSwitch)}
+                className="flex-1 min-h-[44px] rounded-full bg-primary text-brand-lime font-label text-sm font-semibold hover:bg-secondary disabled:opacity-50"
+              >
+                {busyCoachId ? 'Switching…' : 'Approve & Switch'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

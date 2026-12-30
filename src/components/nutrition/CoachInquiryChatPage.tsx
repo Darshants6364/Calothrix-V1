@@ -16,6 +16,7 @@ interface CoachInquiryChatPageProps {
   activeCoachName?: string;
   onSwitchToThisCoach?: () => Promise<void>;
   onConnectThisCoach?: () => Promise<void>;
+  onDeclineInvite?: () => Promise<void>;
   onBack: () => void;
   onSendMessage: (body: string) => Promise<void>;
   onAcceptRequest?: () => Promise<void>;
@@ -46,6 +47,7 @@ export function CoachInquiryChatPage({
   activeCoachName,
   onSwitchToThisCoach,
   onConnectThisCoach,
+  onDeclineInvite,
   onBack,
   onSendMessage,
   onAcceptRequest,
@@ -55,6 +57,7 @@ export function CoachInquiryChatPage({
   const [sending, setSending] = useState(false);
   const [accepting, setAccepting] = useState(false);
   const [switching, setSwitching] = useState(false);
+  const [declining, setDeclining] = useState(false);
   const [confirmSwitchOpen, setConfirmSwitchOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -121,7 +124,8 @@ export function CoachInquiryChatPage({
   const activeDisplayCoach = activeCoachName ? getDisplayName(activeCoachName) : 'your current coach';
   const status = inquiry?.status ?? 'open';
   const isConnected = status === 'connected';
-  const isInvited = status === 'invited';
+  const isWaitingUserApproval = status === 'pending_user' || status === 'invited';
+  const isWaitingCoachAccept = status === 'pending_coach';
   const showImageAvatar =
     Boolean(peerAvatarUrl) &&
     !avatarFailed &&
@@ -209,6 +213,16 @@ export function CoachInquiryChatPage({
     }
   };
 
+  const handleDeclineUserInvite = async () => {
+    if (!onDeclineInvite || declining || switching) return;
+    setDeclining(true);
+    try {
+      await onDeclineInvite();
+    } finally {
+      setDeclining(false);
+    }
+  };
+
   const renderMessageBubble = (msg: GroupedMessage) => {
     const isMine = msg.senderRole === viewerRole;
     if (isMine) {
@@ -293,10 +307,14 @@ export function CoachInquiryChatPage({
                   ? viewerRole === 'coach'
                     ? 'Connected client'
                     : 'Connected coach · Messages'
-                  : isInvited
+                  : isWaitingUserApproval
                   ? viewerRole === 'coach'
-                    ? 'Invite sent · Waiting on member'
-                    : 'Invite ready · Switch anytime'
+                    ? 'Accepted · Waiting for member'
+                    : 'Coach accepted · Approval needed'
+                  : isWaitingCoachAccept
+                  ? viewerRole === 'coach'
+                    ? 'Invite code request'
+                    : 'Request sent · Waiting for coach'
                   : viewerRole === 'user'
                   ? 'Coaching Inquiry · Messages'
                   : contextRecipe
@@ -306,7 +324,7 @@ export function CoachInquiryChatPage({
             </div>
           </div>
 
-          {viewerRole === 'coach' && !isConnected && onAcceptRequest ? (
+          {viewerRole === 'coach' && !isConnected && !isWaitingUserApproval && onAcceptRequest ? (
             <button
               type="button"
               disabled={accepting}
@@ -314,8 +332,12 @@ export function CoachInquiryChatPage({
               className="min-h-10 px-4 py-1.5 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <Check className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
-              <span>{accepting ? 'Sending…' : isInvited ? 'Re-send invite' : 'Accept'}</span>
+              <span>{accepting ? 'Accepting…' : 'Accept'}</span>
             </button>
+          ) : viewerRole === 'coach' && isWaitingUserApproval ? (
+            <span className="font-label text-[11px] font-semibold text-primary shrink-0">
+              Waiting approval
+            </span>
           ) : viewerRole === 'coach' && isConnected && onOpenConnectedClient ? (
             <button
               type="button"
@@ -324,32 +346,44 @@ export function CoachInquiryChatPage({
             >
               Open Client
             </button>
-          ) : viewerRole === 'user' && !isConnected && isInvited && isConnectedToOtherCoach && onSwitchToThisCoach ? (
+          ) : viewerRole === 'user' &&
+            !isConnected &&
+            isWaitingUserApproval &&
+            isConnectedToOtherCoach &&
+            onSwitchToThisCoach ? (
             <button
               type="button"
-              disabled={switching}
+              disabled={switching || declining}
               onClick={() => setConfirmSwitchOpen(true)}
               className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center justify-center disabled:opacity-50 whitespace-nowrap"
             >
-              Switch coach
+              Approve &amp; Switch
             </button>
-          ) : viewerRole === 'user' && !isConnected && isInvited && !isConnectedToOtherCoach && onConnectThisCoach ? (
+          ) : viewerRole === 'user' &&
+            !isConnected &&
+            isWaitingUserApproval &&
+            !isConnectedToOtherCoach &&
+            onConnectThisCoach ? (
             <button
               type="button"
-              disabled={switching}
+              disabled={switching || declining}
               onClick={() => void handleConnectDirect()}
               className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center justify-center disabled:opacity-50 whitespace-nowrap"
             >
-              {switching ? 'Connecting…' : 'Connect'}
+              {switching ? 'Approving…' : 'Approve & Connect'}
             </button>
           ) : isConnected ? (
             <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-accent-emerald/15 text-accent-emerald font-label text-[11px] font-semibold shrink-0">
               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Connected</span>
             </span>
-          ) : isInvited ? (
+          ) : isWaitingUserApproval ? (
             <span className="font-label text-[11px] font-semibold text-primary shrink-0">
-              Invited
+              Ready to approve
+            </span>
+          ) : isWaitingCoachAccept ? (
+            <span className="font-label text-[11px] font-medium text-on-surface-variant shrink-0">
+              Request sent
             </span>
           ) : rawMessages.length > 0 ? (
             <span className="font-label text-[11px] font-medium text-on-surface-variant shrink-0">
@@ -366,19 +400,30 @@ export function CoachInquiryChatPage({
                 <CheckCircle2 className="w-4 h-4 text-accent-emerald shrink-0" aria-hidden="true" />
                 <span>
                   {viewerRole === 'user'
-                    ? `${displayName} accepted your request. You can now chat and share your progress.`
-                    : `You accepted ${displayName}. They are now in your Clients roster.`}
+                    ? `${displayName} is your connected coach. You can chat and share progress.`
+                    : `${displayName} approved and joined your active Clients roster.`}
                 </span>
               </>
-            ) : isInvited ? (
+            ) : isWaitingUserApproval ? (
               <>
                 <CheckCircle2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                 <span>
                   {viewerRole === 'user'
                     ? isConnectedToOtherCoach
-                      ? `${displayName} accepted your inquiry. Switch from ${activeDisplayCoach} whenever you're ready.`
-                      : `${displayName} invited you to connect. Tap Connect above to sync plans.`
-                    : `Invite sent. ${displayName} currently has another coach and can switch in one tap.`}
+                      ? `${displayName} accepted your request. Approve to switch from ${activeDisplayCoach}.`
+                      : `${displayName} accepted your request. Tap Approve & Connect to sync plans.`
+                    : `Accepted. Waiting for ${displayName} to approve before plans sync.`}
+                </span>
+              </>
+            ) : isWaitingCoachAccept ? (
+              <>
+                <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {viewerRole === 'user'
+                    ? isConnectedToOtherCoach
+                      ? `Invite code sent. Your active coach (${activeDisplayCoach}) stays untouched until ${displayName} accepts and you approve.`
+                      : `Invite code sent. Once ${displayName} accepts, you'll be asked to approve connecting.`
+                    : `${displayName} submitted your invite code. Accept above — they will then approve to connect.`}
                 </span>
               </>
             ) : (
@@ -388,20 +433,20 @@ export function CoachInquiryChatPage({
                   {viewerRole === 'user'
                     ? isConnectedToOtherCoach
                       ? `Private inquiry · Your active coach (${activeDisplayCoach}) and food logs stay untouched.`
-                      : 'Your food logs and workouts stay private until connected.'
-                    : 'Pre-coaching inquiry. Accept above to connect or send a switch invite.'}
+                      : 'Your food logs and workouts stay private until you both accept and approve.'
+                    : 'Pre-coaching inquiry. Accept above when ready — the member will then approve to connect.'}
                 </span>
               </>
             )}
           </div>
-          {viewerRole === 'user' && !isConnected && !isInvited && isConnectedToOtherCoach && onSwitchToThisCoach && (
+          {viewerRole === 'user' && isWaitingUserApproval && onDeclineInvite && (
             <button
               type="button"
-              disabled={switching}
-              onClick={() => setConfirmSwitchOpen(true)}
-              className="font-label text-xs font-semibold text-primary hover:underline shrink-0 whitespace-nowrap"
+              disabled={declining || switching}
+              onClick={() => void handleDeclineUserInvite()}
+              className="font-label text-xs font-semibold text-on-surface-variant hover:text-brand-coral shrink-0 whitespace-nowrap disabled:opacity-50"
             >
-              Switch
+              {declining ? 'Declining…' : 'Decline'}
             </button>
           )}
         </div>
@@ -571,7 +616,7 @@ export function CoachInquiryChatPage({
                 onClick={() => void handleConfirmSwitch()}
                 className="flex-1 min-h-[44px] rounded-full bg-primary text-brand-lime font-label text-sm font-semibold hover:bg-secondary disabled:opacity-50"
               >
-                {switching ? 'Switching…' : 'Switch coach'}
+                {switching ? 'Switching…' : 'Approve & Switch'}
               </button>
             </div>
           </div>

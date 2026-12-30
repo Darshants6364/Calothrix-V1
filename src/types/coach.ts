@@ -233,6 +233,14 @@ export interface PublicInquiryMessage {
   createdAtISO: string;
 }
 
+export type PublicCoachingInquiryStatus =
+  | 'open'
+  | 'pending_coach'
+  | 'pending_user'
+  | 'invited'
+  | 'connected'
+  | 'closed';
+
 export interface PublicCoachingInquiry {
   id: string;
   coachId: string;
@@ -243,7 +251,8 @@ export interface PublicCoachingInquiry {
   recipeId?: string;
   recipeName?: string;
   goalSummary?: string;
-  status: 'open' | 'invited' | 'connected' | 'closed';
+  source?: 'inquiry' | 'invite_code';
+  status: PublicCoachingInquiryStatus;
   updatedAtISO: string;
   messages: PublicInquiryMessage[];
 }

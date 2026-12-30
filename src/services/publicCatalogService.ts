@@ -132,7 +132,22 @@ function rowToPublicRecipe(row: Record<string, unknown>): PublicCoachRecipe {
   };
 }
 
+export function isPendingUserApprovalStatus(
+  status?: PublicCoachingInquiry['status'] | string | null
+): boolean {
+  return status === 'pending_user' || status === 'invited';
+}
+
 function rowToInquiry(row: Record<string, unknown>): PublicCoachingInquiry {
+  const rawStatus = typeof row.status === 'string' ? row.status : 'open';
+  const status: PublicCoachingInquiry['status'] =
+    rawStatus === 'connected' ||
+    rawStatus === 'closed' ||
+    rawStatus === 'pending_coach' ||
+    rawStatus === 'pending_user' ||
+    rawStatus === 'invited'
+      ? rawStatus
+      : 'open';
   return {
     id: String(row.id ?? ''),
     coachId: String(row.coach_id ?? ''),
@@ -143,10 +158,8 @@ function rowToInquiry(row: Record<string, unknown>): PublicCoachingInquiry {
     recipeId: row.recipe_id ? String(row.recipe_id) : undefined,
     recipeName: row.recipe_name ? String(row.recipe_name) : undefined,
     goalSummary: row.goal_summary ? String(row.goal_summary) : undefined,
-    status:
-      row.status === 'connected' || row.status === 'closed' || row.status === 'invited'
-        ? row.status
-        : 'open',
+    source: row.source === 'invite_code' ? 'invite_code' : 'inquiry',
+    status,
     updatedAtISO: String(row.updated_at ?? new Date().toISOString()),
     messages: Array.isArray(row.messages) ? (row.messages as PublicInquiryMessage[]) : [],
   };
@@ -485,6 +498,28 @@ export function getLocalInquiriesForCoach(coachId: string): PublicCoachingInquir
   );
 }
 
+export function upsertLocalCoachingInquiry(inquiry: PublicCoachingInquiry): void {
+  if (!inquiry.coachId || !inquiry.userId) return;
+  const localAll = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
+  const idx = localAll.findIndex(
+    (item) => item.coachId === inquiry.coachId && item.userId === inquiry.userId
+  );
+  if (idx >= 0) {
+    const existing = localAll[idx];
+    localAll[idx] = {
+      ...existing,
+      ...inquiry,
+      messages:
+        inquiry.messages.length >= existing.messages.length
+          ? inquiry.messages
+          : existing.messages,
+    };
+  } else {
+    localAll.unshift(inquiry);
+  }
+  writeJson(PUBLIC_INQUIRIES_KEY, localAll);
+}
+
 export async function listCoachingInquiries(
   viewerId: string,
   role: 'user' | 'coach'
@@ -621,6 +656,8 @@ export async function sendCoachingInquiryMessage(params: {
       const mergedStatus: PublicCoachingInquiry['status'] =
         existingRow.status === 'connected' ||
         existingRow.status === 'closed' ||
+        existingRow.status === 'pending_coach' ||
+        existingRow.status === 'pending_user' ||
         existingRow.status === 'invited'
           ? existingRow.status
           : updated.status;
@@ -772,29 +809,29 @@ function isMissingFunctionError(error: unknown): boolean {
 export async function acceptCoachingInquiry(inquiry: PublicCoachingInquiry): Promise<{
   inquiry: PublicCoachingInquiry;
   linkedInCloud: boolean;
-  outcome: 'connected' | 'invited';
+  outcome: 'connected' | 'pending_user';
 }> {
   let linkedInCloud = false;
-  let outcome: 'connected' | 'invited' = 'connected';
+  let outcome: 'connected' | 'pending_user' = 'pending_user';
 
   if (supabase && isUuid(inquiry.id) && isUuid(inquiry.coachId) && isUuid(inquiry.userId)) {
     const { data, error } = await supabase.rpc('calothrix_accept_inquiry', {
       p_inquiry_id: inquiry.id,
     });
     if (!error) {
-      if (data === 'invited') {
-        outcome = 'invited';
-        linkedInCloud = false;
-      } else {
+      if (data === 'connected') {
         outcome = 'connected';
         linkedInCloud = true;
+      } else {
+        outcome = 'pending_user';
+        linkedInCloud = false;
       }
     } else if (isCurrentlyLinkedElsewhereError(error)) {
-      outcome = 'invited';
+      outcome = 'pending_user';
       linkedInCloud = false;
       await supabase
         .from('calothrix_coaching_inquiries')
-        .update({ status: 'invited', updated_at: new Date().toISOString() })
+        .update({ status: 'pending_user', updated_at: new Date().toISOString() })
         .eq('id', inquiry.id);
     } else if (!isMissingRelationError(error)) {
       throw error;
@@ -819,34 +856,43 @@ export async function acceptCoachingInquiry(inquiry: PublicCoachingInquiry): Pro
   return { inquiry: updated, linkedInCloud, outcome };
 }
 
-export async function switchToCoachAccount(
+export async function approveCoachInvitation(
   coachId: string,
   userId: string
-): Promise<{ switchedInCloud: boolean }> {
-  let switchedInCloud = false;
+): Promise<{ approvedInCloud: boolean }> {
+  let approvedInCloud = false;
 
   if (supabase && isUuid(coachId) && isUuid(userId)) {
-    const { error } = await supabase.rpc('calothrix_switch_coach', {
+    const { error } = await supabase.rpc('calothrix_approve_coach', {
       p_coach_id: coachId,
     });
     if (!error) {
-      switchedInCloud = true;
+      approvedInCloud = true;
     } else if (isMissingFunctionError(error)) {
-      const { error: delErr } = await supabase
-        .from('calothrix_links')
-        .delete()
-        .eq('client_id', userId)
-        .neq('coach_id', coachId);
-      if (delErr && !isMissingRelationError(delErr)) {
-        throw delErr;
+      const { error: switchErr } = await supabase.rpc('calothrix_switch_coach', {
+        p_coach_id: coachId,
+      });
+      if (!switchErr) {
+        approvedInCloud = true;
+      } else if (isMissingFunctionError(switchErr)) {
+        const { error: delErr } = await supabase
+          .from('calothrix_links')
+          .delete()
+          .eq('client_id', userId)
+          .neq('coach_id', coachId);
+        if (delErr && !isMissingRelationError(delErr)) {
+          throw delErr;
+        }
+        const { error: insErr } = await supabase
+          .from('calothrix_links')
+          .upsert({ client_id: userId, coach_id: coachId }, { onConflict: 'client_id,coach_id' });
+        if (insErr && !isMissingRelationError(insErr)) {
+          throw insErr;
+        }
+        approvedInCloud = !delErr && !insErr;
+      } else {
+        throw switchErr;
       }
-      const { error: insErr } = await supabase
-        .from('calothrix_links')
-        .upsert({ client_id: userId, coach_id: coachId }, { onConflict: 'client_id,coach_id' });
-      if (insErr && !isMissingRelationError(insErr)) {
-        throw insErr;
-      }
-      switchedInCloud = !delErr && !insErr;
     } else {
       throw error;
     }
@@ -873,7 +919,59 @@ export async function switchToCoachAccount(
     window.dispatchEvent(new CustomEvent(PUBLIC_CATALOG_EVENT));
   }
 
-  return { switchedInCloud };
+  return { approvedInCloud };
+}
+
+export async function switchToCoachAccount(
+  coachId: string,
+  userId: string
+): Promise<{ switchedInCloud: boolean }> {
+  const { approvedInCloud } = await approveCoachInvitation(coachId, userId);
+  return { switchedInCloud: approvedInCloud };
+}
+
+export async function declineCoachInvitation(
+  coachId: string,
+  userId: string
+): Promise<void> {
+  if (!coachId || !userId) return;
+  const nowISO = new Date().toISOString();
+
+  if (supabase && isUuid(coachId) && isUuid(userId)) {
+    const { error } = await supabase.rpc('calothrix_decline_user_invite', {
+      p_coach_id: coachId,
+    });
+    if (error && isMissingFunctionError(error)) {
+      await supabase
+        .from('calothrix_coaching_inquiries')
+        .update({ status: 'closed', updated_at: nowISO })
+        .eq('user_id', userId)
+        .eq('coach_id', coachId);
+    } else if (error && !isMissingRelationError(error)) {
+      throw error;
+    }
+  }
+
+  const localAll = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
+  let changed = false;
+  const nextLocal = localAll.map((inq) => {
+    if (
+      inq.userId === userId &&
+      inq.coachId === coachId &&
+      isPendingUserApprovalStatus(inq.status)
+    ) {
+      changed = true;
+      const nextStatus: PublicCoachingInquiry['status'] =
+        inq.source === 'invite_code' && inq.messages.length === 0 ? 'closed' : 'open';
+      return { ...inq, status: nextStatus, updatedAtISO: nowISO };
+    }
+    return inq;
+  });
+  if (changed) {
+    writeJson(PUBLIC_INQUIRIES_KEY, nextLocal);
+  } else if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(PUBLIC_CATALOG_EVENT));
+  }
 }
 
 export async function resetInquiryStatusOnDisconnect(
@@ -936,7 +1034,7 @@ export function isInquiryUnread(
   if (lastMsg && lastMsg.senderRole === 'coach' && lastMsg.createdAtISO > lastRead) {
     return true;
   }
-  if (inquiry.status === 'invited' && inquiry.updatedAtISO > lastRead) {
+  if (isPendingUserApprovalStatus(inquiry.status) && inquiry.updatedAtISO > lastRead) {
     return true;
   }
   return false;

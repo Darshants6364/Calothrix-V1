@@ -15,6 +15,7 @@ import {
   getLocalPublicCoachesMap,
   isActiveCoachChatUnread,
   isInquiryUnread,
+  isPendingUserApprovalStatus,
   listCoachingInquiries,
   listPublicCoachesMap,
   markCoachThreadRead,
@@ -84,7 +85,8 @@ export function UserMessagesInboxView({
     trainerRecipes,
     trainerWorkoutPlan,
     trainerWorkoutNote,
-    switchTrainer,
+    approveTrainer,
+    declineTrainerInvite,
     navigateTo,
     showToast,
   } = useCalothrix();
@@ -106,6 +108,8 @@ export function UserMessagesInboxView({
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCoachChatOpen, setActiveCoachChatOpen] = useState(false);
   const [activeInquiryCoachId, setActiveInquiryCoachId] = useState<string | null>(null);
+  const [pendingSwitchTarget, setPendingSwitchTarget] = useState<PublicCoachingInquiry | null>(null);
+  const [approvingCoachId, setApprovingCoachId] = useState<string | null>(null);
 
   const hasSubChatOpen = activeCoachChatOpen || Boolean(activeInquiryCoachId);
 
@@ -239,10 +243,25 @@ export function UserMessagesInboxView({
     trainerProfile.program,
   ]);
 
+  const approvalThreads = useMemo(() => {
+    const activeId = trainerConnected ? trainerProfile.id : null;
+    return inquiries
+      .filter(
+        (inq) =>
+          isPendingUserApprovalStatus(inq.status) && (!activeId || inq.coachId !== activeId)
+      )
+      .sort((a, b) => b.updatedAtISO.localeCompare(a.updatedAtISO));
+  }, [inquiries, trainerConnected, trainerProfile.id]);
+
   const inquiryThreads = useMemo(() => {
     const activeId = trainerConnected ? trainerProfile.id : null;
     return inquiries
-      .filter((inq) => inq.status !== 'closed' && (!activeId || inq.coachId !== activeId))
+      .filter(
+        (inq) =>
+          inq.status !== 'closed' &&
+          !isPendingUserApprovalStatus(inq.status) &&
+          (!activeId || inq.coachId !== activeId)
+      )
       .sort((a, b) => b.updatedAtISO.localeCompare(a.updatedAtISO));
   }, [inquiries, trainerConnected, trainerProfile.id]);
 
@@ -255,6 +274,15 @@ export function UserMessagesInboxView({
     return hay.includes(normalizedQuery) ? activeCoachSummary : null;
   }, [activeCoachSummary, normalizedQuery]);
 
+  const filteredApprovals = useMemo(() => {
+    if (!normalizedQuery) return approvalThreads;
+    return approvalThreads.filter((inq) => {
+      const lastMsg = inq.messages[inq.messages.length - 1];
+      const hay = `${inq.coachName} ${inq.recipeName ?? ''} ${lastMsg?.body ?? ''}`.toLowerCase();
+      return hay.includes(normalizedQuery);
+    });
+  }, [approvalThreads, normalizedQuery]);
+
   const filteredInquiries = useMemo(() => {
     if (!normalizedQuery) return inquiryThreads;
     return inquiryThreads.filter((inq) => {
@@ -265,15 +293,18 @@ export function UserMessagesInboxView({
   }, [inquiryThreads, normalizedQuery]);
 
   const totalConversationsCount =
-    (activeCoachSummary ? 1 : 0) + inquiryThreads.length;
+    (activeCoachSummary ? 1 : 0) + approvalThreads.length + inquiryThreads.length;
 
   const totalUnreadCount = useMemo(() => {
     let count = activeCoachSummary?.unread ? 1 : 0;
+    for (const inq of approvalThreads) {
+      if (isInquiryUnread(inq, readMap)) count += 1;
+    }
     for (const inq of inquiryThreads) {
       if (isInquiryUnread(inq, readMap)) count += 1;
     }
     return count;
-  }, [activeCoachSummary?.unread, inquiryThreads, readMap]);
+  }, [activeCoachSummary?.unread, approvalThreads, inquiryThreads, readMap]);
 
   const activeInquiry = useMemo(() => {
     if (!activeInquiryCoachId) return null;
@@ -344,15 +375,43 @@ export function UserMessagesInboxView({
     }
   };
 
+  const approveTargetCoach = async (target: PublicCoachingInquiry, openActiveChatAfter = false) => {
+    setApprovingCoachId(target.coachId);
+    try {
+      const ok = await approveTrainer(target.coachId, target.coachName);
+      if (ok) {
+        markCoachThreadRead(currentUserId, target.coachId, new Date().toISOString());
+        setPendingSwitchTarget(null);
+        setActiveInquiryCoachId(null);
+        if (openActiveChatAfter) {
+          setActiveCoachChatOpen(true);
+        }
+        void refreshInbox();
+      }
+    } finally {
+      setApprovingCoachId(null);
+    }
+  };
+
+  const handleDeclineInvite = async (target: PublicCoachingInquiry) => {
+    setApprovingCoachId(target.coachId);
+    try {
+      await declineTrainerInvite(target.coachId, target.coachName);
+      markCoachThreadRead(currentUserId, target.coachId, new Date().toISOString());
+      void refreshInbox();
+    } finally {
+      setApprovingCoachId(null);
+    }
+  };
+
   const handleSwitchOrConnectFromInquiry = async () => {
     if (!activeInquiry) return;
-    const ok = await switchTrainer(activeInquiry.coachId, activeInquiry.coachName);
-    if (ok) {
-      markCoachThreadRead(currentUserId, activeInquiry.coachId, new Date().toISOString());
-      setActiveInquiryCoachId(null);
-      setActiveCoachChatOpen(true);
-      void refreshInbox();
-    }
+    await approveTargetCoach(activeInquiry, true);
+  };
+
+  const handleDeclineFromChat = async () => {
+    if (!activeInquiry) return;
+    await handleDeclineInvite(activeInquiry);
   };
 
   if (!open) return null;
@@ -506,12 +565,111 @@ export function UserMessagesInboxView({
                 </section>
               )}
 
-              {/* Coaching Inquiries */}
+              {/* Pending User Approvals (Coach already accepted) */}
+              {filteredApprovals.length > 0 && (
+                <section aria-label="Pending coach approvals" className="flex flex-col gap-2">
+                  <div className="flex items-baseline justify-between px-1">
+                    <h2 className="font-label text-xs font-semibold text-primary">
+                      Waiting for your approval
+                    </h2>
+                    <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
+                      {filteredApprovals.length}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    {filteredApprovals.map((inq) => {
+                      const coachProfile = coachesMap[inq.coachId];
+                      const coachDisplayName = getCleanName(
+                        coachProfile?.name || inq.coachName
+                      );
+                      const coachInitials =
+                        coachProfile?.initials || getInitialsFromName(coachDisplayName);
+                      const coachAvatarUrl = coachProfile?.avatarUrl;
+                      const busy = approvingCoachId === inq.coachId;
+                      const isOtherCoachActive =
+                        trainerConnected && trainerProfile.id !== inq.coachId;
+
+                      return (
+                        <article
+                          key={inq.id}
+                          className="rounded-2xl border border-primary/25 bg-surface p-3.5 flex flex-col gap-3"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleOpenInquiry(inq)}
+                            className="w-full flex items-center gap-3 text-left"
+                          >
+                            <TrainerAvatar
+                              name={coachDisplayName}
+                              initials={coachInitials}
+                              avatarUrl={coachAvatarUrl}
+                              className="w-12 h-12 rounded-full shrink-0"
+                              textClassName="font-title text-sm font-bold"
+                            />
+                            <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-title text-[15px] font-bold text-on-surface truncate">
+                                  {coachDisplayName}
+                                </span>
+                                <span className="font-mono text-[11px] font-medium text-on-surface-variant tabular-nums shrink-0">
+                                  {formatInboxTimestamp(inq.updatedAtISO)}
+                                </span>
+                              </div>
+                              <p className="font-label text-[11px] font-semibold text-primary truncate">
+                                {inq.source === 'invite_code'
+                                  ? 'Invite code accepted · Ready for your approval'
+                                  : 'Trainer accepted · Ready for your approval'}
+                              </p>
+                              <p className="font-body text-xs text-on-surface-variant truncate">
+                                {isOtherCoachActive
+                                  ? `Approve to switch from ${getCleanName(trainerProfile.name)}`
+                                  : 'Approve to connect and unlock plans'}
+                              </p>
+                            </div>
+                          </button>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleDeclineInvite(inq)}
+                              className="min-h-10 px-4 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface hover:bg-surface-container disabled:opacity-50"
+                            >
+                              Decline
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                if (isOtherCoachActive) {
+                                  setPendingSwitchTarget(inq);
+                                } else {
+                                  void approveTargetCoach(inq, false);
+                                }
+                              }}
+                              className="flex-1 min-h-10 px-4 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold hover:bg-secondary disabled:opacity-50"
+                            >
+                              {busy
+                                ? 'Approving…'
+                                : isOtherCoachActive
+                                ? 'Approve & Switch'
+                                : 'Approve & Connect'}
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {/* Coaching Inquiries & Invite Code Requests */}
               {filteredInquiries.length > 0 && (
                 <section aria-label="Coaching inquiries" className="flex flex-col gap-2">
                   <div className="flex items-baseline justify-between px-1">
                     <h2 className="font-label text-xs font-semibold text-on-surface-variant">
-                      {activeCoachSummary ? 'Trainer inquiries' : 'Conversations'}
+                      {activeCoachSummary ? 'Trainer inquiries & requests' : 'Conversations'}
                     </h2>
                     <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
                       {filteredInquiries.length}
@@ -529,17 +687,17 @@ export function UserMessagesInboxView({
                       const coachAvatarUrl = coachProfile?.avatarUrl;
                       const lastMsg = inq.messages[inq.messages.length - 1];
                       const unread = isInquiryUnread(inq, readMap);
-                      const isInvited = inq.status === 'invited';
+                      const isWaitingCoach = inq.status === 'pending_coach';
 
                       const metaParts: string[] = [
-                        isInvited ? 'Invite ready' : 'Inquiry',
+                        isWaitingCoach ? 'Waiting for trainer' : 'Inquiry',
                       ];
                       if (inq.recipeName) metaParts.push(`Via ${inq.recipeName}`);
 
                       const previewText = lastMsg
                         ? `${lastMsg.senderRole === 'user' ? 'You: ' : ''}${lastMsg.body}`
-                        : isInvited
-                        ? 'Coach invited you to connect'
+                        : isWaitingCoach
+                        ? 'Code request sent — waiting for trainer to accept'
                         : 'Tap to continue conversation';
 
                       return (
@@ -573,13 +731,7 @@ export function UserMessagesInboxView({
                               </span>
                             </div>
 
-                            <p
-                              className={`font-label text-[11px] truncate ${
-                                isInvited
-                                  ? 'font-semibold text-primary'
-                                  : 'font-medium text-on-surface-variant'
-                              }`}
-                            >
+                            <p className="font-label text-[11px] font-medium text-on-surface-variant truncate">
                               {metaParts.join(' · ')}
                             </p>
 
@@ -613,7 +765,10 @@ export function UserMessagesInboxView({
                 </section>
               )}
 
-              {!filteredActiveCoach && filteredInquiries.length === 0 && normalizedQuery && (
+              {!filteredActiveCoach &&
+                filteredApprovals.length === 0 &&
+                filteredInquiries.length === 0 &&
+                normalizedQuery && (
                 <div className="rounded-2xl border border-dashed border-outline-variant p-6 text-center flex flex-col items-center gap-2">
                   <span className="font-title text-sm font-semibold text-on-surface">
                     No conversations match “{searchQuery.trim()}”
@@ -674,6 +829,7 @@ export function UserMessagesInboxView({
         activeCoachName={trainerConnected ? trainerProfile.name : undefined}
         onSwitchToThisCoach={handleSwitchOrConnectFromInquiry}
         onConnectThisCoach={handleSwitchOrConnectFromInquiry}
+        onDeclineInvite={handleDeclineFromChat}
         onBack={() => {
           if (activeInquiry) {
             markCoachThreadRead(currentUserId, activeInquiry.coachId, new Date().toISOString());
@@ -683,6 +839,53 @@ export function UserMessagesInboxView({
         }}
         onSendMessage={handleSendInquiryReply}
       />
+
+      {pendingSwitchTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="inbox-switch-coach-title"
+          className="fixed inset-0 z-[80] bg-on-surface/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !approvingCoachId) {
+              setPendingSwitchTarget(null);
+            }
+          }}
+        >
+          <div className="w-full max-w-sm bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
+              <h2
+                id="inbox-switch-coach-title"
+                className="font-headline text-lg font-bold text-on-surface"
+              >
+                Switch to {getCleanName(pendingSwitchTarget.coachName)}?
+              </h2>
+              <p className="font-body text-sm text-on-surface-variant leading-relaxed">
+                Your active meal and workout plans will move from{' '}
+                {getCleanName(trainerProfile.name)} to {getCleanName(pendingSwitchTarget.coachName)}. Your logged food history, workouts, and past chats stay saved.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={Boolean(approvingCoachId)}
+                onClick={() => setPendingSwitchTarget(null)}
+                className="flex-1 min-h-[44px] rounded-full border border-outline-variant bg-surface-container-low font-label text-sm font-semibold text-on-surface hover:bg-surface-container disabled:opacity-50"
+              >
+                Keep current
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(approvingCoachId)}
+                onClick={() => void approveTargetCoach(pendingSwitchTarget, false)}
+                className="flex-1 min-h-[44px] rounded-full bg-primary text-brand-lime font-label text-sm font-semibold hover:bg-secondary disabled:opacity-50"
+              >
+                {approvingCoachId ? 'Switching…' : 'Approve & Switch'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

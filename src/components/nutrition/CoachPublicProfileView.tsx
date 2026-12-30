@@ -3,6 +3,7 @@ import { ArrowLeft, Check, Share, Star, UtensilsCrossed } from 'lucide-react';
 import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 import {
   getInitialsFromName,
+  isPendingUserApprovalStatus,
   listCoachingInquiries,
   mapCategoryToMealLabel,
   markCoachThreadRead,
@@ -43,7 +44,8 @@ export function CoachPublicProfileView({
     trainerRecipes,
     trainerWorkoutPlan,
     trainerWorkoutNote,
-    switchTrainer,
+    approveTrainer,
+    declineTrainerInvite,
     navigateTo,
     showToast,
   } = useCalothrix();
@@ -470,8 +472,10 @@ export function CoachPublicProfileView({
         >
           {isConnectedToThisCoach
             ? 'Message active coach'
-            : inquiry?.status === 'invited'
-            ? 'View invite & chat'
+            : isPendingUserApprovalStatus(inquiry?.status)
+            ? 'Approve & connect'
+            : inquiry?.status === 'pending_coach'
+            ? 'Request sent · View chat'
             : inquiry && inquiry.messages.length > 0
             ? 'Continue chat with coach'
             : 'Request coaching'}
@@ -479,9 +483,11 @@ export function CoachPublicProfileView({
         <p className="font-label text-[11px] text-on-surface-variant text-center">
           {isConnectedToThisCoach
             ? `${profile.name} is your active coach.`
-            : inquiry?.status === 'invited'
-            ? `${profile.name} invited you to connect.`
-            : 'Your food logs stay private until connected.'}
+            : isPendingUserApprovalStatus(inquiry?.status)
+            ? `${profile.name} accepted your request — tap to review & approve.`
+            : inquiry?.status === 'pending_coach'
+            ? 'Waiting for this trainer to accept your code request.'
+            : 'Your food logs stay private until you both accept and approve.'}
         </p>
       </footer>
 
@@ -512,10 +518,13 @@ export function CoachPublicProfileView({
           isConnectedToOtherCoach={isConnectedToOtherCoach}
           activeCoachName={trainerConnected ? trainerProfile.name : undefined}
           onSwitchToThisCoach={async () => {
-            await switchTrainer(profile.coachId, profile.name);
+            await approveTrainer(profile.coachId, profile.name);
           }}
           onConnectThisCoach={async () => {
-            await switchTrainer(profile.coachId, profile.name);
+            await approveTrainer(profile.coachId, profile.name);
+          }}
+          onDeclineInvite={async () => {
+            await declineTrainerInvite(profile.coachId, profile.name);
           }}
           onBack={() => setChatOpen(false)}
           onSendMessage={handleSendMessage}

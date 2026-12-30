@@ -218,7 +218,7 @@ export function CoachInviteClientsView({
           <div className="flex flex-col gap-4">
             {/* Value Prop Subtitle */}
             <p className="font-body text-sm leading-5 text-on-surface-variant text-center px-2">
-              Share your code or link so clients can connect and receive your workout &amp; meal plans.
+              Share your code or link. When a member submits it, accept their request in Check-ins and they approve to sync plans.
             </p>
 
             {/* Elevated Coach Pass Card */}

@@ -9,9 +9,13 @@ import {
   saveOutdoorActivityToSupabase,
 } from '../services/outdoorActivityService';
 import {
+  approveCoachInvitation,
   clearUserLocalCatalogData,
+  declineCoachInvitation,
+  getInitialsFromName,
+  isPendingUserApprovalStatus,
   resetInquiryStatusOnDisconnect,
-  switchToCoachAccount,
+  upsertLocalCoachingInquiry,
 } from '../services/publicCatalogService';
 import { clearActiveOutdoorDraft } from '../utils/outdoorMetrics';
 import { encodeActivityMessage, isUuid, type ActivityEventPayload } from '../utils/activityFeed';
@@ -1352,6 +1356,8 @@ interface CalothrixContextValue {
   trainerWorkoutNote: string;
   connectTrainer: (inviteCode?: string) => Promise<boolean>;
   disconnectTrainer: () => Promise<boolean>;
+  approveTrainer: (coachId: string, coachName?: string) => Promise<boolean>;
+  declineTrainerInvite: (coachId: string, coachName?: string) => Promise<boolean>;
   switchTrainer: (coachId: string, coachName?: string) => Promise<boolean>;
   pendingTrainerConsent: boolean;
   resolveTrainerConsent: (prefs: {
@@ -2399,15 +2405,76 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     );
   }, [trainerConnected, workoutAssignment?.updated_at, workoutAssignment?.payload, userId]);
 
+  const recordConnectRpcRequest = (
+    rpcData: unknown,
+    fallbackUserId: string
+  ): { status: string; coachName: string } => {
+    const payload =
+      rpcData && typeof rpcData === 'object' ? (rpcData as Record<string, unknown>) : null;
+    const status = typeof payload?.status === 'string' ? payload.status : 'pending_coach';
+    const coachIdVal = typeof payload?.coach_id === 'string' ? payload.coach_id : '';
+    const coachName =
+      typeof payload?.coach_name === 'string' && payload.coach_name.trim()
+        ? payload.coach_name.trim()
+        : 'your trainer';
+    const targetUid =
+      (typeof payload?.user_id === 'string' && payload.user_id) || fallbackUserId;
+    const memberName =
+      typeof payload?.user_name === 'string' && payload.user_name.trim()
+        ? payload.user_name.trim()
+        : latestClientStoreRef.current.userProfile?.name?.trim() || 'Member';
+    const memberInitials =
+      typeof payload?.user_initials === 'string' && payload.user_initials.trim()
+        ? payload.user_initials.trim()
+        : getInitialsFromName(memberName);
+
+    if (coachIdVal && targetUid) {
+      const normalizedStatus =
+        status === 'already_connected'
+          ? 'connected'
+          : isPendingUserApprovalStatus(status)
+          ? 'pending_user'
+          : 'pending_coach';
+      upsertLocalCoachingInquiry({
+        id:
+          typeof payload?.inquiry_id === 'string' && payload.inquiry_id
+            ? payload.inquiry_id
+            : `invite-${coachIdVal}-${targetUid}`,
+        coachId: coachIdVal,
+        coachName,
+        userId: targetUid,
+        userName: memberName,
+        userInitials: memberInitials,
+        goalSummary:
+          typeof payload?.goal_summary === 'string' ? payload.goal_summary : undefined,
+        source: 'invite_code',
+        status: normalizedStatus,
+        updatedAtISO:
+          typeof payload?.updated_at === 'string' && payload.updated_at
+            ? payload.updated_at
+            : new Date().toISOString(),
+        messages: [],
+      });
+    }
+    return { status, coachName };
+  };
+
   const connectTrainer = async (inviteCode?: string) => {
     const code = inviteCode?.trim().toUpperCase();
     if (!code) { showToast('Enter your trainer’s invite code.'); return false; }
     try {
-      const { error } = await backend().rpc('calothrix_connect', { code });
+      const { data, error } = await backend().rpc('calothrix_connect', { code });
       if (error) throw error;
-      setNetworkVersion((v) => v + 1);
-      setPendingTrainerConsent(true);
-      showToast('Connected to your trainer');
+      const targetUserId = userId || store.userProfile?.email?.trim().toLowerCase() || 'member-local';
+      const { status, coachName } = recordConnectRpcRequest(data, targetUserId);
+      if (status === 'already_connected') {
+        setNetworkVersion((v) => v + 1);
+        showToast(`Already connected to ${coachName}`);
+      } else if (isPendingUserApprovalStatus(status)) {
+        showToast(`${coachName} accepted your request — tap Approve to connect`);
+      } else {
+        showToast(`Request sent to ${coachName} — waiting for trainer acceptance`);
+      }
       return true;
     } catch (error) { showToast(errorText(error)); return false; }
   };
@@ -2441,12 +2508,12 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
   };
-  const switchTrainer = async (coachId: string, coachName?: string): Promise<boolean> => {
+  const approveTrainer = async (coachId: string, coachName?: string): Promise<boolean> => {
     const cleanCoachId = coachId.trim();
     if (!cleanCoachId) return false;
     try {
       const targetUserId = userId || store.userProfile?.email?.trim().toLowerCase() || 'member-local';
-      await switchToCoachAccount(cleanCoachId, targetUserId);
+      await approveCoachInvitation(cleanCoachId, targetUserId);
       assignmentApplied.current = '';
       workoutAssignmentApplied.current = '';
       clearMediaCache();
@@ -2461,13 +2528,28 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       }));
       setNetworkVersion((v) => v + 1);
       setPendingTrainerConsent(true);
-      showToast(coachName ? `Connected to ${coachName}` : 'Switched active coach');
+      showToast(coachName ? `Approved & connected to ${coachName}` : 'Approved & connected to trainer');
       return true;
     } catch (error) {
       showToast(errorText(error));
       return false;
     }
   };
+  const declineTrainerInvite = async (coachId: string, coachName?: string): Promise<boolean> => {
+    const cleanCoachId = coachId.trim();
+    if (!cleanCoachId) return false;
+    try {
+      const targetUserId = userId || store.userProfile?.email?.trim().toLowerCase() || 'member-local';
+      await declineCoachInvitation(cleanCoachId, targetUserId);
+      showToast(coachName ? `Declined invite from ${coachName}` : 'Declined coach invite');
+      return true;
+    } catch (error) {
+      showToast(errorText(error));
+      return false;
+    }
+  };
+  const switchTrainer = (coachId: string, coachName?: string): Promise<boolean> =>
+    approveTrainer(coachId, coachName);
   const resolveTrainerConsent = async (prefs: {
     allowSharing: boolean;
     shareNutrition: boolean;
@@ -3207,11 +3289,12 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       await saveState(user.id, 'client', next);
     }
     if (!saved && !shouldRequireOnboarding && options.trainerCode) {
-      const { error } = await backend().rpc('calothrix_connect', { code: options.trainerCode });
+      const { data: rpcData, error } = await backend().rpc('calothrix_connect', { code: options.trainerCode });
       if (error) {
         showToast(errorText(error));
       } else {
-        setPendingTrainerConsent(true);
+        const { coachName } = recordConnectRpcRequest(rpcData, user.id);
+        showToast(`Request sent to ${coachName} — waiting for trainer acceptance`);
       }
     }
 
@@ -3973,11 +4056,14 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
     await saveState(userId, 'client', next);
     if (options.trainerCode) {
-      const { error } = await db.rpc('calothrix_connect', { code: options.trainerCode });
+      const { data: rpcData, error } = await db.rpc('calothrix_connect', { code: options.trainerCode });
       if (error) {
         showToast(errorText(error));
       } else {
-        setPendingTrainerConsent(true);
+        const { coachName } = recordConnectRpcRequest(rpcData, userId);
+        if (!options.toast) {
+          showToast(`Request sent to ${coachName} — waiting for trainer acceptance`);
+        }
       }
     }
     if (generation !== signedOutGeneration.current) return;
@@ -4563,6 +4649,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     trainerWorkoutNote,
     connectTrainer,
     disconnectTrainer,
+    approveTrainer,
+    declineTrainerInvite,
     switchTrainer,
     pendingTrainerConsent,
     resolveTrainerConsent,
