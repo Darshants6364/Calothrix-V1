@@ -1,8 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Plus, UtensilsCrossed, X } from 'lucide-react';
 import { CarbsIcon, FatIcon, FibreIcon, ProteinIcon } from '../components/Icons';
 import { TrackerHeader } from '../components/TrackerHeader';
 import { WeekStreakStrip } from '../components/WeekStreakStrip';
+import {
+  FoodDetailView,
+  type FoodDetailItem,
+} from '../components/food-library/FoodDetailView';
+import { CoachPublicProfileView } from '../components/nutrition/CoachPublicProfileView';
+import {
+  PUBLIC_CATALOG_EVENT,
+  getPublicCoachProfile,
+  listPublicCoachRecipes,
+  mapCategoryToMealLabel,
+} from '../services/publicCatalogService';
 import {
   addDays,
   formatDatedSectionTitle,
@@ -13,7 +24,8 @@ import {
   useAndroidBackHandler,
   useCalothrix,
 } from '../context/CalothrixContext';
-import type { NutritionTab, TimeframeRange } from '../types/calothrix';
+import type { MealSlot, NutritionTab, TimeframeRange } from '../types/calothrix';
+import type { PublicCoachProfile, PublicCoachRecipe } from '../types/coach';
 
 const MACRO_TABS: Array<{ id: NutritionTab; label: string }> = [
   { id: 'all', label: 'All' },
@@ -96,6 +108,8 @@ export function NutritionPage() {
     nutritionReturnPage,
     navigateTo,
     openMealLogger,
+    logMeal,
+    trainerConnected,
     showToast,
   } = useCalothrix();
 
@@ -106,8 +120,78 @@ export function NutritionPage() {
   const [draftDateISO, setDraftDateISO] = useState(selectedDateISO);
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(3); // 0=Wk 1 .. 3=This wk
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(5); // 0..5=current month
+  const [publicRecipes, setPublicRecipes] = useState<PublicCoachRecipe[]>([]);
+  const [failedRecipeImgIds, setFailedRecipeImgIds] = useState<Record<string, boolean>>({});
+  const [selectedPublicRecipe, setSelectedPublicRecipe] = useState<PublicCoachRecipe | null>(null);
+  const [viewingCoachState, setViewingCoachState] = useState<{
+    profile: PublicCoachProfile;
+    recipes: PublicCoachRecipe[];
+    sourceRecipe: PublicCoachRecipe | null;
+  } | null>(null);
 
   useAndroidBackHandler(calendarOpen, () => setCalendarOpen(false));
+  useAndroidBackHandler(Boolean(selectedPublicRecipe) && !viewingCoachState, () => {
+    setSelectedPublicRecipe(null);
+    return true;
+  });
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const list = await listPublicCoachRecipes();
+      if (active) setPublicRecipes(list);
+    };
+    void load();
+    const onCatalogChange = () => void load();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    const onOnline = () => void load();
+    window.addEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    return () => {
+      active = false;
+      window.removeEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+    };
+  }, []);
+
+  const toPublicFoodDetailItem = (recipe: PublicCoachRecipe): FoodDetailItem => ({
+    id: `pub-cr-${recipe.id}`,
+    name: recipe.name,
+    serving: recipe.serving,
+    kcal: recipe.kcal,
+    protein: recipe.protein,
+    carbs: recipe.carbs,
+    fat: recipe.fat,
+    fibre: recipe.fibre,
+    verified: true,
+    brand: recipe.coachName,
+    imageUrl: recipe.imageUrl,
+    ingredientsSummary: recipe.ingredientsSummary,
+    prepSteps: recipe.prepSteps,
+    youtubeUrl: recipe.youtubeUrl,
+    coachId: recipe.coachId,
+    coachName: recipe.coachName,
+    coachInitials: recipe.coachInitials,
+    coachAvatarUrl: recipe.coachAvatarUrl,
+  });
+
+  const handleOpenCoachFromRecipe = async (recipe: PublicCoachRecipe) => {
+    const coachRecipes = publicRecipes.filter((r) => r.coachId === recipe.coachId);
+    const profile = await getPublicCoachProfile(recipe.coachId, {
+      name: recipe.coachName,
+      initials: recipe.coachInitials,
+      avatarUrl: recipe.coachAvatarUrl,
+    });
+    setViewingCoachState({
+      profile,
+      recipes: coachRecipes,
+      sourceRecipe: recipe,
+    });
+  };
 
   useEffect(() => {
     if (!calendarOpen) return;
@@ -617,7 +701,7 @@ export function NutritionPage() {
                   <button
                     type="button"
                     onClick={() => setNutritionTab('carbs')}
-                    className="min-h-[34px] flex items-center justify-between gap-2 text-left hover:opacity-80"
+                    className="min-h-[40px] flex items-center justify-between gap-2 text-left hover:opacity-80"
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-macro-carbs shrink-0" />
@@ -631,7 +715,7 @@ export function NutritionPage() {
                   <button
                     type="button"
                     onClick={() => setNutritionTab('protein')}
-                    className="min-h-[34px] flex items-center justify-between gap-2 text-left hover:opacity-80"
+                    className="min-h-[40px] flex items-center justify-between gap-2 text-left hover:opacity-80"
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-macro-protein shrink-0" />
@@ -645,7 +729,7 @@ export function NutritionPage() {
                   <button
                     type="button"
                     onClick={() => setNutritionTab('fat')}
-                    className="min-h-[34px] flex items-center justify-between gap-2 text-left hover:opacity-80"
+                    className="min-h-[40px] flex items-center justify-between gap-2 text-left hover:opacity-80"
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-macro-fat shrink-0" />
@@ -976,6 +1060,84 @@ export function NutritionPage() {
           )
         )}
 
+        {/* Discover Coaches & Public Recipes (visible for unconnected/normal users) */}
+        {!trainerConnected && (
+          <section
+            aria-label="Trainer recipes"
+            className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col gap-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="font-title text-[15px] font-semibold text-on-surface truncate">
+                  Trainer recipes
+                </h2>
+                <p className="font-label text-xs text-on-surface-variant">
+                  {publicRecipes.length > 0
+                    ? 'Tap a recipe to view the coach profile'
+                    : 'Public recipes from Calothrix coaches appear here'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  openMealLogger({ title: 'Add food', slot: 'breakfast', mode: 'log-food' })
+                }
+                className="min-h-[36px] px-3 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low shrink-0"
+              >
+                Explore
+              </button>
+            </div>
+
+            {publicRecipes.length > 0 && (
+              <div className="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+                {publicRecipes.slice(0, 10).map((recipe) => (
+                  <button
+                    key={recipe.id}
+                    type="button"
+                    onClick={() => setSelectedPublicRecipe(recipe)}
+                    className="w-44 shrink-0 rounded-2xl border border-outline-variant bg-surface overflow-hidden text-left flex flex-col hover:bg-surface-container-low active:scale-[0.98] transition-all"
+                  >
+                    <div className="w-full h-24 bg-surface-container-low flex items-center justify-center overflow-hidden">
+                      {recipe.imageUrl && !failedRecipeImgIds[recipe.id] ? (
+                        <img
+                          src={recipe.imageUrl}
+                          alt={recipe.name}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedRecipeImgIds((prev) => ({ ...prev, [recipe.id]: true }))
+                          }
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <UtensilsCrossed
+                          className="w-6 h-6 text-on-surface-variant/60"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+                    <div className="p-2.5 flex flex-col gap-1 min-w-0 flex-1">
+                      <span className="font-title text-[13px] font-semibold text-on-surface truncate">
+                        {recipe.name}
+                      </span>
+                      <span className="font-label text-[11px] text-on-surface-variant tabular-nums truncate">
+                        {mapCategoryToMealLabel(recipe.category)} · {recipe.kcal} kcal
+                      </span>
+                      <div className="flex items-center gap-1.5 pt-1 mt-auto min-w-0">
+                        <span className="w-5 h-5 rounded-full bg-brand-lime text-primary font-label text-[9px] font-bold flex items-center justify-center shrink-0">
+                          {recipe.coachInitials}
+                        </span>
+                        <span className="font-label text-[11px] font-medium text-on-surface truncate">
+                          {recipe.coachName}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Primary Add Food CTA */}
         <button
           type="button"
@@ -986,6 +1148,73 @@ export function NutritionPage() {
           <span>Add food</span>
         </button>
       </main>
+
+      {/* Public Recipe Detail Overlay */}
+      {selectedPublicRecipe && (
+        <div className="fixed inset-0 z-40 bg-surface-page overflow-y-auto">
+          <div className="w-full max-w-md lg:max-w-3xl mx-auto min-h-[100dvh] bg-surface">
+            <FoodDetailView
+              food={toPublicFoodDetailItem(selectedPublicRecipe)}
+              initialSlot={
+                selectedPublicRecipe.category === 'breakfast'
+                  ? 'breakfast'
+                  : selectedPublicRecipe.category === 'snack'
+                  ? 'snack'
+                  : 'lunch'
+              }
+              onBack={() => setSelectedPublicRecipe(null)}
+              onOpenCoachProfile={() => void handleOpenCoachFromRecipe(selectedPublicRecipe)}
+              onLogFoods={(targetSlot: MealSlot, items) => {
+                let totalKcal = 0;
+                const slotTitle =
+                  targetSlot === 'breakfast'
+                    ? 'Breakfast'
+                    : targetSlot === 'lunch'
+                    ? 'Lunch'
+                    : targetSlot === 'dinner'
+                    ? 'Dinner'
+                    : 'Snacks';
+                items.forEach((it) => {
+                  totalKcal += it.kcal;
+                  logMeal(
+                    {
+                      slot: targetSlot,
+                      title: slotTitle,
+                      itemsSummary: it.name,
+                      serving: it.serving,
+                      brand: it.brand,
+                      imageUrl: it.imageUrl,
+                      ingredientsSummary: it.ingredientsSummary,
+                      kcal: it.kcal,
+                      protein: it.protein,
+                      carbs: it.carbs,
+                      fat: it.fat,
+                      fibre: it.fibre,
+                    },
+                    { silent: true }
+                  );
+                });
+                showToast(`Logged ${totalKcal} kcal to ${slotTitle}`);
+                setSelectedPublicRecipe(null);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Coach Public Profile Overlay */}
+      {viewingCoachState && (
+        <CoachPublicProfileView
+          profile={viewingCoachState.profile}
+          recipes={viewingCoachState.recipes}
+          sourceRecipe={viewingCoachState.sourceRecipe}
+          onBack={() => setViewingCoachState(null)}
+          onSelectRecipe={(recipe) => {
+            setViewingCoachState(null);
+            setSelectedPublicRecipe(recipe);
+          }}
+        />
+      )}
 
       {/* Pick a Day Bottom Sheet Modal */}
       {calendarOpen && (

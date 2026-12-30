@@ -252,3 +252,36 @@ export function mergeOutdoorActivitySessions(
     (b.completedAtISO || '').localeCompare(a.completedAtISO || '')
   );
 }
+
+export async function deleteOutdoorActivityFromSupabase(
+  userId: string | null | undefined,
+  sessionId: string
+): Promise<boolean> {
+  if (!sessionId) return false;
+  if (userId) {
+    const remaining = readPendingQueue(userId).filter((s) => s.id !== sessionId);
+    writePendingQueue(userId, remaining);
+  }
+  if (!supabase || !userId) return true;
+
+  try {
+    const { data: userData } = await supabase.auth.getUser();
+    const authUid = userData.user?.id;
+    if (!authUid || authUid !== userId) return false;
+
+    const { error } = await supabase
+      .from(TABLE_NAME)
+      .delete()
+      .eq('id', sessionId)
+      .eq('user_id', authUid);
+
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export function clearPendingOutdoorQueue(userId: string | null | undefined) {
+  if (!userId) return;
+  writePendingQueue(userId, []);
+}

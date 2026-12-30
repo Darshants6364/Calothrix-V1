@@ -181,6 +181,7 @@ export function CoachClientDetailView({
   const selectedDay = client.days7[selectedDayIdx] ?? client.days7[client.days7.length - 1];
   const [dayCommentDraft, setDayCommentDraft] = useState(selectedDay?.coachDayComment ?? '');
   const [messageDraft, setMessageDraft] = useState('');
+  const [sendingMessage, setSendingMessage] = useState(false);
 
   // Workout exercise picker & inline edit state
   const [selectedMuscles, setSelectedMuscles] = useState<BodyMuscleId[]>([]);
@@ -497,11 +498,16 @@ export function CoachClientDetailView({
   const handleSendDirectMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = messageDraft.trim();
-    if (!trimmed) return;
+    if (!trimmed || sendingMessage) return;
+    setSendingMessage(true);
     try {
       await onSendMessage(client.id, trimmed);
       setMessageDraft((current) => current.trim() === trimmed ? '' : current);
-    } catch { /* The persisted-send handler reports the error; leave the draft in place. */ }
+    } catch {
+      /* The persisted-send handler reports the error; leave the draft in place. */
+    } finally {
+      setSendingMessage(false);
+    }
   };
 
   const DaySelectorStrip = (
@@ -2087,12 +2093,13 @@ export function CoachClientDetailView({
               value={messageDraft}
               onChange={(e) => setMessageDraft(e.target.value)}
               placeholder={`Message ${client.name}...`}
-              className="flex-1 min-w-0 min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+              className="flex-1 min-w-0 min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
             />
             <button
               type="submit"
+              disabled={sendingMessage || !messageDraft.trim()}
               aria-label="Send message"
-              className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 hover:bg-secondary"
+              className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 hover:bg-secondary disabled:opacity-50"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
             </button>

@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Clock,
+  MessageSquare,
   Plus,
   QrCode,
   Search,
@@ -41,7 +42,20 @@ import {
 } from '../components/coach/CoachProfileTabView';
 import { CoachQuickActionSheet } from '../components/coach/CoachQuickActionSheet';
 import { CoachRecipeDetailView } from '../components/coach/CoachRecipeDetailView';
+import { CoachInquiryChatPage } from '../components/nutrition/CoachInquiryChatPage';
 import { inferSessionDuration } from '../components/coach/WorkoutPlanSetupCard';
+import {
+  PUBLIC_CATALOG_EVENT,
+  acceptCoachingInquiry,
+  getInitialsFromName,
+  listCoachingInquiries,
+  parseYearsFromExperience,
+  publishPublicCoachRecipe,
+  sendCoachingInquiryMessage,
+  unpublishPublicCoachRecipe,
+  updateCoachingInquiryStatus,
+  upsertPublicCoachProfile,
+} from '../services/publicCatalogService';
 import {
   matchSeedRecipeImage,
   resolvePrescribedMealWithRecipe,
@@ -66,6 +80,8 @@ import type {
   CoachPlanTemplate,
   CoachPrescribedMeal,
   CoachRecipeItem,
+  PublicCoachProfile,
+  PublicCoachingInquiry,
 } from '../types/coach';
 
 type CoachTab = 'clients' | 'plans' | 'checkins' | 'profile';
@@ -280,8 +296,11 @@ export function CoachDashboardPage() {
   const [quickSheetOpen, setQuickSheetOpen] = useState(false);
   const [invitePageOpen, setInvitePageOpen] = useState(false);
   const [inviteStartInQr, setInviteStartInQr] = useState(false);
+  const [inquiries, setInquiries] = useState<PublicCoachingInquiry[]>([]);
+  const [activeInquiry, setActiveInquiry] = useState<PublicCoachingInquiry | null>(null);
 
   const hasCoachBackTarget =
+    Boolean(activeInquiry) ||
     quickSheetOpen ||
     invitePageOpen ||
     Boolean(planBuilderMode) ||
@@ -294,6 +313,10 @@ export function CoachDashboardPage() {
 
   useAndroidBackHandler(true, () => {
     if (!hasCoachBackTarget) return false;
+    if (activeInquiry) {
+      setActiveInquiry(null);
+      return true;
+    }
     if (quickSheetOpen) {
       setQuickSheetOpen(false);
       return true;
@@ -454,7 +477,7 @@ export function CoachDashboardPage() {
     trainerStatus,
   });
 
-  const allClients: CoachClient[] = useMemo(() => cloudNetwork.filter((link) => link.coach_id === userId).map((link) => {
+  const cloudClients: CoachClient[] = useMemo(() => cloudNetwork.filter((link) => link.coach_id === userId).map((link) => {
     const own = workspace.rosterClients.find((client) => client.id === link.client_id);
     const tracking = link.tracking;
     const hasTrackingObject = Boolean(tracking && typeof tracking === 'object');
@@ -574,13 +597,25 @@ export function CoachDashboardPage() {
     };
   }), [cloudNetwork, cloudMessages, userId, workspace.rosterClients, todayDate]);
 
+  // Include locally accepted client requests / public recipe inquiries not yet in cloudNetwork
+  const allClients: CoachClient[] = useMemo(() => {
+    const existingIds = new Set(cloudClients.map((c) => c.id));
+    const localAccepted = workspace.rosterClients.filter(
+      (c) =>
+        (c.id.startsWith('c-req-') || c.id.startsWith('c-inq-')) &&
+        !existingIds.has(c.id) &&
+        !existingIds.has(c.id.replace(/^c-inq-/, ''))
+    );
+    return [...cloudClients, ...localAccepted];
+  }, [cloudClients, workspace.rosterClients]);
+
   const withClientOverlay = (workspace: StoredCoachWorkspace, clientId: string): CoachClient[] => {
     if (workspace.rosterClients.some((client) => client.id === clientId)) return workspace.rosterClients;
     const client = allClients.find((entry) => entry.id === clientId);
     return client ? [...workspace.rosterClients, { ...client, days7: [], weightHistory7d: [], trackedPrs: [], messages: [], progressPhotos: [], currentWeightKg: 0, startWeightKg: undefined }] : workspace.rosterClients;
   };
   const saveAssignmentSection = async (clientId: string, kind: 'nutrition' | 'workout' | 'recipes', payload: object) => {
-    if (!userId) throw new Error('Sign in to update a plan.');
+    if (!userId || !isUuid(clientId)) return;
     const { error } = await backend()
       .from('calothrix_assignments')
       .upsert(
@@ -629,8 +664,234 @@ export function CoachDashboardPage() {
     return { all: allClients.length, review, rest, onTrack, avgAdherence };
   }, [allClients]);
 
+  const effectiveCoachId = userId || 'coach-local';
+
+  const buildCurrentPublicCoachProfile = (): PublicCoachProfile => ({
+    coachId: effectiveCoachId,
+    name: coachDisplayName,
+    initials: coachInitials,
+    avatarUrl: coachAvatarUrl,
+    headline: (coachInfo.title || '').trim() || 'Strength & nutrition coach',
+    location: (coachInfo.location || '').trim(),
+    onlineCoaching: true,
+    languages: '',
+    specialties: Array.isArray(coachInfo.specialties) ? coachInfo.specialties.slice(0, 6) : [],
+    yearsCoaching: parseYearsFromExperience(coachInfo.experience),
+    activeClientsCount: allClients.length > 0 ? allClients.length : null,
+    bio: (coachInfo.bio || '').trim(),
+    certifications: (coachInfo.certifications ?? []).map((cert) => ({
+      id: cert.id,
+      name: cert.title,
+      issuer: cert.issuer,
+      year: cert.validity,
+      verified: cert.status === 'Verified',
+    })),
+    rating: null,
+    reviewCount: 0,
+    reviews: [],
+    updatedAtISO: new Date().toISOString(),
+  });
+
+  const hasPublicRecipe = (workspace.recipes ?? []).some((r) => r.publishedToPublic);
+
+  useEffect(() => {
+    if (!hasPublicRecipe) return;
+    void upsertPublicCoachProfile(buildCurrentPublicCoachProfile());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    hasPublicRecipe,
+    effectiveCoachId,
+    coachDisplayName,
+    coachInitials,
+    coachAvatarUrl,
+    coachInfo.title,
+    coachInfo.location,
+    coachInfo.experience,
+    coachInfo.bio,
+    coachInfo.specialties,
+    coachInfo.certifications,
+    allClients.length,
+  ]);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const list = await listCoachingInquiries(effectiveCoachId, 'coach');
+      if (!active) return;
+      setInquiries(list);
+      setActiveInquiry((prev) =>
+        prev ? list.find((inq) => inq.id === prev.id) ?? prev : null
+      );
+    };
+    void load();
+    const intervalId = window.setInterval(() => {
+      void load();
+    }, 8000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    const onOnline = () => void load();
+    const onCatalogChange = () => void load();
+    window.addEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener(PUBLIC_CATALOG_EVENT, onCatalogChange);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [effectiveCoachId]);
+
+  const handleReplyToInquiry = async (body: string) => {
+    if (!activeInquiry) return;
+    try {
+      const updated = await sendCoachingInquiryMessage({
+        coachId: effectiveCoachId,
+        coachName: coachDisplayName,
+        userId: activeInquiry.userId,
+        userName: activeInquiry.userName,
+        userInitials: activeInquiry.userInitials,
+        senderRole: 'coach',
+        senderName: coachDisplayName,
+        body,
+        recipeId: activeInquiry.recipeId,
+        recipeName: activeInquiry.recipeName,
+        goalSummary: activeInquiry.goalSummary,
+      });
+      setActiveInquiry(updated);
+      setInquiries((prev) => {
+        const filtered = prev.filter((inq) => inq.id !== updated.id);
+        return [updated, ...filtered];
+      });
+      showToast(`Replied to ${activeInquiry.userName}`);
+    } catch (error) {
+      showToast(errorText(error));
+      throw error;
+    }
+  };
+
+  const buildClientFromInquiry = (inquiry: PublicCoachingInquiry): CoachClient => {
+    const clientId = `c-inq-${inquiry.userId}`;
+    const dates: Date[] = [];
+    for (let i = 6; i >= 0; i -= 1) {
+      const d = new Date(todayDate);
+      d.setDate(todayDate.getDate() - i);
+      dates.push(d);
+    }
+    const isoList = dates.map((d) => {
+      const y = d.getFullYear();
+      const m = `${d.getMonth() + 1}`.padStart(2, '0');
+      const day = `${d.getDate()}`.padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    });
+    const lastMessage = inquiry.messages[inquiry.messages.length - 1];
+    return {
+      id: clientId,
+      name: inquiry.userName,
+      initials: inquiry.userInitials || getInitialsFromName(inquiry.userName),
+      avatarTone: 'lime',
+      goalLabel: inquiry.recipeName ? `Via ${inquiry.recipeName}` : 'Online coaching',
+      dietPreference: 'Accepted from recipe',
+      status: 'ontrack',
+      statusLabel: 'On Track',
+      weekLabel: 'Week 1',
+      totalWeeks: 12,
+      streakDays: 0,
+      startWeightKg: 0,
+      kcalTarget: 0,
+      proteinTarget: 0,
+      carbsTarget: 0,
+      fatTarget: 0,
+      fibreTarget: 0,
+      waterTargetMl: 0,
+      mealsPerDay: 4,
+      currentWeightKg: 0,
+      targetWeightKg: 0,
+      weightHistory7d: [],
+      planName: 'Onboarding · Pending Plan',
+      lastCheckIn: lastMessage?.body || `Accepted inquiry from ${inquiry.userName}`,
+      coachNote: inquiry.recipeName
+        ? `Connected after discovering "${inquiry.recipeName}". Assign a starter plan whenever ready.`
+        : 'Accepted coaching request. Assign a starter plan whenever ready.',
+      prescribedMeals: [],
+      days7: isoList.map((dateISO, idx) => ({
+        dateISO,
+        weekdayShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dates[idx].getDay()],
+        shortDate: dates[idx].toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        meals: [],
+        waterMl: 0,
+        workout: null,
+      })),
+      weeklySchedule: [],
+      trackedPrs: [],
+      hasSharedData: false,
+      messages: inquiry.messages.map((m) => ({
+        id: m.id,
+        sender: m.senderRole === 'coach' ? 'coach' : 'client',
+        text: m.body,
+        timeLabel: formatShortDateTimeNoComma(m.createdAtISO),
+      })),
+    };
+  };
+
+  const handleAcceptInquiry = async (inquiry: PublicCoachingInquiry) => {
+    try {
+      const { inquiry: updated, linkedInCloud } = await acceptCoachingInquiry(inquiry);
+      setInquiries((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item))
+      );
+      if (linkedInCloud) {
+        setRemoteVersion((v) => v + 1);
+      } else {
+        const localClient = buildClientFromInquiry(updated);
+        setWorkspace((prev) => ({
+          ...prev,
+          rosterClients: prev.rosterClients.some((c) => c.id === localClient.id)
+            ? prev.rosterClients
+            : [localClient, ...prev.rosterClients],
+        }));
+      }
+      setActiveInquiry(null);
+      setActiveTab('clients');
+      setSelectedClientInitialScreen('messages');
+      setSelectedClientId(linkedInCloud ? updated.userId : `c-inq-${updated.userId}`);
+      showToast(`${updated.userName} accepted and added to your clients`);
+    } catch (error) {
+      showToast(errorText(error));
+    }
+  };
+
+  const handleDeclineInquiry = async (inquiry: PublicCoachingInquiry) => {
+    const updated = await updateCoachingInquiryStatus(inquiry.id, 'closed');
+    setInquiries((prev) =>
+      prev.map((item) =>
+        item.id === inquiry.id ? updated ?? { ...item, status: 'closed' } : item
+      )
+    );
+    if (activeInquiry?.id === inquiry.id) {
+      setActiveInquiry(null);
+    }
+    showToast(`Declined request from ${inquiry.userName}`);
+  };
+
+  const handleOpenConnectedInquiryClient = (inquiry: PublicCoachingInquiry) => {
+    setActiveInquiry(null);
+    const cloudMatch = allClients.find((c) => c.id === inquiry.userId);
+    const localMatch = allClients.find((c) => c.id === `c-inq-${inquiry.userId}`);
+    const targetId = cloudMatch?.id ?? localMatch?.id;
+    if (targetId) {
+      setActiveTab('clients');
+      setSelectedClientInitialScreen('messages');
+      setSelectedClientId(targetId);
+    }
+  };
+
   const pendingRequests = workspace.clientRequests ?? [];
-  const checkinsBadgeCount = rosterMetrics.review + pendingRequests.length;
+  const visibleInquiries = inquiries.filter((inq) => inq.status !== 'closed');
+  const openInquiriesCount = inquiries.filter((inq) => inq.status === 'open').length;
+  const checkinsBadgeCount = rosterMetrics.review + pendingRequests.length + openInquiriesCount;
   const safeActiveRequestIndex = Math.min(
     activeRequestIndex,
     Math.max(0, pendingRequests.length - 1)
@@ -1147,6 +1408,42 @@ export function CoachDashboardPage() {
   };
 
   const handleSendClientMessage = async (clientId: string, text: string) => {
+    if (clientId.startsWith('c-inq-') || clientId.startsWith('c-req-') || !isUuid(clientId)) {
+      const timeLabel = formatShortDateTimeNoComma(new Date());
+      const newMsg = {
+        id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        sender: 'coach' as const,
+        text: text.trim(),
+        timeLabel,
+      };
+      setWorkspace((prev) => ({
+        ...prev,
+        rosterClients: prev.rosterClients.map((c) =>
+          c.id === clientId ? { ...c, messages: [...c.messages, newMsg] } : c
+        ),
+      }));
+      // Also keep any linked coaching inquiry thread synced so user sees the reply
+      if (clientId.startsWith('c-inq-')) {
+        const inquiryUserId = clientId.replace(/^c-inq-/, '');
+        const linkedInq = inquiries.find((inq) => inq.userId === inquiryUserId);
+        if (linkedInq) {
+          void sendCoachingInquiryMessage({
+            coachId: effectiveCoachId,
+            coachName: coachDisplayName,
+            userId: linkedInq.userId,
+            userName: linkedInq.userName,
+            userInitials: linkedInq.userInitials,
+            senderRole: 'coach',
+            senderName: coachDisplayName,
+            body: text.trim(),
+            recipeId: linkedInq.recipeId,
+            recipeName: linkedInq.recipeName,
+          });
+        }
+      }
+      showToast('Message sent');
+      return;
+    }
     if (!userId) return;
     try {
       await sendMessage(clientId, userId, text);
@@ -1160,6 +1457,7 @@ export function CoachDashboardPage() {
 
   const publishAssignment = async (plan: CoachPlanTemplate, clientId: string) => {
     if (!userId) throw new Error('Sign in to assign a plan.');
+    if (!isUuid(clientId)) return;
     const updatedAt = new Date().toISOString();
     const common = { client_id: clientId, coach_id: userId, updated_at: updatedAt };
     const rows: Array<{
@@ -1247,8 +1545,8 @@ export function CoachDashboardPage() {
       syncPrescribedMealsToClient(updatedPlan.prescribedMeals);
     }
 
-    const syncedClientIds = updatedPlan.assignedClientIds.filter((id) =>
-      allClients.some((client) => client.id === id)
+    const syncedClientIds = updatedPlan.assignedClientIds.filter(
+      (id) => isUuid(id) && allClients.some((client) => client.id === id)
     );
     const existingTimer = planSyncTimersRef.current[updatedPlan.id];
     if (existingTimer) {
@@ -1534,7 +1832,9 @@ export function CoachDashboardPage() {
       fat: recipeInput.fat,
       fibre: recipeInput.fibre,
     };
-    void Promise.all(allClients.map(async (client) => {
+    const cloudTargets = allClients.filter((client) => isUuid(client.id));
+    if (cloudTargets.length === 0) return;
+    void Promise.all(cloudTargets.map(async (client) => {
       const { data, error } = await backend().from('calothrix_assignments').select('payload').eq('client_id', client.id).eq('coach_id', userId).eq('kind', 'recipes').maybeSingle();
       if (error) throw error;
       const previous = (data?.payload?.recipes ?? []).filter((item: { id?: string }) => {
@@ -1557,10 +1857,75 @@ export function CoachDashboardPage() {
     })).catch((error) => showToast(errorText(error)));
   };
 
+  const removeRecipeFromClientLibrary = (
+    stableId: string,
+    recipeName: string,
+    previousName?: string
+  ) => {
+    if (!userId) return;
+    const cloudTargets = allClients.filter((client) => isUuid(client.id));
+    if (cloudTargets.length === 0) return;
+    const slugOf = (value: string) =>
+      `coach-recipe-${value.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+    const currentSlug = slugOf(recipeName);
+    const previousSlug = previousName ? slugOf(previousName) : '';
+    const nameLower = recipeName.trim().toLowerCase();
+    const prevNameLower = previousName?.trim().toLowerCase() ?? '';
+
+    void Promise.all(
+      cloudTargets.map(async (client) => {
+        const { data, error } = await backend()
+          .from('calothrix_assignments')
+          .select('payload')
+          .eq('client_id', client.id)
+          .eq('coach_id', userId)
+          .eq('kind', 'recipes')
+          .maybeSingle();
+        if (error || !data) return;
+        const currentList = Array.isArray(data?.payload?.recipes)
+          ? (data.payload.recipes as Array<{ id?: string; name?: string }>)
+          : [];
+        const filtered = currentList.filter((item) => {
+          if (!item) return false;
+          if (item.id && item.id === stableId) return false;
+          if (item.id && item.id === currentSlug) return false;
+          if (previousSlug && item.id === previousSlug) return false;
+          const itemName = item.name?.trim().toLowerCase() ?? '';
+          if (itemName && itemName === nameLower) return false;
+          if (prevNameLower && itemName === prevNameLower) return false;
+          return true;
+        });
+        if (filtered.length !== currentList.length) {
+          await saveAssignmentSection(client.id, 'recipes', { recipes: filtered });
+        }
+      })
+    ).catch((error) => showToast(errorText(error)));
+  };
+
   const handleUpdateCoachRecipe = (updated: CoachRecipeItem) => {
-    const previousName = (workspace.recipes ?? []).find((r) => r.id === updated.id)?.name;
+    const previousRecipe = (workspace.recipes ?? []).find((r) => r.id === updated.id);
+    const previousName = previousRecipe?.name;
+    const clientContentChanged =
+      !previousRecipe ||
+      previousRecipe.name !== updated.name ||
+      previousRecipe.category !== updated.category ||
+      previousRecipe.prepMinutes !== updated.prepMinutes ||
+      previousRecipe.serving !== updated.serving ||
+      previousRecipe.ingredientsSummary !== updated.ingredientsSummary ||
+      previousRecipe.coachNote !== updated.coachNote ||
+      previousRecipe.imageUrl !== updated.imageUrl ||
+      previousRecipe.youtubeUrl !== updated.youtubeUrl ||
+      previousRecipe.kcal !== updated.kcal ||
+      previousRecipe.protein !== updated.protein ||
+      previousRecipe.carbs !== updated.carbs ||
+      previousRecipe.fat !== updated.fat ||
+      previousRecipe.fibre !== updated.fibre ||
+      JSON.stringify(previousRecipe.prepSteps ?? []) !== JSON.stringify(updated.prepSteps ?? []) ||
+      (previousRecipe.publishedToClients !== false) !== (updated.publishedToClients !== false);
     const nextLiveMeals =
-      workspace.liveClientPrescribedMeals && workspace.liveClientPrescribedMeals.length > 0
+      clientContentChanged &&
+      workspace.liveClientPrescribedMeals &&
+      workspace.liveClientPrescribedMeals.length > 0
         ? propagateRecipeToMeals(workspace.liveClientPrescribedMeals, updated, previousName)
         : undefined;
 
@@ -1584,21 +1949,56 @@ export function CoachDashboardPage() {
       syncPrescribedMealsToClient(nextLiveMeals);
     }
     if (updated.publishedToClients !== false) {
-      syncRecipeToClientLibrary(updated, updated.id, previousName, true);
+      if (clientContentChanged) {
+        syncRecipeToClientLibrary(updated, updated.id, previousName, true);
+      }
+    } else {
+      removeRecipeFromClientLibrary(updated.id, updated.name, previousName);
     }
+    if (updated.publishedToPublic) {
+      const coachProfile = buildCurrentPublicCoachProfile();
+      void upsertPublicCoachProfile(coachProfile);
+      void publishPublicCoachRecipe(updated, {
+        coachId: coachProfile.coachId,
+        name: coachProfile.name,
+        initials: coachProfile.initials,
+        avatarUrl: coachProfile.avatarUrl,
+      });
+    } else {
+      void unpublishPublicCoachRecipe(updated.id);
+    }
+  };
+
+  const handleDeleteCoachRecipe = (target: CoachRecipeItem) => {
+    setWorkspace((prev) => ({
+      ...prev,
+      recipes: (prev.recipes ?? []).filter((r) => r.id !== target.id),
+    }));
+    removeRecipeFromClientLibrary(target.id, target.name);
+    void unpublishPublicCoachRecipe(target.id);
+    setSelectedRecipeId(null);
+    setPlansSubView('coach-recipes');
+    showToast(`Deleted “${target.name}”`);
   };
 
   const handlePublishCoachRecipe = ({
     recipeId,
     recipe: recipeInput,
     publishToClients,
+    publishToPublic,
   }: PublishRecipePayload) => {
+    const nowISO = new Date().toISOString();
     if (recipeId) {
       const existing = (workspace.recipes ?? []).find((r) => r.id === recipeId);
       const updatedRecipeObj: CoachRecipeItem = {
         ...(existing ?? { id: recipeId, assignedClientIds: [] }),
         ...recipeInput,
         id: recipeId,
+        publishedToClients: publishToClients,
+        publishedToPublic: publishToPublic,
+        publishedAtISO: publishToPublic
+          ? existing?.publishedAtISO ?? nowISO
+          : existing?.publishedAtISO,
       };
       const previousName = existing?.name;
       const nextLiveMeals =
@@ -1640,6 +2040,20 @@ export function CoachDashboardPage() {
       }
       if (publishToClients) {
         syncRecipeToClientLibrary(recipeInput, recipeId, previousName, true);
+      } else {
+        removeRecipeFromClientLibrary(recipeId, recipeInput.name, previousName);
+      }
+      if (publishToPublic) {
+        const coachProfile = buildCurrentPublicCoachProfile();
+        void upsertPublicCoachProfile(coachProfile);
+        void publishPublicCoachRecipe(updatedRecipeObj, {
+          coachId: coachProfile.coachId,
+          name: coachProfile.name,
+          initials: coachProfile.initials,
+          avatarUrl: coachProfile.avatarUrl,
+        });
+      } else {
+        void unpublishPublicCoachRecipe(recipeId);
       }
       setEditingRecipe(null);
       setPlanBuilderMode(null);
@@ -1647,7 +2061,15 @@ export function CoachDashboardPage() {
       setPlansSubView('coach-recipes');
       setSelectedPlanId(null);
       setSelectedRecipeId(recipeId);
-      showToast(`Saved “${recipeInput.name}”`);
+      showToast(
+        publishToPublic && publishToClients
+          ? `Saved “${recipeInput.name}” to clients & public`
+          : publishToPublic
+          ? `Published “${recipeInput.name}” to Public Recipe Library`
+          : publishToClients
+          ? `Saved “${recipeInput.name}” to Client Library`
+          : `Saved “${recipeInput.name}” as Draft`
+      );
       return;
     }
 
@@ -1655,6 +2077,9 @@ export function CoachDashboardPage() {
       ...recipeInput,
       id: `cr-${Date.now()}`,
       assignedClientIds: [],
+      publishedToClients: publishToClients,
+      publishedToPublic: publishToPublic,
+      publishedAtISO: publishToPublic ? nowISO : undefined,
     };
     setWorkspace((prev) => ({
       ...prev,
@@ -1663,6 +2088,16 @@ export function CoachDashboardPage() {
 
     if (publishToClients) {
       syncRecipeToClientLibrary(recipeInput, newRecipe.id, undefined, false);
+    }
+    if (publishToPublic) {
+      const coachProfile = buildCurrentPublicCoachProfile();
+      void upsertPublicCoachProfile(coachProfile);
+      void publishPublicCoachRecipe(newRecipe, {
+        coachId: coachProfile.coachId,
+        name: coachProfile.name,
+        initials: coachProfile.initials,
+        avatarUrl: coachProfile.avatarUrl,
+      });
     }
 
     setEditingRecipe(null);
@@ -1671,17 +2106,29 @@ export function CoachDashboardPage() {
     setPlansSubView('coach-recipes');
     setSelectedPlanId(null);
     setSelectedRecipeId(newRecipe.id);
-    showToast(`Saved “${recipeInput.name}” to Coach Recipes`);
+    showToast(
+      publishToPublic && publishToClients
+        ? `Published “${recipeInput.name}” to clients & public`
+        : publishToPublic
+        ? `Published “${recipeInput.name}” to Public Recipe Library`
+        : publishToClients
+        ? `Saved “${recipeInput.name}” to Client Library`
+        : `Saved “${recipeInput.name}” as Draft`
+    );
   };
 
   const handleCreateRecipeFromMealPlan = ({
     recipe: recipeInput,
     publishToClients,
+    publishToPublic,
   }: PublishRecipePayload) => {
     const newRecipe: CoachRecipeItem = {
       ...recipeInput,
       id: `cr-${Date.now()}`,
       assignedClientIds: [],
+      publishedToClients: publishToClients,
+      publishedToPublic: publishToPublic,
+      publishedAtISO: publishToPublic ? new Date().toISOString() : undefined,
     };
     setWorkspace((prev) => ({
       ...prev,
@@ -1690,6 +2137,16 @@ export function CoachDashboardPage() {
 
     if (publishToClients) {
       syncRecipeToClientLibrary(recipeInput, newRecipe.id, undefined, false);
+    }
+    if (publishToPublic) {
+      const coachProfile = buildCurrentPublicCoachProfile();
+      void upsertPublicCoachProfile(coachProfile);
+      void publishPublicCoachRecipe(newRecipe, {
+        coachId: coachProfile.coachId,
+        name: coachProfile.name,
+        initials: coachProfile.initials,
+        avatarUrl: coachProfile.avatarUrl,
+      });
     }
 
     showToast(`Saved “${recipeInput.name}” — tap to select it`);
@@ -1942,6 +2399,7 @@ export function CoachDashboardPage() {
             setPlanBuilderMode('recipe');
           }}
           onUpdateRecipe={handleUpdateCoachRecipe}
+          onDeleteRecipe={handleDeleteCoachRecipe}
           onShowToast={showToast}
         />
       </div>
@@ -2468,6 +2926,101 @@ export function CoachDashboardPage() {
               )}
             </section>
 
+            {/* Public Recipe Coaching Inquiries */}
+            {visibleInquiries.length > 0 && (
+              <section className="flex flex-col gap-2.5" aria-label="Coaching inquiries">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-title text-[15px] font-semibold text-on-surface">
+                    Coaching Inquiries ({openInquiriesCount > 0 ? openInquiriesCount : visibleInquiries.length})
+                  </h2>
+                  <span className="font-label text-xs text-on-surface-variant">
+                    From your public recipes
+                  </span>
+                </div>
+                <div className="flex flex-col gap-2.5">
+                  {visibleInquiries.map((inq) => {
+                    const lastMsg = inq.messages[inq.messages.length - 1];
+                    const isConnected = inq.status === 'connected';
+                    return (
+                      <article
+                        key={inq.id}
+                        className="w-full rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setActiveInquiry(inq)}
+                          className="w-full flex items-start justify-between gap-3 text-left hover:opacity-90 active:scale-[0.995] transition-all"
+                        >
+                          <div className="flex items-start gap-3 min-w-0 flex-1">
+                            <div className="w-11 h-11 rounded-full bg-brand-lime text-primary font-title text-sm font-bold flex items-center justify-center shrink-0">
+                              {inq.userInitials || getInitialsFromName(inq.userName)}
+                            </div>
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-title text-[15px] font-semibold text-on-surface truncate">
+                                  {inq.userName}
+                                </span>
+                                {isConnected && (
+                                  <span className="font-label text-[11px] font-semibold text-accent-emerald shrink-0">
+                                    · Accepted
+                                  </span>
+                                )}
+                              </div>
+                              {inq.recipeName && (
+                                <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
+                                  Via {inq.recipeName}
+                                </span>
+                              )}
+                              {lastMsg && (
+                                <span className="font-body text-xs text-on-surface-variant line-clamp-2 mt-1">
+                                  {lastMsg.senderRole === 'coach' ? 'You: ' : ''}
+                                  {lastMsg.body}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface shrink-0 pt-1">
+                            <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                            <span>Chat</span>
+                          </span>
+                        </button>
+
+                        {isConnected ? (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenConnectedInquiryClient(inq)}
+                            className="w-full min-h-11 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1.5"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Open Client Thread</span>
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void handleDeclineInquiry(inq)}
+                              className="flex-1 min-h-11 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1.5"
+                            >
+                              <X className="w-3.5 h-3.5" aria-hidden="true" />
+                              Decline
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleAcceptInquiry(inq)}
+                              className="flex-1 min-h-11 rounded-full bg-primary text-brand-lime font-label text-xs font-semibold hover:bg-secondary transition-colors inline-flex items-center justify-center gap-1.5"
+                            >
+                              <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                              Accept
+                            </button>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             <section
               className={`flex flex-col gap-2.5 ${
                 allClients.length === 0 ? 'flex-1' : ''
@@ -2758,6 +3311,29 @@ export function CoachDashboardPage() {
         }}
         onOpenCheckins={() => setActiveTab('checkins')}
         onOpenInvite={handleOpenInvitePage}
+      />
+
+      <CoachInquiryChatPage
+        open={Boolean(activeInquiry)}
+        viewerRole="coach"
+        peerName={activeInquiry?.userName || 'Member'}
+        peerInitials={
+          activeInquiry?.userInitials || getInitialsFromName(activeInquiry?.userName || 'Member')
+        }
+        recipeContextName={activeInquiry?.recipeName}
+        inquiry={activeInquiry}
+        onBack={() => setActiveInquiry(null)}
+        onSendMessage={handleReplyToInquiry}
+        onAcceptRequest={
+          activeInquiry && activeInquiry.status === 'open'
+            ? () => handleAcceptInquiry(activeInquiry)
+            : undefined
+        }
+        onOpenConnectedClient={
+          activeInquiry && activeInquiry.status === 'connected'
+            ? () => handleOpenConnectedInquiryClient(activeInquiry)
+            : undefined
+        }
       />
     </div>
   );

@@ -554,10 +554,19 @@ export function CoachPlansTabView({
                         {CATEGORY_LABEL[recipe.category]}
                         {recipe.youtubeUrl ? ' · Video' : ''}
                       </span>
-                      <div className="flex items-center gap-2.5 text-[11px] font-label font-medium text-on-surface-variant tabular-nums mt-1.5">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-label font-medium text-on-surface-variant tabular-nums mt-1.5">
                         <span className="text-macro-protein-text font-semibold">{recipe.protein}g P</span>
                         <span className="text-macro-carbs-text font-semibold">{recipe.carbs}g C</span>
                         <span className="text-macro-fat-text font-semibold">{recipe.fat}g F</span>
+                        {recipe.publishedToPublic && recipe.publishedToClients !== false ? (
+                          <span className="text-brand-green font-semibold">· Clients &amp; Public</span>
+                        ) : recipe.publishedToPublic ? (
+                          <span className="text-brand-green font-semibold">· Public</span>
+                        ) : recipe.publishedToClients !== false ? (
+                          <span className="text-on-surface-variant font-medium">· Clients</span>
+                        ) : (
+                          <span className="text-on-surface-variant/75">· Draft</span>
+                        )}
                         {recipe.youtubeUrl && (
                           <span className="inline-flex items-center gap-0.5 text-brand-coral font-semibold">
                             <Play className="w-3 h-3 fill-current" aria-hidden="true" />

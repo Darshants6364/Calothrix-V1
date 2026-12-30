@@ -58,6 +58,7 @@ export function OutdoorActivityPage() {
     latestWeight,
     outdoorSessions,
     logOutdoorSession,
+    deleteOutdoorSession,
     showToast,
   } = useCalothrix();
 
@@ -750,6 +751,11 @@ export function OutdoorActivityPage() {
             setJustFinishedSession(null);
             navigateTo('outdoor-history');
           }}
+          onDelete={(session) => {
+            deleteOutdoorSession(session.id);
+            setJustFinishedSession(null);
+            showToast('Activity deleted');
+          }}
         />
         {shareSession && (
           <ShareOutdoorModal
@@ -1028,7 +1034,7 @@ export function OutdoorActivityPage() {
                 <button
                   type="button"
                   onClick={() => setSportPickerOpen(true)}
-                  className="min-h-[32px] font-label text-xs font-medium text-[#9CA3AF] hover:text-white inline-flex items-center gap-1 transition-colors"
+                  className="min-h-[40px] px-1 font-label text-xs font-medium text-[#9CA3AF] hover:text-white inline-flex items-center gap-1 transition-colors"
                 >
                   <span>Change sport ({activeProfile.label})</span>
                   <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1036,7 +1042,7 @@ export function OutdoorActivityPage() {
                 <button
                   type="button"
                   onClick={resetSessionState}
-                  className="min-h-[32px] font-label text-xs font-medium text-[#FC7059] hover:text-[#FF8E7B] transition-colors"
+                  className="min-h-[40px] px-1 font-label text-xs font-medium text-[#FC7059] hover:text-[#FF8E7B] transition-colors"
                 >
                   Discard
                 </button>

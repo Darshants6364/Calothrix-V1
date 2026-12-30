@@ -160,8 +160,92 @@ export interface CoachRecipeItem {
   fibre: number;
   assignedClientIds: string[];
   publishedToClients?: boolean;
+  publishedToPublic?: boolean;
   publishedAtISO?: string;
   accentTone: 'lime' | 'coral' | 'sky' | 'green';
+}
+
+export interface PublicCoachCertification {
+  id: string;
+  name: string;
+  issuer: string;
+  year: string;
+  verified: boolean;
+}
+
+export interface PublicCoachReview {
+  id: string;
+  coachId: string;
+  rating: number;
+  text: string;
+  clientFirstName: string;
+  monthLabel: string;
+}
+
+export interface PublicCoachProfile {
+  coachId: string;
+  name: string;
+  initials: string;
+  avatarUrl?: string;
+  headline: string;
+  location: string;
+  onlineCoaching: boolean;
+  languages: string;
+  specialties: string[];
+  yearsCoaching: number | null;
+  activeClientsCount: number | null;
+  bio: string;
+  certifications: PublicCoachCertification[];
+  rating: number | null;
+  reviewCount: number;
+  reviews: PublicCoachReview[];
+  updatedAtISO: string;
+}
+
+export interface PublicCoachRecipe {
+  id: string;
+  coachId: string;
+  coachName: string;
+  coachInitials: string;
+  coachAvatarUrl?: string;
+  name: string;
+  category: CoachRecipeCategory;
+  prepMinutes: number;
+  serving: string;
+  ingredientsSummary: string;
+  prepSteps?: string[];
+  coachNote: string;
+  imageUrl?: string;
+  youtubeUrl?: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fibre: number;
+  publishedAtISO: string;
+}
+
+export interface PublicInquiryMessage {
+  id: string;
+  senderRole: 'user' | 'coach';
+  senderName: string;
+  body: string;
+  createdAtISO: string;
+}
+
+export interface PublicCoachingInquiry {
+  id: string;
+  coachId: string;
+  coachName: string;
+  userId: string;
+  userName: string;
+  userInitials: string;
+  recipeId?: string;
+  recipeName?: string;
+  goalSummary?: string;
+  status: 'open' | 'connected' | 'closed';
+  updatedAtISO: string;
+  messages: PublicInquiryMessage[];
 }
 
 export interface CoachAIRecipeResponse {

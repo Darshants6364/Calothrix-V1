@@ -20,7 +20,7 @@ import {
   groupExercisesByMuscle,
   parseSetsCount,
 } from '../components/workout/exerciseCatalog';
-import { parseISODate, useCalothrix } from '../context/CalothrixContext';
+import { parseISODate, useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import { formatWeight, getWeightUnit } from '../utils/units';
 import { WorkoutIllustrationSVG } from '../components/coach/CoachEmptyState';
 
@@ -98,6 +98,19 @@ export function WorkoutPage() {
     | undefined
   >(undefined);
   const [shareCompletedOpen, setShareCompletedOpen] = useState(false);
+
+  useAndroidBackHandler(
+    shareCompletedOpen || workoutSubView === 'connect-trainer',
+    () => {
+      if (shareCompletedOpen) {
+        setShareCompletedOpen(false);
+        return;
+      }
+      if (workoutSubView === 'connect-trainer') {
+        setWorkoutSubView('setup');
+      }
+    }
+  );
 
   const activeWorkoutPlan = useMemo(() => {
     if (workoutPlan) return workoutPlan;
@@ -381,7 +394,7 @@ export function WorkoutPage() {
                         Workout duration
                       </span>
                       <div className="flex items-baseline gap-1.5 mt-1">
-                        <span className="font-headline text-[42px] leading-none font-bold tracking-tight text-on-surface tabular-nums">
+                        <span className="font-headline text-[36px] min-[380px]:text-[42px] leading-none font-bold tracking-tight text-on-surface tabular-nums">
                           {completedRecord.durationMinutes}
                         </span>
                         <span className="font-title text-[18px] font-semibold text-on-surface-variant">

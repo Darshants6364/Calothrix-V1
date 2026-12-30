@@ -23,7 +23,9 @@ const POLICY_SECTIONS: Array<{
     bullets: [
       'Account information such as your name, email address, sign-in provider details (Google, Apple, or email/password), and profile photo.',
       'Health, fitness, and nutrition data that you log, including meals, recipes, calories, macros, water intake, body weight entries, body measurements, workout plans, and completed sessions.',
+      'Precise location and GPS activity data only when you use outdoor tracking (walking, jogging, running, or cycling), including route coordinates, distance, duration, pace, speed, elevation gain, and estimated calories. On mobile devices, background location may continue recording an active session while your screen is locked or you switch apps until you pause or finish.',
       'Optional media you upload or capture, such as meal photos for scanning, nutrition label or barcode images, voice notes for meal transcription, progress photos, and trainer verification certificates.',
+      'Messages you send through pre-connection coaching inquiries or connected trainer chats, as well as any coach profile details and recipes an approved coach chooses to publish publicly.',
       'Basic technical information needed to keep the app working reliably, such as session state, theme/unit preferences, and device platform information.',
     ],
   },
@@ -31,17 +33,20 @@ const POLICY_SECTIONS: Array<{
     title: '3. How We Use Your Information',
     bullets: [
       'Personalize your daily calorie, macro, hydration, weight, and workout targets.',
+      'Record and map your outdoor walking, jogging, running, and cycling routes and compute performance summaries.',
       'Sync your diary, recipes, workouts, and progress history across your signed-in devices.',
       'Power optional features such as AI meal/label scanning, barcode lookup, voice transcription, and workout planning.',
-      'Enable messaging, recipe sharing, and plan assignments when you choose to connect with a trainer.',
+      'Display coach profiles and recipes that approved coaches explicitly publish to the public catalog.',
+      'Enable pre-connection coaching inquiries, messaging, recipe sharing, and plan assignments when you choose to contact or connect with a trainer.',
       'Protect accounts, verify access permissions, diagnose errors, and improve app stability.',
     ],
   },
   {
     title: '4. Trainer & Coach Sharing',
     body: [
-      'Connecting with a trainer is completely optional and requires you to enter a trainer invite code.',
-      'You control what your trainer can see in Profile → Privacy. You can set your profile visibility to Trainer only or Private, enable or disable nutrition sharing and workout activity sharing individually, or disconnect your trainer at any time.',
+      'Connecting with a trainer is completely optional. You may send a pre-connection coaching inquiry from a public coach profile or connect directly using a trainer invite code.',
+      'Pre-connection coaching inquiries share only the messages you send and your display name—your food logs, weight, and workouts remain private until you connect with a trainer.',
+      'You control what your connected trainer can see in Profile → Privacy. You can set your profile visibility to Trainer only or Private, enable or disable nutrition sharing and workout activity sharing individually, or disconnect your trainer at any time.',
       'Progress photos are kept private and are not shared automatically through the trainer roster.',
     ],
   },
@@ -57,23 +62,23 @@ const POLICY_SECTIONS: Array<{
     title: '6. Data Storage & Security',
     body: [
       'Your account data is stored using encrypted connections and access-controlled cloud storage designed so only you—and your linked trainer where you explicitly allow sharing—can access your records.',
-      'Uploaded images and documents are stored in private access-controlled storage buckets rather than public folders.',
+      'Personal logs and uploaded private media are stored in private access-controlled storage buckets. Images attached to coach profiles or recipes that an approved coach explicitly publishes publicly are stored in a public catalog bucket so other members can view them.',
     ],
   },
   {
     title: '7. Data Retention & Account Deletion',
     body: [
       'We keep your data while your account remains active so you can view your history and trends over time.',
-      'You may update or remove logged entries at any time inside the app, and you can disconnect from a trainer at any time (which also removes associated plan links and messages).',
-      'You can permanently delete your account and all associated logs, uploaded media, and trainer connections directly inside Profile → Privacy → Delete account.',
+      'You may update or remove logged entries (including saved outdoor activities) at any time inside the app, and you can disconnect from a trainer at any time (which also removes associated plan links and messages).',
+      'You can permanently delete your account and all associated logs, uploaded media, and trainer connections directly inside Profile → Privacy → Manage account → Request account deletion.',
     ],
   },
   {
     title: '8. Your Choices & Privacy Rights',
     bullets: [
-      'Review and edit your profile details, goals, and logged data inside Calothrix.',
+      'Review and edit your profile details, goals, and logged data inside Calothrix, or download a JSON copy from Profile → Privacy → Download my data.',
       'Manage visibility and trainer data-sharing toggles in Profile → Privacy.',
-      'Revoke camera or microphone permissions anytime through your device or browser settings.',
+      'Revoke camera, microphone, or location permissions anytime through your device or browser settings.',
       'Request access to, correction of, or deletion of your personal data as permitted by applicable law.',
     ],
   },

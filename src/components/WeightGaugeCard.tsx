@@ -12,10 +12,10 @@ interface WeightGaugeCardProps {
   onClick: () => void;
 }
 
-const VIEW_W = 360;
-const VIEW_H = 192;
-const CX = 180;
-const CY = 168;
+const VIEW_W = 396;
+const VIEW_H = 196;
+const CX = 198;
+const CY = 170;
 const ARC_R = 112;
 const ARC_SW = 19;
 const START_DEG = 140;
@@ -150,7 +150,7 @@ export function WeightGaugeCard({
       </div>
 
       {/* Semi-Circular Precision Scale Gauge */}
-      <div className="relative w-full max-w-[360px] mx-auto my-auto">
+      <div className="relative w-full max-w-[396px] mx-auto my-auto">
         <svg
           viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
           className="w-full h-auto block overflow-visible"
@@ -284,13 +284,13 @@ export function WeightGaugeCard({
         </svg>
 
         {/* Center Readout tucked inside the semicircle */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-[6%] flex flex-col items-center justify-end text-center px-10">
-          <span className="font-headline text-[38px] min-[380px]:text-[44px] leading-none font-bold tracking-[-0.03em] text-on-surface tabular-nums">
+        <div className="pointer-events-none absolute inset-x-0 bottom-[6%] flex flex-col items-center justify-end text-center px-8">
+          <span className="font-headline text-[36px] min-[380px]:text-[44px] leading-none font-bold tracking-[-0.03em] text-on-surface tabular-nums">
             {hasCurrent && latestWeightKg !== null
               ? formatWeightValue(latestWeightKg, weightUnit)
               : '—'}
           </span>
-          <span className="font-label text-[12px] min-[380px]:text-[13px] font-bold text-on-surface tabular-nums mt-1.5 whitespace-nowrap">
+          <span className="font-label text-[11px] min-[380px]:text-[13px] font-bold text-on-surface tabular-nums mt-1.5 leading-tight max-w-full">
             {deltaLabel}
           </span>
         </div>

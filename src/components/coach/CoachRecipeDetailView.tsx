@@ -33,6 +33,7 @@ interface CoachRecipeDetailViewProps {
   onBack: () => void;
   onEdit?: (recipe: CoachRecipeItem) => void;
   onUpdateRecipe: (updated: CoachRecipeItem) => void;
+  onDeleteRecipe?: (recipe: CoachRecipeItem) => void;
   onShowToast?: (msg: string) => void;
 }
 
@@ -50,6 +51,7 @@ export function CoachRecipeDetailView({
   onBack,
   onEdit,
   onUpdateRecipe,
+  onDeleteRecipe,
   onShowToast,
 }: CoachRecipeDetailViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -65,6 +67,7 @@ export function CoachRecipeDetailView({
   // AI writer for Ingredients & Preparation
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   useEffect(() => {
     setImgError(false);
@@ -72,9 +75,14 @@ export function CoachRecipeDetailView({
     setLinkDraft(recipe.youtubeUrl ?? '');
     setEditingLink(false);
     setAiError(null);
+    setConfirmDeleteOpen(false);
   }, [recipe.id, recipe.imageUrl, recipe.youtubeUrl]);
 
-  useAndroidBackHandler(photoEditorOpen || editingLink, () => {
+  useAndroidBackHandler(photoEditorOpen || editingLink || confirmDeleteOpen, () => {
+    if (confirmDeleteOpen) {
+      setConfirmDeleteOpen(false);
+      return true;
+    }
     if (photoEditorOpen) {
       setPhotoEditorOpen(false);
       return true;
@@ -372,7 +380,7 @@ export function CoachRecipeDetailView({
                       onChange={(e) => setPhotoUrlInput(e.target.value)}
                       placeholder="https://example.com/meal.jpg"
                       aria-label="Paste image URL"
-                      className="flex-1 min-w-0 min-h-10 px-3 rounded-xl bg-surface border border-outline-variant text-xs text-on-surface outline-none focus:border-primary"
+                      className="flex-1 min-w-0 min-h-10 px-3 rounded-xl bg-surface border border-outline-variant text-base sm:text-xs text-on-surface outline-none focus:border-primary"
                     />
                     <button
                       type="submit"
@@ -480,7 +488,7 @@ export function CoachRecipeDetailView({
                     onChange={(e) => setLinkDraft(e.target.value)}
                     placeholder="https://www.youtube.com/watch?v=..."
                     aria-label="YouTube video URL"
-                    className="flex-1 min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-xs sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                    className="flex-1 min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                   />
                   <button
                     type="submit"
@@ -622,9 +630,171 @@ export function CoachRecipeDetailView({
                 </p>
               </div>
             </section>
+
+            {/* Recipe Visibility Switches (Client Library & Public Library) */}
+            <section
+              aria-label="Recipe visibility"
+              className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-[15px] font-semibold text-on-surface">
+                    Available in Meal Plans &amp; Client Library
+                  </span>
+                  <span className="font-body text-xs text-on-surface-variant">
+                    Share this recipe with your connected coaching clients
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={recipe.publishedToClients !== false}
+                  aria-label="Toggle client library visibility"
+                  onClick={() => {
+                    const nextVal = recipe.publishedToClients === false;
+                    onUpdateRecipe({
+                      ...recipe,
+                      publishedToClients: nextVal,
+                    });
+                    onShowToast?.(
+                      nextVal
+                        ? 'Added to Client Library'
+                        : 'Removed from Client Library'
+                    );
+                  }}
+                  className="min-h-11 inline-flex items-center justify-end shrink-0"
+                >
+                  <span
+                    className={`w-12 h-7 rounded-full p-0.5 transition-colors flex items-center ${
+                      recipe.publishedToClients !== false
+                        ? 'bg-primary'
+                        : 'bg-surface-container-highest'
+                    }`}
+                  >
+                    <span
+                      className={`block w-6 h-6 rounded-full bg-surface shadow-xs transition-transform ${
+                        recipe.publishedToClients !== false ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </span>
+                </button>
+              </div>
+
+              <div className="pt-3 border-t border-outline-variant/70 flex items-center justify-between gap-3">
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-[15px] font-semibold text-on-surface">
+                    Publish to Public Recipe Library
+                  </span>
+                  <span className="font-body text-xs text-on-surface-variant">
+                    Let all users discover this recipe, view your coach profile &amp; request coaching
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(recipe.publishedToPublic)}
+                  aria-label="Toggle public library visibility"
+                  onClick={() => {
+                    const nextVal = !recipe.publishedToPublic;
+                    onUpdateRecipe({
+                      ...recipe,
+                      publishedToPublic: nextVal,
+                      publishedAtISO: nextVal
+                        ? new Date().toISOString()
+                        : recipe.publishedAtISO,
+                    });
+                    onShowToast?.(
+                      nextVal
+                        ? 'Published to Public Library'
+                        : 'Removed from Public Library'
+                    );
+                  }}
+                  className="min-h-11 inline-flex items-center justify-end shrink-0"
+                >
+                  <span
+                    className={`w-12 h-7 rounded-full p-0.5 transition-colors flex items-center ${
+                      recipe.publishedToPublic ? 'bg-primary' : 'bg-surface-container-highest'
+                    }`}
+                  >
+                    <span
+                      className={`block w-6 h-6 rounded-full bg-surface shadow-xs transition-transform ${
+                        recipe.publishedToPublic ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </span>
+                </button>
+              </div>
+
+              <p className="font-label text-[11px] font-medium text-on-surface-variant pt-1">
+                Status:{' '}
+                <strong className="text-on-surface font-semibold">
+                  {recipe.publishedToPublic && recipe.publishedToClients !== false
+                    ? 'Clients & Public'
+                    : recipe.publishedToPublic
+                    ? 'Public only'
+                    : recipe.publishedToClients !== false
+                    ? 'Clients only'
+                    : 'Private draft'}
+                </strong>
+              </p>
+            </section>
+
+            {onDeleteRecipe && (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(true)}
+                className="w-full min-h-[48px] rounded-full border border-outline-variant bg-surface text-brand-coral font-label text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-brand-coral/10 active:scale-[0.99] transition-all"
+              >
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                <span>Delete recipe</span>
+              </button>
+            )}
           </div>
         </main>
       </div>
+
+      {confirmDeleteOpen && onDeleteRecipe && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-recipe-title"
+          onClick={() => setConfirmDeleteOpen(false)}
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
+          >
+            <div className="flex flex-col gap-1.5">
+              <h2 id="delete-recipe-title" className="font-headline text-lg font-bold text-on-surface">
+                Delete recipe?
+              </h2>
+              <p className="font-body text-xs text-on-surface-variant leading-relaxed">
+                “{recipe.name}” will be removed from Coach Recipes, your Client Library, and the Public Recipe Library.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(false)}
+                className="flex-1 min-h-11 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmDeleteOpen(false);
+                  onDeleteRecipe(recipe);
+                }}
+                className="flex-1 min-h-11 rounded-full bg-brand-coral text-surface font-label text-xs font-semibold"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

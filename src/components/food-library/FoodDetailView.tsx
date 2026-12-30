@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, ExternalLink, Minus, Play, Plus, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, ExternalLink, Minus, Play, Plus, X } from 'lucide-react';
 import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 import type { MealSlot } from '../../types/calothrix';
 import { normalizeExternalHttpUrl } from '../../utils/recipeMedia';
@@ -20,6 +20,10 @@ export interface FoodDetailItem {
   ingredientsSummary?: string;
   prepSteps?: string[];
   youtubeUrl?: string;
+  coachId?: string;
+  coachName?: string;
+  coachInitials?: string;
+  coachAvatarUrl?: string;
 }
 
 interface PairedFoodOption {
@@ -178,6 +182,7 @@ interface FoodDetailViewProps {
   isEditingExisting?: boolean;
   onBack: () => void;
   onLogFoods: (targetSlot: MealSlot, items: LoggedFoodDetailOutput[]) => void;
+  onOpenCoachProfile?: () => void;
 }
 
 export function FoodDetailView({
@@ -187,6 +192,7 @@ export function FoodDetailView({
   isEditingExisting = false,
   onBack,
   onLogFoods,
+  onOpenCoachProfile,
 }: FoodDetailViewProps) {
   const { goals, showToast } = useCalothrix();
 
@@ -698,6 +704,52 @@ export function FoodDetailView({
             </div>
           </div>
         </section>
+
+        {/* Coach attribution row (above Ingredients & Preparation so users see it right away) */}
+        {food.coachName && (
+          <section aria-label="Recipe creator" className="bg-surface border-y border-outline-variant">
+            <button
+              type="button"
+              onClick={onOpenCoachProfile}
+              disabled={!onOpenCoachProfile}
+              className="w-full px-5 lg:px-8 py-3.5 min-h-[64px] flex items-center justify-between gap-3 text-left hover:bg-surface-container-low active:bg-surface-container transition-colors disabled:cursor-default disabled:hover:bg-surface"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant/60 flex items-center justify-center shrink-0 overflow-hidden">
+                  {food.coachAvatarUrl &&
+                  (food.coachAvatarUrl.startsWith('http') ||
+                    food.coachAvatarUrl.startsWith('data:') ||
+                    food.coachAvatarUrl.startsWith('blob:')) ? (
+                    <img
+                      src={food.coachAvatarUrl}
+                      alt={food.coachName}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="font-label text-sm font-semibold text-on-surface">
+                      {food.coachInitials ||
+                        food.coachName
+                          .trim()
+                          .split(/\s+/)
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((p) => p[0]?.toUpperCase() ?? '')
+                          .join('') ||
+                        'CN'}
+                    </span>
+                  )}
+                </div>
+                <span className="font-body text-[15px] text-on-surface truncate">
+                  Recipe by <strong className="font-title font-semibold text-on-surface">{food.coachName}</strong>
+                </span>
+              </div>
+              {onOpenCoachProfile && (
+                <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              )}
+            </button>
+          </section>
+        )}
 
         {(food.ingredientsSummary || (food.prepSteps && food.prepSteps.length > 0)) && (
           <section

@@ -267,7 +267,7 @@ export function CoachMessagesView({
 
   const appendUserMessage = async (rawText: string) => {
     const text = rawText.trim();
-    if (!text || !userId || sending) return;
+    if (!text || !userId || !trainerProfile.id || sending) return;
     setSending(true);
     try {
       await sendMessage(userId, trainerProfile.id, text);
@@ -461,8 +461,8 @@ export function CoachMessagesView({
     if (entry.kind === 'message-coach') {
       return (
         <div key={entry.id} className="flex items-end gap-2 max-w-[85%]">
-          <div className="bg-surface-container-low border border-outline-variant rounded-[20px] rounded-bl-sm px-3.5 py-2.5 flex flex-col gap-1">
-            <p className="font-body text-sm text-on-surface leading-5">{entry.body}</p>
+          <div className="bg-surface-container-low border border-outline-variant rounded-[20px] rounded-bl-sm px-3.5 py-2.5 flex flex-col gap-1 min-w-0">
+            <p className="font-body text-sm text-on-surface leading-5 whitespace-pre-wrap break-words">{entry.body}</p>
             <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
               {entry.timeLabel}
             </span>
@@ -473,8 +473,8 @@ export function CoachMessagesView({
 
     return (
       <div key={entry.id} className="flex items-end justify-end self-end max-w-[85%]">
-        <div className="bg-primary text-on-primary rounded-[20px] rounded-br-sm px-3.5 py-2.5 flex flex-col gap-1">
-          <p className="font-body text-sm leading-5">{entry.body}</p>
+        <div className="bg-primary text-on-primary rounded-[20px] rounded-br-sm px-3.5 py-2.5 flex flex-col gap-1 min-w-0">
+          <p className="font-body text-sm leading-5 whitespace-pre-wrap break-words">{entry.body}</p>
           <span className="font-mono text-xs font-medium text-on-primary/70 tabular-nums self-end">
             {entry.timeLabel}
           </span>
@@ -638,13 +638,13 @@ export function CoachMessagesView({
               onChange={(e) => setDraft(e.target.value)}
               placeholder={`Message ${displayName}...`}
               aria-label={`Message ${displayName}`}
-              className="flex-1 min-w-0 rounded-full border border-outline-variant bg-surface-container-low px-4 py-2.5 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none"
+              className="flex-1 min-w-0 rounded-full border border-outline-variant bg-surface-container-low px-4 py-2.5 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none"
             />
             <button
               type="submit"
               disabled={sending || !draft.trim()}
               aria-label="Send message"
-              className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary disabled:opacity-60"
+              className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary disabled:opacity-60"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
             </button>

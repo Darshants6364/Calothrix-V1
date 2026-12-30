@@ -19,7 +19,6 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
-import { toISODate } from '../../context/CalothrixContext';
 import { openExternalUrlOnNative } from '../../utils/openExternalUrl';
 import {
   generateOrAssistRecipeWithAI,
@@ -40,6 +39,7 @@ export interface PublishRecipePayload {
   recipeId?: string;
   recipe: Omit<CoachRecipeItem, 'id' | 'assignedClientIds'>;
   publishToClients: boolean;
+  publishToPublic: boolean;
 }
 
 interface CoachCreateRecipeViewProps {
@@ -188,6 +188,9 @@ export function CoachCreateRecipeView({
   // Publish visibility in library
   const [publishToClients, setPublishToClients] = useState(
     initialRecipe?.publishedToClients ?? true
+  );
+  const [publishToPublic, setPublishToPublic] = useState(
+    initialRecipe?.publishedToPublic ?? false
   );
 
   const pNum = Math.max(0, Number(protein) || 0);
@@ -549,7 +552,10 @@ export function CoachCreateRecipeView({
       fat: fNum,
       fibre: fibNum,
       publishedToClients: publishToClients,
-      publishedAtISO: toISODate(new Date()),
+      publishedToPublic: publishToPublic,
+      publishedAtISO: publishToPublic
+        ? initialRecipe?.publishedAtISO ?? new Date().toISOString()
+        : initialRecipe?.publishedAtISO,
       accentTone: TONE_MAP[category],
     };
 
@@ -557,6 +563,7 @@ export function CoachCreateRecipeView({
       recipeId: initialRecipe?.id,
       recipe: recipePayload,
       publishToClients,
+      publishToPublic,
     });
   };
 
@@ -1438,7 +1445,7 @@ export function CoachCreateRecipeView({
                     type="button"
                     role="switch"
                     aria-checked={publishToClients}
-                    aria-label="Publish to recipe library"
+                    aria-label="Publish to client recipe library"
                     onClick={() => setPublishToClients((prev) => !prev)}
                     className="min-h-11 inline-flex items-center justify-end shrink-0"
                   >
@@ -1450,6 +1457,37 @@ export function CoachCreateRecipeView({
                       <span
                         className={`block w-6 h-6 rounded-full bg-surface shadow-xs transition-transform ${
                           publishToClients ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                </div>
+
+                <div className="pt-3 border-t border-outline-variant/70 flex items-center justify-between gap-3">
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-[15px] font-semibold text-on-surface">
+                      Publish to Public Recipe Library
+                    </span>
+                    <span className="font-body text-xs text-on-surface-variant">
+                      Visible in Nutrition &amp; search with your coach profile link so new clients can message you
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={publishToPublic}
+                    aria-label="Publish to public recipe library"
+                    onClick={() => setPublishToPublic((prev) => !prev)}
+                    className="min-h-11 inline-flex items-center justify-end shrink-0"
+                  >
+                    <span
+                      className={`w-12 h-7 rounded-full p-0.5 transition-colors flex items-center ${
+                        publishToPublic ? 'bg-primary' : 'bg-surface-container-highest'
+                      }`}
+                    >
+                      <span
+                        className={`block w-6 h-6 rounded-full bg-surface shadow-xs transition-transform ${
+                          publishToPublic ? 'translate-x-5' : 'translate-x-0'
                         }`}
                       />
                     </span>
