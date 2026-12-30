@@ -512,24 +512,45 @@ export function getLocalInquiriesForCoach(coachId: string): PublicCoachingInquir
 
 export function upsertLocalCoachingInquiry(inquiry: PublicCoachingInquiry): void {
   if (!inquiry.coachId || !inquiry.userId) return;
-  const localAll = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
-  const idx = localAll.findIndex(
+  const all = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
+  const existing = all.find(
     (item) => item.coachId === inquiry.coachId && item.userId === inquiry.userId
   );
-  if (idx >= 0) {
-    const existing = localAll[idx];
-    localAll[idx] = {
-      ...existing,
-      ...inquiry,
-      messages:
-        inquiry.messages.length >= existing.messages.length
-          ? inquiry.messages
-          : existing.messages,
-    };
-  } else {
-    localAll.unshift(inquiry);
-  }
+  const merged: PublicCoachingInquiry = existing
+    ? {
+        ...existing,
+        ...inquiry,
+        messages:
+          inquiry.messages.length >= existing.messages.length
+            ? inquiry.messages
+            : existing.messages,
+      }
+    : inquiry;
+  const localAll = all.filter(
+    (item) => !(item.coachId === inquiry.coachId && item.userId === inquiry.userId)
+  );
+  localAll.unshift(merged);
   writeJson(PUBLIC_INQUIRIES_KEY, localAll);
+}
+
+export function clearUserInquiriesCache(userId: string): void {
+  if (!userId) return;
+  try {
+    const localAll = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);
+    const remaining = localAll.filter(
+      (inq) =>
+        !(
+          (inq.userId === userId || inq.coachId === userId) &&
+          isUuid(inq.userId) &&
+          isUuid(inq.coachId)
+        )
+    );
+    if (remaining.length !== localAll.length) {
+      localStorage.setItem(PUBLIC_INQUIRIES_KEY, JSON.stringify(remaining));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
 }
 
 export async function listCoachingInquiries(
@@ -552,15 +573,33 @@ export async function listCoachingInquiries(
       .limit(100);
     if (error) return localFiltered;
     const remote = (data ?? []).map((r) => rowToInquiry(r as Record<string, unknown>));
-    const merged = new Map<string, PublicCoachingInquiry>();
-    for (const r of remote) merged.set(r.id, r);
+    const mergedByPair = new Map<string, PublicCoachingInquiry>();
+    for (const r of remote) {
+      mergedByPair.set(`${r.coachId}:${r.userId}`, r);
+    }
+    // Keep purely offline non-UUID entries alongside authoritative remote rows
     for (const l of localFiltered) {
-      const existing = merged.get(l.id);
-      if (!existing || l.updatedAtISO > existing.updatedAtISO) {
-        merged.set(l.id, l);
+      if (isUuid(l.coachId) && isUuid(l.userId)) continue;
+      const key = `${l.coachId}:${l.userId}`;
+      if (!mergedByPair.has(key)) {
+        mergedByPair.set(key, l);
       }
     }
-    return Array.from(merged.values()).sort((a, b) =>
+    try {
+      const nextCache = [
+        ...remote,
+        ...localAll.filter((item) => {
+          const matchesViewer =
+            role === 'coach' ? item.coachId === viewerId : item.userId === viewerId;
+          if (!matchesViewer) return true;
+          return !isUuid(item.coachId) || !isUuid(item.userId);
+        }),
+      ];
+      localStorage.setItem(PUBLIC_INQUIRIES_KEY, JSON.stringify(nextCache));
+    } catch {
+      // ignore storage errors
+    }
+    return Array.from(mergedByPair.values()).sort((a, b) =>
       b.updatedAtISO.localeCompare(a.updatedAtISO)
     );
   } catch {
@@ -1101,11 +1140,11 @@ export async function resetInquiryStatusOnDisconnect(
   let matchedInquiry: PublicCoachingInquiry | undefined;
 
   const nextLocal = localAll.map((inq) => {
-    if (inq.userId === userId && inq.coachId === coachId && inq.status === 'connected') {
+    if (inq.userId === userId && inq.coachId === coachId && inq.status !== 'closed') {
       changed = true;
       matchedInquiry = inq;
       const nextStatus: PublicCoachingInquiry['status'] =
-        inq.source === 'invite_code' && inq.messages.length === 0 ? 'closed' : 'open';
+        inq.source === 'invite_code' || inq.messages.length === 0 ? 'closed' : 'open';
       return {
         ...inq,
         status: nextStatus,
@@ -1148,16 +1187,17 @@ export async function resetInquiryStatusOnDisconnect(
           .select('id, source, messages')
           .eq('user_id', userId)
           .eq('coach_id', coachId)
-          .eq('status', 'connected')
+          .neq('status', 'closed')
           .maybeSingle();
         if (existingRow) {
-          const isEmptyInviteCode =
-            existingRow.source === 'invite_code' &&
-            (!Array.isArray(existingRow.messages) || existingRow.messages.length === 0);
+          const shouldClose =
+            existingRow.source === 'invite_code' ||
+            !Array.isArray(existingRow.messages) ||
+            existingRow.messages.length === 0;
           await supabase
             .from('calothrix_coaching_inquiries')
             .update({
-              status: isEmptyInviteCode ? 'closed' : 'open',
+              status: shouldClose ? 'closed' : 'open',
               updated_at: nowISO,
             })
             .eq('id', existingRow.id);

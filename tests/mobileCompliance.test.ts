@@ -407,8 +407,10 @@ test('Food Search Messages Inbox, unlimited multi-coach inquiries, and app-open 
   assert.match(coachDashCode, /waiting for their approval/i);
   assert.match(
     coachDashCode,
-    /inq\.source === 'invite_code' &&\s*\(inq\.status === 'pending_coach' \|\| isPendingUserApprovalStatus\(inq\.status\)\)/
+    /inq\.source === 'invite_code' &&\s*!inq\.clientRemovedAt &&\s*\(inq\.status === 'pending_coach' \|\| isPendingUserApprovalStatus\(inq\.status\)\)/
   );
+  assert.match(contextCode, /await resetInquiryStatusOnDisconnect\(/);
+  assert.match(contextCode, /clearUserInquiriesCache\(/);
   assert.match(coachDashCode, /<CoachClientRemovedModal/);
   assert.match(removedModalCode, /Client removed/);
   assert.match(removedModalCode, /useAndroidBackHandler/);

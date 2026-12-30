@@ -1044,6 +1044,7 @@ export function CoachDashboardPage() {
   const inviteCodeRequests = inquiries.filter(
     (inq) =>
       inq.source === 'invite_code' &&
+      !inq.clientRemovedAt &&
       (inq.status === 'pending_coach' || isPendingUserApprovalStatus(inq.status))
   );
   const visibleInquiries = inquiries.filter(
@@ -3266,6 +3267,15 @@ export function CoachDashboardPage() {
                               <span>Accepted · Waiting for member approval</span>
                             </div>
                           </div>
+                        ) : inq.clientRemovedAt ? (
+                          <button
+                            type="button"
+                            onClick={() => setActiveInquiry(inq)}
+                            className="w-full min-h-11 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface-variant hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1.5"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Disconnected · Message in chat</span>
+                          </button>
                         ) : (
                           <div className="flex items-center gap-2">
                             <button

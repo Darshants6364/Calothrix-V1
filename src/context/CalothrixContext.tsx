@@ -10,6 +10,7 @@ import {
 } from '../services/outdoorActivityService';
 import {
   approveCoachInvitation,
+  clearUserInquiriesCache,
   clearUserLocalCatalogData,
   declineCoachInvitation,
   getInitialsFromName,
@@ -2499,7 +2500,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       }));
       if (userId) {
         const displayName = store.userProfile?.name?.trim() || 'Client';
-        void resetInquiryStatusOnDisconnect(userId, prevCoachId, {
+        await resetInquiryStatusOnDisconnect(userId, prevCoachId, {
           userName: displayName,
           userInitials: getInitialsFromName(displayName),
           avatarUrl: store.userProfile?.avatarUrl || undefined,
@@ -4557,6 +4558,9 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       }
       clearMediaCache();
       clearPortalIntent();
+      if (userId) {
+        clearUserInquiriesCache(userId);
+      }
       try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage. */ }
       const { error } = await backend().auth.signOut({ scope: 'local' });
       if (error) throw error;

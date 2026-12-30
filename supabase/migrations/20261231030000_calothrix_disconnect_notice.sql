@@ -202,7 +202,7 @@ begin
   update public.calothrix_coaching_inquiries
   set
     status = case
-      when source = 'invite_code' and coalesce(jsonb_array_length(messages), 0) = 0 then 'closed'
+      when source = 'invite_code' or coalesce(jsonb_array_length(messages), 0) = 0 then 'closed'
       else 'open'
     end,
     client_removed_at = now(),
@@ -253,14 +253,14 @@ begin
   update public.calothrix_coaching_inquiries
   set
     status = case
-      when source = 'invite_code' and coalesce(jsonb_array_length(messages), 0) = 0 then 'closed'
+      when source = 'invite_code' or coalesce(jsonb_array_length(messages), 0) = 0 then 'closed'
       else 'open'
     end,
     client_removed_at = now(),
     updated_at = now()
   where user_id = auth.uid()
     and coach_id = p_coach_id
-    and status = 'connected';
+    and status <> 'closed';
 end;
 $$;
 
