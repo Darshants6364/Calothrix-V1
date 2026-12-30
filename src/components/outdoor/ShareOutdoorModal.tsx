@@ -26,6 +26,10 @@ import {
   saveImageToGallery,
   triggerBlobDownload,
 } from '../../utils/saveImage';
+import {
+  OutdoorActivityIcon,
+  drawOutdoorActivityGlyph,
+} from './OutdoorActivityIcon';
 
 interface ShareOutdoorModalProps {
   session: OutdoorActivitySession;
@@ -33,7 +37,11 @@ interface ShareOutdoorModalProps {
   onClose: () => void;
 }
 
-const SLIDE_COUNT = 3;
+const SLIDES = [
+  { id: 0, label: 'Poster' },
+  { id: 1, label: 'Overlay' },
+  { id: 2, label: 'Stats' },
+] as const;
 
 export function ShareOutdoorModal({
   session,
@@ -41,18 +49,22 @@ export function ShareOutdoorModal({
   onClose,
 }: ShareOutdoorModalProps) {
   const [slideIdx, setSlideIdx] = useState(0);
-  const [caption, setCaption] = useState('Share card or transparent sticker to any app');
+  const [caption, setCaption] = useState('Choose a style to share or overlay on your photo');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const captionTimerRef = useRef<number | null>(null);
   const previewBlobRef = useRef<Blob | null>(null);
 
   const profile = ACTIVITY_PROFILES[session.type];
+  const isCycling = session.type === 'cycling';
+  const hasRealRoute = (session.routePoints?.length ?? 0) >= 2;
   const distValue = formatDistanceValue(session.distanceKm, isImperial);
   const distUnit = isImperial ? 'mi' : 'km';
   const distFull = formatDistanceWithUnit(session.distanceKm, isImperial);
   const durationText = formatDurationHMS(session.durationSeconds);
   const paceText = formatPace(session.avgSpeedKmh, isImperial);
   const speedText = formatSpeedWithUnit(session.avgSpeedKmh, isImperial);
+  const maxSpeedRaw = Math.max(session.maxSpeedKmh ?? 0, session.avgSpeedKmh);
+  const maxSpeedText = formatSpeedWithUnit(maxSpeedRaw, isImperial);
   const dateDisplay = useMemo(() => {
     const parsed = new Date(session.completedAtISO);
     if (Number.isNaN(parsed.getTime())) return session.dateISO;
@@ -64,10 +76,9 @@ export function ShareOutdoorModal({
   }, [session.completedAtISO, session.dateISO]);
 
   const previewRoutePoints = useMemo(() => {
-    const pts = session.routePoints ?? [];
-    if (pts.length < 2) return null;
-    return projectRoutePointsToCanvas(pts, 180, 96, 12);
-  }, [session.routePoints]);
+    if (!hasRealRoute) return null;
+    return projectRoutePointsToCanvas(session.routePoints!, 200, 108, 16);
+  }, [hasRealRoute, session.routePoints]);
 
   useAndroidBackHandler(true, () => {
     if (previewUrl) {
@@ -104,8 +115,8 @@ export function ShareOutdoorModal({
       window.clearTimeout(captionTimerRef.current);
     }
     captionTimerRef.current = window.setTimeout(() => {
-      setCaption('Share card or transparent sticker to any app');
-    }, 2000);
+      setCaption('Choose a style to share or overlay on your photo');
+    }, 2200);
   };
 
   const renderCardBlob = async (activeIdx: number): Promise<Blob | null> => {
@@ -117,196 +128,287 @@ export function ShareOutdoorModal({
     if (!ctx) return null;
 
     ctx.clearRect(0, 0, size, size);
-    const pad = 88;
+    const pad = 80;
     const center = size / 2;
 
     if (activeIdx === 0) {
-      // Slide 0: Full Obsidian Route & Stats Card
-      ctx.fillStyle = '#0E1116';
+      // Slide 0: Strava-inspired Dark Obsidian Route Poster
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, size);
+      bgGrad.addColorStop(0, '#0D1118');
+      bgGrad.addColorStop(1, '#090C11');
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, size, size);
 
-      // Subtle rounded inner frame
-      ctx.strokeStyle = '#2C3038';
-      ctx.lineWidth = 4;
+      // Ambient top-right accent glow
+      const glow = ctx.createRadialGradient(size - 160, 140, 20, size - 160, 140, 520);
+      glow.addColorStop(0, `${profile.accentColor}22`);
+      glow.addColorStop(1, `${profile.accentColor}00`);
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, size, size);
+
+      // Subtle card border
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.roundRect(44, 44, size - 88, size - 88, 56);
+      ctx.roundRect(38, 38, size - 76, size - 76, 54);
       ctx.stroke();
 
-      // Header metadata
-      ctx.textBaseline = 'top';
+      // Header pill: sport icon + label
+      ctx.fillStyle = `${profile.accentColor}24`;
+      ctx.beginPath();
+      ctx.roundRect(pad, 84, 240, 56, 28);
+      ctx.fill();
+      drawOutdoorActivityGlyph(ctx, session.type, pad + 32, 112, 28, profile.accentColor);
+
+      ctx.textBaseline = 'middle';
       ctx.textAlign = 'left';
       ctx.fillStyle = profile.accentColor;
-      ctx.font = '700 32px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText(profile.label.toUpperCase(), pad, 102);
+      ctx.font = '700 28px "Instrument Sans", system-ui, sans-serif';
+      ctx.fillText(profile.label.toUpperCase(), pad + 62, 113);
 
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#A1A6B0';
-      ctx.font = '500 30px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText(dateDisplay, size - pad, 104);
+      ctx.fillStyle = '#9CA3AF';
+      ctx.font = '500 28px "Instrument Sans", system-ui, sans-serif';
+      ctx.fillText(dateDisplay, size - pad, 113);
 
-      // Route Map Box
+      // Route Map Panel
       const mapX = pad;
-      const mapY = 176;
+      const mapY = 172;
       const mapW = size - pad * 2;
       const mapH = 420;
-      ctx.fillStyle = '#141820';
+      ctx.fillStyle = '#11161F';
       ctx.beginPath();
       ctx.roundRect(mapX, mapY, mapW, mapH, 36);
       ctx.fill();
-      ctx.strokeStyle = '#232833';
+
+      // Clip subtle grid inside map panel
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(mapX, mapY, mapW, mapH, 36);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,0.045)';
       ctx.lineWidth = 2;
-      ctx.stroke();
+      for (let gx = mapX + 64; gx < mapX + mapW; gx += 64) {
+        ctx.beginPath();
+        ctx.moveTo(gx, mapY);
+        ctx.lineTo(gx, mapY + mapH);
+        ctx.stroke();
+      }
+      for (let gy = mapY + 64; gy < mapY + mapH; gy += 64) {
+        ctx.beginPath();
+        ctx.moveTo(mapX, gy);
+        ctx.lineTo(mapX + mapW, gy);
+        ctx.stroke();
+      }
 
-      const canvasPts =
-        session.routePoints && session.routePoints.length >= 2
-          ? projectRoutePointsToCanvas(session.routePoints, mapW, mapH, 54).map(
-              ([x, y]) => [mapX + x, mapY + y] as [number, number]
-            )
-          : ([
-              [mapX + 120, mapY + 310],
-              [mapX + 260, mapY + 250],
-              [mapX + 410, mapY + 215],
-              [mapX + 540, mapY + 140],
-              [mapX + 760, mapY + 115],
-            ] as Array<[number, number]>);
+      if (hasRealRoute) {
+        const canvasPts = projectRoutePointsToCanvas(session.routePoints!, mapW, mapH, 60).map(
+          ([x, y]) => [mapX + x, mapY + y] as [number, number]
+        );
 
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#0B0D11';
-      ctx.lineWidth = 20;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        // Outer glow
+        ctx.strokeStyle = `${profile.accentColor}30`;
+        ctx.lineWidth = 34;
+        ctx.beginPath();
+        canvasPts.forEach(([x, y], i) => {
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Dark casing
+        ctx.strokeStyle = '#090C11';
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        canvasPts.forEach(([x, y], i) => {
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Vibrant route line
+        ctx.strokeStyle = profile.accentColor;
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        canvasPts.forEach(([x, y], i) => {
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Start & finish markers
+        const firstPt = canvasPts[0];
+        const lastPt = canvasPts[canvasPts.length - 1];
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#090C11';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(firstPt[0], firstPt[1], 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = profile.accentColor;
+        ctx.beginPath();
+        ctx.arc(lastPt[0], lastPt[1], 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Indoor / no-GPS emblem
+        ctx.strokeStyle = `${profile.accentColor}40`;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 12]);
+        ctx.beginPath();
+        ctx.arc(center, mapY + mapH / 2, 122, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#151B26';
+        ctx.strokeStyle = profile.accentColor;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(center, mapY + mapH / 2, 74, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawOutdoorActivityGlyph(ctx, session.type, center, mapY + mapH / 2, 76, profile.accentColor);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      canvasPts.forEach(([x, y], i) => {
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
+      ctx.roundRect(mapX, mapY, mapW, mapH, 36);
       ctx.stroke();
 
-      ctx.strokeStyle = profile.accentColor;
-      ctx.lineWidth = 11;
-      ctx.beginPath();
-      canvasPts.forEach(([x, y], i) => {
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      const firstPt = canvasPts[0];
-      const lastPt = canvasPts[canvasPts.length - 1];
-      ctx.fillStyle = '#121316';
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(firstPt[0], firstPt[1], 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#54BEF7';
-      ctx.beginPath();
-      ctx.arc(lastPt[0], lastPt[1], 13, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Primary Hero Stat: Distance & Duration
+      // Primary Hero Stats
+      ctx.textBaseline = 'top';
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#A1A6B0';
-      ctx.font = '600 28px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText('DISTANCE', pad, 646);
-      ctx.fillText('DURATION', center + 36, 646);
+      ctx.fillStyle = '#9CA3AF';
+      ctx.font = '600 24px "Instrument Sans", system-ui, sans-serif';
+      ctx.fillText('DISTANCE', pad, 636);
+      ctx.fillText('DURATION', center + 40, 636);
 
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '700 84px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(distFull, pad, 686);
-      ctx.fillText(durationText, center + 36, 686);
+      ctx.fillText(distFull, pad, 672);
+      ctx.fillText(durationText, center + 40, 672);
 
       // Divider
-      ctx.fillStyle = '#2C3038';
-      ctx.fillRect(pad, 804, size - pad * 2, 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fillRect(pad, 790, size - pad * 2, 2);
 
-      // Secondary row
-      ctx.fillStyle = '#A1A6B0';
-      ctx.font = '600 26px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText('AVG PACE', pad, 834);
-      ctx.fillText('SPEED', pad + 310, 834);
-      ctx.fillText('CALORIES', pad + 600, 834);
+      // Secondary 3-column metrics
+      ctx.fillStyle = '#9CA3AF';
+      ctx.font = '600 24px "Instrument Sans", system-ui, sans-serif';
+      ctx.fillText(isCycling ? 'MAX SPEED' : 'AVG PACE', pad, 818);
+      ctx.fillText('AVG SPEED', pad + 320, 818);
+      ctx.fillText('CALORIES', pad + 640, 818);
 
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '700 42px "Source Code Pro", monospace';
-      ctx.fillText(paceText, pad, 872);
+      ctx.font = '700 40px "Source Code Pro", monospace';
+      ctx.fillText(isCycling ? maxSpeedText : paceText, pad, 856);
       ctx.fillStyle = '#54BEF7';
-      ctx.fillText(speedText, pad + 310, 872);
+      ctx.fillText(speedText, pad + 320, 856);
       ctx.fillStyle = '#FC7059';
-      ctx.fillText(`${session.caloriesBurned} kcal`, pad + 600, 872);
+      ctx.fillText(`${session.caloriesBurned} kcal`, pad + 640, 856);
 
-      // Footer brand
+      // Footer Brand
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '700 36px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText('Calothrix', pad, 956);
-    } else if (activeIdx === 1) {
-      // Slide 1: Transparent Route + Stats Overlay Sticker
-      ctx.textBaseline = 'top';
-      ctx.textAlign = 'center';
+      ctx.font = '700 34px "Wix Madefor Display", system-ui, sans-serif';
+      ctx.fillText('Calothrix', pad, 954);
 
-      if (session.routePoints && session.routePoints.length >= 2) {
-        const pts = projectRoutePointsToCanvas(session.routePoints, 560, 260, 24).map(
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#6B7280';
+      ctx.font = '500 24px "Instrument Sans", system-ui, sans-serif';
+      ctx.fillText(session.gpsMode === 'indoor' ? 'INDOOR SESSION' : 'GPS VERIFIED', size - pad, 960);
+    } else if (activeIdx === 1) {
+      // Slide 1: Transparent Photo Overlay Sticker (Route + Big Stat)
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = 22;
+      ctx.shadowOffsetY = 6;
+
+      if (hasRealRoute) {
+        const pts = projectRoutePointsToCanvas(session.routePoints!, 560, 260, 28).map(
           ([x, y]) => [center - 280 + x, 130 + y] as [number, number]
         );
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.strokeStyle = profile.accentColor;
-        ctx.lineWidth = 12;
+        ctx.lineWidth = 14;
         ctx.beginPath();
         pts.forEach(([x, y], i) => {
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         });
         ctx.stroke();
+      } else {
+        drawOutdoorActivityGlyph(ctx, session.type, center, 270, 150, profile.accentColor);
       }
 
-      const startY = session.routePoints && session.routePoints.length >= 2 ? 430 : 260;
+      const startY = hasRealRoute ? 430 : 395;
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'center';
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '700 132px "Wix Madefor Display", system-ui, sans-serif';
+      ctx.font = '700 144px "Wix Madefor Display", system-ui, sans-serif';
       ctx.fillText(distFull, center, startY);
 
-      ctx.globalAlpha = 0.78;
-      ctx.font = '600 36px "Instrument Sans", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.font = '600 34px "Instrument Sans", system-ui, sans-serif';
       ctx.fillText(
-        `${profile.label.toUpperCase()} · ${durationText} · ${session.caloriesBurned} KCAL`,
+        `${profile.label.toUpperCase()} · ${durationText} · ${isCycling ? speedText : paceText}`,
         center,
-        startY + 156
+        startY + 166
       );
-      ctx.globalAlpha = 1;
 
-      ctx.font = '700 54px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText('Calothrix', center, startY + 250);
+      ctx.fillStyle = profile.accentColor;
+      ctx.font = '700 36px "Source Code Pro", monospace';
+      ctx.fillText(`${session.caloriesBurned} KCAL`, center, startY + 224);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 50px "Wix Madefor Display", system-ui, sans-serif';
+      ctx.fillText('Calothrix', center, startY + 306);
+      ctx.restore();
     } else {
-      // Slide 2: Transparent Bold Left Ticker Sticker
+      // Slide 2: Transparent Bold Left Ticker Stack (Nike Run Club style)
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.62)';
+      ctx.shadowBlur = 20;
+      ctx.shadowOffsetY = 5;
       ctx.textBaseline = 'top';
       ctx.textAlign = 'left';
+
+      drawOutdoorActivityGlyph(ctx, session.type, pad + 26, 128, 52, profile.accentColor);
+      ctx.fillStyle = profile.accentColor;
+      ctx.font = '700 32px "Instrument Sans", system-ui, sans-serif';
+      ctx.fillText(profile.label.toUpperCase(), pad + 72, 112);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      ctx.font = '600 30px "Instrument Sans", system-ui, sans-serif';
+      ctx.fillText('DISTANCE', pad, 198);
       ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 124px "Wix Madefor Display", system-ui, sans-serif';
+      ctx.fillText(distFull, pad, 238);
 
-      ctx.globalAlpha = 0.72;
-      ctx.font = '600 32px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText(`${profile.label.toUpperCase()} DISTANCE`, pad, 170);
-      ctx.globalAlpha = 1;
-      ctx.font = '700 116px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(distFull, pad, 214);
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      ctx.font = '600 30px "Instrument Sans", system-ui, sans-serif';
+      ctx.fillText(isCycling ? 'DURATION · AVG SPEED' : 'DURATION · AVG PACE', pad, 412);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 78px "Wix Madefor Display", system-ui, sans-serif';
+      ctx.fillText(`${durationText} · ${isCycling ? speedText : paceText}`, pad, 454);
 
-      ctx.globalAlpha = 0.72;
-      ctx.font = '600 32px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText('DURATION · PACE', pad, 380);
-      ctx.globalAlpha = 1;
-      ctx.font = '700 84px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(`${durationText} · ${paceText}`, pad, 424);
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      ctx.font = '600 30px "Instrument Sans", system-ui, sans-serif';
+      ctx.fillText('CALORIES BURNED', pad, 588);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 94px "Wix Madefor Display", system-ui, sans-serif';
+      ctx.fillText(`${session.caloriesBurned} kcal`, pad, 630);
 
-      ctx.globalAlpha = 0.72;
-      ctx.font = '600 32px "Instrument Sans", system-ui, sans-serif';
-      ctx.fillText('CALORIES BURNED', pad, 560);
-      ctx.globalAlpha = 1;
-      ctx.font = '700 96px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText(`${session.caloriesBurned} kcal`, pad, 604);
-
-      ctx.font = '700 54px "Wix Madefor Display", system-ui, sans-serif';
-      ctx.fillText('Calothrix', pad, 780);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 50px "Wix Madefor Display", system-ui, sans-serif';
+      ctx.fillText('Calothrix', pad, 824);
+      ctx.restore();
     }
 
     return new Promise((resolve) => {
@@ -314,7 +416,9 @@ export function ShareOutdoorModal({
     });
   };
 
-  const summaryText = `Calothrix · ${profile.label} (${dateDisplay}) — ${distFull} in ${durationText} · ${paceText} · ${session.caloriesBurned} kcal`;
+  const summaryText = isCycling
+    ? `Calothrix · ${profile.label} (${dateDisplay}) — ${distFull} in ${durationText} · Avg ${speedText} · ${session.caloriesBurned} kcal`
+    : `Calothrix · ${profile.label} (${dateDisplay}) — ${distFull} in ${durationText} · ${paceText} · ${session.caloriesBurned} kcal`;
 
   const handleNativeShare = async () => {
     flashCaption('Opening share sheet…');
@@ -372,7 +476,7 @@ export function ShareOutdoorModal({
         flashCaption('Could not save image right now');
       }
     } else if (result === 'cancelled') {
-      setCaption('Share card or transparent sticker to any app');
+      setCaption('Choose a style to share or overlay on your photo');
     } else {
       flashCaption('Could not save image right now');
     }
@@ -403,81 +507,138 @@ export function ShareOutdoorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0E1116] text-white flex flex-col overflow-y-auto overflow-x-clip">
-      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <div className="fixed inset-0 z-50 bg-[#0B0E13] text-white flex flex-col overflow-y-auto overflow-x-clip">
+      <div className="min-h-[100dvh] w-full max-w-md lg:max-w-lg mx-auto flex flex-col px-4 pt-[max(1.1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {/* Header */}
         <header className="flex items-center justify-between">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close share screen"
-            className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all"
+            className="w-10 h-10 rounded-full bg-[#141820] border border-white/12 text-white flex items-center justify-center hover:bg-[#1E2430] active:scale-95 transition-all"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
-          <h1 className="font-headline text-[17px] font-bold tracking-tight text-white">
-            Share {profile.label}
-          </h1>
+          <div className="flex flex-col items-center">
+            <h1 className="font-headline text-[17px] font-bold tracking-tight text-white">
+              Share {profile.label}
+            </h1>
+            <span className="font-label text-[11px] text-[#9CA3AF]">{dateDisplay}</span>
+          </div>
           <span className="w-10" aria-hidden="true" />
         </header>
 
-        {/* Main Card Carousel */}
-        <main className="flex-1 flex flex-col items-center justify-center gap-6 py-5">
-          <div className="w-full flex flex-col items-center gap-3.5">
-            <div className="w-full flex items-center justify-center gap-2.5">
+        {/* Named Style Tabs (Poster | Overlay | Stats) */}
+        <div
+          role="tablist"
+          aria-label="Share card styles"
+          className="mt-5 grid grid-cols-3 gap-1 rounded-full bg-[#141820] border border-white/10 p-1"
+        >
+          {SLIDES.map((s) => {
+            const active = slideIdx === s.id;
+            return (
               <button
+                key={s.id}
                 type="button"
-                onClick={() => setSlideIdx((prev) => (prev - 1 + SLIDE_COUNT) % SLIDE_COUNT)}
-                aria-label="Previous share layout"
-                className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all"
-              >
-                <ChevronLeft className="w-5 h-5" aria-hidden="true" />
-              </button>
-
-              {/* Card Preview */}
-              <div
-                className={`w-full max-w-[min(286px,calc(100vw-8.5rem))] aspect-square rounded-[22px] p-4 flex flex-col justify-between select-none ${
-                  slideIdx === 0
-                    ? 'bg-[#0E1116] border border-[#2C3038] shadow-xl'
-                    : 'checkerboard-dark border border-white/10'
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSlideIdx(s.id)}
+                className={`min-h-[38px] rounded-full font-label text-xs font-semibold transition-all ${
+                  active ? 'bg-white text-[#121316]' : 'text-[#9CA3AF] hover:text-white'
                 }`}
               >
-                {slideIdx === 0 && (
-                  <>
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span
-                        className="font-label font-bold uppercase tracking-wider"
-                        style={{ color: profile.accentColor }}
-                      >
-                        {profile.label}
-                      </span>
-                      <span className="font-label text-[#A1A6B0]">{dateDisplay}</span>
-                    </div>
+                {s.label}
+              </button>
+            );
+          })}
+        </div>
 
-                    <div className="my-2 flex-1 rounded-xl bg-[#141820] border border-[#232833] overflow-hidden flex items-center justify-center">
-                      <svg viewBox="0 0 180 96" className="w-full h-full" aria-hidden="true">
+        {/* Main Card Carousel */}
+        <main className="flex-1 flex flex-col items-center justify-center gap-6 py-5">
+          <div className="w-full flex items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSlideIdx((prev) => (prev - 1 + SLIDES.length) % SLIDES.length)}
+              aria-label="Previous share layout"
+              className="w-10 h-10 rounded-full bg-[#141820] border border-white/12 text-white flex items-center justify-center shrink-0 hover:bg-[#1E2430] active:scale-95 transition-all"
+            >
+              <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+
+            {/* Card Preview */}
+            <div
+              className={`w-full max-w-[min(300px,calc(100vw-8.5rem))] aspect-square rounded-[26px] p-4 flex flex-col justify-between select-none relative overflow-hidden ${
+                slideIdx === 0
+                  ? 'bg-gradient-to-b from-[#0E131B] to-[#090C11] border border-white/12 shadow-[0_24px_60px_rgba(0,0,0,0.6)]'
+                  : 'checkerboard-dark border border-white/12'
+              }`}
+            >
+              {slideIdx === 0 && (
+                <>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full blur-2xl opacity-25"
+                    style={{ backgroundColor: profile.accentColor }}
+                  />
+
+                  <div className="relative flex items-center justify-between text-[11px]">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-label font-bold uppercase tracking-wider text-[10px]"
+                      style={{
+                        backgroundColor: `${profile.accentColor}22`,
+                        color: profile.accentColor,
+                      }}
+                    >
+                      <OutdoorActivityIcon type={session.type} className="w-3 h-3" strokeWidth={2.4} />
+                      <span>{profile.label}</span>
+                    </span>
+                    <span className="font-label text-[10px] text-[#9CA3AF]">{dateDisplay}</span>
+                  </div>
+
+                  <div className="relative my-2.5 flex-1 rounded-2xl bg-[#11161F] border border-white/8 overflow-hidden flex items-center justify-center">
+                    {hasRealRoute && previewRoutePoints ? (
+                      <svg viewBox="0 0 200 108" className="w-full h-full" aria-hidden="true">
+                        <defs>
+                          <pattern id="shareGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                            <path
+                              d="M 20 0 L 0 0 0 20"
+                              fill="none"
+                              stroke="rgba(255,255,255,0.05)"
+                              strokeWidth="0.7"
+                            />
+                          </pattern>
+                        </defs>
+                        <rect width="200" height="108" fill="url(#shareGrid)" />
                         {(() => {
-                          const pts =
-                            previewRoutePoints ??
-                            ([
-                              [24, 72],
-                              [58, 56],
-                              [94, 48],
-                              [122, 30],
-                              [156, 24],
-                            ] as Array<[number, number]>);
-                          const d = pts
+                          const d = previewRoutePoints
                             .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`)
                             .join(' ');
-                          const first = pts[0];
-                          const last = pts[pts.length - 1];
+                          const first = previewRoutePoints[0];
+                          const last = previewRoutePoints[previewRoutePoints.length - 1];
                           return (
                             <>
                               <path
                                 d={d}
                                 fill="none"
                                 stroke={profile.accentColor}
-                                strokeWidth="3.5"
+                                strokeWidth="10"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                opacity="0.2"
+                              />
+                              <path
+                                d={d}
+                                fill="none"
+                                stroke="#090C11"
+                                strokeWidth="5.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                              <path
+                                d={d}
+                                fill="none"
+                                stroke={profile.accentColor}
+                                strokeWidth="3.2"
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
                               />
@@ -485,148 +646,158 @@ export function ShareOutdoorModal({
                                 cx={first[0]}
                                 cy={first[1]}
                                 r="3.5"
-                                fill="#121316"
-                                stroke="#FFFFFF"
+                                fill="#FFFFFF"
+                                stroke="#090C11"
                                 strokeWidth="1.5"
                               />
                               <circle
                                 cx={last[0]}
                                 cy={last[1]}
                                 r="4"
-                                fill="#54BEF7"
-                                stroke="#FFFFFF"
+                                fill={profile.accentColor}
+                                stroke="#090C11"
                                 strokeWidth="1.5"
                               />
                             </>
                           );
                         })()}
                       </svg>
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <span className="block font-label text-[9px] uppercase tracking-wider text-[#A1A6B0]">
-                            Distance
-                          </span>
-                          <span className="font-headline text-lg font-bold text-white tabular-nums">
-                            {distFull}
-                          </span>
-                        </div>
-                        <div className="pl-2 border-l border-[#2C3038]">
-                          <span className="block font-label text-[9px] uppercase tracking-wider text-[#A1A6B0]">
-                            Duration
-                          </span>
-                          <span className="font-mono text-base font-bold text-white tabular-nums">
-                            {durationText}
-                          </span>
-                        </div>
+                    ) : (
+                      <div
+                        className="w-16 h-16 rounded-full flex items-center justify-center border border-dashed"
+                        style={{
+                          borderColor: `${profile.accentColor}66`,
+                          color: profile.accentColor,
+                        }}
+                      >
+                        <OutdoorActivityIcon type={session.type} className="w-8 h-8" strokeWidth={2.2} />
                       </div>
-                      <div className="flex items-center justify-between pt-1.5 border-t border-[#2C3038] text-[10px]">
-                        <span className="font-mono text-white/90 tabular-nums">{paceText}</span>
-                        <span className="font-mono text-[#FC7059] tabular-nums">
-                          {session.caloriesBurned} kcal
-                        </span>
-                        <span className="font-headline font-bold text-white">Calothrix</span>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {slideIdx === 1 && (
-                  <div className="flex-1 flex flex-col items-center justify-center text-center gap-2">
-                    {previewRoutePoints && (
-                      <svg viewBox="0 0 180 96" className="w-36 h-16" aria-hidden="true">
-                        <path
-                          d={previewRoutePoints
-                            .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`)
-                            .join(' ')}
-                          fill="none"
-                          stroke={profile.accentColor}
-                          strokeWidth="4"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
                     )}
-                    <div className="flex items-baseline gap-1">
-                      <span className="font-headline text-4xl font-bold text-white tabular-nums">
-                        {distValue}
-                      </span>
-                      <span className="font-label text-sm font-semibold text-white/85">
-                        {distUnit}
-                      </span>
-                    </div>
-                    <p className="font-label text-[11px] font-medium text-white/75">
-                      {profile.label} · {durationText} · {session.caloriesBurned} kcal
-                    </p>
-                    <span className="font-headline text-sm font-bold text-white pt-1">
-                      Calothrix
-                    </span>
                   </div>
-                )}
 
-                {slideIdx === 2 && (
-                  <div className="flex-1 flex flex-col justify-center gap-3">
-                    <div>
-                      <span className="block font-label text-[9px] font-semibold uppercase tracking-wider text-white/65">
-                        {profile.label} Distance
-                      </span>
-                      <span className="font-headline text-[30px] leading-tight font-bold text-white tabular-nums">
-                        {distFull}
-                      </span>
+                  <div className="relative flex flex-col gap-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <span className="block font-label text-[9px] uppercase tracking-wider text-[#9CA3AF]">
+                          Distance
+                        </span>
+                        <span className="font-headline text-lg font-bold text-white tabular-nums">
+                          {distFull}
+                        </span>
+                      </div>
+                      <div className="pl-2 border-l border-white/10">
+                        <span className="block font-label text-[9px] uppercase tracking-wider text-[#9CA3AF]">
+                          Duration
+                        </span>
+                        <span className="font-mono text-base font-bold text-white tabular-nums">
+                          {durationText}
+                        </span>
+                      </div>
                     </div>
-                    <div>
-                      <span className="block font-label text-[9px] font-semibold uppercase tracking-wider text-white/65">
-                        Duration · Pace
+                    <div className="flex items-center justify-between pt-1.5 border-t border-white/10 text-[10px]">
+                      <span className="font-mono text-white/90 tabular-nums">
+                        {isCycling ? maxSpeedText : paceText}
                       </span>
-                      <span className="font-headline text-xl leading-tight font-bold text-white tabular-nums">
-                        {durationText} · {paceText}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block font-label text-[9px] font-semibold uppercase tracking-wider text-white/65">
-                        Calories
-                      </span>
-                      <span className="font-headline text-xl leading-tight font-bold text-white tabular-nums">
+                      <span className="font-mono text-[#FC7059] tabular-nums">
                         {session.caloriesBurned} kcal
                       </span>
+                      <span className="font-headline font-bold text-white">Calothrix</span>
                     </div>
-                    <span className="font-headline text-sm font-bold text-white pt-1">
-                      Calothrix
+                  </div>
+                </>
+              )}
+
+              {slideIdx === 1 && (
+                <div className="flex-1 flex flex-col items-center justify-center text-center gap-2 drop-shadow-[0_4px_12px_rgba(0,0,0,0.7)]">
+                  {hasRealRoute && previewRoutePoints ? (
+                    <svg viewBox="0 0 200 108" className="w-36 h-16" aria-hidden="true">
+                      <path
+                        d={previewRoutePoints
+                          .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`)
+                          .join(' ')}
+                        fill="none"
+                        stroke={profile.accentColor}
+                        strokeWidth="4.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  ) : (
+                    <div style={{ color: profile.accentColor }}>
+                      <OutdoorActivityIcon type={session.type} className="w-11 h-11" strokeWidth={2.2} />
+                    </div>
+                  )}
+                  <div className="flex items-baseline gap-1">
+                    <span className="font-headline text-4xl font-bold text-white tabular-nums">
+                      {distValue}
+                    </span>
+                    <span className="font-label text-sm font-semibold text-white/90">
+                      {distUnit}
                     </span>
                   </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSlideIdx((prev) => (prev + 1) % SLIDE_COUNT)}
-                aria-label="Next share layout"
-                className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all"
-              >
-                <ChevronRight className="w-5 h-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="flex items-center justify-center gap-0.5" aria-label="Layout selector">
-              {[0, 1, 2].map((idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setSlideIdx(idx)}
-                  aria-label={`Share layout ${idx + 1}`}
-                  aria-pressed={slideIdx === idx}
-                  className="min-h-[44px] min-w-[36px] px-1 flex items-center justify-center"
-                >
+                  <p className="font-label text-[10px] font-semibold uppercase tracking-wider text-white/85">
+                    {profile.label} · {durationText} · {isCycling ? speedText : paceText}
+                  </p>
                   <span
-                    className={`h-1.5 rounded-full transition-all ${
-                      slideIdx === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/30'
-                    }`}
-                  />
-                </button>
-              ))}
+                    className="font-mono text-[11px] font-bold tabular-nums"
+                    style={{ color: profile.accentColor }}
+                  >
+                    {session.caloriesBurned} kcal
+                  </span>
+                  <span className="font-headline text-xs font-bold text-white/95 pt-1">
+                    Calothrix
+                  </span>
+                </div>
+              )}
+
+              {slideIdx === 2 && (
+                <div className="flex-1 flex flex-col justify-center gap-2.5 drop-shadow-[0_4px_12px_rgba(0,0,0,0.7)]">
+                  <div
+                    className="inline-flex items-center gap-1.5 font-label text-[11px] font-bold uppercase tracking-wider"
+                    style={{ color: profile.accentColor }}
+                  >
+                    <OutdoorActivityIcon type={session.type} className="w-4 h-4" strokeWidth={2.4} />
+                    <span>{profile.label}</span>
+                  </div>
+                  <div>
+                    <span className="block font-label text-[9px] font-semibold uppercase tracking-wider text-white/75">
+                      Distance
+                    </span>
+                    <span className="font-headline text-[30px] leading-tight font-bold text-white tabular-nums">
+                      {distFull}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block font-label text-[9px] font-semibold uppercase tracking-wider text-white/75">
+                      {isCycling ? 'Duration · Avg Speed' : 'Duration · Avg Pace'}
+                    </span>
+                    <span className="font-headline text-lg leading-tight font-bold text-white tabular-nums">
+                      {durationText} · {isCycling ? speedText : paceText}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block font-label text-[9px] font-semibold uppercase tracking-wider text-white/75">
+                      Calories
+                    </span>
+                    <span className="font-headline text-xl leading-tight font-bold text-white tabular-nums">
+                      {session.caloriesBurned} kcal
+                    </span>
+                  </div>
+                  <span className="font-headline text-xs font-bold text-white pt-1">
+                    Calothrix
+                  </span>
+                </div>
+              )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => setSlideIdx((prev) => (prev + 1) % SLIDES.length)}
+              aria-label="Next share layout"
+              className="w-10 h-10 rounded-full bg-[#141820] border border-white/12 text-white flex items-center justify-center shrink-0 hover:bg-[#1E2430] active:scale-95 transition-all"
+            >
+              <ChevronRight className="w-5 h-5" aria-hidden="true" />
+            </button>
           </div>
 
           {/* Primary Share CTA + Secondary Save/Copy */}
@@ -634,18 +805,19 @@ export function ShareOutdoorModal({
             <button
               type="button"
               onClick={() => void handleNativeShare()}
-              className="w-full min-h-12 rounded-full bg-[#C2E846] text-[#121316] font-label text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 hover:brightness-95 active:scale-[0.98] transition-all"
+              style={{ backgroundColor: profile.accentColor }}
+              className="w-full min-h-[52px] rounded-full text-[#121316] font-headline text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg hover:brightness-95 active:scale-[0.98] transition-all"
             >
               <Share2 className="w-4 h-4" aria-hidden="true" />
               <span>Share Now</span>
             </button>
 
-            <div className="flex items-center justify-center gap-3">
+            <div className="w-full grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => void handleSaveImage()}
                 aria-label="Save card PNG"
-                className="min-h-11 px-4 rounded-full border border-white/15 bg-white/5 text-white font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-white/10 active:scale-95 transition-all"
+                className="min-h-11 px-4 rounded-full border border-white/12 bg-[#141820] text-white font-label text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-[#1E2430] active:scale-95 transition-all"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
                 <span>Save PNG</span>
@@ -655,14 +827,14 @@ export function ShareOutdoorModal({
                 type="button"
                 onClick={() => void handleCopySummary()}
                 aria-label="Copy activity card"
-                className="min-h-11 px-4 rounded-full border border-white/15 bg-white/5 text-white font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-white/10 active:scale-95 transition-all"
+                className="min-h-11 px-4 rounded-full border border-white/12 bg-[#141820] text-white font-label text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-[#1E2430] active:scale-95 transition-all"
               >
                 <Copy className="w-4 h-4" aria-hidden="true" />
                 <span>Copy</span>
               </button>
             </div>
 
-            <p className="font-body text-[12px] text-white/55 text-center">{caption}</p>
+            <p className="font-body text-[12px] text-[#9CA3AF] text-center">{caption}</p>
           </div>
         </main>
       </div>
@@ -677,7 +849,7 @@ export function ShareOutdoorModal({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#1E2025] text-white p-4 flex flex-col gap-3 border border-white/15 shadow-2xl"
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#141820] text-white p-4 flex flex-col gap-3 border border-white/15 shadow-2xl"
           >
             <div className="flex items-center justify-between gap-2">
               <div>

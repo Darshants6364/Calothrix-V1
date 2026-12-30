@@ -2,22 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import {
-  Activity,
   ArrowLeft,
-  Bike,
   Check,
   ChevronDown,
-  Footprints,
   History,
   Pause,
   Play,
-  Share2,
   Square,
   X,
-  Zap,
 } from 'lucide-react';
+import { OutdoorActivityIcon } from '../components/outdoor/OutdoorActivityIcon';
 import { OutdoorLiveMap } from '../components/outdoor/OutdoorLiveMap';
 import { ShareOutdoorModal } from '../components/outdoor/ShareOutdoorModal';
+import { OutdoorSummaryPage } from './OutdoorSummaryPage';
 import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import {
   openAppLocationSettings,
@@ -47,24 +44,10 @@ import {
   formatDurationHMS,
   formatPace,
   formatSpeedValue,
-  formatSpeedWithUnit,
   readActiveOutdoorDraft,
   saveActiveOutdoorDraft,
   type TimedGpsSample,
 } from '../utils/outdoorMetrics';
-
-function ActivityIcon({
-  type,
-  className = 'w-5 h-5',
-}: {
-  type: OutdoorActivityType;
-  className?: string;
-}) {
-  if (type === 'walking') return <Footprints className={className} aria-hidden="true" />;
-  if (type === 'jogging') return <Activity className={className} aria-hidden="true" />;
-  if (type === 'cycling') return <Bike className={className} aria-hidden="true" />;
-  return <Zap className={className} aria-hidden="true" />;
-}
 
 export function OutdoorActivityPage() {
   const {
@@ -748,6 +731,30 @@ export function OutdoorActivityPage() {
       ? 'bottom-[max(19.25rem,calc(env(safe-area-inset-bottom)+18.25rem))]'
       : 'bottom-[max(16.75rem,calc(env(safe-area-inset-bottom)+15.75rem))]';
 
+  if (justFinishedSession) {
+    return (
+      <>
+        <OutdoorSummaryPage
+          session={justFinishedSession}
+          isImperial={isImperial}
+          onClose={() => setJustFinishedSession(null)}
+          onShare={(session) => setShareSession(session)}
+          onOpenTimeline={() => {
+            setJustFinishedSession(null);
+            navigateTo('outdoor-history');
+          }}
+        />
+        {shareSession && (
+          <ShareOutdoorModal
+            session={shareSession}
+            isImperial={isImperial}
+            onClose={() => setShareSession(null)}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#0B0E13] text-white select-none">
       {/* FULL-SCREEN DARK MAP */}
@@ -947,7 +954,7 @@ export function OutdoorActivityPage() {
                     color: activeProfile.accentColor,
                   }}
                 >
-                  <ActivityIcon type={selectedActivity} className="w-4 h-4" />
+                  <OutdoorActivityIcon type={selectedActivity} className="w-[18px] h-[18px]" strokeWidth={2.2} />
                 </span>
                 <span className="font-label text-sm font-semibold whitespace-nowrap">
                   {activeProfile.label}
@@ -1089,7 +1096,7 @@ export function OutdoorActivityPage() {
                           color: profile.accentColor,
                         }}
                       >
-                        <ActivityIcon type={type} className="w-5 h-5" />
+                        <OutdoorActivityIcon type={type} className="w-6 h-6" strokeWidth={2.1} />
                       </div>
                       <div className="flex flex-col min-w-0">
                         <span className="font-headline text-[15px] font-bold text-white leading-tight">
@@ -1114,102 +1121,6 @@ export function OutdoorActivityPage() {
                   </button>
                 );
               })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Post-Finish Summary + Instant Share */}
-      {justFinishedSession && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="outdoor-summary-title"
-          onClick={() => setJustFinishedSession(null)}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] bg-[#141820] border border-white/12 p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
-          >
-            <div className="flex flex-col gap-1">
-              <span
-                className="font-label text-xs font-semibold uppercase tracking-wider"
-                style={{ color: ACTIVITY_PROFILES[justFinishedSession.type].accentColor }}
-              >
-                Activity Saved
-              </span>
-              <h2 id="outdoor-summary-title" className="font-headline text-xl font-bold text-white">
-                {ACTIVITY_PROFILES[justFinishedSession.type].label} Complete
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-3 gap-x-2 gap-y-3 rounded-2xl bg-[#0D1117] border border-white/10 p-4">
-              <div className="flex flex-col gap-0.5">
-                <span className="font-label text-[11px] text-[#9CA3AF]">Distance</span>
-                <span className="font-headline text-base font-bold text-white tabular-nums">
-                  {formatDistanceWithUnit(justFinishedSession.distanceKm, isImperial)}
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5 pl-2.5 border-l border-white/10">
-                <span className="font-label text-[11px] text-[#9CA3AF]">Duration</span>
-                <span className="font-mono text-base font-bold text-white tabular-nums">
-                  {formatDurationHMS(justFinishedSession.durationSeconds)}
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5 pl-2.5 border-l border-white/10">
-                <span className="font-label text-[11px] text-[#9CA3AF]">Calories</span>
-                <span className="font-mono text-base font-bold text-[#FC7059] tabular-nums">
-                  {justFinishedSession.caloriesBurned} kcal
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-0.5 pt-2.5 border-t border-white/10">
-                <span className="font-label text-[11px] text-[#9CA3AF]">Avg Speed</span>
-                <span className="font-mono text-sm font-bold text-[#54BEF7] tabular-nums">
-                  {formatSpeedWithUnit(justFinishedSession.avgSpeedKmh, isImperial)}
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5 pt-2.5 pl-2.5 border-t border-l border-white/10">
-                <span className="font-label text-[11px] text-[#9CA3AF]">Avg Pace</span>
-                <span className="font-mono text-sm font-bold text-white tabular-nums">
-                  {formatPace(justFinishedSession.avgSpeedKmh, isImperial)}
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5 pt-2.5 pl-2.5 border-t border-l border-white/10">
-                <span className="font-label text-[11px] text-[#9CA3AF]">Max Speed</span>
-                <span className="font-mono text-sm font-bold text-white tabular-nums">
-                  {justFinishedSession.maxSpeedKmh
-                    ? formatSpeedWithUnit(justFinishedSession.maxSpeedKmh, isImperial)
-                    : '--'}
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  const s = justFinishedSession;
-                  setJustFinishedSession(null);
-                  setShareSession(s);
-                }}
-                className="min-h-12 rounded-full bg-[#C2E846] text-[#121316] font-label text-sm font-bold inline-flex items-center justify-center gap-2"
-              >
-                <Share2 className="w-4 h-4" aria-hidden="true" />
-                <span>Share</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setJustFinishedSession(null);
-                  navigateTo('outdoor-history');
-                }}
-                className="min-h-12 rounded-full bg-[#202632] border border-white/12 text-white font-label text-sm font-semibold inline-flex items-center justify-center gap-2"
-              >
-                <History className="w-4 h-4" aria-hidden="true" />
-                <span>Timeline</span>
-              </button>
             </div>
           </div>
         </div>
