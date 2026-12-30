@@ -40,14 +40,15 @@ import {
   formatSpeedWithUnit,
   parseHeightCm,
 } from '../utils/outdoorMetrics';
+import { ExercisesPerformancePanel } from '../components/activity/ExercisesPerformancePanel';
 import { OutdoorSummaryPage } from './OutdoorSummaryPage';
 
 const ACTIVITY_TABS: Array<{ id: ActivityTab; label: string }> = [
-  { id: 'volume', label: 'Best & PRs' },
+  { id: 'outdoor', label: 'Outdoor' },
+  { id: 'exercises', label: 'Exercises' },
   { id: 'time', label: 'Workout time' },
   { id: 'calories', label: 'Calories' },
-  { id: 'exercises', label: 'Exercises' },
-  { id: 'outdoor', label: 'Outdoor' },
+  { id: 'volume', label: 'Best & PRs' },
 ];
 
 const RANGE_OPTIONS: Array<{ id: TimeframeRange; label: string }> = [
@@ -86,6 +87,10 @@ export function ActivityPage() {
     caloriesBurnedByDate,
     outdoorSessions,
     completedWorkoutDays,
+    workoutPlan,
+    nutritionTotals,
+    activeWaterDay,
+    latestWeight,
     activityReturnPage,
     navigateTo,
     userProfile,
@@ -401,6 +406,14 @@ export function ActivityPage() {
     () => outdoorSessions.filter((s) => s.dateISO === selectedDateISO).length,
     [outdoorSessions, selectedDateISO]
   );
+
+  const outdoorMinsByDate = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const s of outdoorSessions) {
+      map[s.dateISO] = (map[s.dateISO] ?? 0) + Math.max(1, Math.round(s.durationSeconds / 60));
+    }
+    return map;
+  }, [outdoorSessions]);
 
   const prCount = displayedExercises.filter((e) => e.isPr).length;
   const totalSetsEst =
@@ -1065,117 +1078,33 @@ export function ActivityPage() {
           </section>
         )}
 
-        {/* EXERCISES PANEL */}
+        {/* EXERCISES PANEL — Bodybuilding & Sports Nutritionist View */}
         {activityTab === 'exercises' && (
-          <section className="flex flex-col gap-4">
-            <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col gap-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
-                    Exercises completed
-                  </span>
-                  <div className="flex items-baseline gap-1.5 mt-1">
-                    <span className="font-display text-[32px] font-bold text-on-surface tabular-nums leading-none">
-                      {displayedExercises.length}
-                    </span>
-                    <span className="font-title text-[15px] font-semibold text-on-surface-variant tabular-nums">
-                      exercises · {totalSetsEst} sets
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setLogModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 min-h-10 py-2 rounded-full bg-brand-sky/20 text-brand-blue font-label text-xs font-semibold hover:bg-brand-sky/30 transition-colors shrink-0"
-                >
-                  <Plus className="w-4 h-4" aria-hidden="true" />
-                  <span>Log exercise</span>
-                </button>
-              </div>
-
-              <div className="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-brand-sky transition-all duration-300"
-                  style={{ width: `${Math.min(100, Math.round((displayedExercises.length / 6) * 100))}%` }}
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-outline-variant">
-                <div className="flex flex-col">
-                  <span className="font-label text-[11px] text-on-surface-variant">Total sets</span>
-                  <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
-                    {totalSetsEst}
-                  </span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-label text-[11px] text-on-surface-variant">Weekly days</span>
-                  <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
-                    {completedWorkoutDays} / {goals.weeklyWorkoutDays}
-                  </span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-label text-[11px] text-on-surface-variant">New PRs</span>
-                  <span className="font-title text-[15px] font-semibold text-on-surface tabular-nums">
-                    {prCount}
-                  </span>
-                </div>
-              </div>
-            </article>
-
-            {/* Exercise Breakdown List */}
-            {displayedExercises.length === 0 ? (
-              <article className="rounded-3xl bg-surface p-5 border border-dashed border-outline-variant flex items-center justify-between gap-3">
-                <p className="font-body text-sm text-on-surface-variant">
-                  No exercises logged on this day yet.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setLogModalOpen(true)}
-                  className="px-4 min-h-10 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
-                >
-                  Log exercise
-                </button>
-              </article>
-            ) : (
-              <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col divide-y divide-outline-variant">
-                {displayedExercises.map((item) => (
-                  <div key={item.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-title text-[15px] font-semibold text-on-surface truncate">{item.name}</p>
-                      <p className="font-label text-xs text-on-surface-variant truncate">
-                        {item.muscleGroup} · {item.setsReps}
-                      </p>
-                    </div>
-                    {item.isPr ? (
-                      <span className="px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
-                        PR
-                      </span>
-                    ) : (
-                      <span className="font-mono text-xs text-on-surface-variant tabular-nums shrink-0">
-                        {item.volumeText}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </article>
-            )}
-            {selectedDayOutdoorCount > 0 && (
-              <button
-                type="button"
-                onClick={() => setActivityTab('outdoor')}
-                className="rounded-2xl bg-surface px-4 py-3 border border-outline-variant flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
-              >
-                <span className="font-label text-xs font-medium text-on-surface-variant">
-                  {selectedDayOutdoorCount} outdoor{' '}
-                  {selectedDayOutdoorCount === 1 ? 'session' : 'sessions'} also logged on this day
-                </span>
-                <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface shrink-0">
-                  <span>View Outdoor</span>
-                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </span>
-              </button>
-            )}
-          </section>
+          <ExercisesPerformancePanel
+            selectedDateISO={selectedDateISO}
+            todayISO={todayISO}
+            days={days}
+            goals={goals}
+            units={userProfile.units}
+            workoutPlan={workoutPlan}
+            completedWorkout={completedWorkoutsByDate[selectedDateISO]}
+            completedWorkoutsByDate={completedWorkoutsByDate}
+            workoutMinutesByDate={workoutMinutesByDate}
+            outdoorMinsByDate={outdoorMinsByDate}
+            exercises={displayedExercises}
+            gymDurationMins={gymDurationSplit}
+            gymBurnKcal={gymBurnSplit}
+            completedWorkoutDays={completedWorkoutDays}
+            latestWeightKg={latestWeight}
+            nutritionProtein={nutritionTotals.protein}
+            nutritionCarbs={nutritionTotals.carbs}
+            activeWaterDay={activeWaterDay}
+            selectedDayOutdoorCount={selectedDayOutdoorCount}
+            onLogExercise={() => setLogModalOpen(true)}
+            onStartWorkout={() => navigateTo('workout')}
+            onViewOutdoor={() => setActivityTab('outdoor')}
+            onSelectDate={setSelectedDateISO}
+          />
         )}
 
         {/* OUTDOOR CARDIO & STEPS PANEL (separate from gym workouts) */}

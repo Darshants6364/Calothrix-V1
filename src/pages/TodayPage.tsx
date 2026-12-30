@@ -1,7 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown,
-  ArrowUp,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -31,8 +29,8 @@ import {
   useAndroidBackHandler,
   useCalothrix,
 } from '../context/CalothrixContext';
+import { WeightGaugeCard } from '../components/WeightGaugeCard';
 import {
-  formatSignedWeightDelta,
   formatWeight,
   formatWeightValue,
   getWeightUnit,
@@ -473,7 +471,7 @@ export function TodayPage() {
         </span>
         <button
           type="button"
-          onClick={() => navigateTo('activity', { activityTab: 'volume', todaySlide: 1 })}
+          onClick={() => navigateTo('activity', { activityTab: 'outdoor', todaySlide: 1 })}
           className="min-h-[36px] px-2 -mr-2 rounded-full inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface shrink-0 whitespace-nowrap"
         >
           Open activity
@@ -623,97 +621,16 @@ export function TodayPage() {
   );
 
   const WeightCard = (
-    <article className="rounded-3xl bg-surface p-4 border border-outline-variant flex flex-col justify-between gap-4 h-full">
-      <button
-        type="button"
-        onClick={() => navigateTo('weight', { todaySlide: 2, returnTo: 'today' })}
-        aria-label="View weight tracking"
-        className="flex items-center justify-between gap-4 my-auto text-left active:scale-[0.98] transition-transform duration-100"
-      >
-        <div className="flex items-center gap-4 min-w-0">
-          <span className="w-12 h-12 rounded-2xl bg-brand-lime/20 border border-brand-lime/50 flex items-center justify-center text-brand-green shrink-0">
-            <Scale className="w-6 h-6" aria-hidden="true" />
-          </span>
-          <div className="flex flex-col min-w-0">
-            <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
-              Current Weight
-            </span>
-            <div className="flex items-baseline gap-1 mt-1">
-              <span className="font-display text-[32px] font-bold text-on-surface tabular-nums leading-none">
-                {latestWeight !== null ? formatWeightValue(latestWeight, weightUnit) : 'Not set'}
-              </span>
-              {latestWeight !== null && (
-                <span className="font-title text-lg font-semibold text-on-surface-variant">
-                  {weightUnit}
-                </span>
-              )}
-            </div>
-            {latestWeight !== null && weightStartKg !== null ? (
-              <div
-                className={`inline-flex items-center gap-1 py-1 w-fit mt-1 ${
-                  (weightIsGainGoal
-                    ? latestWeight >= weightStartKg
-                    : weightIsMaintainGoal
-                    ? Math.abs(latestWeight - weightStartKg) <= 0.5
-                    : latestWeight <= weightStartKg)
-                    ? 'text-brand-green'
-                    : 'text-on-surface-variant'
-                }`}
-              >
-                {latestWeight > weightStartKg ? (
-                  <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
-                ) : (
-                  <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
-                <span className="font-label text-[11px] font-semibold tabular-nums">
-                  {formatSignedWeightDelta(latestWeight - weightStartKg, weightUnit)} from start
-                </span>
-              </div>
-            ) : (
-              <span className="font-label text-[11px] font-medium text-on-surface-variant mt-1">
-                Log your weight to track progress
-              </span>
-            )}
-          </div>
-        </div>
-        <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
-      </button>
-
-      <div className="grid grid-cols-2 gap-4 border-t border-outline-variant pt-4">
-        <div className="flex flex-col gap-1 pr-4 border-r border-outline-variant">
-          <div className="flex items-center gap-1">
-            <Flag className="w-3.5 h-3.5 text-brand-coral" aria-hidden="true" />
-            <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
-              Target Weight
-            </span>
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
-              {weightGoalKg !== null ? formatWeightValue(weightGoalKg, weightUnit) : 'Not set'}
-            </span>
-            {weightGoalKg !== null && (
-              <span className="font-body text-sm text-on-surface-variant">{weightUnit}</span>
-            )}
-          </div>
-        </div>
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-1">
-            <History className="w-3.5 h-3.5 text-brand-sky" aria-hidden="true" />
-            <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
-              Starting Weight
-            </span>
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="font-headline text-xl font-bold text-on-surface tabular-nums leading-none">
-              {weightStartKg !== null ? formatWeightValue(weightStartKg, weightUnit) : 'Not set'}
-            </span>
-            {weightStartKg !== null && (
-              <span className="font-body text-sm text-on-surface-variant">{weightUnit}</span>
-            )}
-          </div>
-        </div>
-      </div>
-    </article>
+    <WeightGaugeCard
+      latestWeightKg={latestWeight}
+      weightStartKg={weightStartKg}
+      weightGoalKg={weightGoalKg}
+      weightUnit={weightUnit}
+      progressPct={weightProgressPct}
+      isGainGoal={weightIsGainGoal}
+      isMaintainGoal={weightIsMaintainGoal}
+      onClick={() => navigateTo('weight', { todaySlide: 2, returnTo: 'today' })}
+    />
   );
 
   const WaterCard = (

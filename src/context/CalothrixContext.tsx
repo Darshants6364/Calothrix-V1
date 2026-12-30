@@ -1558,7 +1558,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [pendingTrainerConsent, setPendingTrainerConsent] = useState(false);
   const [progressTab, setProgressTab] = useState<ProgressTab>('overview');
   const [nutritionTab, setNutritionTab] = useState<NutritionTab>('all');
-  const [activityTab, setActivityTab] = useState<ActivityTab>('volume');
+  const [activityTab, setActivityTab] = useState<ActivityTab>('outdoor');
   const [todaySlide, setTodaySlide] = useState<number>(0);
   const [diaryFocusSlot, setDiaryFocusSlot] = useState<MealSlot | null>(null);
   const [timeframe, setTimeframe] = useState<TimeframeRange>('day');
