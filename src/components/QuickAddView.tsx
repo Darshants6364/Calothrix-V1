@@ -249,7 +249,7 @@ export function QuickAddView({
                 value={calories}
                 onChange={(e) => handleNumericChange(e.target.value, setCalories)}
                 placeholder="Enter calorie amount"
-                className="w-full max-w-[160px] sm:max-w-[190px] bg-transparent border-0 p-0 text-right font-mono text-sm font-semibold text-on-surface placeholder:font-body placeholder:font-normal placeholder:text-on-surface-variant tabular-nums focus:outline-none"
+                className="w-full max-w-[160px] sm:max-w-[190px] bg-transparent border-0 p-0 text-right font-mono text-base sm:text-sm font-semibold text-on-surface placeholder:font-body placeholder:font-normal placeholder:text-on-surface-variant tabular-nums focus:outline-none"
               />
               {isValid && (
                 <span className="font-label text-xs font-semibold text-on-surface-variant shrink-0">
@@ -293,7 +293,7 @@ export function QuickAddView({
                   value={fat}
                   onChange={(e) => handleNumericChange(e.target.value, setFat)}
                   placeholder="0"
-                  className="w-24 bg-transparent border-0 p-0 text-right font-mono text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/70 tabular-nums focus:outline-none"
+                  className="w-24 bg-transparent border-0 p-0 text-right font-mono text-base sm:text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/70 tabular-nums focus:outline-none"
                 />
                 <span
                   className={`font-mono text-sm font-semibold select-none ${
@@ -326,7 +326,7 @@ export function QuickAddView({
                   value={carbs}
                   onChange={(e) => handleNumericChange(e.target.value, setCarbs)}
                   placeholder="0"
-                  className="w-24 bg-transparent border-0 p-0 text-right font-mono text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/70 tabular-nums focus:outline-none"
+                  className="w-24 bg-transparent border-0 p-0 text-right font-mono text-base sm:text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/70 tabular-nums focus:outline-none"
                 />
                 <span
                   className={`font-mono text-sm font-semibold select-none ${
@@ -359,7 +359,7 @@ export function QuickAddView({
                   value={protein}
                   onChange={(e) => handleNumericChange(e.target.value, setProtein)}
                   placeholder="0"
-                  className="w-24 bg-transparent border-0 p-0 text-right font-mono text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/70 tabular-nums focus:outline-none"
+                  className="w-24 bg-transparent border-0 p-0 text-right font-mono text-base sm:text-sm font-semibold text-on-surface placeholder:text-on-surface-variant/70 tabular-nums focus:outline-none"
                 />
                 <span
                   className={`font-mono text-sm font-semibold select-none ${

@@ -194,13 +194,18 @@ export function NutritionPage() {
   };
 
   useEffect(() => {
-    if (!calendarOpen) return;
+    if (!calendarOpen && (!selectedPublicRecipe || Boolean(viewingCoachState))) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCalendarOpen(false);
+      if (e.key !== 'Escape') return;
+      if (calendarOpen) {
+        setCalendarOpen(false);
+      } else if (selectedPublicRecipe && !viewingCoachState) {
+        setSelectedPublicRecipe(null);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [calendarOpen]);
+  }, [calendarOpen, selectedPublicRecipe, viewingCoachState]);
 
   // Weekly & monthly daily averages computed strictly from logged meals
   const weeklyAvgTotals = useMemo(() => {

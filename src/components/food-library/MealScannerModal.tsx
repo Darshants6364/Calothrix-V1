@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { BrowserMultiFormatReader } from '@zxing/browser';
+import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import {
   AlertCircle,
   AlignJustify,
@@ -111,6 +113,41 @@ function createBarcodeDetector(): BrowserBarcodeDetector | null {
   }
 }
 
+function extractBarcodeDigits(raw?: string | null): string | null {
+  const digits = (raw ?? '').replace(/[^\d]/g, '');
+  return digits.length >= 6 && digits.length <= 18 ? digits : null;
+}
+
+let sharedZxingReader: BrowserMultiFormatReader | null = null;
+
+function getZxingBarcodeReader(): BrowserMultiFormatReader {
+  if (!sharedZxingReader) {
+    const hints = new Map<DecodeHintType, unknown>();
+    hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+      BarcodeFormat.EAN_13,
+      BarcodeFormat.EAN_8,
+      BarcodeFormat.UPC_A,
+      BarcodeFormat.UPC_E,
+      BarcodeFormat.CODE_128,
+      BarcodeFormat.CODE_39,
+      BarcodeFormat.ITF,
+    ]);
+    hints.set(DecodeHintType.TRY_HARDER, true);
+    sharedZxingReader = new BrowserMultiFormatReader(hints);
+  }
+  return sharedZxingReader;
+}
+
+function decodeBarcodeFromCanvas(canvas: HTMLCanvasElement): string | null {
+  const reader = getZxingBarcodeReader();
+  try {
+    const result = reader.decodeFromCanvas(canvas);
+    return extractBarcodeDigits(result?.getText());
+  } catch {
+    return null;
+  }
+}
+
 function resizeDataUrl(
   src: string,
   maxSide: number,
@@ -170,18 +207,69 @@ function captureVideoFrame(video: HTMLVideoElement, maxSide = 820, quality = 0.8
 
 async function detectBarcodeInDataUrl(dataUrl: string): Promise<string | null> {
   const detector = createBarcodeDetector();
-  if (!detector) return null;
   return new Promise((resolve) => {
     const img = new Image();
     img.onerror = () => resolve(null);
     img.onload = async () => {
-      try {
-        const results = await detector.detect(img);
-        const match = results.find((r) => (r.rawValue ?? '').replace(/[^\d]/g, '').length >= 6);
-        resolve(match?.rawValue ? match.rawValue.replace(/[^\d]/g, '') : null);
-      } catch {
-        resolve(null);
+      if (detector) {
+        try {
+          const results = await detector.detect(img);
+          for (const r of results) {
+            const digits = extractBarcodeDigits(r.rawValue);
+            if (digits) {
+              resolve(digits);
+              return;
+            }
+          }
+        } catch {
+          // Fall back to ZXing
+        }
       }
+
+      try {
+        const maxSide = 1400;
+        let width = img.naturalWidth || img.width || maxSide;
+        let height = img.naturalHeight || img.height || maxSide;
+        if (width > maxSide || height > maxSide) {
+          if (width >= height) {
+            height = Math.round((height * maxSide) / width);
+            width = maxSide;
+          } else {
+            width = Math.round((width * maxSide) / height);
+            height = maxSide;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, width);
+        canvas.height = Math.max(1, height);
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const direct = decodeBarcodeFromCanvas(canvas);
+          if (direct) {
+            resolve(direct);
+            return;
+          }
+          // Try rotated 90 degrees for vertically framed barcodes in photo uploads
+          const rotCanvas = document.createElement('canvas');
+          rotCanvas.width = canvas.height;
+          rotCanvas.height = canvas.width;
+          const rotCtx = rotCanvas.getContext('2d');
+          if (rotCtx) {
+            rotCtx.translate(rotCanvas.width / 2, rotCanvas.height / 2);
+            rotCtx.rotate(Math.PI / 2);
+            rotCtx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+            const rotated = decodeBarcodeFromCanvas(rotCanvas);
+            if (rotated) {
+              resolve(rotated);
+              return;
+            }
+          }
+        }
+      } catch {
+        // Ignore decode failure
+      }
+      resolve(null);
     };
     img.src = dataUrl;
   });
@@ -198,6 +286,7 @@ export function MealScannerModal({
   const [mode, setMode] = useState<ScannerMode>(initialMode);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [flashOn, setFlashOn] = useState(false);
+  const [torchSupported, setTorchSupported] = useState(false);
   const [slotMenuOpen, setSlotMenuOpen] = useState(false);
 
   const [cameraActive, setCameraActive] = useState(false);
@@ -288,11 +377,19 @@ export function MealScannerModal({
   }, [slotMenuOpen]);
 
   useEffect(() => {
-    if (!open) {
+    const clearVideoStream = () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
       }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
+    };
+
+    if (!open) {
+      clearVideoStream();
+      setTorchSupported(false);
       setCameraActive(false);
       return;
     }
@@ -302,14 +399,12 @@ export function MealScannerModal({
     const startCamera = async () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setCameraError('Live camera unavailable in this browser. Pick a photo or enter a barcode.');
+        setTorchSupported(false);
         setCameraActive(false);
         return;
       }
 
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
-      }
+      clearVideoStream();
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -321,7 +416,12 @@ export function MealScannerModal({
           return;
         }
         streamRef.current = stream;
+        const videoTrack = stream.getVideoTracks()[0];
+        const caps = videoTrack?.getCapabilities?.() as { torch?: boolean } | undefined;
+        setTorchSupported(Boolean(caps?.torch));
         if (videoRef.current) {
+          videoRef.current.muted = true;
+          videoRef.current.playsInline = true;
           videoRef.current.srcObject = stream;
           await videoRef.current.play().catch(() => undefined);
         }
@@ -330,6 +430,7 @@ export function MealScannerModal({
       } catch {
         if (!cancelled) {
           setCameraError('Camera access off — tap Photos below to scan a meal or label image.');
+          setTorchSupported(false);
           setCameraActive(false);
         }
       }
@@ -339,14 +440,12 @@ export function MealScannerModal({
 
     return () => {
       cancelled = true;
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
-      }
+      clearVideoStream();
     };
   }, [open, facingMode]);
 
   useEffect(() => {
+    if (!cameraActive) return;
     const track = streamRef.current?.getVideoTracks()[0];
     if (!track) return;
     const caps = track.getCapabilities?.() as { torch?: boolean } | undefined;
@@ -357,7 +456,7 @@ export function MealScannerModal({
         })
         .catch(() => undefined);
     }
-  }, [flashOn]);
+  }, [flashOn, cameraActive]);
 
   const executeScan = useCallback(
     async (opts: {
@@ -376,8 +475,10 @@ export function MealScannerModal({
 
         if (opts.rawImageUrl) {
           setPreviewImageUrl(opts.rawImageUrl);
+          const aiMaxSide = opts.scanMode === 'food' ? 820 : 1280;
+          const aiQuality = opts.scanMode === 'food' ? 0.82 : 0.88;
           const [resizedForAi, resizedThumb] = await Promise.all([
-            resizeDataUrl(opts.rawImageUrl, 820, 0.82),
+            resizeDataUrl(opts.rawImageUrl, aiMaxSide, aiQuality),
             resizeDataUrl(opts.rawImageUrl, 480, 0.74),
           ]);
           uploadImage = resizedForAi;
@@ -385,8 +486,8 @@ export function MealScannerModal({
         }
 
         let resolvedBarcode = opts.barcodeDigits?.replace(/[^\d]/g, '') || '';
-        if (opts.scanMode === 'barcode' && !resolvedBarcode && uploadImage) {
-          const detected = await detectBarcodeInDataUrl(uploadImage);
+        if (opts.scanMode === 'barcode' && !resolvedBarcode && (uploadImage || opts.rawImageUrl)) {
+          const detected = await detectBarcodeInDataUrl(uploadImage || opts.rawImageUrl!);
           if (detected) {
             resolvedBarcode = detected;
           }
@@ -453,7 +554,10 @@ export function MealScannerModal({
                 },
               ];
 
-        const finalImage = savedThumb || payload.productImageUrl || undefined;
+        const finalImage =
+          opts.scanMode === 'barcode'
+            ? payload.productImageUrl || savedThumb || undefined
+            : savedThumb || payload.productImageUrl || undefined;
 
         onScanComplete({
           slot: slotRef.current,
@@ -485,25 +589,52 @@ export function MealScannerModal({
     [onScanComplete]
   );
 
-  // Live BarcodeDetector polling when in barcode mode with live camera
+  // Live barcode polling (native BarcodeDetector with ZXing fallback for iOS/Safari/Firefox)
   useEffect(() => {
     if (!open || mode !== 'barcode' || !cameraActive || analyzing || manualBarcodeOpen || previewImageUrl) {
       return;
     }
     const detector = createBarcodeDetector();
-    if (!detector) return;
+    const scratchCanvas = document.createElement('canvas');
 
     let stopped = false;
     const timer = window.setInterval(async () => {
-      if (stopped || inFlightRef.current || !videoRef.current || videoRef.current.videoWidth === 0) {
+      const video = videoRef.current;
+      if (stopped || inFlightRef.current || !video || video.videoWidth === 0 || video.videoHeight === 0) {
         return;
       }
       try {
-        const codes = await detector.detect(videoRef.current);
-        const found = codes.find((c) => (c.rawValue ?? '').replace(/[^\d]/g, '').length >= 6);
-        if (found?.rawValue && !stopped && !inFlightRef.current) {
-          const digits = found.rawValue.replace(/[^\d]/g, '');
-          const frame = captureVideoFrame(videoRef.current);
+        let digits: string | null = null;
+        if (detector) {
+          const codes = await detector.detect(video);
+          for (const code of codes) {
+            digits = extractBarcodeDigits(code.rawValue);
+            if (digits) break;
+          }
+        }
+        if (!digits) {
+          const maxSide = 960;
+          let width = video.videoWidth;
+          let height = video.videoHeight;
+          if (width > maxSide || height > maxSide) {
+            if (width >= height) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+          }
+          scratchCanvas.width = Math.max(1, width);
+          scratchCanvas.height = Math.max(1, height);
+          const ctx = scratchCanvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(video, 0, 0, scratchCanvas.width, scratchCanvas.height);
+            digits = decodeBarcodeFromCanvas(scratchCanvas);
+          }
+        }
+        if (digits && !stopped && !inFlightRef.current) {
+          const frame = captureVideoFrame(video, 1280, 0.88);
           void executeScan({
             scanMode: 'barcode',
             rawImageUrl: frame,
@@ -513,7 +644,7 @@ export function MealScannerModal({
       } catch {
         // Ignore single-frame detection errors
       }
-    }, 600);
+    }, 450);
 
     return () => {
       stopped = true;
@@ -537,7 +668,9 @@ export function MealScannerModal({
     }
 
     if (videoRef.current && cameraActive && videoRef.current.videoWidth > 0) {
-      const frame = captureVideoFrame(videoRef.current);
+      const maxSide = mode === 'food' ? 820 : 1280;
+      const quality = mode === 'food' ? 0.82 : 0.88;
+      const frame = captureVideoFrame(videoRef.current, maxSide, quality);
       if (frame) {
         void executeScan({
           scanMode: mode,
@@ -650,10 +783,6 @@ export function MealScannerModal({
               {cameraError ?? 'Starting camera…'}
             </p>
           </div>
-        )}
-
-        {flashOn && !cameraActive && (
-          <div className="absolute inset-0 bg-white/10 pointer-events-none" />
         )}
 
         <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/75 via-black/35 to-transparent pointer-events-none" />
@@ -810,7 +939,7 @@ export function MealScannerModal({
                 onChange={(e) => setManualBarcodeText(e.target.value)}
                 placeholder="e.g. 8901058851234"
                 autoFocus
-                className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-white/10 border border-white/20 font-mono text-sm text-white placeholder:text-white/45 focus:outline-none focus:border-brand-lime"
+                className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-white/10 border border-white/20 font-mono text-base sm:text-sm text-white placeholder:text-white/45 focus:outline-none focus:border-brand-lime"
               />
               <button
                 type="submit"
@@ -831,7 +960,7 @@ export function MealScannerModal({
             <button
               type="button"
               onClick={handleResetScan}
-              className="min-h-[38px] px-2 -my-1 flex items-center font-label text-xs font-semibold text-white shrink-0 underline underline-offset-2 hover:text-white/80"
+              className="min-h-10 px-2.5 -my-1 flex items-center font-label text-xs font-semibold text-white shrink-0 underline underline-offset-2 hover:text-white/80"
             >
               Retry
             </button>
@@ -936,14 +1065,24 @@ export function MealScannerModal({
         <div className="flex items-center justify-around px-4">
           <button
             type="button"
-            onClick={() => setFlashOn((prev) => !prev)}
+            disabled={!cameraActive || !torchSupported}
+            onClick={() => {
+              if (!cameraActive || !torchSupported) return;
+              setFlashOn((prev) => !prev);
+            }}
             aria-pressed={flashOn}
-            aria-label={flashOn ? 'Turn flash off' : 'Turn flash on'}
-            className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors active:scale-95 ${
-              flashOn ? 'text-white bg-white/25' : 'text-white hover:bg-white/10'
+            aria-label={
+              !cameraActive || !torchSupported
+                ? 'Flash unavailable on this camera'
+                : flashOn
+                ? 'Turn flash off'
+                : 'Turn flash on'
+            }
+            className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed ${
+              flashOn && torchSupported ? 'text-white bg-white/25' : 'text-white hover:bg-white/10'
             }`}
           >
-            {flashOn ? (
+            {flashOn && torchSupported ? (
               <Zap className="w-6 h-6 fill-current" aria-hidden="true" />
             ) : (
               <ZapOff className="w-6 h-6" aria-hidden="true" />

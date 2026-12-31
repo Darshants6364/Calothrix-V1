@@ -18,6 +18,11 @@ import {
   type VerifiedAccountContext,
   type VerifiedCoachProfileSummary,
 } from './src/utils/authArchitecture.ts';
+import {
+  fetchOpenFoodFactsProductFromApi,
+  type NormalizedFoodScanItem,
+  type NormalizedFoodScanMeal,
+} from './src/utils/openFoodFacts.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -474,13 +479,18 @@ function normalizeWorkoutSchedule(rawSchedule: unknown, fallbackDuration: number
 const MIME_EXT_MAP: Record<string, string> = {
   'audio/webm': 'webm',
   'audio/mp4': 'mp4',
+  'video/mp4': 'mp4',
   'audio/m4a': 'm4a',
   'audio/x-m4a': 'm4a',
   'audio/mpeg': 'mp3',
   'audio/mp3': 'mp3',
   'audio/ogg': 'ogg',
+  'audio/opus': 'ogg',
   'audio/wav': 'wav',
+  'audio/x-wav': 'wav',
   'audio/aac': 'aac',
+  'audio/x-aac': 'aac',
+  'audio/3gpp': '3gp',
   'audio/flac': 'flac',
 };
 
@@ -497,159 +507,7 @@ function normalizeImageDataUrl(raw: unknown): string | null {
   return null;
 }
 
-function toFiniteNumber(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (typeof value === 'string' && value.trim()) {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return null;
-}
 
-interface NormalizedFoodScanItem {
-  name: string;
-  serving: string;
-  kcal: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  fibre: number;
-}
-
-interface NormalizedFoodScanMeal {
-  name: string;
-  brand: string;
-  serving: string;
-  kcal: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  fibre: number;
-  ingredientsSummary: string;
-  items: NormalizedFoodScanItem[];
-}
-
-async function fetchOpenFoodFactsProduct(rawBarcode: string): Promise<{
-  barcode: string;
-  meal: NormalizedFoodScanMeal;
-  productImageUrl?: string;
-} | null> {
-  const digits = rawBarcode.replace(/[^\d]/g, '');
-  if (digits.length < 6 || digits.length > 18) return null;
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 7_500);
-  try {
-    const response = await fetch(
-      `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(digits)}.json`,
-      {
-        headers: {
-          'User-Agent': 'Calothrix/1.0 (Nutrition Scanner)',
-        },
-        signal: controller.signal,
-      }
-    );
-    if (!response.ok) return null;
-    const data = (await response.json().catch(() => null)) as {
-      status?: number;
-      product?: Record<string, unknown>;
-    } | null;
-    if (!data || data.status !== 1 || !data.product) return null;
-
-    const p = data.product;
-    const n = (p.nutriments && typeof p.nutriments === 'object'
-      ? (p.nutriments as Record<string, unknown>)
-      : {}) as Record<string, unknown>;
-
-    const name =
-      toStr(p.product_name_en) ||
-      toStr(p.product_name) ||
-      toStr(p.generic_name) ||
-      '';
-    if (!name) return null;
-
-    const brandRaw = toStr(p.brands, 'Packaged food');
-    const brand = brandRaw.split(',')[0]?.trim() || 'Packaged food';
-
-    const kcalServing =
-      toFiniteNumber(n['energy-kcal_serving']) ??
-      (toFiniteNumber(n['energy_serving']) !== null
-        ? Number(n['energy_serving']) / 4.184
-        : null);
-
-    let serving = toStr(p.serving_size, '');
-    let kcal: number | null = kcalServing;
-    let protein = toFiniteNumber(n['proteins_serving']);
-    let carbs = toFiniteNumber(n['carbohydrates_serving']);
-    let fat = toFiniteNumber(n['fat_serving']);
-    let fibre = toFiniteNumber(n['fiber_serving']);
-
-    if (kcal === null && protein === null && carbs === null && fat === null) {
-      const sq = toFiniteNumber(p.serving_quantity);
-      const scale = sq !== null && sq > 0 && sq <= 1000 ? sq / 100 : 1;
-      if (!serving) {
-        serving = scale !== 1 ? `${Math.round(sq!)} g` : '100 g';
-      }
-      const kcal100 =
-        toFiniteNumber(n['energy-kcal_100g']) ??
-        (toFiniteNumber(n['energy_100g']) !== null
-          ? Number(n['energy_100g']) / 4.184
-          : null);
-      kcal = kcal100 !== null ? kcal100 * scale : null;
-      protein = toFiniteNumber(n['proteins_100g']) !== null ? Number(n['proteins_100g']) * scale : null;
-      carbs = toFiniteNumber(n['carbohydrates_100g']) !== null ? Number(n['carbohydrates_100g']) * scale : null;
-      fat = toFiniteNumber(n['fat_100g']) !== null ? Number(n['fat_100g']) * scale : null;
-      fibre = toFiniteNumber(n['fiber_100g']) !== null ? Number(n['fiber_100g']) * scale : null;
-    }
-
-    const safeP = Math.max(0, Math.round(protein ?? 0));
-    const safeC = Math.max(0, Math.round(carbs ?? 0));
-    const safeF = Math.max(0, Math.round(fat ?? 0));
-    const safeFib = Math.max(0, Math.round(fibre ?? 0));
-    const computedKcal = safeP * 4 + safeC * 4 + safeF * 9;
-    const safeKcal = Math.max(0, Math.round(kcal ?? computedKcal));
-
-    if (safeKcal === 0 && safeP === 0 && safeC === 0 && safeF === 0) {
-      return null;
-    }
-
-    const safeServing = serving || '1 serving';
-    const ingredientsSummary = toStr(p.ingredients_text_en) || toStr(p.ingredients_text) || '';
-    const productImageUrl =
-      toStr(p.image_front_small_url) || toStr(p.image_front_url) || undefined;
-
-    return {
-      barcode: digits,
-      productImageUrl,
-      meal: {
-        name,
-        brand,
-        serving: safeServing,
-        kcal: safeKcal,
-        protein: safeP,
-        carbs: safeC,
-        fat: safeF,
-        fibre: safeFib,
-        ingredientsSummary,
-        items: [
-          {
-            name,
-            serving: safeServing,
-            kcal: safeKcal,
-            protein: safeP,
-            carbs: safeC,
-            fat: safeF,
-            fibre: safeFib,
-          },
-        ],
-      },
-    };
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 function normalizeVisionMeal(parsed: Record<string, unknown>, fallbackBrand: string): NormalizedFoodScanMeal {
   const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
@@ -1389,18 +1247,60 @@ async function startServer() {
       return res.status(401).json({ error: 'Authentication required.' });
     }
     try {
-      // Remove private storage uploads owned by this user first so no orphaned objects remain
-      try {
-        const listed = await admin.storage.from('calothrix-private').list(user.id, { limit: 1000 });
-        const paths = (listed.data ?? [])
-          .filter((item) => item?.name)
-          .map((item) => `${user.id}/${item.name}`);
-        if (paths.length > 0) {
-          await admin.storage.from('calothrix-private').remove(paths);
+      // Remove private & public storage uploads owned by this user first so no orphaned objects remain
+      for (const bucket of ['calothrix-private', 'calothrix-public'] as const) {
+        try {
+          const listed = await admin.storage.from(bucket).list(user.id, { limit: 1000 });
+          const paths = (listed.data ?? [])
+            .filter((item) => item?.name)
+            .map((item) => `${user.id}/${item.name}`);
+          if (paths.length > 0) {
+            await admin.storage.from(bucket).remove(paths);
+          }
+        } catch {
+          // Ignore storage cleanup errors if bucket does not exist or has no files
         }
-      } catch {
-        // Ignore storage cleanup errors if bucket has no files
       }
+
+      const isMissingOptionalRelationError = (err: unknown): boolean => {
+        if (!err || typeof err !== 'object') return false;
+        const code = 'code' in err ? String((err as { code?: unknown }).code ?? '') : '';
+        const msg = 'message' in err ? String((err as { message?: unknown }).message ?? '') : '';
+        return (
+          code === '42P01' ||
+          code === '42703' ||
+          code === 'PGRST205' ||
+          code === 'PGRST204' ||
+          /does not exist|schema cache|Could not find the table/i.test(msg)
+        );
+      };
+
+      const safeDeleteOptional = async (fn: () => PromiseLike<{ error: unknown }>) => {
+        try {
+          const { error } = await fn();
+          if (error && !isMissingOptionalRelationError(error)) {
+            throw error;
+          }
+        } catch (err) {
+          if (!isMissingOptionalRelationError(err)) throw err;
+        }
+      };
+
+      await safeDeleteOptional(() =>
+        admin
+          .from('calothrix_coaching_inquiries')
+          .delete()
+          .or(`coach_id.eq.${user.id},user_id.eq.${user.id}`)
+      );
+      await safeDeleteOptional(() =>
+        admin.from('calothrix_public_recipes').delete().eq('coach_id', user.id)
+      );
+      await safeDeleteOptional(() =>
+        admin.from('calothrix_public_coaches').delete().eq('coach_id', user.id)
+      );
+      await safeDeleteOptional(() =>
+        admin.from('calothrix_outdoor_activities').delete().eq('user_id', user.id)
+      );
 
       await admin
         .from('calothrix_messages')
@@ -2311,7 +2211,7 @@ async function startServer() {
         }
 
         if (resolvedCode.length >= 6 && resolvedCode.length <= 18) {
-          const offResult = await fetchOpenFoodFactsProduct(resolvedCode);
+          const offResult = await fetchOpenFoodFactsProductFromApi(resolvedCode);
           if (offResult) {
             return res.json({
               source: 'openfoodfacts',
@@ -2324,10 +2224,12 @@ async function startServer() {
 
         if (visionParsed && visionParsed.unreadable !== true) {
           const normalized = normalizeVisionMeal(visionParsed, 'Barcode Scan');
-          if (
-            normalized.name !== 'Scanned Meal' &&
-            (normalized.kcal > 0 || normalized.protein > 0 || normalized.carbs > 0 || normalized.fat > 0)
-          ) {
+          const hasAnyNumericField =
+            visionParsed.kcal !== undefined ||
+            visionParsed.protein !== undefined ||
+            visionParsed.carbs !== undefined ||
+            visionParsed.fat !== undefined;
+          if (normalized.name !== 'Scanned Meal' && hasAnyNumericField) {
             return res.json({
               source: 'groq-vision',
               barcode: resolvedCode || undefined,

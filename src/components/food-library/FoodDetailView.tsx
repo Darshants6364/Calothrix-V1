@@ -128,12 +128,15 @@ function buildServingOptions(baseServing: string): Array<{ label: string; multip
       { label: '100 g', multiplier: 3.3 },
     ];
   }
-  if (/^\d+\s*g$/i.test(trimmed)) {
-    const grams = parseFloat(trimmed) || 100;
+  const directMeasureMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*(g|ml)$/i);
+  if (directMeasureMatch) {
+    const amount = parseFloat(directMeasureMatch[1]) || 100;
+    const unit = directMeasureMatch[2].toLowerCase();
     return [
       { label: trimmed, multiplier: 1 },
-      { label: `${Math.round(grams * 1.5)} g`, multiplier: 1.5 },
-      { label: `${Math.max(25, Math.round(grams * 0.5))} g`, multiplier: 0.5 },
+      { label: `${Math.round(amount * 1.5)} ${unit}`, multiplier: 1.5 },
+      { label: `${Math.max(15, Math.round(amount * 0.5))} ${unit}`, multiplier: 0.5 },
+      ...(Math.round(amount) !== 100 ? [{ label: `100 ${unit}`, multiplier: 100 / amount }] : []),
     ];
   }
   const parenGramsMatch = trimmed.match(/\((\d+(?:\.\d+)?)\s*(g|ml)\)/i);
@@ -453,7 +456,7 @@ export function FoodDetailView({
                   id="serving-size-select"
                   value={selectedServingIdx}
                   onChange={(e) => setSelectedServingIdx(Number(e.target.value) || 0)}
-                  className="appearance-none w-full max-w-full truncate h-10 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
+                  className="appearance-none w-full max-w-full truncate h-10 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-base sm:text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
                 >
                   {servingOptions.map((opt, idx) => (
                     <option key={`${opt.label}-${idx}`} value={idx}>
@@ -512,7 +515,7 @@ export function FoodDetailView({
                   id="meal-type-select"
                   value={mealSlot}
                   onChange={(e) => setMealSlot(e.target.value as MealSlot)}
-                  className="appearance-none h-10 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
+                  className="appearance-none h-10 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-base sm:text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
                 >
                   {MEAL_OPTIONS.map((opt) => (
                     <option key={opt.slot} value={opt.slot}>

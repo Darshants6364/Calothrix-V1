@@ -64,7 +64,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                         showToast('Measurement system: Metric (kg, ml)');
                       }
                     }}
-                    className={`min-h-[38px] px-3.5 rounded-full font-label text-xs font-semibold transition-all duration-100 ${
+                    className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold transition-all duration-100 ${
                       userProfile.units !== 'imperial'
                         ? 'bg-primary text-on-primary shadow-xs'
                         : 'text-on-surface-variant hover:text-on-surface'
@@ -82,7 +82,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                         showToast('Measurement system: Imperial (lb, oz)');
                       }
                     }}
-                    className={`min-h-[38px] px-3.5 rounded-full font-label text-xs font-semibold transition-all duration-100 ${
+                    className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold transition-all duration-100 ${
                       userProfile.units === 'imperial'
                         ? 'bg-primary text-on-primary shadow-xs'
                         : 'text-on-surface-variant hover:text-on-surface'

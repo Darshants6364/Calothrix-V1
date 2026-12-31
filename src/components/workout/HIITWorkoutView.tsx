@@ -95,11 +95,34 @@ function formatClock(sec: number): string {
   return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
 }
 
-function playBeep(freq = 880, durationMs = 120) {
+type WebkitAudioWindow = Window & { webkitAudioContext?: typeof AudioContext };
+
+function getOrCreateAudioContext(ref: React.MutableRefObject<AudioContext | null>): AudioContext | null {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    if (ref.current && ref.current.state !== 'closed') return ref.current;
+    const AudioCtx = window.AudioContext || (window as unknown as WebkitAudioWindow).webkitAudioContext;
+    if (!AudioCtx) return null;
+    ref.current = new AudioCtx();
+    return ref.current;
+  } catch {
+    return null;
+  }
+}
+
+function unlockAudioContext(ref: React.MutableRefObject<AudioContext | null>) {
+  const ctx = getOrCreateAudioContext(ref);
+  if (ctx && ctx.state === 'suspended') {
+    void ctx.resume().catch(() => {});
+  }
+}
+
+function playBeep(ref: React.MutableRefObject<AudioContext | null>, freq = 880, durationMs = 120) {
+  try {
+    const ctx = getOrCreateAudioContext(ref);
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {});
+    }
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
@@ -109,9 +132,6 @@ function playBeep(freq = 880, durationMs = 120) {
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + durationMs / 1000);
-    window.setTimeout(() => {
-      void ctx.close().catch(() => {});
-    }, durationMs + 60);
   } catch {
     // Ignore blocked audio contexts cleanly
   }
@@ -154,6 +174,16 @@ export function HIITWorkoutView({ onBack, onFinished }: HIITWorkoutViewProps) {
   phaseRef.current = phase;
   const roundRef = useRef<number>(currentRound);
   roundRef.current = currentRound;
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        void audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+    };
+  }, []);
 
   const activePreset = useMemo(
     () => HIIT_PRESETS.find((p) => p.id === selectedPresetId) ?? HIIT_PRESETS[0],
@@ -209,7 +239,7 @@ export function HIITWorkoutView({ onBack, onFinished }: HIITWorkoutViewProps) {
     const currRound = roundRef.current;
 
     if (currPhase === 'prep') {
-      if (soundEnabled) playBeep(980, 140);
+      if (soundEnabled) playBeep(audioCtxRef, 980, 140);
       setPhase('work');
       phaseRef.current = 'work';
       phaseEndMsRef.current = Date.now() + workSec * 1000;
@@ -219,18 +249,18 @@ export function HIITWorkoutView({ onBack, onFinished }: HIITWorkoutViewProps) {
 
     if (currPhase === 'work') {
       if (currRound >= rounds) {
-        if (soundEnabled) playBeep(1120, 220);
+        if (soundEnabled) playBeep(audioCtxRef, 1120, 220);
         finishAndSave(rounds);
         return;
       }
       if (restSec > 0) {
-        if (soundEnabled) playBeep(620, 130);
+        if (soundEnabled) playBeep(audioCtxRef, 620, 130);
         setPhase('rest');
         phaseRef.current = 'rest';
         phaseEndMsRef.current = Date.now() + restSec * 1000;
         setSecondsLeft(restSec);
       } else {
-        if (soundEnabled) playBeep(980, 140);
+        if (soundEnabled) playBeep(audioCtxRef, 980, 140);
         const nextRound = currRound + 1;
         setCurrentRound(nextRound);
         roundRef.current = nextRound;
@@ -243,7 +273,7 @@ export function HIITWorkoutView({ onBack, onFinished }: HIITWorkoutViewProps) {
     }
 
     // rest -> next work round
-    if (soundEnabled) playBeep(980, 140);
+    if (soundEnabled) playBeep(audioCtxRef, 980, 140);
     const nextRound = currRound + 1;
     setCurrentRound(nextRound);
     roundRef.current = nextRound;
@@ -315,6 +345,7 @@ export function HIITWorkoutView({ onBack, onFinished }: HIITWorkoutViewProps) {
   };
 
   const handleStartHIIT = () => {
+    if (soundEnabled) unlockAudioContext(audioCtxRef);
     const now = Date.now();
     sessionStartMsRef.current = now;
     pausedAccumMsRef.current = 0;
@@ -332,6 +363,7 @@ export function HIITWorkoutView({ onBack, onFinished }: HIITWorkoutViewProps) {
   };
 
   const handleTogglePause = () => {
+    if (soundEnabled) unlockAudioContext(audioCtxRef);
     const now = Date.now();
     if (!paused) {
       remainingPausedMsRef.current = Math.max(0, phaseEndMsRef.current - now);
@@ -685,7 +717,7 @@ export function HIITWorkoutView({ onBack, onFinished }: HIITWorkoutViewProps) {
                       type="button"
                       onClick={ctrl.onMinus}
                       aria-label={`Decrease ${ctrl.label}`}
-                      className="w-8 h-8 rounded-full border border-outline-variant bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95"
+                      className="w-10 h-10 rounded-full border border-outline-variant bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95"
                     >
                       <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
@@ -693,7 +725,7 @@ export function HIITWorkoutView({ onBack, onFinished }: HIITWorkoutViewProps) {
                       type="button"
                       onClick={ctrl.onPlus}
                       aria-label={`Increase ${ctrl.label}`}
-                      className="w-8 h-8 rounded-full border border-outline-variant bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95"
+                      className="w-10 h-10 rounded-full border border-outline-variant bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95"
                     >
                       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
@@ -722,7 +754,7 @@ export function HIITWorkoutView({ onBack, onFinished }: HIITWorkoutViewProps) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => handleToggleExercise(move)}
-                    className={`min-h-[38px] px-3 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
+                    className={`min-h-10 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface'

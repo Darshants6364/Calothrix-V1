@@ -253,7 +253,7 @@ export function BuildDayView({
                     type="button"
                     onClick={() => handleSelectSplit(pill)}
                     aria-pressed={active}
-                    className={`px-3.5 min-h-[38px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center transition-colors ${
+                    className={`px-3.5 min-h-10 py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -267,7 +267,7 @@ export function BuildDayView({
                 type="button"
                 onClick={handleSetRestDay}
                 aria-pressed={isRestDay}
-                className={`px-3.5 min-h-[38px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                className={`px-3.5 min-h-10 py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                   isRestDay
                     ? 'bg-primary text-on-primary'
                     : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -315,7 +315,7 @@ export function BuildDayView({
               <button
                 type="button"
                 onClick={handleAddAll}
-                className="px-3.5 py-1.5 min-h-[38px] rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+                className="px-3.5 py-1.5 min-h-10 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
               >
                 Add all {suggestions.length}
               </button>

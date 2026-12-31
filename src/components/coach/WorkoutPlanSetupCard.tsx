@@ -155,7 +155,7 @@ export function WorkoutPlanSetupCard({
           value={planName}
           onChange={(e) => onPlanNameChange(e.target.value)}
           placeholder={planNamePlaceholder}
-          className="w-full min-w-0 min-h-10 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm font-medium text-on-surface outline-none focus:bg-surface focus:border-primary"
+          className="w-full min-w-0 min-h-10 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-sm font-medium text-on-surface outline-none focus:bg-surface focus:border-primary"
         />
       </div>
 
@@ -169,7 +169,7 @@ export function WorkoutPlanSetupCard({
               key={g}
               type="button"
               onClick={() => onGoalChange(g)}
-              className={`min-h-[38px] px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-10 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 goal === g
                   ? 'bg-primary text-on-primary'
                   : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'

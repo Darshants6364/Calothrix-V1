@@ -334,7 +334,7 @@ export function CoachRecipeDetailView({
                           setPhotoEditorOpen(false);
                           onShowToast?.('Removed photo');
                         }}
-                        className="min-h-8 px-2 font-label text-[11px] font-semibold text-brand-coral inline-flex items-center gap-1 hover:underline"
+                        className="min-h-10 px-2 font-label text-[11px] font-semibold text-brand-coral inline-flex items-center gap-1 hover:underline"
                       >
                         <Trash2 className="w-3 h-3" aria-hidden="true" />
                         <span>Remove</span>
@@ -474,7 +474,7 @@ export function CoachRecipeDetailView({
                     setLinkDraft(recipe.youtubeUrl ?? '');
                     setEditingLink((v) => !v);
                   }}
-                  className="min-h-9 px-2.5 rounded-full font-label text-xs font-semibold text-primary hover:bg-surface-container-low shrink-0"
+                  className="min-h-10 px-2.5 rounded-full font-label text-xs font-semibold text-primary hover:bg-surface-container-low shrink-0"
                 >
                   {editingLink ? 'Cancel' : safeYoutubeUrl ? 'Edit Link' : '+ Add Link'}
                 </button>
@@ -763,7 +763,7 @@ export function CoachRecipeDetailView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
           >
             <div className="flex flex-col gap-1.5">
               <h2 id="delete-recipe-title" className="font-headline text-lg font-bold text-on-surface">
@@ -787,7 +787,7 @@ export function CoachRecipeDetailView({
                   setConfirmDeleteOpen(false);
                   onDeleteRecipe(recipe);
                 }}
-                className="flex-1 min-h-11 rounded-full bg-brand-coral text-surface font-label text-xs font-semibold"
+                className="flex-1 min-h-11 rounded-full bg-brand-coral text-white font-label text-xs font-semibold"
               >
                 Delete
               </button>

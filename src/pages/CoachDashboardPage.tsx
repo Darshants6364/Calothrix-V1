@@ -2815,7 +2815,7 @@ export function CoachDashboardPage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search clients or plans..."
                     aria-label="Search clients"
-                    className={`w-full min-h-11 pl-10 ${searchQuery ? 'pr-10' : 'pr-4'} rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-body text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors`}
+                    className={`w-full min-h-11 pl-10 ${searchQuery ? 'pr-10' : 'pr-4'} rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-body text-base sm:text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors`}
                   />
                   {searchQuery && (
                     <button
@@ -3048,7 +3048,7 @@ export function CoachDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setMessagesInboxOpen(true)}
-                    className="font-label text-xs font-semibold text-primary hover:underline"
+                    className="min-h-10 px-2 -mr-2 rounded-lg inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
                   >
                     Open inbox
                   </button>
@@ -3220,7 +3220,7 @@ export function CoachDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => handleOpenInquiryChat(reqInq)}
-                                className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface shrink-0 min-h-9 px-2"
+                                className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface shrink-0 min-h-10 px-2"
                               >
                                 <MessageSquare className="w-4 h-4" aria-hidden="true" />
                                 <span>Chat</span>
@@ -3363,7 +3363,7 @@ export function CoachDashboardPage() {
                                 aria-selected={isActive}
                                 aria-label={`View request ${idx + 1} of ${pendingRequests.length}: ${req.name}`}
                                 onClick={() => handleScrollToRequest(idx)}
-                                className="min-w-[36px] min-h-[44px] inline-flex items-center justify-center"
+                                className="min-w-[40px] min-h-[44px] inline-flex items-center justify-center"
                               >
                                 <span
                                   className={`block h-1.5 rounded-full transition-all duration-200 ${

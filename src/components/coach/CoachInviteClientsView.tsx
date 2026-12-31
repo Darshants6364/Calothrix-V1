@@ -394,7 +394,7 @@ export function CoachInviteClientsView({
                     setMessageText(e.target.value);
                   }}
                   aria-label="Edit invite message"
-                  className="w-full p-3 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-sm leading-5 focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none"
+                  className="w-full p-3 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-base sm:text-sm leading-5 focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none"
                 />
               ) : (
                 <p className="font-body text-sm leading-5 text-on-surface-variant text-pretty">

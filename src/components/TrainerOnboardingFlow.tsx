@@ -559,7 +559,7 @@ export function TrainerOnboardingFlow() {
                     setLoginEmail(e.target.value);
                     if (loginError) setLoginError('');
                   }}
-                  className="w-full min-h-11 pl-11 pr-4 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full min-h-11 pl-11 pr-4 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface font-body text-base sm:text-sm placeholder:text-on-surface-variant focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
 
@@ -579,7 +579,7 @@ export function TrainerOnboardingFlow() {
                     setLoginPassword(e.target.value);
                     if (loginError) setLoginError('');
                   }}
-                  className="w-full min-h-11 pl-11 pr-12 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full min-h-11 pl-11 pr-12 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface font-body text-base sm:text-sm placeholder:text-on-surface-variant focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
                 <button
                   type="button"
@@ -935,7 +935,7 @@ export function TrainerOnboardingFlow() {
                     setFullName(e.target.value);
                     if (createError) setCreateError('');
                   }}
-                  className="w-full min-h-11 px-3.5 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full min-h-11 px-3.5 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-base sm:text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
 
@@ -956,7 +956,7 @@ export function TrainerOnboardingFlow() {
                     setWorkEmail(e.target.value);
                     if (createError) setCreateError('');
                   }}
-                  className="w-full min-h-11 px-3.5 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full min-h-11 px-3.5 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-base sm:text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
 
@@ -983,7 +983,7 @@ export function TrainerOnboardingFlow() {
                       setCreatePassword(e.target.value);
                       if (createError) setCreateError('');
                     }}
-                    className="w-full min-h-11 pl-3.5 pr-11 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                    className="w-full min-h-11 pl-3.5 pr-11 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-base sm:text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                   />
                   <button
                     type="button"
@@ -1358,7 +1358,7 @@ export function TrainerOnboardingFlow() {
                     value={certIssuer}
                     onChange={(e) => setCertIssuer(e.target.value)}
                     placeholder="e.g. NASM-CPT, ACE, CSCS, ISSA"
-                    className="w-full min-h-11 px-3.5 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                    className="w-full min-h-11 px-3.5 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-base sm:text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                   />
                 </div>
 
@@ -1375,7 +1375,7 @@ export function TrainerOnboardingFlow() {
                     value={certLicense}
                     onChange={(e) => setCertLicense(e.target.value)}
                     placeholder="e.g. CPT-849201"
-                    className="w-full min-h-11 px-3.5 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                    className="w-full min-h-11 px-3.5 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-base sm:text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                   />
                 </div>
 
@@ -1418,7 +1418,7 @@ export function TrainerOnboardingFlow() {
                   <input
                     id="trainer-cert-file"
                     type="file"
-                    accept=".pdf,image/*"
+                    accept="application/pdf,.pdf,image/*"
                     onChange={handleCertFileChange}
                     className="sr-only"
                   />

@@ -484,7 +484,7 @@ export function OnboardingWizard() {
                   }}
                   placeholder="Enter your first name"
                   aria-label="First name"
-                  className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-0"
+                  className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-0"
                 />
               </label>
 
@@ -897,7 +897,7 @@ export function OnboardingWizard() {
                   value={trainerCode}
                   onChange={(e) => setTrainerCode(e.target.value)}
                   placeholder="e.g. A1B2C3D4"
-                  className="w-full min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-[15px] font-semibold uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal placeholder:font-body placeholder:text-sm placeholder:font-normal placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-base sm:text-[15px] font-semibold uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal placeholder:font-body placeholder:text-sm placeholder:font-normal placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
 
                 <p className="font-label text-[11px] font-medium leading-[14px] text-on-surface-variant">
@@ -1004,7 +1004,7 @@ export function OnboardingWizard() {
                   value={age}
                   onChange={(e) => setAge(e.target.value)}
                   placeholder="Age"
-                  className="w-full min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-base sm:text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
 
@@ -1070,7 +1070,7 @@ export function OnboardingWizard() {
                     type="button"
                     aria-pressed={isMetric}
                     onClick={() => switchUnitMode(true)}
-                    className={`min-h-[38px] px-3.5 rounded-full font-label text-xs font-semibold transition-colors ${
+                    className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold transition-colors ${
                       isMetric
                         ? 'bg-surface text-on-surface shadow-sm'
                         : 'text-on-surface-variant'
@@ -1082,7 +1082,7 @@ export function OnboardingWizard() {
                     type="button"
                     aria-pressed={!isMetric}
                     onClick={() => switchUnitMode(false)}
-                    className={`min-h-[38px] px-3.5 rounded-full font-label text-xs font-semibold transition-colors ${
+                    className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold transition-colors ${
                       !isMetric
                         ? 'bg-surface text-on-surface shadow-sm'
                         : 'text-on-surface-variant'
@@ -1111,7 +1111,7 @@ export function OnboardingWizard() {
                       value={heightCm}
                       onChange={(e) => setHeightCm(e.target.value)}
                       placeholder="175"
-                      className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                      className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-base sm:text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
                     <button
                       type="button"
@@ -1131,7 +1131,7 @@ export function OnboardingWizard() {
                       onChange={(e) => setHeightFt(e.target.value)}
                       placeholder="5"
                       aria-label="Height feet"
-                      className="flex-1 min-w-0 min-h-12 px-3 sm:px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                      className="flex-1 min-w-0 min-h-12 px-3 sm:px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-base sm:text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
                     <span className="font-label text-sm font-semibold text-on-surface-variant shrink-0">
                       ft
@@ -1143,7 +1143,7 @@ export function OnboardingWizard() {
                       onChange={(e) => setHeightIn(e.target.value)}
                       placeholder="9"
                       aria-label="Height inches"
-                      className="flex-1 min-w-0 min-h-12 px-3 sm:px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                      className="flex-1 min-w-0 min-h-12 px-3 sm:px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-base sm:text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
                     <button
                       type="button"
@@ -1177,7 +1177,7 @@ export function OnboardingWizard() {
                       value={weightKg}
                       onChange={(e) => setWeightKg(e.target.value)}
                       placeholder="Enter weight"
-                      className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                      className="flex-1 min-w-0 min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-base sm:text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
                     <button
                       type="button"
@@ -1197,7 +1197,7 @@ export function OnboardingWizard() {
                       onChange={(e) => setWeightSt(e.target.value)}
                       placeholder="st"
                       aria-label="Weight stone"
-                      className="flex-1 min-w-0 min-h-12 px-3 sm:px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                      className="flex-1 min-w-0 min-h-12 px-3 sm:px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-base sm:text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
                     <span className="font-label text-sm font-semibold text-on-surface-variant shrink-0">
                       st
@@ -1209,7 +1209,7 @@ export function OnboardingWizard() {
                       onChange={(e) => setWeightLb(e.target.value)}
                       placeholder="lb"
                       aria-label="Weight pounds"
-                      className="flex-1 min-w-0 min-h-12 px-3 sm:px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                      className="flex-1 min-w-0 min-h-12 px-3 sm:px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-base sm:text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                     />
                     <button
                       type="button"
@@ -1458,7 +1458,7 @@ export function OnboardingWizard() {
                   if (accountError) setAccountError('');
                 }}
                 placeholder="you@example.com"
-                className="w-full min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                className="w-full min-h-12 px-4 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-base sm:text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
               />
             </div>
 
@@ -1480,7 +1480,7 @@ export function OnboardingWizard() {
                     if (accountError) setAccountError('');
                   }}
                   placeholder="Create a password"
-                  className="w-full min-h-12 pl-4 pr-12 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full min-h-12 pl-4 pr-12 rounded-xl bg-surface border border-outline-variant text-on-surface font-body text-base sm:text-sm placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
                 <button
                   type="button"

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Dumbbell, ShieldCheck, Utensils } from 'lucide-react';
-import { useCalothrix } from '../../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 
 export function TrainerSharingConsentModal() {
   const {
@@ -37,6 +37,11 @@ export function TrainerSharingConsentModal() {
       setSaving(false);
     }
   };
+
+  useAndroidBackHandler(Boolean(pendingTrainerConsent && trainerConnected && !saving), () => {
+    void handleSave(false);
+    return true;
+  });
 
   return (
     <AnimatePresence>

@@ -1907,7 +1907,7 @@ export function ActivityPage() {
                 value={customExName}
                 onChange={(e) => setCustomExName(e.target.value)}
                 required
-                className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
+                className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
               />
               <input
                 type="text"
@@ -1918,7 +1918,7 @@ export function ActivityPage() {
                 }
                 value={customExBest}
                 onChange={(e) => setCustomExBest(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
+                className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
               />
               <button
                 type="submit"
@@ -1967,7 +1967,7 @@ export function ActivityPage() {
                   value={logName}
                   onChange={(e) => setLogName(e.target.value)}
                   required
-                  className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
+                  className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
                 />
               </label>
 
@@ -1978,7 +1978,7 @@ export function ActivityPage() {
                     <select
                       value={logMuscle}
                       onChange={(e) => setLogMuscle(e.target.value)}
-                      className="appearance-none w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3 pr-9 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+                      className="appearance-none w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3 pr-9 py-2.5 text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Chest">Chest</option>
                       <option value="Back">Back</option>
@@ -2001,7 +2001,7 @@ export function ActivityPage() {
                     placeholder="e.g. 3 sets × 10"
                     value={logSetsReps}
                     onChange={(e) => setLogSetsReps(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary"
+                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
                   />
                 </label>
               </div>
@@ -2016,7 +2016,7 @@ export function ActivityPage() {
                     max={30}
                     value={logSets}
                     onChange={(e) => setLogSets(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-mono text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
+                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-mono text-base sm:text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
                   />
                 </label>
 
@@ -2029,7 +2029,7 @@ export function ActivityPage() {
                     max={200}
                     value={logReps}
                     onChange={(e) => setLogReps(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-mono text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
+                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-mono text-base sm:text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
                   />
                 </label>
 
@@ -2046,7 +2046,7 @@ export function ActivityPage() {
                     placeholder="Optional"
                     value={logWeight}
                     onChange={(e) => setLogWeight(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-mono text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
+                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 font-mono text-base sm:text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
                   />
                 </label>
               </div>
@@ -2062,7 +2062,7 @@ export function ActivityPage() {
                     value={logMinutes}
                     onChange={(e) => setLogMinutes(e.target.value)}
                     required
-                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 font-mono text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
+                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 font-mono text-base sm:text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
                   />
                 </label>
 
@@ -2076,7 +2076,7 @@ export function ActivityPage() {
                     value={logBurn}
                     onChange={(e) => setLogBurn(e.target.value)}
                     required
-                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 font-mono text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
+                    className="w-full min-h-[44px] rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 font-mono text-base sm:text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
                   />
                 </label>
               </div>

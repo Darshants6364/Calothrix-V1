@@ -391,7 +391,7 @@ export function CoachPlanBuilderPage({
                   type="text"
                   value={aiGoal}
                   onChange={(e) => setAiGoal(e.target.value)}
-                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
 
@@ -404,7 +404,7 @@ export function CoachPlanBuilderPage({
                   type="text"
                   value={aiDiet}
                   onChange={(e) => setAiDiet(e.target.value)}
-                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
 
@@ -419,7 +419,7 @@ export function CoachPlanBuilderPage({
                     onChange={(e) =>
                       setAiEquipment(e.target.value as 'Full gym' | 'Dumbbells only' | 'Bodyweight')
                     }
-                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-xs text-on-surface outline-none"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-xs text-on-surface outline-none"
                   >
                     <option value="Full gym">Full gym</option>
                     <option value="Dumbbells only">Dumbbells</option>
@@ -434,7 +434,7 @@ export function CoachPlanBuilderPage({
                     id="ai-days"
                     value={aiDaysPerWeek}
                     onChange={(e) => setAiDaysPerWeek(Number(e.target.value))}
-                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs"
                   >
                     {[3, 4, 5, 6].map((n) => (
                       <option key={n} value={n}>
@@ -453,7 +453,7 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={aiTargetKcal}
                     onChange={(e) => setAiTargetKcal(e.target.value)}
-                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs tabular-nums"
                   />
                 </div>
               </div>
@@ -468,7 +468,7 @@ export function CoachPlanBuilderPage({
                   placeholder="e.g. Vegetarian options, avoid heavy deadlifts"
                   value={aiNotes}
                   onChange={(e) => setAiNotes(e.target.value)}
-                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
 
@@ -567,7 +567,7 @@ export function CoachPlanBuilderPage({
                   placeholder="e.g. Summer Recomp 4x"
                   value={planName}
                   onChange={(e) => setPlanName(e.target.value)}
-                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
 
@@ -580,7 +580,7 @@ export function CoachPlanBuilderPage({
                   type="text"
                   value={planSplit}
                   onChange={(e) => setPlanSplit(e.target.value)}
-                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
 
@@ -595,7 +595,7 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={planKcal}
                     onChange={(e) => setPlanKcal(e.target.value)}
-                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums"
                   />
                 </div>
                 <div className="flex flex-col gap-1 min-w-0">
@@ -608,7 +608,7 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={planProtein}
                     onChange={(e) => setPlanProtein(e.target.value)}
-                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums"
                   />
                 </div>
                 <div className="flex flex-col gap-1 min-w-0">
@@ -621,7 +621,7 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={planCarbs}
                     onChange={(e) => setPlanCarbs(e.target.value)}
-                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums"
                   />
                 </div>
                 <div className="flex flex-col gap-1 min-w-0">
@@ -634,7 +634,7 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={planFat}
                     onChange={(e) => setPlanFat(e.target.value)}
-                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums"
                   />
                 </div>
                 <div className="flex flex-col gap-1 min-w-0">
@@ -647,7 +647,7 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={planFibre}
                     onChange={(e) => setPlanFibre(e.target.value)}
-                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums"
                   />
                 </div>
                 <div className="flex flex-col gap-1 min-w-0">
@@ -660,7 +660,7 @@ export function CoachPlanBuilderPage({
                     inputMode="numeric"
                     value={planWater}
                     onChange={(e) => setPlanWater(e.target.value)}
-                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums"
                   />
                 </div>
               </div>
@@ -708,7 +708,7 @@ export function CoachPlanBuilderPage({
                   id="b-assign"
                   value={assignClientId}
                   onChange={(e) => setAssignClientId(e.target.value)}
-                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none"
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none"
                 >
                   <option value="">Save to Plans library only</option>
                   {clients.map((c) => (

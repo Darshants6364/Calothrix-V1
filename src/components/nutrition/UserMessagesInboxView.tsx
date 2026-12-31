@@ -407,14 +407,14 @@ export function UserMessagesInboxView({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search trainers or recipes…"
                 aria-label="Search messages"
-                className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+                className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear message search"
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface"
+                  className="w-10 h-10 -mr-1 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>

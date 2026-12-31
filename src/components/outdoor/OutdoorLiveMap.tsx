@@ -477,7 +477,7 @@ function DarkFallbackVectorMap({
             <button
               type="button"
               onClick={onRetry}
-              className="rounded-full bg-[#141820]/92 backdrop-blur-md border border-white/12 px-2.5 py-1 font-label text-[11px] font-semibold text-white shadow-md hover:bg-[#1E2430] active:scale-95 transition-all inline-flex items-center gap-1"
+              className="min-h-10 rounded-full bg-[#141820]/92 backdrop-blur-md border border-white/12 px-3 py-1.5 font-label text-[11px] font-semibold text-white shadow-md hover:bg-[#1E2430] active:scale-95 transition-all inline-flex items-center gap-1"
             >
               <RefreshCw className="w-3 h-3" aria-hidden="true" />
               <span>Retry</span>
@@ -528,7 +528,7 @@ function PermissionBanner({
           <button
             type="button"
             onClick={onRequestLocation}
-            className="min-h-8 px-2.5 rounded-full bg-[#C2E846] text-[#121316] font-label text-[11px] font-bold"
+            className="min-h-10 px-3 rounded-full bg-[#C2E846] text-[#121316] font-label text-[11px] font-bold"
           >
             Retry GPS
           </button>
@@ -537,7 +537,7 @@ function PermissionBanner({
           <button
             type="button"
             onClick={onUseManualMode}
-            className="min-h-8 px-2.5 rounded-full bg-[#242A35] text-white font-label text-[11px] font-semibold border border-white/12"
+            className="min-h-10 px-3 rounded-full bg-[#242A35] text-white font-label text-[11px] font-semibold border border-white/12"
           >
             Indoor
           </button>

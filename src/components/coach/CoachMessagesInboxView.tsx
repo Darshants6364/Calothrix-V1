@@ -216,17 +216,17 @@ export function CoachMessagesInboxView({
                 placeholder="Search messages or members..."
                 aria-label="Search messages"
                 className={`w-full min-h-[40px] pl-9 ${
-                  searchQuery ? 'pr-9' : 'pr-4'
-                } rounded-full border border-outline-variant bg-surface-container-low font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:bg-surface focus:border-primary focus:outline-none`}
+                  searchQuery ? 'pr-10' : 'pr-4'
+                } rounded-full border border-outline-variant bg-surface-container-low font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:bg-surface focus:border-primary focus:outline-none`}
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search"
-                  className="absolute right-1 w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface"
+                  className="absolute right-0.5 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface"
                 >
-                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               )}
             </div>

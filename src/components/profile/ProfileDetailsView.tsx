@@ -297,7 +297,7 @@ export function ProfileDetailsView({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     aria-label="Name"
-                    className="min-w-0 flex-1 max-w-[55%] min-h-[40px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="min-w-0 flex-1 max-w-[55%] min-h-[40px] text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
@@ -316,7 +316,7 @@ export function ProfileDetailsView({
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     aria-label="Username"
-                    className="min-w-0 flex-1 max-w-[55%] min-h-[40px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="min-w-0 flex-1 max-w-[55%] min-h-[40px] text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
@@ -345,7 +345,7 @@ export function ProfileDetailsView({
                     onChange={(e) => setCountry(e.target.value)}
                     placeholder="Country"
                     aria-label="Country"
-                    className="min-w-0 flex-1 max-w-[55%] min-h-[40px] text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="min-w-0 flex-1 max-w-[55%] min-h-[40px] text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right truncate">
@@ -382,7 +382,7 @@ export function ProfileDetailsView({
                       value={gender}
                       onChange={(e) => setGender(e.target.value as UserProfile['gender'])}
                       aria-label="Gender"
-                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Male">Male</option>
                       <option value="Female">Female</option>
@@ -411,7 +411,7 @@ export function ProfileDetailsView({
                     onChange={(e) => setDob(e.target.value)}
                     placeholder="e.g. 14 Aug 1996"
                     aria-label="Date of birth"
-                    className="w-32 min-[380px]:w-36 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-32 min-[380px]:w-36 min-h-[40px] shrink-0 text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
@@ -431,7 +431,7 @@ export function ProfileDetailsView({
                     onChange={(e) => setHeight(e.target.value)}
                     placeholder="e.g. 178 cm"
                     aria-label="Height"
-                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
@@ -452,7 +452,7 @@ export function ProfileDetailsView({
                     onChange={(e) => setWeight(e.target.value)}
                     placeholder={`Enter ${weightUnit}`}
                     aria-label="Current weight"
-                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
@@ -471,7 +471,7 @@ export function ProfileDetailsView({
                       value={activityLevel}
                       onChange={(e) => setActivityLevel(e.target.value)}
                       aria-label="Activity level"
-                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="">Not set</option>
                       {activityLevel && !ACTIVITY_OPTIONS.includes(activityLevel) && (

@@ -101,6 +101,13 @@ export function CoachMessagesView({
   const rows = useRemoteList(userId && trainerProfile.id ? `${userId}/${trainerProfile.id}` : null, () => listMessages(userId!, 'client'), version);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }); }, [filter]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onBack();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onBack]);
   const allEntries = useMemo<CoachFeedEntry[]>(() => {
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);

@@ -382,7 +382,7 @@ export function AddFoodPage() {
 
   useEffect(() => {
     const onEsc = (e: KeyboardEvent) => {
-      if (messagesInboxOpen) return;
+      if (messagesInboxOpen || scannerOpen) return;
       if (e.key === 'Escape') {
         if (pendingLog) {
           setPendingLog(null);
@@ -405,7 +405,7 @@ export function AddFoodPage() {
     };
     document.addEventListener('keydown', onEsc);
     return () => document.removeEventListener('keydown', onEsc);
-  }, [messagesInboxOpen, mealMenuOpen, describeOpen, subView, pendingLog, mealDraftTarget]);
+  }, [messagesInboxOpen, scannerOpen, mealMenuOpen, describeOpen, subView, pendingLog, mealDraftTarget]);
 
   const currentMemberId = userId || userProfile.email?.trim().toLowerCase() || 'member-local';
 
@@ -951,9 +951,17 @@ export function AddFoodPage() {
       mediaStreamRef.current = stream;
 
       const supportedMime =
-        ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((m) =>
-          MediaRecorder.isTypeSupported(m)
-        ) || '';
+        typeof MediaRecorder.isTypeSupported === 'function'
+          ? [
+              'audio/webm;codecs=opus',
+              'audio/webm',
+              'audio/mp4;codecs=mp4a.40.2',
+              'audio/mp4',
+              'audio/aac',
+              'audio/ogg;codecs=opus',
+              'audio/ogg',
+            ].find((m) => MediaRecorder.isTypeSupported(m)) || ''
+          : '';
 
       const recorder = supportedMime
         ? new MediaRecorder(stream, { mimeType: supportedMime })
@@ -1579,7 +1587,7 @@ export function AddFoodPage() {
                       onChange={(e) => setQuery(e.target.value)}
                       aria-label={activeLibraryMeta.searchPlaceholder}
                       placeholder={activeLibraryMeta.searchPlaceholder}
-                      className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+                      className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
                     />
                     {query.length > 0 && (
                       <button
@@ -1896,7 +1904,7 @@ export function AddFoodPage() {
                           <button
                             type="button"
                             onClick={() => setTrainerSlotFilter('all')}
-                            className={`min-h-[38px] px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                            className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                               trainerSlotFilter === 'all'
                                 ? 'bg-primary text-on-primary'
                                 : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
@@ -1915,7 +1923,7 @@ export function AddFoodPage() {
                                 key={opt.slot}
                                 type="button"
                                 onClick={() => setTrainerSlotFilter(opt.slot)}
-                                className={`min-h-[38px] px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                                className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                                   active
                                     ? 'bg-primary text-on-primary'
                                     : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
@@ -2123,7 +2131,7 @@ export function AddFoodPage() {
                                         onClick={() => removeFavoriteFood(food.id)}
                                         aria-label={`Remove ${food.name} from favorites`}
                                         title="Remove from favorites"
-                                        className="w-9 h-9 rounded-full flex items-center justify-center text-brand-coral hover:bg-surface-container-low active:scale-95 transition-colors"
+                                        className="w-10 h-10 rounded-full flex items-center justify-center text-brand-coral hover:bg-surface-container-low active:scale-95 transition-colors"
                                       >
                                         <Heart className="w-4 h-4 fill-current" aria-hidden="true" />
                                       </button>
@@ -2186,7 +2194,7 @@ export function AddFoodPage() {
                     onChange={(e) => setQuery(e.target.value)}
                     aria-label="Search foods"
                     placeholder="Search foods, brands, recipes…"
-                    className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+                    className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
                   />
                   {query.length > 0 && (
                     <button
@@ -2316,7 +2324,7 @@ export function AddFoodPage() {
                             ? 'Transcribing speech…'
                             : 'Tap mic to speak or type your meal…'
                         }
-                        className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+                        className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
                       />
                       <button
                         type="button"

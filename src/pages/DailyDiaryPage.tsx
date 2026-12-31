@@ -494,7 +494,7 @@ export function DailyDiaryPage() {
                 onClick={() => slideToDayIndex(selectedDayIndex - 1)}
                 disabled={selectedDayIndex <= 0}
                 aria-label="Previous day"
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100 shrink-0"
+                className="w-10 h-10 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100 shrink-0"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -530,7 +530,7 @@ export function DailyDiaryPage() {
                 onClick={() => slideToDayIndex(selectedDayIndex + 1)}
                 disabled={selectedDayIndex >= diaryDays.length - 1}
                 aria-label="Next day"
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100 shrink-0"
+                className="w-10 h-10 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100 shrink-0"
               >
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>

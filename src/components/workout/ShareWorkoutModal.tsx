@@ -541,7 +541,7 @@ export function ShareWorkoutModal({
                   onClick={() => setShareSlideIdx(idx)}
                   aria-label={`Sticker layout ${idx + 1}`}
                   aria-pressed={shareSlideIdx === idx}
-                  className="min-h-[44px] min-w-[36px] px-1 flex items-center justify-center"
+                  className="min-h-[44px] min-w-[40px] px-1 flex items-center justify-center"
                 >
                   <span
                     className={`h-1.5 rounded-full transition-all ${
@@ -634,7 +634,7 @@ export function ShareWorkoutModal({
           aria-modal="true"
           aria-label="Save workout sticker preview"
           onClick={() => setPreviewUrl(null)}
-          className="fixed inset-0 z-60 bg-black/80 backdrop-blur-xs flex items-center justify-center p-5"
+          className="fixed inset-0 z-60 bg-black/80 backdrop-blur-xs flex items-center justify-center px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           <div
             onClick={(e) => e.stopPropagation()}

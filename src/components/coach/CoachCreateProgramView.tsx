@@ -323,7 +323,7 @@ export function CoachCreateProgramView({
                 onChange={(e) => setWorkoutSearch(e.target.value)}
                 placeholder="Search workout plans..."
                 aria-label="Search workout plans"
-                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface border border-outline-variant/80 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none"
+                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface border border-outline-variant/80 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none"
               />
               {workoutSearch && (
                 <button
@@ -498,7 +498,7 @@ export function CoachCreateProgramView({
                 onChange={(e) => setMealSearch(e.target.value)}
                 placeholder="Search meal plans..."
                 aria-label="Search meal plans"
-                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface border border-outline-variant/80 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none"
+                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface border border-outline-variant/80 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none"
               />
               {mealSearch && (
                 <button
@@ -678,7 +678,7 @@ export function CoachCreateProgramView({
                   setKcal(protein * 4 + carbs * 4 + fat * 9);
                   setNutritionCustomized(true);
                 }}
-                className="min-h-9 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container whitespace-nowrap shrink-0"
+                className="min-h-10 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container whitespace-nowrap shrink-0"
               >
                 Auto kcal
               </button>
@@ -704,7 +704,7 @@ export function CoachCreateProgramView({
                     setKcal(Math.max(0, Number(e.target.value) || 0));
                     setNutritionCustomized(true);
                   }}
-                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-0">
@@ -720,7 +720,7 @@ export function CoachCreateProgramView({
                     setProtein(Math.max(0, Number(e.target.value) || 0));
                     setNutritionCustomized(true);
                   }}
-                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-0">
@@ -736,7 +736,7 @@ export function CoachCreateProgramView({
                     setCarbs(Math.max(0, Number(e.target.value) || 0));
                     setNutritionCustomized(true);
                   }}
-                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-0">
@@ -752,7 +752,7 @@ export function CoachCreateProgramView({
                     setFat(Math.max(0, Number(e.target.value) || 0));
                     setNutritionCustomized(true);
                   }}
-                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-0">
@@ -768,7 +768,7 @@ export function CoachCreateProgramView({
                     setFibre(Math.max(0, Number(e.target.value) || 0));
                     setNutritionCustomized(true);
                   }}
-                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-0">
@@ -784,7 +784,7 @@ export function CoachCreateProgramView({
                     setWaterGoalMl(Math.max(0, Number(e.target.value) || 0));
                     setNutritionCustomized(true);
                   }}
-                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
             </div>
@@ -801,7 +801,7 @@ export function CoachCreateProgramView({
                   setDietaryNotes(e.target.value);
                   setNutritionCustomized(true);
                 }}
-                className="px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary resize-none"
+                className="px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary resize-none"
               />
             </div>
           </div>
@@ -856,7 +856,7 @@ export function CoachCreateProgramView({
                 onChange={(e) => setClientSearch(e.target.value)}
                 placeholder="Search clients..."
                 aria-label="Search clients"
-                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface border border-outline-variant/80 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none"
+                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface border border-outline-variant/80 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none"
               />
               {clientSearch && (
                 <button
@@ -976,7 +976,7 @@ export function CoachCreateProgramView({
                 setName(e.target.value);
                 if (nameError) setNameError(false);
               }}
-              className={`min-h-11 px-3.5 rounded-xl bg-surface-container-low border text-sm text-on-surface outline-none focus:bg-surface ${
+              className={`min-h-11 px-3.5 rounded-xl bg-surface-container-low border text-base sm:text-sm text-on-surface outline-none focus:bg-surface ${
                 nameError
                   ? 'border-brand-coral focus:border-brand-coral'
                   : 'border-outline-variant focus:border-primary'
@@ -1004,7 +1004,7 @@ export function CoachCreateProgramView({
                       setIsCustomCategory(false);
                       setSelectedCategory(cat);
                     }}
-                    className={`min-h-[38px] px-3 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
+                    className={`min-h-10 px-3 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
@@ -1017,7 +1017,7 @@ export function CoachCreateProgramView({
               <button
                 type="button"
                 onClick={() => setIsCustomCategory(true)}
-                className={`min-h-[38px] px-3 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
+                className={`min-h-10 px-3 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
                   isCustomCategory
                     ? 'bg-primary text-on-primary'
                     : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
@@ -1034,7 +1034,7 @@ export function CoachCreateProgramView({
                 aria-label="Custom category name"
                 value={customCategoryText}
                 onChange={(e) => setCustomCategoryText(e.target.value)}
-                className="min-h-10 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary mt-0.5"
+                className="min-h-10 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary mt-0.5"
               />
             )}
           </div>

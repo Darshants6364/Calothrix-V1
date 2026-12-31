@@ -1054,7 +1054,7 @@ export function OutdoorActivityPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] bg-[#141820] border border-white/12 p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3 shadow-2xl"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-[#141820] border border-white/12 p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-3 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <div className="flex flex-col">
@@ -1069,7 +1069,7 @@ export function OutdoorActivityPage() {
                 type="button"
                 onClick={() => setSportPickerOpen(false)}
                 aria-label="Close activity menu"
-                className="w-9 h-9 rounded-full bg-[#1F2530] border border-white/10 flex items-center justify-center text-[#D1D5DB] hover:text-white"
+                className="w-10 h-10 rounded-full bg-[#1F2530] border border-white/10 flex items-center justify-center text-[#D1D5DB] hover:text-white shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1135,7 +1135,7 @@ export function OutdoorActivityPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] bg-[#141820] border border-white/12 p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-[#141820] border border-white/12 p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
           >
             <div className="flex flex-col gap-1">
               <h2 id="leave-outdoor-title" className="font-headline text-lg font-bold text-white">

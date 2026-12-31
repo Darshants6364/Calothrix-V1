@@ -178,7 +178,14 @@ export function TodayPage() {
     };
   }, []);
 
-  useAndroidBackHandler(calendarOpen, () => setCalendarOpen(false));
+  useAndroidBackHandler(calendarOpen, () => {
+    setCalendarOpen(false);
+    return true;
+  });
+  useAndroidBackHandler(todayTrainerOpen, () => {
+    setTodayTrainerOpen(false);
+    return true;
+  });
 
   useEffect(() => {
     if (!calendarOpen && !todayTrainerOpen) return;

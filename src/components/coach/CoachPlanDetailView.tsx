@@ -696,7 +696,7 @@ export function CoachPlanDetailView({
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, kcal: Math.max(0, Number(e.target.value) || 0) }))
                   }
-                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
               <div className="min-w-0 flex flex-col gap-1">
@@ -711,7 +711,7 @@ export function CoachPlanDetailView({
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, protein: Math.max(0, Number(e.target.value) || 0) }))
                   }
-                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
               <div className="min-w-0 flex flex-col gap-1">
@@ -726,7 +726,7 @@ export function CoachPlanDetailView({
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, carbs: Math.max(0, Number(e.target.value) || 0) }))
                   }
-                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
               <div className="min-w-0 flex flex-col gap-1">
@@ -741,7 +741,7 @@ export function CoachPlanDetailView({
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, fat: Math.max(0, Number(e.target.value) || 0) }))
                   }
-                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
               <div className="min-w-0 flex flex-col gap-1">
@@ -756,7 +756,7 @@ export function CoachPlanDetailView({
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, fibre: Math.max(0, Number(e.target.value) || 0) }))
                   }
-                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
               <div className="min-w-0 flex flex-col gap-1">
@@ -774,7 +774,7 @@ export function CoachPlanDetailView({
                       waterGoalMl: Math.max(0, Number(e.target.value) || 0),
                     }))
                   }
-                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
+                  className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
             </div>
@@ -788,7 +788,7 @@ export function CoachPlanDetailView({
                 rows={3}
                 value={draft.dietaryNotes}
                 onChange={(e) => setDraft((d) => ({ ...d, dietaryNotes: e.target.value }))}
-                className="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary resize-none"
+                className="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary resize-none"
               />
             </div>
           </div>
@@ -853,7 +853,7 @@ export function CoachPlanDetailView({
                     type="text"
                     value={draft.name}
                     onChange={(e) => persistDraft({ ...draft, name: e.target.value })}
-                    className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/80 font-title text-sm font-semibold text-on-surface outline-none focus:bg-surface focus:border-primary"
+                    className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/80 font-title text-base sm:text-sm font-semibold text-on-surface outline-none focus:bg-surface focus:border-primary"
                   />
                 </div>
                 <button
@@ -983,7 +983,7 @@ export function CoachPlanDetailView({
                               type="button"
                               onClick={() => openMealForm(meal, undefined, 'meals')}
                               aria-label={`Edit ${meal.title}`}
-                              className="w-9 h-10 min-[360px]:w-10 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
+                              className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
                             >
                               <Pencil className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -991,7 +991,7 @@ export function CoachPlanDetailView({
                               type="button"
                               onClick={() => handleRemoveMeal(meal.id)}
                               aria-label={`Remove ${meal.title}`}
-                              className="w-9 h-10 min-[360px]:w-10 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
+                              className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
                             >
                               <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -1247,7 +1247,7 @@ export function CoachPlanDetailView({
                   onChange={(e) => setRecipeSearch(e.target.value)}
                   placeholder="Search recipes or ingredients..."
                   aria-label="Search coach recipes"
-                  className={`w-full min-h-11 pl-10 ${recipeSearch ? 'pr-10' : 'pr-4'} rounded-full bg-surface-container-low border border-outline-variant/80 text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:bg-surface focus:border-primary outline-none`}
+                  className={`w-full min-h-11 pl-10 ${recipeSearch ? 'pr-10' : 'pr-4'} rounded-full bg-surface-container-low border border-outline-variant/80 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:bg-surface focus:border-primary outline-none`}
                 />
                 {recipeSearch && (
                   <button
@@ -1276,7 +1276,7 @@ export function CoachPlanDetailView({
                       key={tab.id}
                       type="button"
                       onClick={() => setRecipeCategoryFilter(tab.id)}
-                      className={`min-h-[36px] px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                      className={`min-h-10 px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                         active
                           ? 'bg-primary text-on-primary'
                           : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
@@ -1464,7 +1464,7 @@ export function CoachPlanDetailView({
                     key={recipe.id}
                     type="button"
                     onClick={() => handleToggleRecipeForSlot(recipe)}
-                    className="min-h-9 px-3 py-1.5 rounded-full bg-water-tint border border-brand-sky/40 font-label text-xs font-semibold text-brand-blue-dark hover:bg-brand-sky/20 shrink-0 whitespace-nowrap"
+                    className="min-h-10 px-3 py-1.5 rounded-full bg-water-tint border border-brand-sky/40 font-label text-xs font-semibold text-brand-blue-dark hover:bg-brand-sky/20 shrink-0 whitespace-nowrap"
                   >
                     {recipe.name} · {recipe.kcal} kcal
                   </button>
@@ -1611,7 +1611,7 @@ export function CoachPlanDetailView({
                   placeholder="e.g. Grilled Paneer & Quinoa Bowl"
                   value={newMealTitle}
                   onChange={(e) => setNewMealTitle(e.target.value)}
-                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
 
@@ -1624,7 +1624,7 @@ export function CoachPlanDetailView({
                     type="button"
                     disabled={newMealAiLoading}
                     onClick={handleMealFormAiFill}
-                    className="min-h-8 px-2 -mr-2 rounded-lg inline-flex items-center gap-1 font-label text-[11px] font-semibold text-primary hover:underline disabled:opacity-60"
+                    className="min-h-10 px-2 -mr-2 rounded-lg inline-flex items-center gap-1 font-label text-[11px] font-semibold text-primary hover:underline disabled:opacity-60"
                   >
                     {newMealAiLoading ? (
                       <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
@@ -1640,7 +1640,7 @@ export function CoachPlanDetailView({
                   placeholder="e.g. 150g paneer, 120g cooked quinoa, cucumber salad"
                   value={newMealItems}
                   onChange={(e) => setNewMealItems(e.target.value)}
-                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
 
@@ -1654,7 +1654,7 @@ export function CoachPlanDetailView({
                   placeholder="1. Season and grill protein until golden..."
                   value={newMealPrepStepsText}
                   onChange={(e) => setNewMealPrepStepsText(e.target.value)}
-                  className="px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-xs sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary resize-none"
+                  className="px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary resize-none"
                 />
               </div>
 
@@ -1668,7 +1668,7 @@ export function CoachPlanDetailView({
                   placeholder="https://www.youtube.com/watch?v=..."
                   value={newMealYoutubeUrl}
                   onChange={(e) => setNewMealYoutubeUrl(e.target.value)}
-                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
 
@@ -1683,7 +1683,7 @@ export function CoachPlanDetailView({
                     inputMode="numeric"
                     value={newMealKcal}
                     onChange={(e) => setNewMealKcal(e.target.value)}
-                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums"
                   />
                 </div>
                 <div className="min-w-0 flex flex-col gap-1">
@@ -1696,7 +1696,7 @@ export function CoachPlanDetailView({
                     inputMode="numeric"
                     value={newMealProtein}
                     onChange={(e) => setNewMealProtein(e.target.value)}
-                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums"
                   />
                 </div>
                 <div className="min-w-0 flex flex-col gap-1">
@@ -1709,7 +1709,7 @@ export function CoachPlanDetailView({
                     inputMode="numeric"
                     value={newMealCarbs}
                     onChange={(e) => setNewMealCarbs(e.target.value)}
-                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums"
                   />
                 </div>
                 <div className="min-w-0 flex flex-col gap-1">
@@ -1722,7 +1722,7 @@ export function CoachPlanDetailView({
                     inputMode="numeric"
                     value={newMealFat}
                     onChange={(e) => setNewMealFat(e.target.value)}
-                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm tabular-nums"
+                    className="w-full min-w-0 min-h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums"
                   />
                 </div>
               </div>
@@ -1737,7 +1737,7 @@ export function CoachPlanDetailView({
                   placeholder="e.g. Swap paneer for 140g chicken breast if preferred"
                   value={newMealTip}
                   onChange={(e) => setNewMealTip(e.target.value)}
-                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                  className="min-h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                 />
               </div>
             </div>
@@ -1873,7 +1873,7 @@ export function CoachPlanDetailView({
                       exercises: !d.isRest ? [] : d.exercises,
                     }))
                   }
-                  className="min-h-[38px] px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container whitespace-nowrap shrink-0"
+                  className="min-h-10 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container whitespace-nowrap shrink-0"
                 >
                   {activeDay.isRest ? 'Make Training Day' : 'Make Rest Day'}
                 </button>
@@ -1964,7 +1964,7 @@ export function CoachPlanDetailView({
                                   type="text"
                                   value={editingSetsReps}
                                   onChange={(e) => setEditingSetsReps(e.target.value)}
-                                  className="w-16 sm:w-20 min-h-10 px-2 rounded-lg bg-surface border border-outline-variant font-mono text-xs"
+                                  className="w-16 sm:w-20 min-h-10 px-2 rounded-lg bg-surface border border-outline-variant font-mono text-base sm:text-xs"
                                 />
                                 <button
                                   type="button"
@@ -2038,7 +2038,7 @@ export function CoachPlanDetailView({
                                   }));
                                   setEditingExId(null);
                                 }}
-                                className={`min-h-9 px-3 py-1 rounded-full font-mono text-xs font-semibold tabular-nums ${
+                                className={`min-h-10 px-3 py-1 rounded-full font-mono text-xs font-semibold tabular-nums ${
                                   ex.setsReps === preset
                                     ? 'bg-primary text-on-primary'
                                     : 'bg-surface border border-outline-variant/80 text-on-surface'
@@ -2118,7 +2118,7 @@ export function CoachPlanDetailView({
                 onChange={(e) => setExerciseSearch(e.target.value)}
                 placeholder="Search exercises, muscle, equipment..."
                 aria-label="Search exercises"
-                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface-container-low border border-outline-variant/80 text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:bg-surface focus:border-primary outline-none"
+                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface-container-low border border-outline-variant/80 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:bg-surface focus:border-primary outline-none"
               />
               {exerciseSearch && (
                 <button
@@ -2140,7 +2140,7 @@ export function CoachPlanDetailView({
                     key={eq}
                     type="button"
                     onClick={() => setEquipmentFilter(eq)}
-                    className={`min-h-9 px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-10 px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
@@ -2291,7 +2291,7 @@ export function CoachPlanDetailView({
                 onChange={(e) => setClientSearch(e.target.value)}
                 placeholder="Search clients..."
                 aria-label="Search clients to assign"
-                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface border border-outline-variant/80 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none"
+                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface border border-outline-variant/80 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none"
               />
               {clientSearch && (
                 <button

@@ -155,7 +155,7 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                     value={caloriesInput}
                     onChange={(e) => setCaloriesInput(e.target.value)}
                     aria-label="Daily calories"
-                    className="w-28 min-[380px]:w-32 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-28 min-[380px]:w-32 min-h-[40px] shrink-0 text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
@@ -174,7 +174,7 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                       value={goalTypeInput}
                       onChange={(e) => setGoalTypeInput(e.target.value as CalorieGoalType)}
                       aria-label="Goal type"
-                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Fat loss">Fat loss</option>
                       <option value="Maintenance">Maintenance</option>
@@ -202,7 +202,7 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                       value={bonusInput}
                       onChange={(e) => setBonusInput(e.target.value as ActivityBonusType)}
                       aria-label="Activity bonus"
-                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Include workout burn">Include workout burn</option>
                       <option value="Fixed daily target">Fixed daily target</option>
@@ -237,7 +237,7 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                     value={proteinInput}
                     onChange={(e) => setProteinInput(e.target.value)}
                     aria-label="Protein target"
-                    className="w-28 min-[380px]:w-32 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-28 min-[380px]:w-32 min-h-[40px] shrink-0 text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
@@ -257,7 +257,7 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                     value={carbsInput}
                     onChange={(e) => setCarbsInput(e.target.value)}
                     aria-label="Carbs target"
-                    className="w-28 min-[380px]:w-32 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-28 min-[380px]:w-32 min-h-[40px] shrink-0 text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
@@ -277,7 +277,7 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                     value={fatInput}
                     onChange={(e) => setFatInput(e.target.value)}
                     aria-label="Fat target"
-                    className="w-28 min-[380px]:w-32 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-28 min-[380px]:w-32 min-h-[40px] shrink-0 text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
@@ -297,7 +297,7 @@ export function CalorieMacroTargetsView({ onBack }: CalorieMacroTargetsViewProps
                     value={fiberInput}
                     onChange={(e) => setFiberInput(e.target.value)}
                     aria-label="Fiber target"
-                    className="w-24 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-h-[40px] shrink-0 text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">

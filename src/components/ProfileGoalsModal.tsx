@@ -133,7 +133,7 @@ export function ProfileGoalsModal() {
                 inputMode="numeric"
                 value={kcal}
                 onChange={(e) => setKcal(e.target.value)}
-                className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"
+                className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-base sm:text-sm tabular-nums"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -145,7 +145,7 @@ export function ProfileGoalsModal() {
                 inputMode="numeric"
                 value={protein}
                 onChange={(e) => setProtein(e.target.value)}
-                className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"
+                className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-base sm:text-sm tabular-nums"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -157,7 +157,7 @@ export function ProfileGoalsModal() {
                 inputMode="numeric"
                 value={carbs}
                 onChange={(e) => setCarbs(e.target.value)}
-                className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"
+                className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-base sm:text-sm tabular-nums"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -169,7 +169,7 @@ export function ProfileGoalsModal() {
                 inputMode="numeric"
                 value={fat}
                 onChange={(e) => setFat(e.target.value)}
-                className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"
+                className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-base sm:text-sm tabular-nums"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -183,7 +183,7 @@ export function ProfileGoalsModal() {
                 value={weightGoalInput}
                 placeholder="Not set"
                 onChange={(e) => setWeightGoalInput(e.target.value)}
-                className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"
+                className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-base sm:text-sm tabular-nums"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -196,7 +196,7 @@ export function ProfileGoalsModal() {
                 step={waterUseOz ? '1' : '0.1'}
                 value={waterGoalInput}
                 onChange={(e) => setWaterGoalInput(e.target.value)}
-                className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-sm tabular-nums"
+                className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-base sm:text-sm tabular-nums"
               />
             </label>
           </div>

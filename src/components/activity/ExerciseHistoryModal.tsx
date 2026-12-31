@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Dumbbell, TrendingUp, X } from 'lucide-react';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
 import {
   compareExerciseSessions,
   formatLoadReps,
@@ -39,6 +40,19 @@ export function ExerciseHistoryModal({
 }: ExerciseHistoryModalProps) {
   const [range, setRange] = useState<HistoryRange>('3M');
   const [metric, setMetric] = useState<HistoryMetric>('weight');
+
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [onClose]);
+
+  useAndroidBackHandler(true, () => {
+    onClose();
+    return true;
+  });
 
   const sortedSessions = useMemo(
     () =>
@@ -255,7 +269,7 @@ export function ExerciseHistoryModal({
                 type="button"
                 aria-pressed={metric === opt.id}
                 onClick={() => setMetric(opt.id)}
-                className={`px-3 min-h-[38px] rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`px-3 min-h-10 rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
                   metric === opt.id
                     ? 'bg-primary text-on-primary'
                     : 'text-on-surface-variant hover:text-on-surface'
@@ -277,7 +291,7 @@ export function ExerciseHistoryModal({
                 type="button"
                 aria-pressed={range === opt.id}
                 onClick={() => setRange(opt.id)}
-                className={`px-3 min-h-[38px] rounded-full font-label text-[11px] font-semibold transition-colors ${
+                className={`px-3 min-h-10 rounded-full font-label text-[11px] font-semibold transition-colors ${
                   range === opt.id
                     ? 'bg-surface-container text-on-surface'
                     : 'text-on-surface-variant hover:text-on-surface'

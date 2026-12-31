@@ -495,6 +495,8 @@ export function CoachEditNutritionPlanView({
     setCustomTitle('');
     setCustomItems('');
     setCustomYoutubeUrl('');
+    setCustomKcal('');
+    setCustomProtein('');
     setAddingSlot(null);
     onShowToast(`Added ${trimmed} to ${addingSlot}`);
   };
@@ -742,7 +744,7 @@ export function CoachEditNutritionPlanView({
                       type="button"
                       onClick={() => row.onChange(Math.max(row.min, row.value - 5))}
                       aria-label={`Decrease ${row.label} by 5g`}
-                      className="w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                      className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
                     >
                       <Minus className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -758,7 +760,7 @@ export function CoachEditNutritionPlanView({
                         onChange={(e) =>
                           row.onChange(Math.max(0, Number(e.target.value) || 0))
                         }
-                        className="w-9 min-[360px]:w-11 sm:w-12 text-center bg-transparent border-0 p-0 font-mono text-[15px] font-semibold text-on-surface tabular-nums focus:ring-0 outline-none"
+                        className="w-11 sm:w-12 text-center bg-transparent border-0 p-0 font-mono text-base sm:text-[15px] font-semibold text-on-surface tabular-nums focus:ring-0 outline-none"
                       />
                       <span className="font-label text-xs text-on-surface-variant">g</span>
                     </div>
@@ -767,7 +769,7 @@ export function CoachEditNutritionPlanView({
                       type="button"
                       onClick={() => row.onChange(Math.min(row.max, row.value + 5))}
                       aria-label={`Increase ${row.label} by 5g`}
-                      className="w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                      className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
                     >
                       <Plus className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -790,7 +792,7 @@ export function CoachEditNutritionPlanView({
                   max={80}
                   value={fibre}
                   onChange={(e) => setFibre(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
+                  className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-0">
@@ -806,7 +808,7 @@ export function CoachEditNutritionPlanView({
                   max={6000}
                   value={waterMl}
                   onChange={(e) => setWaterMl(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
+                  className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -951,7 +953,7 @@ export function CoachEditNutritionPlanView({
               value={coachNote}
               onChange={(e) => setCoachNote(e.target.value)}
               placeholder="Add nutrition guidance or reminders for this client..."
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-surface border border-outline-variant/80 text-on-surface font-body text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none"
+              className="w-full px-3.5 py-2.5 rounded-2xl bg-surface border border-outline-variant/80 text-on-surface font-body text-base sm:text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none"
             />
           </section>
         </main>
@@ -1163,14 +1165,14 @@ export function CoachEditNutritionPlanView({
                 value={customTitle}
                 onChange={(e) => setCustomTitle(e.target.value)}
                 placeholder="Option name (e.g., Besan Chilla & Curd)"
-                className="w-full min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface outline-none focus:border-primary"
+                className="w-full min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-sm text-on-surface outline-none focus:border-primary"
               />
               <input
                 type="text"
                 value={customItems}
                 onChange={(e) => setCustomItems(e.target.value)}
                 placeholder="Ingredients / portion (e.g., 2 chillas, 150g low-fat curd)"
-                className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-xs text-on-surface outline-none focus:border-primary"
+                className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-xs text-on-surface outline-none focus:border-primary"
               />
               <input
                 type="url"
@@ -1178,7 +1180,7 @@ export function CoachEditNutritionPlanView({
                 onChange={(e) => setCustomYoutubeUrl(e.target.value)}
                 placeholder="YouTube video link (optional)"
                 aria-label="YouTube video link"
-                className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-xs text-on-surface outline-none focus:border-primary"
+                className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-xs text-on-surface outline-none focus:border-primary"
               />
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1 min-w-0">
@@ -1194,7 +1196,7 @@ export function CoachEditNutritionPlanView({
                     value={customKcal}
                     onChange={(e) => setCustomKcal(e.target.value)}
                     placeholder="e.g. 420"
-                    className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums outline-none focus:border-primary"
+                    className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface tabular-nums outline-none focus:border-primary"
                   />
                 </div>
                 <div className="flex flex-col gap-1 min-w-0">
@@ -1210,7 +1212,7 @@ export function CoachEditNutritionPlanView({
                     value={customProtein}
                     onChange={(e) => setCustomProtein(e.target.value)}
                     placeholder="e.g. 32"
-                    className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums outline-none focus:border-primary"
+                    className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface tabular-nums outline-none focus:border-primary"
                   />
                 </div>
               </div>

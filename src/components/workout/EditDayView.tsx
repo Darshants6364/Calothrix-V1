@@ -346,7 +346,7 @@ export function EditDayView({
                     onClick={() => {
                       if (!isActive) onSelectPlanDay(pd.dayIndex);
                     }}
-                    className={`px-3 min-h-[38px] py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                    className={`px-3 min-h-10 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                       isActive
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -394,7 +394,7 @@ export function EditDayView({
                 type="button"
                 onClick={() => setBodyMapOpen((v) => !v)}
                 aria-expanded={bodyMapOpen}
-                className={`px-3 min-h-[38px] py-1.5 rounded-full font-label text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors ${
+                className={`px-3 min-h-10 py-1.5 rounded-full font-label text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors ${
                   bodyMapOpen
                     ? 'bg-primary text-on-primary'
                     : 'bg-surface border border-outline-variant text-on-surface hover:bg-surface-container'
@@ -461,7 +461,7 @@ export function EditDayView({
                   type="button"
                   onClick={() => handleSelectSplit(pill)}
                   aria-pressed={active}
-                  className={`px-3.5 min-h-[38px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center transition-colors ${
+                  className={`px-3.5 min-h-10 py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center transition-colors ${
                     active
                       ? 'bg-primary text-on-primary'
                       : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -475,7 +475,7 @@ export function EditDayView({
               type="button"
               onClick={handleSetRestDay}
               aria-pressed={isRestDay}
-              className={`px-3.5 min-h-[38px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+              className={`px-3.5 min-h-10 py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                 isRestDay
                   ? 'bg-primary text-on-primary'
                   : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -596,7 +596,7 @@ export function EditDayView({
                             setCustomSetsDraft(formatCompactSets(ex.setsReps));
                           }
                         }}
-                        className={`px-3 min-h-[38px] py-1.5 rounded-full border font-mono text-xs font-semibold tabular-nums shrink-0 transition-colors ${
+                        className={`px-3 min-h-10 py-1.5 rounded-full border font-mono text-xs font-semibold tabular-nums shrink-0 transition-colors ${
                           isEditingSets
                             ? 'border-primary bg-primary text-on-primary'
                             : 'border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -622,7 +622,7 @@ export function EditDayView({
                               key={preset}
                               type="button"
                               onClick={() => handleSaveSets(ex.id, preset)}
-                              className={`min-h-[38px] px-3 py-1.5 rounded-full font-mono text-xs font-semibold tabular-nums transition-colors ${
+                              className={`min-h-10 px-3 py-1.5 rounded-full font-mono text-xs font-semibold tabular-nums transition-colors ${
                                 formatCompactSets(ex.setsReps) === preset
                                   ? 'bg-primary text-on-primary'
                                   : 'bg-surface-container-low text-on-surface hover:bg-surface-container'
@@ -644,11 +644,11 @@ export function EditDayView({
                             value={customSetsDraft}
                             onChange={(e) => setCustomSetsDraft(e.target.value)}
                             placeholder="e.g. 4 × 8"
-                            className="flex-1 min-w-0 min-h-[38px] rounded-xl border border-outline-variant bg-surface-container-low px-3 py-1.5 font-mono text-xs text-on-surface focus:outline-none focus:border-primary"
+                            className="flex-1 min-w-0 min-h-10 rounded-xl border border-outline-variant bg-surface-container-low px-3 py-1.5 font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
                           />
                           <button
                             type="submit"
-                            className="min-h-[38px] px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary"
+                            className="min-h-10 px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary"
                           >
                             Apply
                           </button>

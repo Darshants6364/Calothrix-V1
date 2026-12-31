@@ -350,7 +350,7 @@ export function BrowseExercisesView({
                           onSelectPlanDay(pd.dayIndex, buildCurrentExercises());
                         }
                       }}
-                      className={`px-3 min-h-[38px] py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                      className={`px-3 min-h-10 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                         isActive
                           ? 'bg-primary text-on-primary'
                           : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -403,7 +403,7 @@ export function BrowseExercisesView({
                   if (e.target.value.trim()) setViewMode('category');
                 }}
                 placeholder="Search exercises by name or muscle"
-                className="flex-1 min-w-0 border-0 bg-transparent p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
+                className="flex-1 min-w-0 border-0 bg-transparent p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
               />
               {query && (
                 <button
@@ -440,7 +440,7 @@ export function BrowseExercisesView({
                       setActiveCat(cat);
                     }}
                     aria-pressed={active}
-                    className={`px-3 min-h-[38px] py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                    className={`px-3 min-h-10 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -477,7 +477,7 @@ export function BrowseExercisesView({
                     type="button"
                     onClick={() => setActiveEq(eq)}
                     aria-pressed={active}
-                    className={`px-3.5 min-h-[38px] py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center transition-colors ${
+                    className={`px-3.5 min-h-10 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -503,7 +503,7 @@ export function BrowseExercisesView({
                       <button
                         type="button"
                         onClick={() => setSelectedList([])}
-                        className="min-h-[36px] inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+                        className="min-h-10 inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
                       >
                         Set as rest
                       </button>
@@ -517,7 +517,7 @@ export function BrowseExercisesView({
                           setSelectedMuscles(focusToBodyMuscles(day.focus));
                         }
                       }}
-                      className="min-h-[36px] inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
+                      className="min-h-10 inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
                     >
                       + Add more
                     </button>
@@ -608,7 +608,7 @@ export function BrowseExercisesView({
                       <button
                         type="button"
                         onClick={handleResetFilters}
-                        className="min-h-[36px] inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+                        className="min-h-10 inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
                       >
                         Show all
                       </button>
@@ -619,7 +619,7 @@ export function BrowseExercisesView({
                         setQuery('');
                         setViewMode('selected');
                       }}
-                      className="min-h-[36px] inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
+                      className="min-h-10 inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
                     >
                       {selectedList.length === 0
                         ? 'Rest day'
@@ -719,7 +719,7 @@ export function BrowseExercisesView({
                   key={item.name}
                   type="button"
                   onClick={() => handleRemoveChip(item.name)}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface px-3 py-1.5 font-label text-xs font-semibold shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                  className="min-h-10 inline-flex items-center gap-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface px-3 py-1.5 font-label text-xs font-semibold shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                 >
                   <span>{item.shortName}</span>
                   <X className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />

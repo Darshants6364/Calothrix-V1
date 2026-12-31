@@ -69,6 +69,15 @@ export function CoachPublicProfileView({
   });
 
   useEffect(() => {
+    if (chatOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onBack();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [chatOpen, onBack]);
+
+  useEffect(() => {
     setAvatarFailed(false);
   }, [profile.avatarUrl]);
 

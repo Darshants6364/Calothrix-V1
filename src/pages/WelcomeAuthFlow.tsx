@@ -322,7 +322,7 @@ export function WelcomeAuthFlow() {
                   }}
                   placeholder="Email address"
                   aria-label="Email address"
-                  className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
+                  className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
                 />
               </label>
 
@@ -338,7 +338,7 @@ export function WelcomeAuthFlow() {
                   }}
                   placeholder="Password"
                   aria-label="Password"
-                  className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
+                  className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
                 />
                 <button
                   type="button"

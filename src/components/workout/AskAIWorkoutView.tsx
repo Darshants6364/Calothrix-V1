@@ -1804,7 +1804,7 @@ export function AskAIWorkoutView({
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder={inputPlaceholder}
-                className="flex-1 min-w-0 border-0 bg-transparent p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-0"
+                className="flex-1 min-w-0 border-0 bg-transparent p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-0"
               />
               <button
                 type="submit"

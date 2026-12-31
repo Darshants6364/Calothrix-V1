@@ -332,7 +332,7 @@ export function CoachPlansTabView({
               onChange={(e) => setPlanSearch(e.target.value)}
               placeholder={isWorkouts ? 'Search workout splits or equipment...' : 'Search meal plans...'}
               aria-label="Search plans"
-              className={`w-full min-h-11 pl-10 ${planSearch ? 'pr-10' : 'pr-4'} rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-body text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none`}
+              className={`w-full min-h-11 pl-10 ${planSearch ? 'pr-10' : 'pr-4'} rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none`}
             />
             {planSearch && (
               <button
@@ -461,7 +461,7 @@ export function CoachPlansTabView({
               onChange={(e) => setRecipeSearch(e.target.value)}
               placeholder="Search recipes or ingredients..."
               aria-label="Search coach recipes"
-              className={`w-full min-h-11 pl-10 ${recipeSearch ? 'pr-10' : 'pr-4'} rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-body text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none`}
+              className={`w-full min-h-11 pl-10 ${recipeSearch ? 'pr-10' : 'pr-4'} rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none`}
             />
             {recipeSearch && (
               <button

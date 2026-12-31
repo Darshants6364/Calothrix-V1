@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import {
+  getBarcodeLookupCandidates,
+  parseOpenFoodFactsProduct,
+} from '../src/utils/openFoodFacts.ts';
 
 const ROOT = process.cwd();
 
@@ -71,6 +75,7 @@ import {
 
 test('Outdoor Activity tracker (Walking/Jogging/Running), Google Maps GPS, Timeline, and Share flow are Play Store & App Store ready', () => {
   const outdoorCode = readProjectFile('src/pages/OutdoorActivityPage.tsx');
+  const outdoorMetricsCode = readProjectFile('src/utils/outdoorMetrics.ts');
   const liveMapCode = readProjectFile('src/components/outdoor/OutdoorLiveMap.tsx');
   const historyCode = readProjectFile('src/pages/OutdoorHistoryPage.tsx');
   const shareOutdoorCode = readProjectFile('src/components/outdoor/ShareOutdoorModal.tsx');
@@ -84,17 +89,20 @@ test('Outdoor Activity tracker (Walking/Jogging/Running), Google Maps GPS, Timel
   assert.match(todayCode, /navigateTo\('outdoor'/);
   assert.match(workoutCode, /HIIT Conditioning/);
   assert.match(workoutCode, /setWorkoutSubView\('hiit'\)/);
-  assert.match(outdoorCode, /Walking/);
-  assert.match(outdoorCode, /Jogging/);
-  assert.match(outdoorCode, /Running/);
+  assert.match(outdoorMetricsCode, /Walking/);
+  assert.match(outdoorMetricsCode, /Jogging/);
+  assert.match(outdoorMetricsCode, /Running/);
+  assert.match(outdoorMetricsCode, /Cycling/);
   assert.ok(!outdoorCode.includes('GPS Ready'), 'GPS Ready header badge must be removed');
   assert.match(outdoorCode, /navigateTo\('outdoor-history'\)/);
   assert.match(outdoorCode, /safeOutdoorReturnPage/);
-  assert.match(outdoorCode, /h-\[320px\]/);
+  assert.match(outdoorCode, /h-\[100dvh\]/);
+  assert.match(outdoorCode, /<OutdoorLiveMap/);
   assert.match(liveMapCode, /@vis\.gl\/react-google-maps/);
   assert.match(liveMapCode, /gmp_mcp_codeassist_v1_aistudio/);
-  assert.match(liveMapCode, /renderingType="RASTER"/);
-  assert.match(liveMapCode, /zoomControl/);
+  assert.match(liveMapCode, /ColorScheme\.DARK/);
+  assert.match(liveMapCode, /disableDefaultUI/);
+  assert.match(liveMapCode, /LiveGoogleMapControls/);
   assert.match(liveMapCode, /absolute inset-0/);
   assert.match(liveMapCode, /gmp-quota-exceeded/);
   assert.match(historyCode, /Activity Timeline/);
@@ -447,4 +455,193 @@ test('Food Search Messages Inbox, unlimited multi-coach inquiries, and app-open 
     assert.ok(!code.includes('100vh') && !code.includes('h-screen'));
   }
 });
+
+test('Open Food Facts parser handles partial _serving macros, energy-kj conversion, zero-calorie drinks, and UPC/EAN retry candidates', () => {
+  // Partial _serving: only energy-kcal_serving present, macros only in _100g
+  const partialProduct = parseOpenFoodFactsProduct(
+    {
+      product_name_en: 'Protein Yogurt Cup',
+      brands: 'Fage, Dairy',
+      serving_size: '170 g',
+      serving_quantity: 170,
+      nutriments: {
+        'energy-kcal_serving': 110,
+        proteins_100g: 10,
+        carbohydrates_100g: 4,
+        fat_100g: 0,
+        fiber_100g: 0,
+      },
+      image_front_small_url: 'https://images.openfoodfacts.org/example.jpg',
+    },
+    '0123456789012'
+  );
+  assert.ok(partialProduct);
+  assert.equal(partialProduct.meal.kcal, 110);
+  assert.equal(partialProduct.meal.protein, 17);
+  assert.equal(partialProduct.meal.carbs, 7);
+  assert.equal(partialProduct.meal.fat, 0);
+  assert.equal(partialProduct.productImageUrl, 'https://images.openfoodfacts.org/example.jpg');
+
+  // Energy-kJ fallback conversion + serving_size text quantity fallback
+  const kjProduct = parseOpenFoodFactsProduct(
+    {
+      product_name: 'Sparkling Oat Bar',
+      serving_size: '1 bar (50 g)',
+      nutriments: {
+        'energy-kj_100g': 1674, // ~400 kcal / 100g -> ~200 kcal per 50g bar
+        proteins_100g: 20,
+        carbohydrates_100g: 40,
+        fat_100g: 12,
+      },
+    },
+    '3017620422003'
+  );
+  assert.ok(kjProduct);
+  assert.equal(kjProduct.meal.kcal, 200);
+  assert.equal(kjProduct.meal.protein, 10);
+  assert.equal(kjProduct.meal.carbs, 20);
+  assert.equal(kjProduct.meal.fat, 6);
+
+  // Zero-calorie beverage must be accepted when explicit 0s exist
+  const zeroCalDrink = parseOpenFoodFactsProduct(
+    {
+      product_name: 'Diet Cola Zero Sugar',
+      brands: 'Cola Co',
+      serving_size: '355 ml',
+      nutriments: {
+        'energy-kcal_100g': 0,
+        proteins_100g: 0,
+        carbohydrates_100g: 0,
+        fat_100g: 0,
+      },
+    },
+    '049000042566'
+  );
+  assert.ok(zeroCalDrink);
+  assert.equal(zeroCalDrink.meal.kcal, 0);
+
+  // Truly missing nutrition table must return null
+  const missingNutriments = parseOpenFoodFactsProduct(
+    { product_name: 'Unknown Mystery Jar' },
+    '12345678'
+  );
+  assert.equal(missingNutriments, null);
+
+  // UPC-A 12-digit <-> EAN-13 0-prefixed candidates
+  assert.deepEqual(getBarcodeLookupCandidates('049000042566'), ['049000042566', '0049000042566']);
+  assert.deepEqual(getBarcodeLookupCandidates('0049000042566'), ['0049000042566', '049000042566']);
+  assert.deepEqual(getBarcodeLookupCandidates('3017620422003'), ['3017620422003']);
+  assert.deepEqual(getBarcodeLookupCandidates('123'), []);
+});
+
+test('Scanner modal, food detail servings, custom food validation, and audio endpoints satisfy iOS/Android compatibility', () => {
+  const scannerCode = readProjectFile('src/components/food-library/MealScannerModal.tsx');
+  const foodDetailCode = readProjectFile('src/components/food-library/FoodDetailView.tsx');
+  const foodModalsCode = readProjectFile('src/components/food-library/FoodModals.tsx');
+  const serverCode = readProjectFile('server.ts');
+
+  // Universal ZXing fallback + high-res barcode/label capture + product photo preference + torch gating
+  assert.match(scannerCode, /BrowserMultiFormatReader/);
+  assert.match(scannerCode, /decodeBarcodeFromCanvas/);
+  assert.match(scannerCode, /opts\.scanMode === 'food' \? 820 : 1280/);
+  assert.match(scannerCode, /payload\.productImageUrl \|\| savedThumb/);
+  assert.match(scannerCode, /torchSupported/);
+  assert.match(scannerCode, /disabled=\{!cameraActive \|\| !torchSupported\}/);
+  assert.match(scannerCode, /text-base sm:text-sm/);
+
+  // Serving parser handles ml and decimals
+  assert.match(foodDetailCode, /\^?\(\\d\+\(\?:\\\.\\d\+\)\?\)\\s\*\(g\|ml\)/);
+
+  // Custom food creation allows 0 kcal and rounds instead of parseInt truncation
+  assert.ok(!foodModalsCode.includes('if (kcalVal <= 0)'));
+  assert.match(foodModalsCode, /parsedKcal < 0/);
+
+  // Server imports openFoodFacts helper and handles mobile audio MIME formats
+  assert.match(serverCode, /fetchOpenFoodFactsProductFromApi/);
+  assert.match(serverCode, /'audio\/x-aac': 'aac'/);
+  assert.match(serverCode, /'video\/mp4': 'mp4'/);
+  assert.match(serverCode, /'audio\/opus': 'ogg'/);
+});
+
+test('All interactive form inputs use >=16px mobile font size, safe modals, reusable audio, and camera cleanup', () => {
+  const coachCertCode = readProjectFile('src/components/coach/CoachProfileSubViews.tsx');
+  const hiitCode = readProjectFile('src/components/workout/HIITWorkoutView.tsx');
+  const scannerCode = readProjectFile('src/components/food-library/MealScannerModal.tsx');
+  const appCode = readProjectFile('src/App.tsx');
+
+  // Android WebChromeClient PDF accept compatibility
+  assert.match(coachCertCode, /accept="application\/pdf,\.pdf,image\/\*"/);
+
+  // Reusable audio context unlocked in user gesture handlers
+  assert.match(hiitCode, /audioCtxRef/);
+  assert.doesNotMatch(hiitCode, /new \(window\.AudioContext/);
+
+  // Camera stream element cleanup and muted/playsInline mobile requirements
+  assert.match(scannerCode, /srcObject\s*=\s*null/);
+  assert.match(scannerCode, /<video[\s\S]*playsInline[\s\S]*muted/);
+
+  // Native external link opener used for legal/external URLs
+  assert.match(appCode, /openExternalUrlOnNative/);
+
+  // Every visible <input>, <select>, and <textarea> in src/ avoids <16px font on mobile
+  const srcFiles: string[] = [];
+  const collectTsx = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) collectTsx(full);
+      else if (/\.(tsx?|jsx?)$/.test(entry.name)) srcFiles.push(full);
+    }
+  };
+  collectTsx(path.join(process.cwd(), 'src'));
+
+  const sub16Violations: string[] = [];
+  const dialogMissingBack: string[] = [];
+
+  for (const absPath of srcFiles) {
+    const content = fs.readFileSync(absPath, 'utf8');
+    const rel = path.relative(process.cwd(), absPath);
+    const lines = content.split('\n');
+
+    if (/role=["']dialog["']/.test(content)) {
+      if (!/useAndroidBackHandler|onBack|onClose|Escape/.test(content)) {
+        dialogMissingBack.push(rel);
+      }
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      if (/<(input|select|textarea)\b/.test(lines[i])) {
+        let chunk = '';
+        let j = i;
+        while (j < lines.length && j < i + 25) {
+          chunk += ' ' + lines[j].trim();
+          if (/\/>|>/.test(lines[j]) && !/=>/.test(lines[j].replace(/<[^>]+>/g, ''))) {
+            if (chunk.includes('/>') || /<(select|textarea)\b[^>]*>/.test(chunk)) break;
+          }
+          j++;
+        }
+        if (/type=["'](hidden|checkbox|radio|file|range)["']/.test(chunk)) continue;
+        if (/\bhidden\b|\bsr-only\b/.test(chunk)) continue;
+        const cm = chunk.match(/className=(?:`([^`]+)`|"([^"]+)")/);
+        if (cm) {
+          const cls = cm[1] || cm[2] || '';
+          const tokens = cls.split(/\s+/);
+          const mobileSmall = tokens.some(
+            (t) => /^text-(xs|sm|\[\d+px\])$/.test(t) && (!t.startsWith('text-[') || parseInt(t.slice(6), 10) < 16)
+          );
+          const hasBase16 = tokens.some(
+            (t) => /^text-(base|lg|xl|2xl|3xl|\[\d+px\])$/.test(t) && (!t.startsWith('text-[') || parseInt(t.slice(6), 10) >= 16)
+          );
+          if (mobileSmall && !hasBase16) {
+            sub16Violations.push(`${rel}:${i + 1}`);
+          }
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(sub16Violations, []);
+  assert.deepEqual(dialogMissingBack, []);
+});
+
+
 

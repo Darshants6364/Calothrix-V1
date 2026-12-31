@@ -476,7 +476,7 @@ export function CreateMealView({
                 }
                 autoFocus
                 placeholder="Write preparation or assembly steps for this meal…"
-                className="w-full rounded-xl bg-surface-container-low border border-outline-variant p-3 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary resize-none"
+                className="w-full rounded-xl bg-surface-container-low border border-outline-variant p-3 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary resize-none"
               />
             </div>
           ) : (

@@ -17,6 +17,7 @@ import { TrainerInviteApprovalModal } from './components/trainer/TrainerInviteAp
 import { TrainerSharingConsentModal } from './components/trainer/TrainerSharingConsentModal';
 import { CalothrixProvider, useCalothrix } from './context/CalothrixContext';
 import { markBootSplashShown, wasBootSplashShown } from './utils/authArchitecture';
+import { openExternalUrlOnNative } from './utils/openExternalUrl';
 import { ActivityPage } from './pages/ActivityPage';
 import { AddFoodPage } from './pages/AddFoodPage';
 import { CoachDashboardPage } from './pages/CoachDashboardPage';
@@ -102,13 +103,19 @@ function AppShell() {
   const splashOverlay = (
     <>
       {mapsQuotaExceeded && (
-        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
           <span>
             Google Maps Platform quota reached. If you are the app owner, visit{' '}
             <a
               href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
               target="_blank"
               rel="noopener noreferrer"
+              onClick={(e) =>
+                openExternalUrlOnNative(
+                  e,
+                  'https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors'
+                )
+              }
               className="underline font-semibold text-amber-950 hover:text-amber-800"
             >
               maps developer site

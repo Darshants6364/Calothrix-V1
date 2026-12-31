@@ -235,7 +235,7 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
                             showToast(`Profile visibility: ${option}`);
                           }
                         }}
-                        className={`min-h-[38px] px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap transition-all duration-100 ${
+                        className={`min-h-10 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap transition-all duration-100 ${
                           active
                             ? 'bg-primary text-on-primary shadow-xs'
                             : 'text-on-surface-variant hover:text-on-surface'
@@ -273,7 +273,7 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
               type="button"
               aria-expanded={accountOptionsOpen}
               onClick={() => setAccountOptionsOpen((prev) => !prev)}
-              className="font-label text-[11px] font-medium text-on-surface-variant/75 hover:text-on-surface-variant py-1 px-2 transition-colors"
+              className="min-h-10 font-label text-[11px] font-medium text-on-surface-variant/75 hover:text-on-surface-variant py-2 px-3 transition-colors inline-flex items-center justify-center"
             >
               Manage account
             </button>
@@ -284,7 +284,7 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
                   setDeleteError(null);
                   setDeleteModalOpen(true);
                 }}
-                className="font-label text-xs font-medium text-on-surface-variant hover:text-brand-coral py-1.5 px-3 transition-colors"
+                className="min-h-10 font-label text-xs font-medium text-on-surface-variant hover:text-brand-coral py-2 px-3 transition-colors inline-flex items-center justify-center"
               >
                 Request account deletion
               </button>

@@ -199,7 +199,7 @@ export function OutdoorHistoryPage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setFilter(id)}
-                  className={`min-h-[38px] py-1.5 px-1.5 rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`min-h-10 py-1.5 px-1.5 rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
                     active ? 'bg-white text-[#121316]' : 'text-[#A1A6B0] hover:text-white'
                   }`}
                 >

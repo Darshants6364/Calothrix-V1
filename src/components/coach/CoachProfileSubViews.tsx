@@ -362,7 +362,7 @@ export function CoachPersonalDetailsView({
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-base sm:text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
               />
             </div>
 
@@ -379,7 +379,7 @@ export function CoachPersonalDetailsView({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Strength & Nutrition Coach"
-                className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-base sm:text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
               />
             </div>
 
@@ -397,7 +397,7 @@ export function CoachPersonalDetailsView({
                   value={experience}
                   onChange={(e) => setExperience(e.target.value)}
                   placeholder="e.g., 4 years"
-                  className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-base sm:text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-0">
@@ -413,7 +413,7 @@ export function CoachPersonalDetailsView({
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="City, Country"
-                  className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-base sm:text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
             </div>
@@ -431,7 +431,7 @@ export function CoachPersonalDetailsView({
                 value={email || ''}
                 readOnly
                 placeholder="—"
-                className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low/70 border border-outline-variant/70 text-on-surface-variant font-body text-[14px] outline-none cursor-default"
+                className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low/70 border border-outline-variant/70 text-on-surface-variant font-body text-base sm:text-[14px] outline-none cursor-default"
               />
             </div>
 
@@ -448,7 +448,7 @@ export function CoachPersonalDetailsView({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Phone number"
-                className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-base sm:text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
               />
             </div>
           </section>
@@ -470,7 +470,7 @@ export function CoachPersonalDetailsView({
             type="button"
             aria-expanded={accountOptionsOpen}
             onClick={() => setAccountOptionsOpen((prev) => !prev)}
-            className="font-label text-[11px] font-medium text-on-surface-variant/75 hover:text-on-surface-variant py-1 px-2 transition-colors"
+            className="min-h-10 inline-flex items-center font-label text-[11px] font-medium text-on-surface-variant/75 hover:text-on-surface-variant py-1 px-3 transition-colors"
           >
             Manage account
           </button>
@@ -481,7 +481,7 @@ export function CoachPersonalDetailsView({
                 setDeleteError(null);
                 setDeleteModalOpen(true);
               }}
-              className="font-label text-xs font-medium text-on-surface-variant hover:text-brand-coral py-1.5 px-3 transition-colors"
+              className="min-h-10 inline-flex items-center font-label text-xs font-medium text-on-surface-variant hover:text-brand-coral py-1.5 px-3 transition-colors"
             >
               Close and delete account
             </button>
@@ -1014,7 +1014,7 @@ export function CoachCertificationsView({
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g., CSCS Strength & Conditioning"
-                  className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-base sm:text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                 />
               </div>
 
@@ -1032,7 +1032,7 @@ export function CoachCertificationsView({
                     value={newIssuer}
                     onChange={(e) => setNewIssuer(e.target.value)}
                     placeholder="e.g., NSCA"
-                    className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-base sm:text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                   />
                 </div>
                 <div className="flex flex-col gap-1 min-w-0">
@@ -1048,7 +1048,7 @@ export function CoachCertificationsView({
                     value={newId}
                     onChange={(e) => setNewId(e.target.value)}
                     placeholder="e.g., NSCA-9921"
-                    className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-base sm:text-[14px] focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
                   />
                 </div>
               </div>
@@ -1066,7 +1066,7 @@ export function CoachCertificationsView({
                 </span>
                 <input
                   type="file"
-                  accept=".pdf,image/*"
+                  accept="application/pdf,.pdf,image/*"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     e.target.value = '';
@@ -1232,7 +1232,7 @@ export function CoachSpecialtiesView({
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Share your coaching style, experience, and who you help..."
-              className="w-full p-3 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-[14px] leading-5 focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none transition-colors"
+              className="w-full p-3 rounded-[14px] bg-surface-container-low border border-outline-variant text-on-surface font-body text-base sm:text-[14px] leading-5 focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none transition-colors"
             />
           </section>
         </div>

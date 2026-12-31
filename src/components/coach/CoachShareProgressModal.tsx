@@ -1493,7 +1493,7 @@ export function CoachShareProgressModal({
                 aria-selected={slideIdx === idx}
                 aria-label={`Layout ${idx + 1}`}
                 onClick={() => setSlideIdx(idx)}
-                className="min-w-[36px] min-h-[44px] p-2 inline-flex items-center justify-center"
+                className="min-w-[40px] min-h-[44px] p-2 inline-flex items-center justify-center"
               >
                 <span
                   className={`block h-1.5 rounded-full transition-all ${
@@ -1578,7 +1578,7 @@ export function CoachShareProgressModal({
           aria-modal="true"
           aria-label="Save progress image preview"
           onClick={() => setPreviewUrl(null)}
-          className="fixed inset-0 z-60 bg-on-surface/75 backdrop-blur-xs flex items-center justify-center p-4 sm:p-5"
+          className="fixed inset-0 z-60 bg-on-surface/75 backdrop-blur-xs flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-5"
         >
           <div
             onClick={(e) => e.stopPropagation()}

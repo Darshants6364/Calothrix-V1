@@ -230,7 +230,7 @@ export function CreateRecipeModal({
                 setError('');
               }}
               placeholder="e.g. Homemade paneer tikka bowl"
-              className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
+              className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -244,7 +244,7 @@ export function CreateRecipeModal({
                   type="button"
                   onClick={() => setServings((s) => Math.max(1, s - 1))}
                   aria-label="Decrease servings"
-                  className="w-9 h-9 rounded-lg bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container"
+                  className="w-10 h-10 rounded-lg bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container"
                 >
                   <Minus className="w-4 h-4" />
                 </button>
@@ -255,7 +255,7 @@ export function CreateRecipeModal({
                   type="button"
                   onClick={() => setServings((s) => Math.min(20, s + 1))}
                   aria-label="Increase servings"
-                  className="w-9 h-9 rounded-lg bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container"
+                  className="w-10 h-10 rounded-lg bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -274,7 +274,7 @@ export function CreateRecipeModal({
                 value={prepMinutes}
                 onChange={(e) => setPrepMinutes(e.target.value)}
                 placeholder="15"
-                className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface focus:outline-none focus:border-primary"
+                className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
               />
             </div>
           </div>
@@ -345,14 +345,14 @@ export function CreateRecipeModal({
                     value={ingName}
                     onChange={(e) => setIngName(e.target.value)}
                     placeholder="Ingredient name"
-                    className="h-10 px-3 rounded-xl bg-surface border border-outline-variant font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+                    className="h-10 px-3 rounded-xl bg-surface border border-outline-variant font-body text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
                   />
                   <input
                     type="text"
                     value={ingAmount}
                     onChange={(e) => setIngAmount(e.target.value)}
                     placeholder="Amount (e.g. 150 g)"
-                    className="h-10 px-3 rounded-xl bg-surface border border-outline-variant font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+                    className="h-10 px-3 rounded-xl bg-surface border border-outline-variant font-body text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
                   />
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -363,7 +363,7 @@ export function CreateRecipeModal({
                     value={ingKcal}
                     onChange={(e) => setIngKcal(e.target.value)}
                     placeholder="kcal *"
-                    className="h-10 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-xs text-on-surface focus:outline-none focus:border-primary"
+                    className="h-10 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
                   />
                   <input
                     type="number"
@@ -372,7 +372,7 @@ export function CreateRecipeModal({
                     value={ingP}
                     onChange={(e) => setIngP(e.target.value)}
                     placeholder="P (g)"
-                    className="h-10 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-xs text-on-surface focus:outline-none focus:border-primary"
+                    className="h-10 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
                   />
                   <input
                     type="number"
@@ -381,7 +381,7 @@ export function CreateRecipeModal({
                     value={ingC}
                     onChange={(e) => setIngC(e.target.value)}
                     placeholder="C (g)"
-                    className="h-10 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-xs text-on-surface focus:outline-none focus:border-primary"
+                    className="h-10 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
                   />
                   <input
                     type="number"
@@ -390,7 +390,7 @@ export function CreateRecipeModal({
                     value={ingF}
                     onChange={(e) => setIngF(e.target.value)}
                     placeholder="F (g)"
-                    className="h-10 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-xs text-on-surface focus:outline-none focus:border-primary"
+                    className="h-10 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
                   />
                 </div>
                 <button
@@ -410,7 +410,7 @@ export function CreateRecipeModal({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search ingredients…"
-                className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+                className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
               />
             </div>
 
@@ -458,7 +458,7 @@ export function CreateRecipeModal({
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="Short steps or cooking reminders…"
-              className="p-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary resize-none"
+              className="p-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary resize-none"
             />
           </div>
 
@@ -583,7 +583,7 @@ export function DiscoverRecipesModal({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search recipes or ingredients…"
-              className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
             />
           </div>
 
@@ -897,7 +897,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
                     setError('');
                   }}
                   placeholder="https://example.com/recipes/paneer-bowl"
-                  className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
+                  className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -914,7 +914,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
                     setError('');
                   }}
                   placeholder={'200g paneer\n2 cups cooked basmati rice\n100g baby spinach\n1 tbsp olive oil'}
-                  className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary resize-none"
+                  className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary resize-none"
                 />
               </div>
 
@@ -927,7 +927,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
                     type="button"
                     onClick={() => setServings((s) => Math.max(1, s - 1))}
                     aria-label="Decrease servings"
-                    className="w-9 h-9 rounded-lg bg-surface border border-outline-variant flex items-center justify-center"
+                    className="w-10 h-10 rounded-lg bg-surface border border-outline-variant flex items-center justify-center"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
@@ -936,7 +936,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
                     type="button"
                     onClick={() => setServings((s) => Math.min(20, s + 1))}
                     aria-label="Increase servings"
-                    className="w-9 h-9 rounded-lg bg-surface border border-outline-variant flex items-center justify-center"
+                    className="w-10 h-10 rounded-lg bg-surface border border-outline-variant flex items-center justify-center"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -954,7 +954,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
                   type="text"
                   value={parsedTitle}
                   onChange={(e) => setParsedTitle(e.target.value)}
-                  className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+                  className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
                 />
               </div>
 

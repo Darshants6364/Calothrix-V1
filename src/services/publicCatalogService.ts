@@ -654,6 +654,7 @@ export async function sendCoachingInquiryMessage(params: {
   let updated: PublicCoachingInquiry;
   if (existingIdx >= 0) {
     const existing = localAll[existingIdx];
+    const isReopeningClosedLocal = params.senderRole === 'user' && existing.status === 'closed';
     updated = {
       ...existing,
       coachName: params.coachName || existing.coachName,
@@ -661,6 +662,9 @@ export async function sendCoachingInquiryMessage(params: {
       recipeId: existing.recipeId ?? params.recipeId,
       recipeName: existing.recipeName ?? params.recipeName,
       goalSummary: params.goalSummary ?? existing.goalSummary,
+      status: isReopeningClosedLocal ? 'open' : existing.status,
+      source: isReopeningClosedLocal ? 'inquiry' : existing.source,
+      clientRemovedAt: isReopeningClosedLocal ? undefined : existing.clientRemovedAt,
       updatedAtISO: nowISO,
       messages: [...existing.messages, newMsg],
     };
@@ -693,7 +697,7 @@ export async function sendCoachingInquiryMessage(params: {
     const rollbackLocal = () => writeJson(PUBLIC_INQUIRIES_KEY, previousLocalAll);
     const { data: existingRow, error: lookupErr } = await supabase
       .from('calothrix_coaching_inquiries')
-      .select('id, status, messages, recipe_id, recipe_name, goal_summary')
+      .select('id, status, source, messages, recipe_id, recipe_name, goal_summary')
       .eq('coach_id', updated.coachId)
       .eq('user_id', updated.userId)
       .maybeSingle();
@@ -743,8 +747,9 @@ export async function sendCoachingInquiryMessage(params: {
         messages: mergedMessages,
         updated_at: updated.updatedAtISO,
       };
-      if (isReopeningClosedInquiry && (params.recipeId || params.recipeName)) {
+      if (isReopeningClosedInquiry) {
         updatePayload.source = 'inquiry';
+        updatePayload.client_removed_at = null;
       }
 
       const { error: updateErr } = await supabase
@@ -764,6 +769,12 @@ export async function sendCoachingInquiryMessage(params: {
         ...updated,
         id: String(existingRow.id),
         status: mergedStatus,
+        source: isReopeningClosedInquiry
+          ? 'inquiry'
+          : existingRow.source === 'invite_code'
+          ? 'invite_code'
+          : updated.source,
+        clientRemovedAt: isReopeningClosedInquiry ? undefined : updated.clientRemovedAt,
         messages: mergedMessages,
       };
       const refreshLocal = readJson<PublicCoachingInquiry[]>(PUBLIC_INQUIRIES_KEY, []);

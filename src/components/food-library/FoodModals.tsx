@@ -54,22 +54,29 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
 
   if (!open) return null;
 
-  const pVal = parseInt(protein, 10) || 0;
-  const cVal = parseInt(carbs, 10) || 0;
-  const fVal = parseInt(fat, 10) || 0;
+  const parseRounded = (raw: string) => {
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n) : 0;
+  };
+
+  const pVal = parseRounded(protein);
+  const cVal = parseRounded(carbs);
+  const fVal = parseRounded(fat);
   const estimatedKcal = pVal * 4 + cVal * 4 + fVal * 9;
 
   const handleSubmit = (alsoLog: boolean) => {
     const cleanName = name.trim();
-    const kcalVal = parseInt(kcal, 10) || 0;
+    const kcalTrimmed = kcal.trim();
+    const parsedKcal = kcalTrimmed === '' ? NaN : Number(kcalTrimmed);
     if (!cleanName) {
       setError('Enter a food name.');
       return;
     }
-    if (kcalVal <= 0) {
-      setError('Enter calories (kcal) greater than 0.');
+    if (!Number.isFinite(parsedKcal) || parsedKcal < 0) {
+      setError('Enter valid calories (0 or more).');
       return;
     }
+    const kcalVal = Math.round(parsedKcal);
 
     const qtyClean = servingQty.trim() || '1';
     const servingStr = `${qtyClean} ${servingUnit}`;
@@ -83,7 +90,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
         protein: pVal,
         carbs: cVal,
         fat: fVal,
-        fibre: parseInt(fibre, 10) || 0,
+        fibre: parseRounded(fibre),
       },
       alsoLog
     );
@@ -134,7 +141,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
                 setError('');
               }}
               placeholder="e.g. Homemade masala oats"
-              className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
+              className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -149,7 +156,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
                 placeholder="e.g. Homemade"
-                className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
+                className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -164,13 +171,13 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
                   inputMode="decimal"
                   value={servingQty}
                   onChange={(e) => setServingQty(e.target.value)}
-                  className="w-16 h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface text-center focus:outline-none focus:border-primary"
+                  className="w-16 h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface text-center focus:outline-none focus:border-primary"
                 />
                 <select
                   aria-label="Serving unit"
                   value={servingUnit}
                   onChange={(e) => setServingUnit(e.target.value as (typeof SERVING_UNITS)[number])}
-                  className="flex-1 h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-sm text-on-surface focus:outline-none focus:border-primary"
+                  className="flex-1 h-11 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
                 >
                   {SERVING_UNITS.map((u) => (
                     <option key={u} value={u}>
@@ -204,7 +211,8 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
             <input
               id="food-kcal-input"
               type="number"
-              inputMode="numeric"
+              inputMode="decimal"
+              step="any"
               min="0"
               value={kcal}
               onChange={(e) => {
@@ -212,7 +220,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
                 setError('');
               }}
               placeholder="e.g. 240"
-              className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm font-semibold text-on-surface placeholder:font-body placeholder:font-normal placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
+              className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm font-semibold text-on-surface placeholder:font-body placeholder:font-normal placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -224,12 +232,13 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
               <input
                 id="food-protein-input"
                 type="number"
-                inputMode="numeric"
+                inputMode="decimal"
+                step="any"
                 min="0"
                 value={protein}
                 onChange={(e) => setProtein(e.target.value)}
                 placeholder="0"
-                className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface focus:outline-none focus:border-primary"
+                className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -239,12 +248,13 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
               <input
                 id="food-carbs-input"
                 type="number"
-                inputMode="numeric"
+                inputMode="decimal"
+                step="any"
                 min="0"
                 value={carbs}
                 onChange={(e) => setCarbs(e.target.value)}
                 placeholder="0"
-                className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface focus:outline-none focus:border-primary"
+                className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -254,12 +264,13 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
               <input
                 id="food-fat-input"
                 type="number"
-                inputMode="numeric"
+                inputMode="decimal"
+                step="any"
                 min="0"
                 value={fat}
                 onChange={(e) => setFat(e.target.value)}
                 placeholder="0"
-                className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface focus:outline-none focus:border-primary"
+                className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -269,12 +280,13 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
               <input
                 id="food-fibre-input"
                 type="number"
-                inputMode="numeric"
+                inputMode="decimal"
+                step="any"
                 min="0"
                 value={fibre}
                 onChange={(e) => setFibre(e.target.value)}
                 placeholder="0"
-                className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface focus:outline-none focus:border-primary"
+                className="h-11 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
               />
             </div>
           </div>

@@ -768,7 +768,7 @@ export function ShareOutdoorModal({
                   onClick={() => setSlideIdx(s.id)}
                   aria-label={s.label}
                   aria-current={active ? 'true' : undefined}
-                  className="min-w-[32px] min-h-[36px] flex items-center justify-center rounded-full"
+                  className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-full"
                 >
                   <span
                     className={`h-1.5 rounded-full transition-all duration-150 ${

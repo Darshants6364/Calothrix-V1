@@ -249,7 +249,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                     onChange={(e) => setTargetWeightInput(e.target.value)}
                     placeholder={`Enter ${editingUnit}`}
                     aria-label="Target weight"
-                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
@@ -270,7 +270,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                     onChange={(e) => setCurrentWeightInput(e.target.value)}
                     placeholder={`Enter ${editingUnit}`}
                     aria-label="Current weight"
-                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
@@ -298,7 +298,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                       value={goalTypeInput}
                       onChange={(e) => setGoalTypeInput(e.target.value as WeightGoalType)}
                       aria-label="Goal type"
-                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Lose weight">Lose weight</option>
                       <option value="Maintain weight">Maintain weight</option>
@@ -326,7 +326,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                       value={paceInput}
                       onChange={(e) => setPaceInput(e.target.value as WeeklyPace)}
                       aria-label="Weekly pace"
-                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="0.25 kg / week">
                         {editingUnit === 'lb' ? '0.6 lb / week' : '0.25 kg / week'}
@@ -370,7 +370,7 @@ export function TargetWeightView({ onBack }: TargetWeightViewProps) {
                       value={unitInput}
                       onChange={(e) => handleUnitChange(e.target.value as WeightUnitLabel)}
                       aria-label="Preferred unit"
-                      className="w-full min-h-[40px] appearance-none truncate font-title text-[14px] sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Kilograms (kg)">Kilograms (kg)</option>
                       <option value="Pounds (lb)">Pounds (lb)</option>

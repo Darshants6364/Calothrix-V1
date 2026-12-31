@@ -293,9 +293,17 @@ export function CoachCreateRecipeView({
       mediaStreamRef.current = stream;
 
       const supportedMime =
-        ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((m) =>
-          MediaRecorder.isTypeSupported(m)
-        ) || '';
+        typeof MediaRecorder.isTypeSupported === 'function'
+          ? [
+              'audio/webm;codecs=opus',
+              'audio/webm',
+              'audio/mp4;codecs=mp4a.40.2',
+              'audio/mp4',
+              'audio/aac',
+              'audio/ogg;codecs=opus',
+              'audio/ogg',
+            ].find((m) => MediaRecorder.isTypeSupported(m)) || ''
+          : '';
 
       const recorder = supportedMime
         ? new MediaRecorder(stream, { mimeType: supportedMime })
@@ -645,7 +653,7 @@ export function CoachCreateRecipeView({
                   onChange={(e) => setAiPrompt(e.target.value)}
                   placeholder="e.g., 450 kcal paneer wrap or protein overnight oats"
                   aria-label="Recipe prompt"
-                  className="w-full min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface placeholder:text-on-surface-variant/65 font-body text-sm focus:bg-surface focus:border-primary outline-none"
+                  className="w-full min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface placeholder:text-on-surface-variant/65 font-body text-base sm:text-sm focus:bg-surface focus:border-primary outline-none"
                 />
 
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -778,7 +786,7 @@ export function CoachCreateRecipeView({
                               setPhotoUrlDraft('');
                               setImgError(false);
                             }}
-                            className="min-h-8 px-2 -mr-2 rounded-lg font-label text-[11px] font-semibold text-brand-coral hover:underline"
+                            className="min-h-10 px-2 -mr-2 rounded-lg font-label text-[11px] font-semibold text-brand-coral hover:underline"
                           >
                             Remove photo
                           </button>
@@ -821,7 +829,7 @@ export function CoachCreateRecipeView({
                           onChange={(e) => setPhotoUrlDraft(e.target.value)}
                           placeholder="Or paste image URL..."
                           aria-label="Image URL"
-                          className="flex-1 min-w-0 min-h-10 px-3 rounded-xl bg-surface border border-outline-variant text-xs text-on-surface outline-none focus:border-primary"
+                          className="flex-1 min-w-0 min-h-10 px-3 rounded-xl bg-surface border border-outline-variant text-base sm:text-xs text-on-surface outline-none focus:border-primary"
                         />
                         <button
                           type="button"
@@ -849,7 +857,7 @@ export function CoachCreateRecipeView({
                       value={youtubeUrl}
                       onChange={(e) => setYoutubeUrl(e.target.value)}
                       placeholder="https://www.youtube.com/watch?v=..."
-                      className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-xs sm:text-sm text-on-surface focus:bg-surface focus:border-primary outline-none"
+                      className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface focus:bg-surface focus:border-primary outline-none"
                     />
                     {safeYoutubePreviewUrl && (
                       <a
@@ -890,7 +898,7 @@ export function CoachCreateRecipeView({
                       if (titleError && e.target.value.trim()) setTitleError(false);
                     }}
                     placeholder="e.g., Teriyaki Chicken & Jasmine Rice"
-                    className={`w-full min-h-11 px-3.5 rounded-2xl bg-surface-container-low border text-on-surface font-body text-sm focus:bg-surface outline-none transition-colors ${
+                    className={`w-full min-h-11 px-3.5 rounded-2xl bg-surface-container-low border text-on-surface font-body text-base sm:text-sm focus:bg-surface outline-none transition-colors ${
                       titleError
                         ? 'border-brand-coral focus:border-brand-coral'
                         : 'border-outline-variant focus:border-primary'
@@ -972,7 +980,7 @@ export function CoachCreateRecipeView({
                       value={serving}
                       onChange={(e) => setServing(e.target.value)}
                       placeholder="1 bowl · 360 g"
-                      className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant text-sm text-on-surface focus:bg-surface focus:border-primary outline-none"
+                      className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface focus:bg-surface focus:border-primary outline-none"
                     />
                   </div>
                 </div>
@@ -1030,7 +1038,7 @@ export function CoachCreateRecipeView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setProtein(e.target.value)}
-                      className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
+                      className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
                   </label>
                   <label className="flex flex-col gap-1 min-w-0">
@@ -1047,7 +1055,7 @@ export function CoachCreateRecipeView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setCarbs(e.target.value)}
-                      className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
+                      className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
                   </label>
                   <label className="flex flex-col gap-1 min-w-0">
@@ -1064,7 +1072,7 @@ export function CoachCreateRecipeView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setFat(e.target.value)}
-                      className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
+                      className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
                   </label>
                   <label className="flex flex-col gap-1 min-w-0">
@@ -1080,7 +1088,7 @@ export function CoachCreateRecipeView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setFibre(e.target.value)}
-                      className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
+                      className="w-full min-h-11 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
                   </label>
                 </div>
@@ -1097,7 +1105,7 @@ export function CoachCreateRecipeView({
                         setAutoCalcKcal(true);
                       }
                     }}
-                    className="min-h-9 py-1 font-label text-xs font-semibold text-primary hover:underline"
+                    className="min-h-10 py-1 font-label text-xs font-semibold text-primary hover:underline"
                   >
                     {autoCalcKcal ? 'Edit kcal manually' : 'Auto-calculate kcal from macros'}
                   </button>
@@ -1109,7 +1117,7 @@ export function CoachCreateRecipeView({
                       aria-label="Manual calories"
                       value={manualKcal}
                       onChange={(e) => setManualKcal(e.target.value)}
-                      className="w-24 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-sm text-right text-on-surface tabular-nums focus:border-primary outline-none"
+                      className="w-24 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-right text-on-surface tabular-nums focus:border-primary outline-none"
                     />
                   )}
                 </div>
@@ -1135,7 +1143,7 @@ export function CoachCreateRecipeView({
                       <button
                         type="button"
                         onClick={() => setIngredients([])}
-                        className="min-h-9 px-2 -mr-2 rounded-lg font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
+                        className="min-h-10 px-2 -mr-2 rounded-lg font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
                       >
                         Clear
                       </button>
@@ -1184,7 +1192,7 @@ export function CoachCreateRecipeView({
                       }
                     }}
                     placeholder="Type or speak your ingredients — e.g., 180g chicken breast, 1 cup cooked jasmine rice, 1 tbsp olive oil, spinach..."
-                    className="w-full bg-transparent px-3.5 pt-3 pb-2 text-sm text-on-surface placeholder:text-on-surface-variant/60 font-body leading-relaxed resize-none outline-none"
+                    className="w-full bg-transparent px-3.5 pt-3 pb-2 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/60 font-body leading-relaxed resize-none outline-none"
                   />
                   <div className="px-2.5 pb-2.5 pt-1 flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5 min-w-0">
@@ -1288,7 +1296,7 @@ export function CoachCreateRecipeView({
                       <button
                         type="button"
                         onClick={() => setPrepSteps([])}
-                        className="min-h-9 px-2 -mr-2 rounded-lg font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
+                        className="min-h-10 px-2 -mr-2 rounded-lg font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
                       >
                         Clear
                       </button>
@@ -1342,7 +1350,7 @@ export function CoachCreateRecipeView({
                       }
                     }}
                     placeholder="Type or speak how you cooked it — e.g., marinated chicken with garlic and lemon, seared 6 min per side, served over warm rice..."
-                    className="w-full bg-transparent px-3.5 pt-3 pb-2 text-sm text-on-surface placeholder:text-on-surface-variant/60 font-body leading-relaxed resize-none outline-none"
+                    className="w-full bg-transparent px-3.5 pt-3 pb-2 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/60 font-body leading-relaxed resize-none outline-none"
                   />
                   <div className="px-2.5 pb-2.5 pt-1 flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5 min-w-0">

@@ -814,7 +814,7 @@ export function CoachCreateMealPlanView({
                   aria-label="Search coach recipes"
                   className={`w-full min-h-11 pl-10 ${
                     recipeSearch ? 'pr-10' : 'pr-4'
-                  } rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-body text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors`}
+                  } rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-body text-base sm:text-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors`}
                 />
                 {recipeSearch && (
                   <button
@@ -841,7 +841,7 @@ export function CoachCreateMealPlanView({
                     key={tab.id}
                     type="button"
                     onClick={() => setRecipeCategoryFilter(tab.id)}
-                    className={`min-h-[38px] px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                       recipeCategoryFilter === tab.id
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
@@ -1056,28 +1056,28 @@ export function CoachCreateMealPlanView({
                   onChange={(e) => setAiPrompt(e.target.value)}
                   placeholder="e.g., 1,850 kcal high-protein vegetarian, 4 meals"
                   aria-label="Meal plan prompt"
-                  className="w-full min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface placeholder:text-on-surface-variant/65 font-body text-sm focus:bg-surface focus:border-primary outline-none"
+                  className="w-full min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface placeholder:text-on-surface-variant/65 font-body text-base sm:text-sm focus:bg-surface focus:border-primary outline-none"
                 />
 
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                   <button
                     type="button"
                     onClick={() => applyAiPreset('fat-loss')}
-                    className="shrink-0 min-h-9 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
+                    className="shrink-0 min-h-10 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
                   >
                     1,850 Fat Loss
                   </button>
                   <button
                     type="button"
                     onClick={() => applyAiPreset('muscle-gain')}
-                    className="shrink-0 min-h-9 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
+                    className="shrink-0 min-h-10 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
                   >
                     2,850 Muscle Gain
                   </button>
                   <button
                     type="button"
                     onClick={() => applyAiPreset('balanced')}
-                    className="shrink-0 min-h-9 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
+                    className="shrink-0 min-h-10 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
                   >
                     2,200 Balanced
                   </button>
@@ -1121,7 +1121,7 @@ export function CoachCreateMealPlanView({
                   placeholder="e.g., High-Protein Fat Loss"
                   value={planName}
                   onChange={(e) => setPlanName(e.target.value)}
-                  className="w-full min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface font-body text-sm focus:bg-surface focus:border-primary outline-none transition-colors"
+                  className="w-full min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-on-surface font-body text-base sm:text-sm focus:bg-surface focus:border-primary outline-none transition-colors"
                 />
               </section>
 
@@ -1181,7 +1181,7 @@ export function CoachCreateMealPlanView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setProtein(e.target.value)}
-                      className="w-full min-w-0 min-h-11 px-2.5 sm:px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
+                      className="w-full min-w-0 min-h-11 px-2.5 sm:px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
                   </label>
                   <label className="flex flex-col gap-1 min-w-0">
@@ -1198,7 +1198,7 @@ export function CoachCreateMealPlanView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setCarbs(e.target.value)}
-                      className="w-full min-w-0 min-h-11 px-2.5 sm:px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
+                      className="w-full min-w-0 min-h-11 px-2.5 sm:px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
                   </label>
                   <label className="flex flex-col gap-1 min-w-0">
@@ -1215,7 +1215,7 @@ export function CoachCreateMealPlanView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setFat(e.target.value)}
-                      className="w-full min-w-0 min-h-11 px-2.5 sm:px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
+                      className="w-full min-w-0 min-h-11 px-2.5 sm:px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface tabular-nums focus:bg-surface focus:border-primary outline-none"
                     />
                   </label>
                 </div>
@@ -1234,7 +1234,7 @@ export function CoachCreateMealPlanView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setFibre(e.target.value)}
-                      className="w-full min-h-10 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-xs text-on-surface tabular-nums outline-none"
+                      className="w-full min-h-10 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs text-on-surface tabular-nums outline-none"
                     />
                   </label>
                   <label className="flex flex-col gap-1 min-w-0">
@@ -1251,7 +1251,7 @@ export function CoachCreateMealPlanView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setWaterMl(e.target.value)}
-                      className="w-full min-h-10 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-xs text-on-surface tabular-nums outline-none"
+                      className="w-full min-h-10 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs text-on-surface tabular-nums outline-none"
                     />
                   </label>
                 </div>
@@ -1358,7 +1358,7 @@ export function CoachCreateMealPlanView({
                                   type="button"
                                   onClick={() => openSlotSelector(slot, meal.id)}
                                   aria-label={`Change ${meal.title}`}
-                                  className="w-9 h-10 min-[360px]:w-10 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
+                                  className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
                                 >
                                   <Pencil className="w-4 h-4" aria-hidden="true" />
                                 </button>
@@ -1366,7 +1366,7 @@ export function CoachCreateMealPlanView({
                                   type="button"
                                   onClick={() => handleRemoveMeal(meal.id)}
                                   aria-label={`Remove ${meal.title}`}
-                                  className="w-9 h-10 min-[360px]:w-10 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
+                                  className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
                                 >
                                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                                 </button>
@@ -1394,7 +1394,7 @@ export function CoachCreateMealPlanView({
                     value={dietaryNotes}
                     onChange={(e) => setDietaryNotes(e.target.value)}
                     placeholder="Meal timing, hydration, or swap instructions..."
-                    className="w-full min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
+                    className="w-full min-h-11 px-3.5 rounded-2xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary"
                   />
                 </div>
               </section>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, Lock, X } from 'lucide-react';
-import { useCalothrix } from '../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import { errorText } from '../services/supabase';
 
 export function PasswordRecoveryModal() {
@@ -19,6 +19,11 @@ export function PasswordRecoveryModal() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isPasswordRecovery, cancelPasswordRecovery]);
+
+  useAndroidBackHandler(isPasswordRecovery, () => {
+    cancelPasswordRecovery();
+    return true;
+  });
 
   if (!isPasswordRecovery) return null;
 
@@ -89,7 +94,7 @@ export function PasswordRecoveryModal() {
               }}
               placeholder="New password"
               aria-label="New password"
-              className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
+              className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
             />
             <button
               type="button"
@@ -117,7 +122,7 @@ export function PasswordRecoveryModal() {
               }}
               placeholder="Confirm new password"
               aria-label="Confirm new password"
-              className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
+              className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
             />
           </label>
 
