@@ -62,11 +62,22 @@ export function CoachPublicProfileView({
   const isConnectedToOtherCoach =
     trainerConnected && trainerProfile.id !== profile.coachId;
 
-  useAndroidBackHandler(!chatOpen, onBack);
-  useAndroidBackHandler(chatOpen && isConnectedToThisCoach, () => {
-    setChatOpen(false);
-    return true;
-  });
+  useAndroidBackHandler(
+    !chatOpen,
+    () => {
+      onBack();
+      return true;
+    },
+    -10
+  );
+  useAndroidBackHandler(
+    chatOpen && isConnectedToThisCoach,
+    () => {
+      setChatOpen(false);
+      return true;
+    },
+    0
+  );
 
   useEffect(() => {
     if (chatOpen) return;
@@ -267,7 +278,7 @@ export function CoachPublicProfileView({
                 {profile.specialties.slice(0, 6).map((spec) => (
                   <span
                     key={spec}
-                    className="px-3.5 py-1.5 rounded-full bg-surface-container-low text-on-surface font-label text-xs font-medium"
+                    className="px-3.5 py-1.5 rounded-md bg-surface-container-low text-on-surface font-label text-xs font-medium"
                   >
                     {spec}
                   </span>

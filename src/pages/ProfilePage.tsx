@@ -12,6 +12,7 @@ import { SettingsView } from '../components/profile/SettingsView';
 import { TargetWeightView } from '../components/profile/TargetWeightView';
 import { WeeklyWorkoutGoalView } from '../components/profile/WeeklyWorkoutGoalView';
 import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
+import { useCatalogPlans } from '../services/appCatalogService';
 import { flushState } from '../services/supabase';
 import { hasDualPortalAccess } from '../utils/authArchitecture';
 import { formatShortDateNoComma } from '../utils/units';
@@ -48,6 +49,7 @@ export function ProfilePage() {
     signOut,
   } = useCalothrix();
 
+  const plansCatalog = useCatalogPlans();
   const canSwitchToTrainerPortal = hasDualPortalAccess({
     accountRoles,
     trainerStatus,
@@ -55,7 +57,7 @@ export function ProfilePage() {
 
   const subscriptionSubtitle = (() => {
     if (!isMemberSubscribed) {
-      return '7-day free trial · View Annual & Monthly plans';
+      return `${plansCatalog.trialDays}-day free trial · View Annual & Monthly plans`;
     }
     if (memberSubscription.status === 'trialing') {
       const formattedTrialEnd = memberSubscription.trialEndsAt
@@ -86,10 +88,14 @@ export function ProfilePage() {
     setAvatarFailed(false);
   }, [userProfile.avatarUrl]);
 
-  useAndroidBackHandler(Boolean(activeSubView), () => {
-    setActiveSubView(null);
-    return true;
-  });
+  useAndroidBackHandler(
+    Boolean(activeSubView),
+    () => {
+      setActiveSubView(null);
+      return true;
+    },
+    -10
+  );
 
   useEffect(() => {
     const onEsc = (e: KeyboardEvent) => {
@@ -172,7 +178,7 @@ export function ProfilePage() {
             type="button"
             onClick={() => navigateTo('today')}
             aria-label="Back to Today"
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -183,7 +189,7 @@ export function ProfilePage() {
             type="button"
             onClick={() => openProfileDetails(true)}
             aria-label="Edit profile"
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
           >
             <Pencil className="w-[18px] h-[18px]" aria-hidden="true" />
           </button>
@@ -220,7 +226,7 @@ export function ProfilePage() {
                 {userProfile.since ? `${userProfile.handle} · Since ${userProfile.since}` : userProfile.handle}
               </p>
               <div className="pt-1">
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium leading-[14px] tracking-[0.25px]">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-primary text-on-primary font-label text-[11px] font-medium leading-[14px] tracking-[0.25px]">
                   {userProfile.plan}
                 </span>
               </div>
@@ -249,7 +255,7 @@ export function ProfilePage() {
                 </span>
               </div>
             </div>
-            <span className="px-3 py-1 rounded-full bg-brand-lime text-[#121316] font-label text-xs font-semibold shrink-0">
+            <span className="px-3 py-1 rounded-md bg-brand-lime text-[#121316] font-label text-xs font-semibold shrink-0">
               {isMemberSubscribed ? 'Active' : 'Plans'}
             </span>
           </button>

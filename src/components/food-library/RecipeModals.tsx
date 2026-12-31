@@ -11,13 +11,11 @@ import {
   X,
 } from 'lucide-react';
 import {
-  COMMON_FOODS,
-  DISCOVER_RECIPES,
-  IMPORT_SAMPLE_RECIPES,
   parseImportedRecipe,
   type DiscoverCategory,
   type DiscoverRecipe,
 } from '../../data/foodCatalog';
+import { useCatalogFoods } from '../../services/appCatalogService';
 import type { CustomFood, RecipeIngredient, SavedRecipe } from '../../types/calothrix';
 import { EmptyIllustration } from '../coach/CoachEmptyState';
 import { useAndroidBackHandler } from '../../context/CalothrixContext';
@@ -35,6 +33,7 @@ export function CreateRecipeModal({
   onClose,
   onSaveRecipe,
 }: CreateRecipeModalProps) {
+  const { commonFoods } = useCatalogFoods();
   const [name, setName] = useState('');
   const [servings, setServings] = useState(2);
   const [prepMinutes, setPrepMinutes] = useState('15');
@@ -78,14 +77,18 @@ export function CreateRecipeModal({
     return () => window.removeEventListener('keydown', onEsc);
   }, [open, onClose]);
 
-  useAndroidBackHandler(open, () => {
-    if (customOpen) {
-      setCustomOpen(false);
-    } else {
-      onClose();
-    }
-    return true;
-  });
+  useAndroidBackHandler(
+    open,
+    () => {
+      if (customOpen) {
+        setCustomOpen(false);
+      } else {
+        onClose();
+      }
+      return true;
+    },
+    10
+  );
 
   const pickerOptions = useMemo(() => {
     const customMapped = customFoods.map((f) => ({
@@ -98,11 +101,11 @@ export function CreateRecipeModal({
       fat: f.fat,
       fibre: f.fibre,
     }));
-    const merged = [...customMapped, ...COMMON_FOODS];
+    const merged = [...customMapped, ...commonFoods];
     const q = search.trim().toLowerCase();
     if (!q) return merged.slice(0, 7);
     return merged.filter((item) => item.name.toLowerCase().includes(q)).slice(0, 12);
-  }, [customFoods, search]);
+  }, [customFoods, commonFoods, search]);
 
   const totals = useMemo(() => {
     return ingredients.reduce(
@@ -210,7 +213,7 @@ export function CreateRecipeModal({
             type="button"
             onClick={onClose}
             aria-label="Close Create recipe"
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low"
+            className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low"
           >
             <X className="w-5 h-5" />
           </button>
@@ -244,7 +247,7 @@ export function CreateRecipeModal({
                   type="button"
                   onClick={() => setServings((s) => Math.max(1, s - 1))}
                   aria-label="Decrease servings"
-                  className="w-10 h-10 rounded-lg bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container"
+                  className="w-11 h-11 rounded-lg bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container"
                 >
                   <Minus className="w-4 h-4" />
                 </button>
@@ -255,7 +258,7 @@ export function CreateRecipeModal({
                   type="button"
                   onClick={() => setServings((s) => Math.min(20, s + 1))}
                   aria-label="Increase servings"
-                  className="w-10 h-10 rounded-lg bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container"
+                  className="w-11 h-11 rounded-lg bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -312,7 +315,7 @@ export function CreateRecipeModal({
                       type="button"
                       onClick={() => setIngredients((prev) => prev.filter((p) => p.id !== ing.id))}
                       aria-label={`Remove ${ing.name}`}
-                      className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral shrink-0"
+                      className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -331,7 +334,7 @@ export function CreateRecipeModal({
               <button
                 type="button"
                 onClick={() => setCustomOpen((prev) => !prev)}
-                className="font-label text-xs font-semibold text-primary hover:underline"
+                className="min-h-[44px] inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
               >
                 {customOpen ? 'Cancel custom ingredient' : '+ Add custom ingredient'}
               </button>
@@ -345,14 +348,14 @@ export function CreateRecipeModal({
                     value={ingName}
                     onChange={(e) => setIngName(e.target.value)}
                     placeholder="Ingredient name"
-                    className="h-10 px-3 rounded-xl bg-surface border border-outline-variant font-body text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
+                    className="h-11 px-3 rounded-xl bg-surface border border-outline-variant font-body text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
                   />
                   <input
                     type="text"
                     value={ingAmount}
                     onChange={(e) => setIngAmount(e.target.value)}
                     placeholder="Amount (e.g. 150 g)"
-                    className="h-10 px-3 rounded-xl bg-surface border border-outline-variant font-body text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
+                    className="h-11 px-3 rounded-xl bg-surface border border-outline-variant font-body text-base sm:text-sm text-on-surface focus:outline-none focus:border-primary"
                   />
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -363,7 +366,7 @@ export function CreateRecipeModal({
                     value={ingKcal}
                     onChange={(e) => setIngKcal(e.target.value)}
                     placeholder="kcal *"
-                    className="h-10 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
+                    className="h-11 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
                   />
                   <input
                     type="number"
@@ -372,7 +375,7 @@ export function CreateRecipeModal({
                     value={ingP}
                     onChange={(e) => setIngP(e.target.value)}
                     placeholder="P (g)"
-                    className="h-10 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
+                    className="h-11 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
                   />
                   <input
                     type="number"
@@ -381,7 +384,7 @@ export function CreateRecipeModal({
                     value={ingC}
                     onChange={(e) => setIngC(e.target.value)}
                     placeholder="C (g)"
-                    className="h-10 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
+                    className="h-11 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
                   />
                   <input
                     type="number"
@@ -390,13 +393,13 @@ export function CreateRecipeModal({
                     value={ingF}
                     onChange={(e) => setIngF(e.target.value)}
                     placeholder="F (g)"
-                    className="h-10 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
+                    className="h-11 px-2.5 rounded-xl bg-surface border border-outline-variant font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={handleAddCustomIngredient}
-                  className="h-10 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary"
+                  className="min-h-[44px] rounded-xl bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary"
                 >
                   Add ingredient
                 </button>
@@ -439,7 +442,7 @@ export function CreateRecipeModal({
                       })
                     }
                     aria-label={`Add ${food.name}`}
-                    className="w-10 h-10 rounded-full border border-outline-variant bg-surface-container-low text-on-surface hover:bg-primary hover:text-on-primary hover:border-primary flex items-center justify-center shrink-0 transition-colors"
+                    className="w-11 h-11 rounded-full border border-outline-variant bg-surface-container-low text-on-surface hover:bg-primary hover:text-on-primary hover:border-primary flex items-center justify-center shrink-0 transition-colors"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -462,7 +465,7 @@ export function CreateRecipeModal({
             />
           </div>
 
-          {error && <p className="font-label text-xs text-brand-coral">{error}</p>}
+          {error && <p role="alert" className="font-label text-xs text-brand-coral">{error}</p>}
         </div>
 
         <footer className="px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-outline-variant bg-surface flex items-center gap-2.5 shrink-0">
@@ -503,6 +506,7 @@ export function DiscoverRecipesModal({
   onSaveRecipe,
   onLogRecipe,
 }: DiscoverRecipesModalProps) {
+  const { discoverRecipes } = useCatalogFoods();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<DiscoverCategory>('All');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -524,14 +528,18 @@ export function DiscoverRecipesModal({
     return () => window.removeEventListener('keydown', onEsc);
   }, [open, onClose]);
 
-  useAndroidBackHandler(open, () => {
-    onClose();
-    return true;
-  });
+  useAndroidBackHandler(
+    open,
+    () => {
+      onClose();
+      return true;
+    },
+    10
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return DISCOVER_RECIPES.filter((r) => {
+    return discoverRecipes.filter((r) => {
       if (category !== 'All' && r.category !== category) return false;
       if (!q) return true;
       return (
@@ -539,7 +547,7 @@ export function DiscoverRecipesModal({
         r.ingredients.some((i) => i.name.toLowerCase().includes(q))
       );
     });
-  }, [search, category]);
+  }, [discoverRecipes, search, category]);
 
   if (!open) return null;
 
@@ -569,7 +577,7 @@ export function DiscoverRecipesModal({
             type="button"
             onClick={onClose}
             aria-label="Close Discover recipes"
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
+            className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -595,7 +603,7 @@ export function DiscoverRecipesModal({
                   key={cat}
                   type="button"
                   onClick={() => setCategory(cat)}
-                  className={`min-h-[40px] border-b-2 -mb-px font-label text-xs font-semibold whitespace-nowrap transition-colors ${
+                  className={`min-h-[44px] border-b-2 -mb-px font-label text-xs font-semibold whitespace-nowrap transition-colors ${
                     active
                       ? 'border-primary text-on-surface'
                       : 'border-transparent text-on-surface-variant hover:text-on-surface'
@@ -648,7 +656,7 @@ export function DiscoverRecipesModal({
                       type="button"
                       onClick={() => setExpandedId(isExpanded ? null : recipe.id)}
                       aria-label={`Details for ${recipe.name}`}
-                      className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low shrink-0"
+                      className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low shrink-0"
                     >
                       <ChevronDown
                         className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
@@ -695,7 +703,7 @@ export function DiscoverRecipesModal({
                           instructions: recipe.instructions,
                         })
                       }
-                      className={`flex-1 min-h-[40px] rounded-full border font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                      className={`flex-1 min-h-[44px] rounded-full border font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                         isSaved
                           ? 'bg-surface-container-low border-outline-variant text-brand-green'
                           : 'bg-surface border-outline-variant text-on-surface hover:bg-surface-container-low'
@@ -710,7 +718,7 @@ export function DiscoverRecipesModal({
                         onLogRecipe(recipe);
                         onClose();
                       }}
-                      className="min-h-[40px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary shrink-0"
+                      className="min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary shrink-0"
                     >
                       Log 1 serving
                     </button>
@@ -732,6 +740,7 @@ interface ImportRecipeModalProps {
 }
 
 export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeModalProps) {
+  const { importSamples } = useCatalogFoods();
   const [urlInput, setUrlInput] = useState('');
   const [rawIngredients, setRawIngredients] = useState('');
   const [servings, setServings] = useState(2);
@@ -759,10 +768,14 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
     return () => window.removeEventListener('keydown', onEsc);
   }, [open, onClose]);
 
-  useAndroidBackHandler(open, () => {
-    onClose();
-    return true;
-  });
+  useAndroidBackHandler(
+    open,
+    () => {
+      onClose();
+      return true;
+    },
+    10
+  );
 
   const parsedPerServing = useMemo(() => {
     if (!parsedIngredients || parsedIngredients.length === 0) return null;
@@ -851,7 +864,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
             type="button"
             onClick={onClose}
             aria-label="Close Import recipe"
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
+            className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -865,7 +878,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
                   Quick sample recipes
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  {IMPORT_SAMPLE_RECIPES.map((sample) => (
+                  {importSamples.map((sample) => (
                     <button
                       key={sample.label}
                       type="button"
@@ -875,7 +888,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
                         setRawIngredients(sample.ingredientsText);
                         setError('');
                       }}
-                      className="min-h-[40px] px-3 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface hover:bg-surface-container flex items-center gap-1.5"
+                      className="min-h-[44px] px-3 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface hover:bg-surface-container flex items-center gap-1.5"
                     >
                       <Sparkles className="w-3.5 h-3.5 text-primary" />
                       <span>{sample.label}</span>
@@ -927,7 +940,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
                     type="button"
                     onClick={() => setServings((s) => Math.max(1, s - 1))}
                     aria-label="Decrease servings"
-                    className="w-10 h-10 rounded-lg bg-surface border border-outline-variant flex items-center justify-center"
+                    className="w-11 h-11 rounded-lg bg-surface border border-outline-variant flex items-center justify-center"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
@@ -936,7 +949,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
                     type="button"
                     onClick={() => setServings((s) => Math.min(20, s + 1))}
                     aria-label="Increase servings"
-                    className="w-10 h-10 rounded-lg bg-surface border border-outline-variant flex items-center justify-center"
+                    className="w-11 h-11 rounded-lg bg-surface border border-outline-variant flex items-center justify-center"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -989,7 +1002,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
                         )
                       }
                       aria-label={`Remove ${ing.name}`}
-                      className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral shrink-0"
+                      className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -999,7 +1012,7 @@ export function ImportRecipeModal({ open, onClose, onSaveRecipe }: ImportRecipeM
             </>
           )}
 
-          {error && <p className="font-label text-xs text-brand-coral">{error}</p>}
+          {error && <p role="alert" className="font-label text-xs text-brand-coral">{error}</p>}
         </div>
 
         <footer className="px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-outline-variant bg-surface flex flex-wrap items-center gap-2 shrink-0">
@@ -1075,10 +1088,14 @@ export function RecipeDetailModal({
     return () => window.removeEventListener('keydown', onEsc);
   }, [recipe, onClose]);
 
-  useAndroidBackHandler(Boolean(recipe), () => {
-    onClose();
-    return true;
-  });
+  useAndroidBackHandler(
+    Boolean(recipe),
+    () => {
+      onClose();
+      return true;
+    },
+    10
+  );
 
   if (!recipe) return null;
 
@@ -1121,7 +1138,7 @@ export function RecipeDetailModal({
                 onClose();
               }}
               aria-label={`Delete ${recipe.name}`}
-              className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-brand-coral"
+              className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-brand-coral"
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -1129,7 +1146,7 @@ export function RecipeDetailModal({
               type="button"
               onClick={onClose}
               aria-label="Close recipe details"
-              className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low"
+              className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1154,7 +1171,7 @@ export function RecipeDetailModal({
                     key={m}
                     type="button"
                     onClick={() => setMultiplier(m)}
-                    className={`min-h-[40px] rounded-xl border font-mono text-xs font-semibold transition-colors ${
+                    className={`min-h-[44px] rounded-xl border font-mono text-xs font-semibold transition-colors ${
                       active
                         ? 'bg-primary text-on-primary border-primary'
                         : 'bg-surface text-on-surface border-outline-variant hover:bg-surface-container-low'

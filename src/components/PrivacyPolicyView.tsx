@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { useAndroidBackHandler } from '../context/CalothrixContext';
 
 interface PrivacyPolicyViewProps {
   onBack: () => void;
@@ -106,6 +108,26 @@ export function PrivacyPolicyView({
   onBack,
   backLabel = 'Back to Sign Up',
 }: PrivacyPolicyViewProps) {
+  useAndroidBackHandler(
+    true,
+    () => {
+      onBack();
+      return true;
+    },
+    0
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onBack();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onBack]);
+
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface text-on-surface flex flex-col">
       <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md border-b border-outline-variant">
@@ -115,7 +137,7 @@ export function PrivacyPolicyView({
               type="button"
               onClick={onBack}
               aria-label={backLabel}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>

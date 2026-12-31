@@ -72,10 +72,14 @@ export function QuickAddView({
     };
   }, [mealMenuOpen]);
 
-  useAndroidBackHandler(mealMenuOpen, () => {
-    setMealMenuOpen(false);
-    return true;
-  });
+  useAndroidBackHandler(
+    mealMenuOpen,
+    () => {
+      setMealMenuOpen(false);
+      return true;
+    },
+    10
+  );
 
   const kcalNum = parseInt(calories, 10) || 0;
   const isValid = kcalNum > 0;
@@ -135,7 +139,7 @@ export function QuickAddView({
           type="button"
           onClick={onBack}
           aria-label="Back to Add food"
-          className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+          className="justify-self-start w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
         >
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
@@ -148,7 +152,7 @@ export function QuickAddView({
           type="button"
           onClick={handleSave}
           aria-label="Save quick add"
-          className={`justify-self-end w-10 h-10 rounded-full border flex items-center justify-center active:scale-95 transition-colors duration-100 shrink-0 ${
+          className={`justify-self-end w-11 h-11 rounded-full border flex items-center justify-center active:scale-95 transition-colors duration-100 shrink-0 ${
             isValid
               ? 'bg-primary text-on-primary border-primary'
               : 'bg-surface-container-low text-on-surface-variant border-outline-variant'
@@ -183,7 +187,7 @@ export function QuickAddView({
                 onClick={() => setMealMenuOpen((prev) => !prev)}
                 aria-haspopup="listbox"
                 aria-expanded={mealMenuOpen}
-                className="inline-flex items-center gap-1 rounded-full min-h-[40px] px-3 py-1 -mr-2 hover:bg-surface-container-low text-on-surface active:scale-95 transition-all duration-100"
+                className="inline-flex items-center gap-1 rounded-full min-h-[44px] px-3 py-1 -mr-2 hover:bg-surface-container-low text-on-surface active:scale-95 transition-all duration-100"
               >
                 <span className="font-label text-sm font-semibold text-on-surface">
                   {activeSlotLabel}
@@ -215,7 +219,7 @@ export function QuickAddView({
                           onSlotChange(opt.slot);
                           setMealMenuOpen(false);
                         }}
-                        className={`rounded-xl px-3 py-2 flex items-center justify-between text-left transition-colors ${
+                        className={`min-h-[44px] rounded-xl px-3 py-2 flex items-center justify-between text-left transition-colors ${
                           isSelected ? 'bg-surface-container-low' : 'hover:bg-surface-container-low'
                         }`}
                       >
@@ -266,7 +270,7 @@ export function QuickAddView({
             <h3 className="font-label text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
               Macros
             </h3>
-            <span className="font-label text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2.5 py-0.5 rounded-full">
+            <span className="font-label text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-md">
               Optional
             </span>
           </div>

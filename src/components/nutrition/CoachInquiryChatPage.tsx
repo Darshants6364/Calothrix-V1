@@ -59,11 +59,22 @@ export function CoachInquiryChatPage({
   const [avatarFailed, setAvatarFailed] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  useAndroidBackHandler(open && !confirmSwitchOpen, onBack);
-  useAndroidBackHandler(open && confirmSwitchOpen, () => {
-    setConfirmSwitchOpen(false);
-    return true;
-  });
+  useAndroidBackHandler(
+    open && !confirmSwitchOpen,
+    () => {
+      onBack();
+      return true;
+    },
+    0
+  );
+  useAndroidBackHandler(
+    open && confirmSwitchOpen,
+    () => {
+      setConfirmSwitchOpen(false);
+      return true;
+    },
+    10
+  );
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -260,7 +271,7 @@ export function CoachInquiryChatPage({
               type="button"
               onClick={onBack}
               aria-label="Back"
-              className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
+              className="w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -314,7 +325,7 @@ export function CoachInquiryChatPage({
               type="button"
               disabled={accepting}
               onClick={() => void handleAccept()}
-              className="min-h-10 px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center gap-1.5 disabled:opacity-50"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <Check className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
               <span>{accepting ? 'Accepting…' : 'Accept'}</span>
@@ -323,7 +334,7 @@ export function CoachInquiryChatPage({
             <button
               type="button"
               onClick={onOpenConnectedClient}
-              className="min-h-10 px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container-low inline-flex items-center justify-center"
+              className="min-h-[44px] px-3.5 py-2 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container-low inline-flex items-center justify-center"
             >
               Open Client
             </button>
@@ -336,7 +347,7 @@ export function CoachInquiryChatPage({
               type="button"
               disabled={switching}
               onClick={() => setConfirmSwitchOpen(true)}
-              className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center justify-center disabled:opacity-50 whitespace-nowrap"
+              className="min-h-[44px] px-3.5 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center justify-center disabled:opacity-50 whitespace-nowrap"
             >
               Accept &amp; Switch
             </button>
@@ -349,12 +360,12 @@ export function CoachInquiryChatPage({
               type="button"
               disabled={switching}
               onClick={() => void handleConnectDirect()}
-              className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center justify-center disabled:opacity-50 whitespace-nowrap"
+              className="min-h-[44px] px-3.5 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary inline-flex items-center justify-center disabled:opacity-50 whitespace-nowrap"
             >
               {switching ? 'Connecting…' : 'Accept Invite'}
             </button>
           ) : isConnected ? (
-            <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-accent-emerald/15 text-accent-emerald font-label text-[11px] font-semibold shrink-0">
+            <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-accent-emerald/15 text-accent-emerald font-label text-[11px] font-semibold shrink-0">
               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Connected</span>
             </span>
@@ -386,6 +397,7 @@ export function CoachInquiryChatPage({
                   src={peerAvatarUrl}
                   alt={displayName}
                   referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
                   className="w-16 h-16 rounded-full object-cover border-2 border-brand-lime"
                 />
               ) : (
@@ -407,7 +419,7 @@ export function CoachInquiryChatPage({
               {earlierMessages.length > 0 && (
                 <>
                   <div className="flex justify-center">
-                    <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
+                    <span className="px-3 py-1 rounded-md bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
                       Earlier
                     </span>
                   </div>
@@ -418,7 +430,7 @@ export function CoachInquiryChatPage({
               {yesterdayMessages.length > 0 && (
                 <>
                   <div className={`flex justify-center ${earlierMessages.length > 0 ? 'pt-1' : ''}`}>
-                    <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
+                    <span className="px-3 py-1 rounded-md bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
                       Yesterday
                     </span>
                   </div>
@@ -433,7 +445,7 @@ export function CoachInquiryChatPage({
                       earlierMessages.length > 0 || yesterdayMessages.length > 0 ? 'pt-1' : ''
                     }`}
                   >
-                    <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
+                    <span className="px-3 py-1 rounded-md bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
                       Today
                     </span>
                   </div>
@@ -459,7 +471,7 @@ export function CoachInquiryChatPage({
                   type="button"
                   disabled={sending}
                   onClick={() => void sendText(text)}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container inline-flex items-center disabled:opacity-60"
+                  className="min-h-[44px] px-3.5 py-2 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container inline-flex items-center disabled:opacity-60"
                 >
                   {text}
                 </button>

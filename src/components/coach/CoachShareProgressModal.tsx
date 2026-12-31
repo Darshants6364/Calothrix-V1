@@ -946,7 +946,7 @@ export function CoachShareProgressModal({
       onClose();
     }
     return true;
-  });
+  }, 15);
 
   useEffect(() => {
     if (!open) return;
@@ -1210,7 +1210,7 @@ export function CoachShareProgressModal({
               type="button"
               onClick={() => setSlideIdx((prev) => (prev + 2) % 3)}
               aria-label="Previous share layout"
-              className="w-10 h-10 rounded-full bg-surface border border-outline-variant/80 text-on-surface flex items-center justify-center shrink-0 hover:bg-surface-container-low active:scale-95 transition-all"
+              className="w-11 h-11 rounded-full bg-surface border border-outline-variant/80 text-on-surface flex items-center justify-center shrink-0 hover:bg-surface-container-low active:scale-95 transition-all"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -1301,7 +1301,7 @@ export function CoachShareProgressModal({
                     <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-[#A1A6B0] shrink-0">
                       Verified Result
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-[#15803D] text-white font-label text-[10px] font-semibold truncate">
+                    <span className="px-2 py-0.5 rounded-md bg-[#15803D] text-white font-label text-[10px] font-semibold truncate">
                       {client.goalLabel}
                     </span>
                   </div>
@@ -1417,13 +1417,13 @@ export function CoachShareProgressModal({
 
                 {/* Top Brand & Tag Overlay */}
                 <div className="absolute inset-x-3.5 top-3.5 flex items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#141619]/75 border border-white/15">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#141619]/75 border border-white/15">
                     <CalothrixLogo className="w-4 h-4" />
                     <span className="font-headline text-[12px] font-bold tracking-tight text-white">
                       Calothrix
                     </span>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-white font-label text-[10px] font-bold uppercase tracking-wide text-[#141619]">
+                  <span className="px-2.5 py-1 rounded-md bg-white font-label text-[10px] font-bold uppercase tracking-wide text-[#141619]">
                     {weekNumber}-Week Win
                   </span>
                 </div>
@@ -1473,7 +1473,7 @@ export function CoachShareProgressModal({
               type="button"
               onClick={() => setSlideIdx((prev) => (prev + 1) % 3)}
               aria-label="Next share layout"
-              className="w-10 h-10 rounded-full bg-surface border border-outline-variant/80 text-on-surface flex items-center justify-center shrink-0 hover:bg-surface-container-low active:scale-95 transition-all"
+              className="w-11 h-11 rounded-full bg-surface border border-outline-variant/80 text-on-surface flex items-center justify-center shrink-0 hover:bg-surface-container-low active:scale-95 transition-all"
             >
               <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -1493,7 +1493,7 @@ export function CoachShareProgressModal({
                 aria-selected={slideIdx === idx}
                 aria-label={`Layout ${idx + 1}`}
                 onClick={() => setSlideIdx(idx)}
-                className="min-w-[40px] min-h-[44px] p-2 inline-flex items-center justify-center"
+                className="min-w-[44px] min-h-[44px] p-2 inline-flex items-center justify-center"
               >
                 <span
                   className={`block h-1.5 rounded-full transition-all ${
@@ -1597,7 +1597,7 @@ export function CoachShareProgressModal({
                 type="button"
                 aria-label="Close save preview"
                 onClick={() => setPreviewUrl(null)}
-                className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface"
+                className="w-11 h-11 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

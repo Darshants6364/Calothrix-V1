@@ -50,7 +50,14 @@ export function WeightPage() {
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const photoTargetIdRef = useRef<string | null>(null);
 
-  useAndroidBackHandler(rangePickerOpen, () => setRangePickerOpen(false));
+  useAndroidBackHandler(
+    rangePickerOpen,
+    () => {
+      setRangePickerOpen(false);
+      return true;
+    },
+    0
+  );
 
   useEffect(() => {
     if (!rangePickerOpen) return;
@@ -310,7 +317,7 @@ export function WeightPage() {
               type="button"
               onClick={handleShare}
               aria-label="Share weight progress"
-              className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-100"
+              className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-100"
             >
               <Share className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -318,7 +325,7 @@ export function WeightPage() {
               type="button"
               onClick={handleOpenAddWeight}
               aria-label="Add weight"
-              className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100"
+              className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -416,7 +423,7 @@ export function WeightPage() {
                     : `Goal ${goalKg !== null ? formatWeight(goalKg, weightUnit) : 'Not set'}`}
                 </span>
               </div>
-              <span className="font-mono text-xs font-medium px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface tabular-nums whitespace-nowrap shrink-0">
+              <span className="font-mono text-xs font-medium px-2.5 py-1 rounded-md bg-surface-container-low border border-outline-variant text-on-surface tabular-nums whitespace-nowrap shrink-0">
                 {activePoint
                   ? `${formatWeight(activePoint.weight, weightUnit)} · ${activePoint.shortDate}`
                   : latestWeight !== null
@@ -582,7 +589,7 @@ export function WeightPage() {
                 type="button"
                 onClick={handleExportEntries}
                 aria-label="Export entries"
-                className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-100"
+                className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-100"
               >
                 <Upload className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -616,7 +623,7 @@ export function WeightPage() {
                         </span>
                         {delta !== null && (
                           <span
-                            className={`font-label text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums ${
+                            className={`font-label text-[11px] font-semibold px-2 py-0.5 rounded-md tabular-nums ${
                               isLoss
                                 ? 'bg-brand-lime/25 text-brand-green'
                                 : 'bg-surface-container text-on-surface-variant'
@@ -635,7 +642,7 @@ export function WeightPage() {
                       type="button"
                       onClick={() => handleOpenEntryPhoto(entry.id)}
                       aria-label={entry.hasPhoto || entry.photoDataUrl ? 'Replace progress photo' : 'Add progress photo'}
-                      className={`w-10 h-10 rounded-xl border border-outline-variant flex items-center justify-center shrink-0 active:scale-95 transition-all duration-100 ${
+                      className={`w-11 h-11 rounded-xl border border-outline-variant flex items-center justify-center shrink-0 active:scale-95 transition-all duration-100 ${
                         entry.hasPhoto || entry.photoDataUrl
                           ? 'bg-surface-container-low text-on-surface'
                           : 'bg-surface text-on-surface-variant hover:text-on-surface'
@@ -683,7 +690,7 @@ export function WeightPage() {
                 type="button"
                 onClick={() => setRangePickerOpen(false)}
                 aria-label="Close"
-                className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
+                className="w-11 h-11 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

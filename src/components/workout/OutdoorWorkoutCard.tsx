@@ -155,7 +155,7 @@ export function CompletedOutdoorShowcase({
             </span>
           )}
         </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
           <Check className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
           <span>Completed</span>
         </span>
@@ -366,7 +366,7 @@ export function CompletedOutdoorShowcase({
               <button
                 type="button"
                 onClick={onEditGoals}
-                className="font-label text-[11px] font-semibold text-on-surface-variant hover:text-on-surface hover:underline"
+                className="min-h-[44px] inline-flex items-center px-1 font-label text-[11px] font-semibold text-on-surface-variant hover:text-on-surface hover:underline"
               >
                 Goal
               </button>
@@ -388,12 +388,12 @@ export function CompletedOutdoorShowcase({
             type="button"
             onClick={goPrev}
             aria-label="Previous outdoor activity"
-            className="w-8 h-8 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+            className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
           >
             <ChevronLeft className="w-4 h-4" aria-hidden="true" />
           </button>
 
-          <div className="flex items-center gap-1.5" role="tablist" aria-label="Activity slides">
+          <div className="flex items-center gap-0.5" role="tablist" aria-label="Activity slides">
             {sessions.map((item, idx) => {
               const selected = idx === safeIndex;
               return (
@@ -404,10 +404,14 @@ export function CompletedOutdoorShowcase({
                   aria-selected={selected}
                   aria-label={`View ${getOutdoorHeadline(item)}`}
                   onClick={() => setActiveIndex(idx)}
-                  className={`h-1.5 rounded-full transition-all ${
-                    selected ? 'w-5 bg-primary' : 'w-1.5 bg-outline-variant hover:bg-on-surface-variant/50'
-                  }`}
-                />
+                  className="min-h-[44px] min-w-[44px] px-1 flex items-center justify-center"
+                >
+                  <span
+                    className={`h-1.5 rounded-full transition-all ${
+                      selected ? 'w-5 bg-primary' : 'w-1.5 bg-outline-variant hover:bg-on-surface-variant/50'
+                    }`}
+                  />
+                </button>
               );
             })}
           </div>
@@ -416,7 +420,7 @@ export function CompletedOutdoorShowcase({
             type="button"
             onClick={goNext}
             aria-label="Next outdoor activity"
-            className="w-8 h-8 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+            className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
           >
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -438,7 +442,7 @@ export function CompletedOutdoorShowcase({
           <button
             type="button"
             onClick={() => onTrackMore(active.type)}
-            className="min-h-[42px] rounded-full border border-outline-variant bg-surface px-3 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-surface-container-low active:scale-[0.98] transition-all"
+            className="min-h-[44px] rounded-full border border-outline-variant bg-surface px-3 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-surface-container-low active:scale-[0.98] transition-all"
           >
             <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Track outdoor</span>
@@ -446,7 +450,7 @@ export function CompletedOutdoorShowcase({
           <button
             type="button"
             onClick={onOpenTimeline}
-            className="min-h-[42px] rounded-full border border-outline-variant bg-surface px-3 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-surface-container-low active:scale-[0.98] transition-all"
+            className="min-h-[44px] rounded-full border border-outline-variant bg-surface px-3 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-surface-container-low active:scale-[0.98] transition-all"
           >
             <span>All outdoor</span>
             <ChevronRight className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
@@ -550,7 +554,7 @@ export function OutdoorActivitiesLauncherCard({
               <button
                 type="button"
                 onClick={onEditGoals}
-                className="font-label text-[11px] font-semibold text-on-surface-variant hover:text-on-surface hover:underline"
+                className="min-h-[44px] inline-flex items-center px-1 font-label text-[11px] font-semibold text-on-surface-variant hover:text-on-surface hover:underline"
               >
                 Edit
               </button>
@@ -567,11 +571,11 @@ export function OutdoorActivitiesLauncherCard({
 
       {/* Latest completed outdoor activity preview row */}
       {latestSession && (
-        <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-surface-container-low/70 border-t border-outline-variant">
+        <div className="flex items-center justify-between gap-2 px-4 py-1.5 bg-surface-container-low/70 border-t border-outline-variant">
           <button
             type="button"
             onClick={() => onViewSession(latestSession)}
-            className="flex items-center gap-2 min-w-0 text-left hover:opacity-80 transition-opacity"
+            className="min-h-[44px] flex items-center gap-2 min-w-0 text-left hover:opacity-80 transition-opacity"
           >
             <span
               style={{ backgroundColor: ACTIVITY_PROFILES[latestSession.type].accentColor }}
@@ -592,7 +596,7 @@ export function OutdoorActivitiesLauncherCard({
           <button
             type="button"
             onClick={onOpenTimeline}
-            className="font-label text-xs font-semibold text-on-surface hover:underline shrink-0 whitespace-nowrap"
+            className="min-h-[44px] inline-flex items-center px-1 font-label text-xs font-semibold text-on-surface hover:underline shrink-0 whitespace-nowrap"
           >
             Timeline
           </button>

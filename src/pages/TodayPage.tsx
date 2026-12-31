@@ -178,14 +178,22 @@ export function TodayPage() {
     };
   }, []);
 
-  useAndroidBackHandler(calendarOpen, () => {
-    setCalendarOpen(false);
-    return true;
-  });
-  useAndroidBackHandler(todayTrainerOpen, () => {
-    setTodayTrainerOpen(false);
-    return true;
-  });
+  useAndroidBackHandler(
+    calendarOpen,
+    () => {
+      setCalendarOpen(false);
+      return true;
+    },
+    0
+  );
+  useAndroidBackHandler(
+    todayTrainerOpen,
+    () => {
+      setTodayTrainerOpen(false);
+      return true;
+    },
+    -10
+  );
 
   useEffect(() => {
     if (!calendarOpen && !todayTrainerOpen) return;
@@ -515,7 +523,7 @@ export function TodayPage() {
         <button
           type="button"
           onClick={() => navigateTo('activity', { activityTab: 'outdoor', todaySlide: 1 })}
-          className="min-h-[36px] px-2 -mr-2 rounded-full inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface shrink-0 whitespace-nowrap"
+          className="min-h-[44px] px-3 -mr-3 rounded-full inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface shrink-0 whitespace-nowrap"
         >
           Open activity
         </button>
@@ -787,7 +795,7 @@ export function TodayPage() {
             type="button"
             onClick={() => setProModalOpen(true)}
             aria-label="Calothrix Pro subscription"
-            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-surface text-primary border border-outline-variant hover:bg-surface-container-low active:scale-95 transition-all duration-100 font-label text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full bg-surface text-primary border border-outline-variant hover:bg-surface-container-low active:scale-95 transition-all duration-100 font-label text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
             <Gem className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
             <span>Pro</span>
@@ -874,7 +882,7 @@ export function TodayPage() {
                   aria-selected={isActive}
                   aria-label={label}
                   onClick={() => scrollToSlide(idx)}
-                  className="min-h-[44px] min-w-[36px] px-1.5 flex items-center justify-center"
+                  className="min-h-[44px] min-w-[44px] px-1.5 flex items-center justify-center"
                 >
                   <span
                     className={`h-2 rounded-full transition-all duration-150 ${
@@ -1158,7 +1166,7 @@ export function TodayPage() {
                         setCalMonthDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))
                       }
                       aria-label="Previous month"
-                      className="inline-flex items-center justify-center w-10 h-10 rounded-full text-on-surface hover:bg-surface-container-low"
+                      className="inline-flex items-center justify-center w-11 h-11 rounded-full text-on-surface hover:bg-surface-container-low"
                     >
                       <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -1170,7 +1178,7 @@ export function TodayPage() {
                         setCalMonthDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
                       }}
                       aria-label="Next month"
-                      className={`inline-flex items-center justify-center w-10 h-10 rounded-full transition-colors ${
+                      className={`inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors ${
                         isAtCurrentMonth
                           ? 'text-on-surface-variant/30 cursor-default'
                           : 'text-on-surface hover:bg-surface-container-low'
@@ -1183,7 +1191,7 @@ export function TodayPage() {
                   <button
                     type="button"
                     onClick={() => setCalViewMode('days')}
-                    className="min-h-10 px-3.5 rounded-full bg-surface-container-low hover:bg-surface-container font-label text-xs font-semibold text-brand-blue active:scale-95 transition-all"
+                    className="min-h-[44px] px-3.5 rounded-full bg-surface-container-low hover:bg-surface-container font-label text-xs font-semibold text-brand-blue active:scale-95 transition-all"
                   >
                     Done
                   </button>
@@ -1203,7 +1211,7 @@ export function TodayPage() {
                           type="button"
                           onClick={() => setCalYearPageEnd((y) => Math.max(1977, y - 8))}
                           aria-label="Earlier years"
-                          className="inline-flex items-center justify-center w-10 h-10 rounded-full text-on-surface hover:bg-surface-container-low"
+                          className="inline-flex items-center justify-center w-11 h-11 rounded-full text-on-surface hover:bg-surface-container-low"
                         >
                           <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -1214,7 +1222,7 @@ export function TodayPage() {
                             setCalYearPageEnd((y) => Math.min(todayDate.getFullYear(), y + 8))
                           }
                           aria-label="Later years"
-                          className={`inline-flex items-center justify-center w-10 h-10 rounded-full transition-colors ${
+                          className={`inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors ${
                             calYearPageEnd >= todayDate.getFullYear()
                               ? 'text-on-surface-variant/30 cursor-default'
                               : 'text-on-surface hover:bg-surface-container-low'
@@ -1242,7 +1250,7 @@ export function TodayPage() {
                               const clampedMonth = Math.min(calMonthDate.getMonth(), maxMonth);
                               setCalMonthDate(new Date(yr, clampedMonth, 1));
                             }}
-                            className={`min-h-10 rounded-xl text-sm tabular-nums transition-all ${
+                            className={`min-h-[44px] rounded-xl text-sm tabular-nums transition-all ${
                               isSelectedYear
                                 ? 'bg-brand-blue text-on-primary font-semibold'
                                 : isFutureYear
@@ -1284,7 +1292,7 @@ export function TodayPage() {
                               setCalMonthDate(new Date(calMonthDate.getFullYear(), mIdx, 1));
                               setCalViewMode('days');
                             }}
-                            className={`h-10 rounded-xl text-sm transition-all ${
+                            className={`min-h-[44px] rounded-xl text-sm transition-all ${
                               isSelectedMonth
                                 ? 'bg-brand-blue text-on-primary font-semibold'
                                 : isFutureMonth
@@ -1346,7 +1354,7 @@ export function TodayPage() {
                           setSelectedDateISO(cellISO);
                           setCalendarOpen(false);
                         }}
-                        className={`w-10 h-10 mx-auto rounded-full flex items-center justify-center text-sm tabular-nums transition-colors ${
+                        className={`w-11 h-11 mx-auto rounded-full flex items-center justify-center text-sm tabular-nums transition-colors ${
                           isSelected
                             ? 'bg-brand-blue text-on-primary font-semibold'
                             : isFutureCell
@@ -1374,7 +1382,7 @@ export function TodayPage() {
                     setCalViewMode('days');
                     setCalendarOpen(false);
                   }}
-                  className="w-full min-h-10 rounded-xl bg-surface-container-low hover:bg-surface-container text-brand-blue font-label text-xs font-semibold active:scale-[0.98] transition-all"
+                  className="w-full min-h-[44px] rounded-xl bg-surface-container-low hover:bg-surface-container text-brand-blue font-label text-xs font-semibold active:scale-[0.98] transition-all"
                 >
                   Jump to Today
                 </button>

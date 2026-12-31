@@ -81,7 +81,7 @@ export function createInitialCoachRecipes(): CoachRecipeItem[] {
       carbs: 54,
       fat: 12,
       fibre: 6,
-      assignedClientIds: ['c-live-user', 'c-darshan', 'c-jordan'],
+      assignedClientIds: ['c-darshan', 'c-jordan'],
       accentTone: 'lime',
     },
     {
@@ -102,7 +102,7 @@ export function createInitialCoachRecipes(): CoachRecipeItem[] {
       carbs: 36,
       fat: 7,
       fibre: 8,
-      assignedClientIds: ['c-live-user', 'c-darshan', 'c-maya', 'c-priya'],
+      assignedClientIds: ['c-darshan', 'c-maya', 'c-priya'],
       accentTone: 'sky',
     },
     {
@@ -124,7 +124,7 @@ export function createInitialCoachRecipes(): CoachRecipeItem[] {
       carbs: 14,
       fat: 28,
       fibre: 6,
-      assignedClientIds: ['c-live-user', 'c-maya', 'c-priya'],
+      assignedClientIds: ['c-maya', 'c-priya'],
       accentTone: 'coral',
     },
     {
@@ -210,7 +210,7 @@ export function createInitialCoachRecipes(): CoachRecipeItem[] {
       carbs: 56,
       fat: 12,
       fibre: 7,
-      assignedClientIds: ['c-live-user', 'c-darshan'],
+      assignedClientIds: ['c-darshan'],
       accentTone: 'lime',
     },
     {
@@ -231,7 +231,7 @@ export function createInitialCoachRecipes(): CoachRecipeItem[] {
       carbs: 22,
       fat: 8,
       fibre: 4,
-      assignedClientIds: ['c-live-user', 'c-priya'],
+      assignedClientIds: ['c-priya'],
       accentTone: 'sky',
     },
   ];
@@ -1826,19 +1826,26 @@ export function buildLiveUserClient(params: {
         exercises,
       };
     } else if (dateISO === todayISO && todayExercises.length > 0) {
+      const parsedVolumeKg = todayExercises.reduce((sum, ex) => {
+        const volMatch = (ex.volumeText || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*(kg|lb)/i);
+        if (!volMatch) return sum;
+        const val = Number(volMatch[1]);
+        if (!Number.isFinite(val)) return sum;
+        return sum + (volMatch[2].toLowerCase() === 'lb' ? val * 0.453592 : val);
+      }, 0);
       workout = {
         focusHeadline: planDay && !planDay.isRest ? planDay.focus : 'Today Session',
-        durationMinutes: mins || 35,
-        caloriesBurned: burn || 260,
-        totalVolumeKg: 4200,
+        durationMinutes: mins,
+        caloriesBurned: burn,
+        totalVolumeKg: Math.round(parsedVolumeKg),
         exercises: todayExercises,
       };
-    } else if (mins > 0) {
+    } else if (mins > 0 || burn > 0) {
       workout = {
         focusHeadline: planDay && !planDay.isRest ? planDay.focus : 'Strength & Conditioning',
         durationMinutes: mins,
-        caloriesBurned: burn || Math.round(mins * 7.5),
-        totalVolumeKg: Math.round(mins * 115),
+        caloriesBurned: burn,
+        totalVolumeKg: 0,
         exercises:
           planDay?.exercises.map((ex, idx) => ({
             id: `live-plan-${dateISO}-${idx}`,

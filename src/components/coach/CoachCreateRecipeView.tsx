@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { openExternalUrlOnNative } from '../../utils/openExternalUrl';
+import { useAndroidBackHandler } from '../../context/CalothrixContext';
 import {
   generateOrAssistRecipeWithAI,
   transcribeCoachVoiceNote,
@@ -191,6 +192,34 @@ export function CoachCreateRecipeView({
   const [publishToPublic, setPublishToPublic] = useState(
     initialRecipe?.publishedToPublic ?? false
   );
+
+  useAndroidBackHandler(
+    true,
+    () => {
+      if (aiOpen) {
+        setAiOpen(false);
+        return true;
+      }
+      if (photoToolsOpen) {
+        setPhotoToolsOpen(false);
+        return true;
+      }
+      onBack();
+      return true;
+    },
+    10
+  );
+
+  useEffect(() => {
+    if (!aiOpen && !photoToolsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (aiOpen) setAiOpen(false);
+      else if (photoToolsOpen) setPhotoToolsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [aiOpen, photoToolsOpen]);
 
   const pNum = Math.max(0, Number(protein) || 0);
   const cNum = Math.max(0, Number(carbs) || 0);
@@ -606,7 +635,7 @@ export function CoachCreateRecipeView({
               type="button"
               aria-expanded={aiOpen}
               onClick={() => setAiOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               <span>AI Fill</span>
@@ -640,7 +669,7 @@ export function CoachCreateRecipeView({
                   type="button"
                   onClick={() => setAiOpen(false)}
                   aria-label="Close AI recipe assistant"
-                  className="w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center shrink-0"
+                  className="w-11 h-11 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -672,7 +701,7 @@ export function CoachCreateRecipeView({
                         setAiPrompt(preset.prompt);
                         runRecipeAI('full', preset.prompt);
                       }}
-                      className="min-h-10 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+                      className="min-h-[44px] px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
                     >
                       {preset.label}
                     </button>
@@ -757,7 +786,7 @@ export function CoachCreateRecipeView({
                         type="button"
                         disabled={uploadingPhoto}
                         onClick={() => photoInputRef.current?.click()}
-                        className="min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary transition-colors whitespace-nowrap shrink-0"
+                        className="min-h-[44px] px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary transition-colors whitespace-nowrap shrink-0"
                       >
                         {uploadingPhoto ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -770,7 +799,7 @@ export function CoachCreateRecipeView({
                         type="button"
                         onClick={() => setPhotoToolsOpen((v) => !v)}
                         aria-expanded={photoToolsOpen}
-                        className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0"
+                        className="min-h-[44px] px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-colors whitespace-nowrap shrink-0"
                       >
                         <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Gallery / URL</span>
@@ -792,7 +821,7 @@ export function CoachCreateRecipeView({
                               setPhotoUrlDraft('');
                               setImgError(false);
                             }}
-                            className="min-h-10 px-2 -mr-2 rounded-lg font-label text-[11px] font-semibold text-brand-coral hover:underline"
+                            className="min-h-[44px] px-2 -mr-2 rounded-lg font-label text-[11px] font-semibold text-brand-coral hover:underline"
                           >
                             Remove photo
                           </button>
@@ -835,12 +864,12 @@ export function CoachCreateRecipeView({
                           onChange={(e) => setPhotoUrlDraft(e.target.value)}
                           placeholder="Or paste image URL..."
                           aria-label="Image URL"
-                          className="flex-1 min-w-0 min-h-10 px-3 rounded-xl bg-surface border border-outline-variant text-base sm:text-xs text-on-surface outline-none focus:border-primary"
+                          className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-surface border border-outline-variant text-base sm:text-xs text-on-surface outline-none focus:border-primary"
                         />
                         <button
                           type="button"
                           onClick={handleApplyPhotoUrl}
-                          className="min-h-10 px-3.5 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                          className="min-h-[44px] px-3.5 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
                         >
                           Use
                         </button>
@@ -863,7 +892,7 @@ export function CoachCreateRecipeView({
                       value={youtubeUrl}
                       onChange={(e) => setYoutubeUrl(e.target.value)}
                       placeholder="https://www.youtube.com/watch?v=..."
-                      className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface focus:bg-surface focus:border-primary outline-none"
+                      className="w-full min-h-[44px] px-3 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface focus:bg-surface focus:border-primary outline-none"
                     />
                     {safeYoutubePreviewUrl && (
                       <a
@@ -871,7 +900,7 @@ export function CoachCreateRecipeView({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => openExternalUrlOnNative(e, safeYoutubePreviewUrl)}
-                        className="min-h-8 py-1 inline-flex items-center gap-1.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline w-fit"
+                        className="min-h-[44px] py-1 inline-flex items-center gap-1.5 font-label text-xs font-semibold text-brand-blue-dark hover:underline w-fit"
                       >
                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Open pasted video link</span>
@@ -911,7 +940,7 @@ export function CoachCreateRecipeView({
                     }`}
                   />
                   {titleError && (
-                    <span className="font-label text-xs font-medium text-brand-coral">
+                    <span role="alert" className="font-label text-xs font-medium text-brand-coral">
                       Please enter a recipe title to publish.
                     </span>
                   )}
@@ -930,7 +959,7 @@ export function CoachCreateRecipeView({
                           key={opt.id}
                           type="button"
                           onClick={() => setCategory(opt.id)}
-                          className={`min-h-10 px-2.5 rounded-xl border font-label text-xs font-semibold whitespace-nowrap transition-colors ${
+                          className={`min-h-[44px] px-2.5 rounded-xl border font-label text-xs font-semibold whitespace-nowrap transition-colors ${
                             active
                               ? 'bg-primary text-on-primary border-primary'
                               : 'bg-surface-container-low border-outline-variant/80 text-on-surface hover:bg-surface-container'
@@ -955,7 +984,7 @@ export function CoachCreateRecipeView({
                         type="button"
                         onClick={() => setPrepMinutes((m) => Math.max(1, m - 5))}
                         aria-label="Decrease prep time"
-                        className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 shrink-0"
+                        className="w-11 h-11 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 shrink-0"
                       >
                         <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -966,7 +995,7 @@ export function CoachCreateRecipeView({
                         type="button"
                         onClick={() => setPrepMinutes((m) => Math.min(180, m + 5))}
                         aria-label="Increase prep time"
-                        className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 shrink-0"
+                        className="w-11 h-11 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface active:scale-95 shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -1111,7 +1140,7 @@ export function CoachCreateRecipeView({
                         setAutoCalcKcal(true);
                       }
                     }}
-                    className="min-h-10 py-1 font-label text-xs font-semibold text-primary hover:underline"
+                    className="min-h-[44px] py-1 font-label text-xs font-semibold text-primary hover:underline"
                   >
                     {autoCalcKcal ? 'Edit kcal manually' : 'Auto-calculate kcal from macros'}
                   </button>
@@ -1123,7 +1152,7 @@ export function CoachCreateRecipeView({
                       aria-label="Manual calories"
                       value={manualKcal}
                       onChange={(e) => setManualKcal(e.target.value)}
-                      className="w-24 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-right text-on-surface tabular-nums focus:border-primary outline-none"
+                      className="w-24 min-h-[44px] px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-right text-on-surface tabular-nums focus:border-primary outline-none"
                     />
                   )}
                 </div>
@@ -1149,7 +1178,7 @@ export function CoachCreateRecipeView({
                       <button
                         type="button"
                         onClick={() => setIngredients([])}
-                        className="min-h-10 px-2 -mr-2 rounded-lg font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
+                        className="min-h-[44px] px-2 -mr-2 rounded-lg font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
                       >
                         Clear
                       </button>
@@ -1302,7 +1331,7 @@ export function CoachCreateRecipeView({
                       <button
                         type="button"
                         onClick={() => setPrepSteps([])}
-                        className="min-h-10 px-2 -mr-2 rounded-lg font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
+                        className="min-h-[44px] px-2 -mr-2 rounded-lg font-label text-xs font-medium text-on-surface-variant hover:text-accent-coral transition-colors"
                       >
                         Clear
                       </button>

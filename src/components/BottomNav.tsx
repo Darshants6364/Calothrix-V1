@@ -91,7 +91,7 @@ export function BottomNav() {
           <button
             type="button"
             onClick={() => navigateTo('today')}
-            className="flex items-center gap-3 text-left group focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-lg"
+            className="min-h-[44px] flex items-center gap-3 text-left group focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-lg"
           >
             <CalothrixLogo className="w-8 h-8 shrink-0" />
             <span className="font-headline text-xl font-bold tracking-tight text-on-surface whitespace-nowrap">
@@ -118,7 +118,7 @@ export function BottomNav() {
                   type="button"
                   onClick={item.onClick}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-xl font-label text-sm font-semibold transition-colors duration-100 whitespace-nowrap ${
+                  className={`min-h-[44px] flex items-center gap-3 px-4 py-3 rounded-xl font-label text-sm font-semibold transition-colors duration-100 whitespace-nowrap ${
                     isActive
                       ? 'bg-primary text-on-primary'
                       : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
@@ -134,7 +134,7 @@ export function BottomNav() {
               type="button"
               onClick={() => navigateTo('water')}
               aria-current={activePage === 'water' ? 'page' : undefined}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl font-label text-sm font-semibold transition-colors duration-100 whitespace-nowrap ${
+              className={`min-h-[44px] flex items-center gap-3 px-4 py-3 rounded-xl font-label text-sm font-semibold transition-colors duration-100 whitespace-nowrap ${
                 activePage === 'water'
                   ? 'bg-primary text-on-primary'
                   : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
@@ -161,7 +161,7 @@ export function BottomNav() {
           <button
             type="button"
             onClick={() => setProfileOpen(true)}
-            className="w-full py-2.5 px-4 rounded-full border border-outline-variant bg-surface-container-low text-on-surface font-label text-sm font-semibold hover:bg-surface-container transition-colors duration-100"
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-full border border-outline-variant bg-surface-container-low text-on-surface font-label text-sm font-semibold hover:bg-surface-container transition-colors duration-100"
           >
             Daily Targets
           </button>

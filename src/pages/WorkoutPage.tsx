@@ -118,27 +118,35 @@ export function WorkoutPage() {
     useState<OutdoorActivitySession | null>(null);
 
   useAndroidBackHandler(
-    shareCompletedOpen ||
-      Boolean(shareOutdoorSession) ||
-      Boolean(selectedOutdoorSession) ||
-      workoutSubView === 'connect-trainer',
+    shareCompletedOpen || Boolean(shareOutdoorSession),
     () => {
       if (shareOutdoorSession) {
         setShareOutdoorSession(null);
-        return;
-      }
-      if (selectedOutdoorSession) {
-        setSelectedOutdoorSession(null);
-        return;
+        return true;
       }
       if (shareCompletedOpen) {
         setShareCompletedOpen(false);
-        return;
+        return true;
+      }
+      return false;
+    },
+    0
+  );
+
+  useAndroidBackHandler(
+    Boolean(selectedOutdoorSession) || workoutSubView === 'connect-trainer',
+    () => {
+      if (selectedOutdoorSession) {
+        setSelectedOutdoorSession(null);
+        return true;
       }
       if (workoutSubView === 'connect-trainer') {
         setWorkoutSubView('setup');
+        return true;
       }
-    }
+      return false;
+    },
+    -10
   );
 
   const outdoorSessionsByDate = useMemo(() => {
@@ -381,7 +389,7 @@ export function WorkoutPage() {
                 setSelectedAiMode('customize');
                 setWorkoutSubView('ask-ai');
               }}
-              className="inline-flex items-center gap-1 px-3.5 py-2 min-h-[40px] rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold"
+              className="inline-flex items-center gap-1 px-3.5 py-2 min-h-[44px] rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold"
             >
               <span>My plan</span>
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -415,7 +423,7 @@ export function WorkoutPage() {
                     aria-label={`${d.weekdayShort} ${d.dayNum}${
                       isScheduled && planDay ? `, ${planDay.focus}` : ', Rest day'
                     }${hasOutdoor ? ', outdoor activity logged' : ''}`}
-                    className="flex flex-col items-center gap-1 py-0.5 group"
+                    className="flex flex-col items-center justify-center gap-1 min-h-[44px] py-1 group"
                   >
                     <span
                       className={`font-label text-[11px] leading-[14px] ${
@@ -465,7 +473,7 @@ export function WorkoutPage() {
                         {completedRecord.focusHeadline}
                       </h2>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
                       <Check
                         className="w-3.5 h-3.5"
                         strokeWidth={2.5}
@@ -614,7 +622,7 @@ export function WorkoutPage() {
                       setSelectedAiMode('edit-day');
                       setWorkoutSubView('ask-ai');
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 min-h-10 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold shrink-0 mt-1"
+                    className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold shrink-0 mt-1"
                   >
                     <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Edit</span>
@@ -714,7 +722,7 @@ export function WorkoutPage() {
                         returnTo: 'workout',
                       })
                     }
-                    className="min-h-[40px] flex items-center justify-center text-center font-label text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors"
+                    className="min-h-[44px] flex items-center justify-center text-center font-label text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors"
                   >
                     View weekly activity &amp; volume
                   </button>
@@ -800,7 +808,7 @@ export function WorkoutPage() {
                 returnTo: 'workout',
               })
             }
-            className="inline-flex items-center gap-1 px-3.5 py-2 min-h-[40px] rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold"
+            className="inline-flex items-center gap-1 px-3.5 py-2 min-h-[44px] rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all font-label text-xs font-semibold"
           >
             <span>Activity</span>
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -828,7 +836,7 @@ export function WorkoutPage() {
                   aria-label={`${d.weekdayShort} ${d.dayNum}${
                     hasOutdoor ? ', outdoor activity logged' : ''
                   }`}
-                  className="flex flex-col items-center gap-1 py-0.5 group"
+                  className="flex flex-col items-center justify-center gap-1 min-h-[44px] py-1 group"
                 >
                   <span className="font-label text-[11px] font-medium leading-[14px] text-on-surface-variant">
                     {d.weekdayShort.charAt(0)}

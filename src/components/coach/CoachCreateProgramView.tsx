@@ -92,10 +92,14 @@ export function CoachCreateProgramView({
 }: CoachCreateProgramViewProps) {
   const [screen, setScreen] = useState<BuilderScreen>('overview');
 
-  useAndroidBackHandler(screen !== 'overview', () => {
-    setScreen('overview');
-    return true;
-  });
+  useAndroidBackHandler(
+    screen !== 'overview',
+    () => {
+      setScreen('overview');
+      return true;
+    },
+    5
+  );
 
   // Template identity
   const [name, setName] = useState('');
@@ -303,7 +307,7 @@ export function CoachCreateProgramView({
             <button
               type="button"
               onClick={() => setScreen('overview')}
-              className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               Done
             </button>
@@ -330,7 +334,7 @@ export function CoachCreateProgramView({
                   type="button"
                   onClick={() => setWorkoutSearch('')}
                   aria-label="Clear search"
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant absolute right-1"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant absolute right-0.5"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -478,7 +482,7 @@ export function CoachCreateProgramView({
             <button
               type="button"
               onClick={() => setScreen('overview')}
-              className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               Done
             </button>
@@ -505,7 +509,7 @@ export function CoachCreateProgramView({
                   type="button"
                   onClick={() => setMealSearch('')}
                   aria-label="Clear search"
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant absolute right-1"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant absolute right-0.5"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -678,7 +682,7 @@ export function CoachCreateProgramView({
                   setKcal(protein * 4 + carbs * 4 + fat * 9);
                   setNutritionCustomized(true);
                 }}
-                className="min-h-10 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container whitespace-nowrap shrink-0"
+                className="min-h-[44px] px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container whitespace-nowrap shrink-0"
               >
                 Auto kcal
               </button>
@@ -836,7 +840,7 @@ export function CoachCreateProgramView({
             <button
               type="button"
               onClick={() => setScreen('overview')}
-              className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               Done
             </button>
@@ -863,7 +867,7 @@ export function CoachCreateProgramView({
                   type="button"
                   onClick={() => setClientSearch('')}
                   aria-label="Clear client search"
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant absolute right-1"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant absolute right-0.5"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -983,7 +987,7 @@ export function CoachCreateProgramView({
               }`}
             />
             {nameError && (
-              <span className="font-label text-xs text-brand-coral">
+              <span role="alert" className="font-label text-xs text-brand-coral">
                 Please enter a template name.
               </span>
             )}
@@ -1004,7 +1008,7 @@ export function CoachCreateProgramView({
                       setIsCustomCategory(false);
                       setSelectedCategory(cat);
                     }}
-                    className={`min-h-10 px-3 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
+                    className={`min-h-[44px] px-3 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
@@ -1017,7 +1021,7 @@ export function CoachCreateProgramView({
               <button
                 type="button"
                 onClick={() => setIsCustomCategory(true)}
-                className={`min-h-10 px-3 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
+                className={`min-h-[44px] px-3 py-1.5 rounded-full font-label text-xs font-semibold transition-colors ${
                   isCustomCategory
                     ? 'bg-primary text-on-primary'
                     : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
@@ -1034,7 +1038,7 @@ export function CoachCreateProgramView({
                 aria-label="Custom category name"
                 value={customCategoryText}
                 onChange={(e) => setCustomCategoryText(e.target.value)}
-                className="min-h-10 px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary mt-0.5"
+                className="min-h-[44px] px-3.5 rounded-xl bg-surface-container-low border border-outline-variant text-base sm:text-sm text-on-surface outline-none focus:bg-surface focus:border-primary mt-0.5"
               />
             )}
           </div>

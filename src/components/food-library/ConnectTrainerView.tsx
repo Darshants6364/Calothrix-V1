@@ -120,12 +120,12 @@ export function ConnectTrainerView({
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+          className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
         >
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
 
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface border border-outline-variant">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-surface border border-outline-variant">
           <span className="w-2 h-2 rounded-full bg-brand-lime" aria-hidden="true" />
           <span className="font-label text-xs font-semibold tracking-[0.2px] text-on-surface">
             Trainer Coaching
@@ -135,7 +135,7 @@ export function ConnectTrainerView({
         <button
           type="button"
           onClick={onSkip}
-          className="px-2.5 py-1.5 font-label text-xs font-semibold tracking-[0.2px] text-on-surface-variant hover:text-on-surface transition-colors duration-100 min-h-[40px] inline-flex items-center"
+          className="px-3 py-2 font-label text-xs font-semibold tracking-[0.2px] text-on-surface-variant hover:text-on-surface transition-colors duration-100 min-h-[44px] inline-flex items-center"
         >
           Skip
         </button>
@@ -217,7 +217,7 @@ export function ConnectTrainerView({
                 <span className="font-label text-xs font-semibold tracking-[0.2px] text-on-surface">
                   What you unlock
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-lime font-label text-[11px] font-medium leading-[14px] tracking-[0.25px] text-primary">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-lime font-label text-[11px] font-medium leading-[14px] tracking-[0.25px] text-primary">
                   Included
                 </span>
               </div>

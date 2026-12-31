@@ -688,3 +688,55 @@ test('Trainer and User recipe categories share exact 4 slots (Breakfast, Lunch, 
   assert.match(serverCode, /"breakfast \| lunch \| dinner \| snack"/);
   assert.match(fourCatMigration, /check \(category in \('breakfast', 'lunch', 'dinner', 'snack'\)\)/);
 });
+
+test('Play Store and App Store readiness guards cover Paywall back press, prominent background GPS disclosure, and Android invite intents', () => {
+  const paywallCode = readProjectFile('src/components/ProPaywallModal.tsx');
+  const outdoorCode = readProjectFile('src/pages/OutdoorActivityPage.tsx');
+  const androidManifest = readProjectFile('android/app/src/main/AndroidManifest.xml');
+
+  assert.match(paywallCode, /useAndroidBackHandler\(isVisible && !required && step === 'intro'/);
+  assert.match(outdoorCode, /BG_LOCATION_DISCLOSURE_KEY/);
+  assert.match(outdoorCode, /Background Location Access/);
+  assert.match(outdoorCode, /even when the screen is locked, the app is closed, or not in use/);
+  assert.match(androidManifest, /android:scheme="mailto"/);
+  assert.match(androidManifest, /android:scheme="sms"/);
+});
+
+test('Backend-driven catalog endpoints, hooks, and prioritized back-navigation layers are wired cleanly', () => {
+  const serverCode = readProjectFile('server.ts');
+  const appCatalogSvc = readProjectFile('src/services/appCatalogService.ts');
+  const planBuilder = readProjectFile('src/components/coach/CoachPlanBuilderPage.tsx');
+  const planDetail = readProjectFile('src/components/coach/CoachPlanDetailView.tsx');
+  const editWorkoutPlan = readProjectFile('src/components/coach/CoachEditWorkoutPlanView.tsx');
+  const shareProgressModal = readProjectFile('src/components/coach/CoachShareProgressModal.tsx');
+  const quickActionSheet = readProjectFile('src/components/coach/CoachQuickActionSheet.tsx');
+  const messagesInbox = readProjectFile('src/components/coach/CoachMessagesInboxView.tsx');
+
+  for (const endpoint of [
+    '/api/catalog/plans',
+    '/api/catalog/foods',
+    '/api/catalog/exercises',
+    '/api/catalog/config',
+  ]) {
+    assert.ok(serverCode.includes(endpoint), `server.ts must expose ${endpoint}`);
+  }
+
+  for (const hookName of [
+    'useCatalogPlans',
+    'useCatalogFoods',
+    'useCatalogExercises',
+    'useCatalogConfig',
+  ]) {
+    assert.match(appCatalogSvc, new RegExp(`export function ${hookName}\\(`));
+  }
+
+  assert.match(planBuilder, /useCatalogConfig\(/);
+  assert.ok(!planBuilder.includes('PLAN_PRESETS'), 'CoachPlanBuilderPage must not hardcode PLAN_PRESETS');
+  assert.match(planDetail, /useCatalogExercises\(/);
+  assert.match(editWorkoutPlan, /useCatalogExercises\(/);
+
+  assert.match(shareProgressModal, /useAndroidBackHandler\([\s\S]*?return true;\s*\},\s*15\s*\);/);
+  assert.match(quickActionSheet, /useAndroidBackHandler\([\s\S]*?return true;\s*\},\s*15\s*\);/);
+  assert.match(messagesInbox, /useAndroidBackHandler\([\s\S]*?return true;\s*\},\s*10\s*\);/);
+});
+

@@ -342,14 +342,14 @@ export function CoachPlansTabView({
               onChange={(e) => setPlanSearch(e.target.value)}
               placeholder={isWorkouts ? 'Search workout splits or equipment...' : 'Search meal plans...'}
               aria-label="Search plans"
-              className={`w-full min-h-11 pl-10 ${planSearch ? 'pr-10' : 'pr-4'} rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none`}
+              className={`w-full min-h-11 pl-10 ${planSearch ? 'pr-11' : 'pr-4'} rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none`}
             />
             {planSearch && (
               <button
                 type="button"
                 onClick={() => setPlanSearch('')}
                 aria-label="Clear search"
-                className="absolute right-1 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
+                className="absolute right-0.5 w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -362,7 +362,7 @@ export function CoachPlansTabView({
                 key={cat}
                 type="button"
                 onClick={() => setPlanCategoryFilter(cat)}
-                className={`min-h-10 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                className={`min-h-11 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
                   planCategoryFilter === cat
                     ? 'bg-primary text-on-primary'
                     : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
@@ -471,14 +471,14 @@ export function CoachPlansTabView({
               onChange={(e) => setRecipeSearch(e.target.value)}
               placeholder="Search recipes or ingredients..."
               aria-label="Search coach recipes"
-              className={`w-full min-h-11 pl-10 ${recipeSearch ? 'pr-10' : 'pr-4'} rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none`}
+              className={`w-full min-h-11 pl-10 ${recipeSearch ? 'pr-11' : 'pr-4'} rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none`}
             />
             {recipeSearch && (
               <button
                 type="button"
                 onClick={() => setRecipeSearch('')}
                 aria-label="Clear recipe search"
-                className="absolute right-1 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
+                className="absolute right-0.5 w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -507,7 +507,7 @@ export function CoachPlansTabView({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setRecipeFilter(tab.id)}
-                  className={`min-h-10 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                  className={`min-h-11 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
                     selected
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
@@ -701,7 +701,7 @@ export function CoachPlansTabView({
           <button
             type="button"
             onClick={() => onCreatePlan('program')}
-            className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+            className="min-h-11 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>New Plan</span>

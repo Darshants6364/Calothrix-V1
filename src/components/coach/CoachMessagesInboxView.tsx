@@ -70,7 +70,7 @@ export function CoachMessagesInboxView({
   useAndroidBackHandler(open, () => {
     onBack();
     return true;
-  });
+  }, 10);
 
   useEffect(() => {
     if (!open) {
@@ -188,7 +188,7 @@ export function CoachMessagesInboxView({
                 type="button"
                 onClick={onBack}
                 aria-label="Back"
-                className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
+                className="w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
               >
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -215,8 +215,8 @@ export function CoachMessagesInboxView({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search messages or members..."
                 aria-label="Search messages"
-                className={`w-full min-h-[40px] pl-9 ${
-                  searchQuery ? 'pr-10' : 'pr-4'
+                className={`w-full min-h-[44px] pl-9 ${
+                  searchQuery ? 'pr-11' : 'pr-4'
                 } rounded-full border border-outline-variant bg-surface-container-low font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:bg-surface focus:border-primary focus:outline-none`}
               />
               {searchQuery && (
@@ -224,7 +224,7 @@ export function CoachMessagesInboxView({
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search"
-                  className="absolute right-0.5 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface"
+                  className="absolute right-0.5 w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>

@@ -4,6 +4,7 @@ import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext
 import { CalothrixLogo } from './Icons';
 
 import { errorText } from '../services/supabase';
+import { useCatalogPlans } from '../services/appCatalogService';
 import { hasDualPortalAccess } from '../utils/authArchitecture';
 import { formatShortDateNoComma } from '../utils/units';
 
@@ -25,6 +26,10 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
   const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly'>('annual');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const plansCatalog = useCatalogPlans();
+  const annualPlan = plansCatalog.plans.find((p) => p.id === 'annual') ?? plansCatalog.plans[0];
+  const monthlyPlan = plansCatalog.plans.find((p) => p.id === 'monthly') ?? plansCatalog.plans[1] ?? plansCatalog.plans[0];
+  const trialDays = plansCatalog.trialDays || 7;
 
   const isVisible = required || proModalOpen;
   const canSwitchToCoachPortal = hasDualPortalAccess({
@@ -41,7 +46,13 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
 
   useAndroidBackHandler(isVisible && step === 'plans', () => {
     setStep('intro');
-  });
+    return true;
+  }, 0);
+
+  useAndroidBackHandler(isVisible && !required && step === 'intro', () => {
+    setProModalOpen(false);
+    return true;
+  }, -5);
 
   useEffect(() => {
     if (!isVisible || required) return;
@@ -80,14 +91,12 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
     try {
       await activateMemberTrial(selectedPlan);
       setProModalOpen(false);
+      const chosenPlan = selectedPlan === 'annual' ? annualPlan : monthlyPlan;
+      const chosenPrice = `${chosenPlan.currencySymbol}${chosenPlan.priceAmount}/${selectedPlan === 'annual' ? 'yr' : 'mo'}`;
       showToast(
         isTrialActive
-          ? selectedPlan === 'annual'
-            ? 'Switched trial to Annual (₹999/yr)'
-            : 'Switched trial to Monthly (₹99/mo)'
-          : selectedPlan === 'annual'
-          ? '7-day Pro trial started (Annual ₹999/yr)'
-          : '7-day Pro trial started (Monthly ₹99/mo)'
+          ? `Switched trial to ${selectedPlan === 'annual' ? 'Annual' : 'Monthly'} (${chosenPrice})`
+          : `${trialDays}-day Pro trial started (${selectedPlan === 'annual' ? 'Annual' : 'Monthly'} ${chosenPrice})`
       );
     } catch (error) {
       const msg = errorText(error);
@@ -110,7 +119,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
           {/* Top Bar & Headline */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="w-10 shrink-0" aria-hidden="true" />
+              <span className="w-11 shrink-0" aria-hidden="true" />
               <div className="inline-flex items-center gap-2">
                 <CalothrixLogo className="w-7 h-7 rounded-lg" />
                 <span className="font-headline text-sm font-bold tracking-tight text-white">
@@ -122,18 +131,18 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                   type="button"
                   onClick={() => setProModalOpen(false)}
                   aria-label="Close Pro overview"
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#2A2D34] text-white hover:bg-[#343841] active:scale-95 transition-all duration-100 shrink-0"
+                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#2A2D34] text-white hover:bg-[#343841] active:scale-95 transition-all duration-100 shrink-0"
                 >
                   <X className="w-[18px] h-[18px]" aria-hidden="true" />
                 </button>
               ) : (
-                <span className="w-10 shrink-0" aria-hidden="true" />
+                <span className="w-11 shrink-0" aria-hidden="true" />
               )}
             </div>
 
             <header className="flex flex-col items-center text-center">
               <h1 className="font-headline text-[22px] sm:text-2xl font-bold leading-[28px] sm:leading-[30px] tracking-[-0.25px] text-white text-balance max-w-[300px]">
-                Stay on it with tools that turn habits into results
+                {plansCatalog.headline}
               </h1>
             </header>
           </div>
@@ -150,47 +159,27 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
             />
 
             <ul className="w-fit max-w-full mx-auto flex flex-col gap-3 sm:gap-4" aria-label="Pro tracking tools">
-              <li className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
-                  <QrCode className="w-[18px] h-[18px] text-white" aria-hidden="true" />
-                </div>
-                <div className="flex flex-col text-left">
-                  <span className="font-title text-[15px] font-semibold leading-5 text-white">
-                    Scan a barcode
-                  </span>
-                  <span className="font-body text-sm leading-5 text-[#A1A6B0]">
-                    to log lightning fast
-                  </span>
-                </div>
-              </li>
-
-              <li className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
-                  <Mic className="w-[18px] h-[18px] text-white" aria-hidden="true" />
-                </div>
-                <div className="flex flex-col text-left">
-                  <span className="font-title text-[15px] font-semibold leading-5 text-white">
-                    Use your voice
-                  </span>
-                  <span className="font-body text-sm leading-5 text-[#A1A6B0]">
-                    to log just by saying it
-                  </span>
-                </div>
-              </li>
-
-              <li className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
-                  <Camera className="w-[18px] h-[18px] text-white" aria-hidden="true" />
-                </div>
-                <div className="flex flex-col text-left">
-                  <span className="font-title text-[15px] font-semibold leading-5 text-white">
-                    Take a photo
-                  </span>
-                  <span className="font-body text-sm leading-5 text-[#A1A6B0]">
-                    to log your entire meal
-                  </span>
-                </div>
-              </li>
+              {plansCatalog.features.map((feat) => (
+                <li key={feat.id} className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-full bg-[#22242A] flex items-center justify-center shrink-0">
+                    {feat.id === 'barcode' ? (
+                      <QrCode className="w-[18px] h-[18px] text-white" aria-hidden="true" />
+                    ) : feat.id === 'voice' ? (
+                      <Mic className="w-[18px] h-[18px] text-white" aria-hidden="true" />
+                    ) : (
+                      <Camera className="w-[18px] h-[18px] text-white" aria-hidden="true" />
+                    )}
+                  </div>
+                  <div className="flex flex-col text-left">
+                    <span className="font-title text-[15px] font-semibold leading-5 text-white">
+                      {feat.title}
+                    </span>
+                    <span className="font-body text-sm leading-5 text-[#A1A6B0]">
+                      {feat.subtitle}
+                    </span>
+                  </div>
+                </li>
+              ))}
             </ul>
           </main>
 
@@ -246,7 +235,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
               type="button"
               onClick={() => setStep('intro')}
               aria-label="Back to Pro tools"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#2A2D34] text-white hover:bg-[#343841] active:scale-95 transition-all duration-100 shrink-0"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#2A2D34] text-white hover:bg-[#343841] active:scale-95 transition-all duration-100 shrink-0"
             >
               <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
             </button>
@@ -261,12 +250,12 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                 type="button"
                 onClick={() => setProModalOpen(false)}
                 aria-label="Close plans"
-                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#2A2D34] text-white hover:bg-[#343841] active:scale-95 transition-all duration-100 shrink-0"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#2A2D34] text-white hover:bg-[#343841] active:scale-95 transition-all duration-100 shrink-0"
               >
                 <X className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>
             ) : (
-              <span className="w-10 shrink-0" aria-hidden="true" />
+              <span className="w-11 shrink-0" aria-hidden="true" />
             )}
           </header>
 
@@ -277,7 +266,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                 {isPaidActive
                   ? 'You have Calothrix Pro'
                   : isTrialActive
-                  ? 'Your 7-day trial is active'
+                  ? `Your ${trialDays}-day trial is active`
                   : 'Your first week is free'}
               </h1>
               <p className="font-title text-[15px] font-semibold text-[#A1A6B0]">
@@ -290,33 +279,35 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
             </div>
 
             <main className="flex flex-col gap-3" role="radiogroup" aria-label="Subscription plans">
-              {/* Annual Plan (₹999 / year) */}
+              {/* Annual Plan */}
               <button
                 type="button"
                 role="radio"
                 aria-checked={selectedPlan === 'annual'}
                 onClick={() => setSelectedPlan('annual')}
-                className={`w-full rounded-[20px] bg-[#1E2025] px-4 py-3.5 sm:py-4 flex items-center justify-between gap-3 text-left transition-all duration-100 active:scale-[0.99] ${
+                className={`w-full min-h-[44px] rounded-[20px] bg-[#1E2025] px-4 py-3.5 sm:py-4 flex items-center justify-between gap-3 text-left transition-all duration-100 active:scale-[0.99] ${
                   selectedPlan === 'annual'
                     ? 'border-2 border-brand-lime'
                     : 'border border-[#2C3038] hover:bg-[#24272E]'
                 }`}
               >
                 <div className="flex flex-col items-start gap-0.5 min-w-0">
-                  <span className="px-2.5 py-0.5 rounded-full bg-brand-lime text-[#16171B] font-label text-[11px] font-semibold leading-[14px] tracking-[0.25px]">
-                    Save 16%
-                  </span>
+                  {annualPlan.badgeText && (
+                    <span className="px-2 py-0.5 rounded-md bg-brand-lime text-[#16171B] font-label text-[11px] font-semibold leading-[14px] tracking-[0.25px]">
+                      {annualPlan.badgeText}
+                    </span>
+                  )}
                   <span className="font-title text-[15px] min-[380px]:text-base sm:text-lg font-semibold leading-6 text-white mt-0.5">
-                    Annual Plan
+                    {annualPlan.name}
                   </span>
                   <span className="font-body text-xs sm:text-sm leading-5 text-[#A1A6B0] tabular-nums">
-                    ₹999 billed annually
+                    {annualPlan.billingCycleLabel}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="font-title text-[13px] min-[380px]:text-sm sm:text-[15px] font-semibold text-white tabular-nums whitespace-nowrap">
-                    ₹83.25 / month
+                    {annualPlan.effectiveMonthlyLabel}
                   </span>
                   <span
                     className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
@@ -332,13 +323,13 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                 </div>
               </button>
 
-              {/* Monthly Plan (₹99 / month) */}
+              {/* Monthly Plan */}
               <button
                 type="button"
                 role="radio"
                 aria-checked={selectedPlan === 'monthly'}
                 onClick={() => setSelectedPlan('monthly')}
-                className={`w-full rounded-[20px] bg-[#1E2025] px-4 py-3.5 sm:py-4 flex items-center justify-between gap-3 text-left transition-all duration-100 active:scale-[0.99] ${
+                className={`w-full min-h-[44px] rounded-[20px] bg-[#1E2025] px-4 py-3.5 sm:py-4 flex items-center justify-between gap-3 text-left transition-all duration-100 active:scale-[0.99] ${
                   selectedPlan === 'monthly'
                     ? 'border-2 border-brand-lime'
                     : 'border border-[#2C3038] hover:bg-[#24272E]'
@@ -346,16 +337,16 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
               >
                 <div className="flex flex-col items-start gap-0.5 min-w-0">
                   <span className="font-title text-[15px] min-[380px]:text-base sm:text-lg font-semibold leading-6 text-white">
-                    Monthly Plan
+                    {monthlyPlan.name}
                   </span>
                   <span className="font-body text-xs sm:text-sm leading-5 text-[#A1A6B0]">
-                    Billed monthly
+                    {monthlyPlan.billingCycleLabel}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="font-title text-[13px] min-[380px]:text-sm sm:text-[15px] font-semibold text-white tabular-nums whitespace-nowrap">
-                    ₹99 / month
+                    {monthlyPlan.effectiveMonthlyLabel}
                   </span>
                   <span
                     className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
@@ -380,7 +371,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                 ? 'All Pro tools — barcode scan, voice logging, and AI meal photo capture — are unlocked on your account.'
                 : isTrialActive
                 ? 'Switch between Annual and Monthly billing preferences anytime before your trial ends.'
-                : 'Try it free for 7 days. Trust the process. See the results for yourself.'}
+                : `Try it free for ${trialDays} days. Trust the process. See the results for yourself.`}
             </p>
 
             {submitError && (
@@ -436,7 +427,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
             )}
 
             <p className="font-label text-[11px] font-medium leading-[14px] tracking-[0.25px] text-[#A1A6B0] text-center text-pretty max-w-[320px]">
-              Billing starts at the end of your 7-day free trial unless you cancel. Plans renew automatically. Cancel anytime.
+              Billing starts at the end of your {trialDays}-day free trial unless you cancel. Plans renew automatically. Cancel anytime.
             </p>
           </footer>
         </div>

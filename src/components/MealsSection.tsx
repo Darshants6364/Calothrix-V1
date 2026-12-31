@@ -13,7 +13,7 @@ import {
   SnacksIcon,
 } from './Icons';
 import { ShareFoodModal, type ShareFoodPayload } from './ShareFoodModal';
-import { addDays, parseISODate, toISODate, useCalothrix } from '../context/CalothrixContext';
+import { addDays, parseISODate, toISODate, useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { MealEntry, MealSlot } from '../types/calothrix';
 
 const MEAL_SLOTS: Array<{
@@ -182,7 +182,7 @@ function MealSlotCard({
               onClick={onToggleMenu}
               aria-label={`${slotDef.label} options`}
               aria-expanded={menuOpen}
-              className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-low transition-colors"
+              className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant/70 hover:text-on-surface hover:bg-surface-container-low transition-colors"
             >
               <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -200,7 +200,7 @@ function MealSlotCard({
                     onRepeatYesterday();
                   }}
                   disabled={prevSlotMeals.length === 0}
-                  className={`w-full rounded-xl px-3 py-2 text-left flex items-center gap-2 text-xs font-label font-semibold transition-colors ${
+                  className={`w-full min-h-[44px] rounded-xl px-3 py-2 text-left flex items-center gap-2 text-xs font-label font-semibold transition-colors ${
                     prevSlotMeals.length > 0
                       ? 'text-on-surface hover:bg-surface-container-low'
                       : 'text-on-surface-variant/45 cursor-not-allowed'
@@ -217,7 +217,7 @@ function MealSlotCard({
                     onClearSlot();
                   }}
                   disabled={!isLogged}
-                  className={`w-full rounded-xl px-3 py-2 text-left flex items-center gap-2 text-xs font-label font-semibold transition-colors ${
+                  className={`w-full min-h-[44px] rounded-xl px-3 py-2 text-left flex items-center gap-2 text-xs font-label font-semibold transition-colors ${
                     isLogged
                       ? 'text-on-surface hover:bg-surface-container-low'
                       : 'text-on-surface-variant/45 cursor-not-allowed'
@@ -234,7 +234,7 @@ function MealSlotCard({
                     onSaveMeal();
                   }}
                   disabled={!isLogged}
-                  className={`w-full rounded-xl px-3 py-2 text-left flex items-center gap-2 text-xs font-label font-semibold transition-colors ${
+                  className={`w-full min-h-[44px] rounded-xl px-3 py-2 text-left flex items-center gap-2 text-xs font-label font-semibold transition-colors ${
                     isLogged
                       ? 'text-on-surface hover:bg-surface-container-low'
                       : 'text-on-surface-variant/45 cursor-not-allowed'
@@ -251,7 +251,7 @@ function MealSlotCard({
                     onShareMeal();
                   }}
                   disabled={!isLogged}
-                  className={`w-full rounded-xl px-3 py-2 text-left flex items-center gap-2 text-xs font-label font-semibold transition-colors ${
+                  className={`w-full min-h-[44px] rounded-xl px-3 py-2 text-left flex items-center gap-2 text-xs font-label font-semibold transition-colors ${
                     isLogged
                       ? 'text-on-surface hover:bg-surface-container-low'
                       : 'text-on-surface-variant/45 cursor-not-allowed'
@@ -267,7 +267,7 @@ function MealSlotCard({
           <button
             type="button"
             onClick={onLog}
-            className="px-4 py-1.5 min-h-[40px] rounded-full bg-[#E3E6EC] text-primary border border-[#CFD3DC] hover:bg-[#D7DBE3] active:scale-95 transition-all duration-100 font-label text-xs font-semibold shrink-0"
+            className="px-4 py-1.5 min-h-[44px] rounded-full bg-[#E3E6EC] text-primary border border-[#CFD3DC] hover:bg-[#D7DBE3] active:scale-95 transition-all duration-100 font-label text-xs font-semibold shrink-0"
           >
             Log
           </button>
@@ -338,6 +338,15 @@ export function MealsSection() {
   const [openMenuSlot, setOpenMenuSlot] = useState<MealSlot | null>(null);
   const [shareMeal, setShareMeal] = useState<ShareFoodPayload | null>(null);
 
+  useAndroidBackHandler(
+    Boolean(openMenuSlot),
+    () => {
+      setOpenMenuSlot(null);
+      return true;
+    },
+    10
+  );
+
   const prevDayMeals = useMemo(() => {
     const prevISO = toISODate(addDays(parseISODate(selectedDateISO), -1));
     return mealsByDate[prevISO] ?? [];
@@ -350,7 +359,7 @@ export function MealsSection() {
         <button
           type="button"
           onClick={() => navigateTo('diary')}
-          className="min-h-[40px] px-2.5 -mr-2.5 rounded-lg inline-flex items-center font-label text-sm font-semibold text-primary/80 hover:text-primary active:scale-95 transition-all duration-100"
+          className="min-h-[44px] px-2.5 -mr-2.5 rounded-lg inline-flex items-center font-label text-sm font-semibold text-primary/80 hover:text-primary active:scale-95 transition-all duration-100"
         >
           View diary
         </button>

@@ -99,7 +99,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
             type="button"
             onClick={onBack}
             aria-label="Back to Profile"
-            className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            className="justify-self-start w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -111,7 +111,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
           <button
             type="button"
             onClick={handleToggleEdit}
-            className={`justify-self-end px-4 h-10 rounded-full font-label text-sm font-semibold active:scale-95 transition-all duration-100 shrink-0 ${
+            className={`justify-self-end px-4 min-h-[44px] rounded-full font-label text-sm font-semibold active:scale-95 transition-all duration-100 shrink-0 ${
               isEditing
                 ? 'bg-primary text-on-primary hover:bg-secondary'
                 : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -155,7 +155,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                     value={dailyGoalInput}
                     onChange={(e) => setDailyGoalInput(e.target.value)}
                     aria-label="Daily goal"
-                    className="w-24 min-[380px]:w-28 min-h-[40px] shrink-0 text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+                    className="w-24 min-[380px]:w-28 min-h-[44px] shrink-0 text-right font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
                   />
                 ) : (
                   <span className="font-title text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
@@ -174,7 +174,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                       value={cupSizeInput}
                       onChange={(e) => setCupSizeInput(e.target.value)}
                       aria-label="Default cup size"
-                      className="w-full min-h-[40px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[44px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="200">{editingIsOz ? `${mlToFlOz(200)} oz` : '200 ml'}</option>
                       <option value="250">{editingIsOz ? `${mlToFlOz(250)} oz` : '250 ml'}</option>
@@ -203,7 +203,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                       value={unitInput}
                       onChange={(e) => handleUnitChange(e.target.value as HydrationUnit)}
                       aria-label="Preferred unit"
-                      className="w-full min-h-[40px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[44px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="Milliliters (ml)">Milliliters (ml)</option>
                       <option value="Fluid ounces (oz)">Fluid ounces (oz)</option>
@@ -230,7 +230,7 @@ export function DailyHydrationView({ onBack }: DailyHydrationViewProps) {
                       value={boostInput}
                       onChange={(e) => setBoostInput(e.target.value)}
                       aria-label="Workout day boost"
-                      className="w-full min-h-[40px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[44px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="0">Off</option>
                       <option value="250">{editingIsOz ? `+${mlToFlOz(250)} oz` : '+250 ml'}</option>

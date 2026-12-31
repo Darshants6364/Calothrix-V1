@@ -55,18 +55,22 @@ export function OutdoorHistoryPage() {
   const [selectedSession, setSelectedSession] = useState<OutdoorActivitySession | null>(null);
   const [shareSession, setShareSession] = useState<OutdoorActivitySession | null>(null);
 
-  useAndroidBackHandler(true, () => {
-    if (shareSession) {
-      setShareSession(null);
+  useAndroidBackHandler(
+    true,
+    () => {
+      if (shareSession) {
+        setShareSession(null);
+        return true;
+      }
+      if (selectedSession) {
+        setSelectedSession(null);
+        return true;
+      }
+      navigateTo('outdoor');
       return true;
-    }
-    if (selectedSession) {
-      setSelectedSession(null);
-      return true;
-    }
-    navigateTo('outdoor');
-    return true;
-  });
+    },
+    -10
+  );
 
   const sortedSessions = useMemo(
     () =>
@@ -158,7 +162,7 @@ export function OutdoorHistoryPage() {
               type="button"
               onClick={() => navigateTo('outdoor')}
               aria-label="Back to outdoor tracker"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#202328] text-white border border-[#2C3038] hover:bg-[#2A2D34] active:scale-95 transition-transform duration-100 shrink-0"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#202328] text-white border border-[#2C3038] hover:bg-[#2A2D34] active:scale-95 transition-transform duration-100 shrink-0"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -170,7 +174,7 @@ export function OutdoorHistoryPage() {
           <button
             type="button"
             onClick={() => navigateTo('outdoor')}
-            className="min-h-10 px-3.5 rounded-full bg-[#C2E846] text-[#121316] font-label text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-95 active:scale-95 transition-all shrink-0 whitespace-nowrap"
+            className="min-h-[44px] px-4 rounded-full bg-[#C2E846] text-[#121316] font-label text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-95 active:scale-95 transition-all shrink-0 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Track</span>
@@ -199,7 +203,7 @@ export function OutdoorHistoryPage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setFilter(id)}
-                  className={`min-h-10 py-1.5 px-1.5 rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`min-h-[44px] py-1.5 px-1.5 rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
                     active ? 'bg-white text-[#121316]' : 'text-[#A1A6B0] hover:text-white'
                   }`}
                 >
@@ -375,7 +379,7 @@ export function OutdoorHistoryPage() {
                                     setShareSession(item);
                                   }}
                                   aria-label={`Share ${profile.label} from ${group.heading}`}
-                                  className="min-h-10 px-3 rounded-full bg-[#202328] border border-[#2C3038] text-white font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#2A2D34] active:scale-95 transition-all whitespace-nowrap"
+                                  className="min-h-[44px] px-3.5 rounded-full bg-[#202328] border border-[#2C3038] text-white font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#2A2D34] active:scale-95 transition-all whitespace-nowrap"
                                 >
                                   <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                                   <span>Share</span>

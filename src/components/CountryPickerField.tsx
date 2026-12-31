@@ -27,7 +27,14 @@ export function CountryPickerField({
   const rafRef = useRef<number | null>(null);
   const draftIndexRef = useRef<number>(0);
 
-  useAndroidBackHandler(open, () => setOpen(false));
+  useAndroidBackHandler(
+    open,
+    () => {
+      setOpen(false);
+      return true;
+    },
+    10
+  );
 
   const findIndex = useCallback((name: string) => {
     const idx = WHEEL_COUNTRIES.indexOf(name);
@@ -189,12 +196,12 @@ export function CountryPickerField({
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Cancel location selection"
-                  className="w-10 h-10 rounded-full bg-surface border border-outline-variant/80 shadow-[0_2px_8px_rgba(20,22,25,0.07)] flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+                  className="w-11 h-11 rounded-full bg-surface border border-outline-variant/80 shadow-[0_2px_8px_rgba(20,22,25,0.07)] flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
 
-                <span className="h-10 px-4 rounded-full bg-surface border border-outline-variant/80 shadow-[0_2px_8px_rgba(20,22,25,0.07)] inline-flex items-center justify-center font-title text-sm font-semibold text-on-surface">
+                <span className="h-10 px-4 rounded-lg bg-surface border border-outline-variant/80 shadow-[0_2px_8px_rgba(20,22,25,0.07)] inline-flex items-center justify-center font-title text-sm font-semibold text-on-surface">
                   Location
                 </span>
 
@@ -202,7 +209,7 @@ export function CountryPickerField({
                   type="button"
                   onClick={handleConfirm}
                   aria-label="Confirm location"
-                  className="w-10 h-10 rounded-full bg-surface border border-outline-variant/80 shadow-[0_2px_8px_rgba(20,22,25,0.07)] flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+                  className="w-11 h-11 rounded-full bg-surface border border-outline-variant/80 shadow-[0_2px_8px_rgba(20,22,25,0.07)] flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
                 >
                   <Check className="w-4 h-4" aria-hidden="true" />
                 </button>

@@ -49,6 +49,8 @@ import {
   type TimedGpsSample,
 } from '../utils/outdoorMetrics';
 
+const BG_LOCATION_DISCLOSURE_KEY = 'calothrix_bg_location_disclosure_v1';
+
 export function OutdoorActivityPage() {
   const {
     navigateTo,
@@ -83,6 +85,7 @@ export function OutdoorActivityPage() {
   const [indoorMode, setIndoorMode] = useState(false);
   const [recenterSignal, setRecenterSignal] = useState(0);
   const [confirmLeaveTarget, setConfirmLeaveTarget] = useState<'back' | 'history' | null>(null);
+  const [bgDisclosureOpen, setBgDisclosureOpen] = useState(false);
   const [justFinishedSession, setJustFinishedSession] = useState<OutdoorActivitySession | null>(
     null
   );
@@ -482,6 +485,10 @@ export function OutdoorActivityPage() {
       setShareSession(null);
       return true;
     }
+    if (bgDisclosureOpen) {
+      setBgDisclosureOpen(false);
+      return true;
+    }
     if (sportPickerOpen) {
       setSportPickerOpen(false);
       return true;
@@ -504,6 +511,7 @@ export function OutdoorActivityPage() {
     return true;
   }, [
     shareSession,
+    bgDisclosureOpen,
     sportPickerOpen,
     justFinishedSession,
     confirmLeaveTarget,
@@ -514,12 +522,13 @@ export function OutdoorActivityPage() {
     safeOutdoorReturnPage,
   ]);
 
-  useAndroidBackHandler(true, handleBackRequest);
+  useAndroidBackHandler(true, handleBackRequest, -10);
 
   useEffect(() => {
-    if (!confirmLeaveTarget && !justFinishedSession && !sportPickerOpen) return;
+    if (!confirmLeaveTarget && !justFinishedSession && !sportPickerOpen && !bgDisclosureOpen) return;
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        setBgDisclosureOpen(false);
         setSportPickerOpen(false);
         setConfirmLeaveTarget(null);
         setJustFinishedSession(null);
@@ -527,7 +536,7 @@ export function OutdoorActivityPage() {
     };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
-  }, [confirmLeaveTarget, justFinishedSession, sportPickerOpen]);
+  }, [confirmLeaveTarget, justFinishedSession, sportPickerOpen, bgDisclosureOpen]);
 
   const resetSessionState = () => {
     stopGpsWatch();
@@ -567,9 +576,8 @@ export function OutdoorActivityPage() {
     }
   };
 
-  const handleStart = async () => {
-    setSportPickerOpen(false);
-    if (!indoorMode) {
+  const beginOutdoorTracking = async (useIndoor: boolean) => {
+    if (!useIndoor) {
       const status = await requestLocationPermission();
       setPermissionState(status);
       if (status === 'denied') {
@@ -577,8 +585,9 @@ export function OutdoorActivityPage() {
       }
     }
 
-    const startPts = currentPosition ? [currentPosition] : [];
+    const startPts = !useIndoor && currentPosition ? [currentPosition] : [];
     const now = Date.now();
+    indoorModeRef.current = useIndoor;
     accumulatedMsRef.current = 0;
     activeStartMsRef.current = now;
     lastTickMsRef.current = 0;
@@ -593,7 +602,7 @@ export function OutdoorActivityPage() {
     elevationGainMRef.current = 0;
     routePointsRef.current = startPts;
 
-    const initialSpeed = indoorMode ? ACTIVITY_PROFILES[selectedActivity].speedKmh : 0;
+    const initialSpeed = useIndoor ? ACTIVITY_PROFILES[selectedActivity].speedKmh : 0;
     liveSpeedKmhRef.current = initialSpeed;
     maxSpeedKmhRef.current = initialSpeed;
     trackingStateRef.current = 'active';
@@ -608,9 +617,26 @@ export function OutdoorActivityPage() {
     setTrackingState('active');
     persistActiveDraft();
 
-    if (!indoorMode) {
+    if (!useIndoor) {
       startGpsWatch();
     }
+  };
+
+  const handleStart = async () => {
+    setSportPickerOpen(false);
+    if (!indoorMode && Capacitor.isNativePlatform()) {
+      let alreadyDisclosed = false;
+      try {
+        alreadyDisclosed = localStorage.getItem(BG_LOCATION_DISCLOSURE_KEY) === 'accepted';
+      } catch {
+        alreadyDisclosed = false;
+      }
+      if (!alreadyDisclosed) {
+        setBgDisclosureOpen(true);
+        return;
+      }
+    }
+    await beginOutdoorTracking(indoorMode);
   };
 
   const handlePause = () => {
@@ -1028,7 +1054,7 @@ export function OutdoorActivityPage() {
                 <button
                   type="button"
                   onClick={() => setSportPickerOpen(true)}
-                  className="min-h-[40px] px-1 font-label text-xs font-medium text-[#9CA3AF] hover:text-white inline-flex items-center gap-1 transition-colors"
+                  className="min-h-[44px] px-2 font-label text-xs font-medium text-[#9CA3AF] hover:text-white inline-flex items-center gap-1 transition-colors"
                 >
                   <span>Change sport ({activeProfile.label})</span>
                   <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1036,7 +1062,7 @@ export function OutdoorActivityPage() {
                 <button
                   type="button"
                   onClick={resetSessionState}
-                  className="min-h-[40px] px-1 font-label text-xs font-medium text-[#FC7059] hover:text-[#FF8E7B] transition-colors"
+                  className="min-h-[44px] px-2 font-label text-xs font-medium text-[#FC7059] hover:text-[#FF8E7B] transition-colors"
                 >
                   Discard
                 </button>
@@ -1072,7 +1098,7 @@ export function OutdoorActivityPage() {
                 type="button"
                 onClick={() => setSportPickerOpen(false)}
                 aria-label="Close activity menu"
-                className="w-10 h-10 rounded-full bg-[#1F2530] border border-white/10 flex items-center justify-center text-[#D1D5DB] hover:text-white shrink-0"
+                className="w-11 h-11 rounded-full bg-[#1F2530] border border-white/10 flex items-center justify-center text-[#D1D5DB] hover:text-white shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1174,6 +1200,67 @@ export function OutdoorActivityPage() {
                 className="min-h-12 rounded-full bg-[#C2E846] text-[#121316] font-label text-sm font-bold"
               >
                 Save &amp; exit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {bgDisclosureOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bg-location-disclosure-title"
+          onClick={() => setBgDisclosureOpen(false)}
+          className="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-[#141820] border border-white/12 p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
+          >
+            <div className="flex flex-col gap-2">
+              <h2
+                id="bg-location-disclosure-title"
+                className="font-headline text-lg font-bold text-white"
+              >
+                Background Location Access
+              </h2>
+              <p className="font-body text-sm text-[#D1D5DB] leading-relaxed">
+                Calothrix collects location data to record your outdoor route, distance, pace, and
+                calories burned even when the screen is locked, the app is closed, or not in use
+                during an active workout session until you pause or finish.
+              </p>
+              <p className="font-body text-xs text-[#9CA3AF] leading-relaxed">
+                You can also switch to Indoor Mode at any time to track duration and calories
+                without GPS.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    localStorage.setItem(BG_LOCATION_DISCLOSURE_KEY, 'accepted');
+                  } catch {
+                    // ignore storage failures
+                  }
+                  setBgDisclosureOpen(false);
+                  void beginOutdoorTracking(false);
+                }}
+                className="min-h-12 rounded-full bg-[#C2E846] text-[#121316] font-label text-sm font-bold"
+              >
+                Continue with GPS
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBgDisclosureOpen(false);
+                  setIndoorMode(true);
+                  void beginOutdoorTracking(true);
+                }}
+                className="min-h-12 rounded-full border border-white/12 bg-[#202632] text-white font-label text-sm font-semibold"
+              >
+                Use Indoor Mode
               </button>
             </div>
           </div>

@@ -21,10 +21,14 @@ export function CoachClientRemovedModal({
   notice: RemovedClientNotice | null;
   onDismiss: () => void;
 }) {
-  useAndroidBackHandler(Boolean(notice), () => {
-    onDismiss();
-    return true;
-  });
+  useAndroidBackHandler(
+    Boolean(notice),
+    () => {
+      onDismiss();
+      return true;
+    },
+    15
+  );
 
   useEffect(() => {
     if (!notice) return;
@@ -65,7 +69,7 @@ export function CoachClientRemovedModal({
               type="button"
               onClick={onDismiss}
               aria-label="Close"
-              className="absolute top-4 right-4 w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
+              className="absolute top-4 right-4 w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>

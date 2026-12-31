@@ -702,7 +702,8 @@ export function AskAIWorkoutView({
         return true;
       }
       return false;
-    }
+    },
+    0
   );
 
   const activeDraftDay =
@@ -1533,7 +1534,7 @@ export function AskAIWorkoutView({
                 }
               }}
               aria-label="Back"
-              className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+              className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -1548,7 +1549,7 @@ export function AskAIWorkoutView({
               type="button"
               onClick={handleRestartChat}
               aria-label="Start over"
-              className="px-3 min-h-10 rounded-full border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-xs font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all shrink-0 whitespace-nowrap"
+              className="px-3 min-h-[44px] rounded-full border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-xs font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all shrink-0 whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Start over</span>
@@ -1561,14 +1562,14 @@ export function AskAIWorkoutView({
                   handleRestartChat();
                   setPanelMode('chat');
                 }}
-                className="px-3 min-h-10 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all whitespace-nowrap"
+                className="px-3 min-h-[44px] rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all whitespace-nowrap"
               >
                 New AI plan
               </button>
               <button
                 type="button"
                 onClick={handleUsePlan}
-                className="px-4 min-h-10 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+                className="px-4 min-h-[44px] rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
               >
                 Save
               </button>
@@ -1755,7 +1756,7 @@ export function AskAIWorkoutView({
                             </span>
                           )}
                           {isChanged ? (
-                            <span className="px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium shrink-0">
+                            <span className="px-2.5 py-0.5 rounded-md bg-primary text-on-primary font-label text-[11px] font-medium shrink-0">
                               Changed
                             </span>
                           ) : (
@@ -1809,7 +1810,7 @@ export function AskAIWorkoutView({
               <button
                 type="submit"
                 aria-label="Send"
-                className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all shrink-0"
+                className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all shrink-0"
               >
                 <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>

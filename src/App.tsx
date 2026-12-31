@@ -18,6 +18,7 @@ import { TrainerSharingConsentModal } from './components/trainer/TrainerSharingC
 import { CalothrixProvider, useCalothrix } from './context/CalothrixContext';
 import { markBootSplashShown, wasBootSplashShown } from './utils/authArchitecture';
 import { openExternalUrlOnNative } from './utils/openExternalUrl';
+import { prefetchAppCatalogs } from './services/appCatalogService';
 import { ActivityPage } from './pages/ActivityPage';
 import { AddFoodPage } from './pages/AddFoodPage';
 import { CoachDashboardPage } from './pages/CoachDashboardPage';
@@ -61,6 +62,10 @@ function AppShell() {
     typeof navigator === 'undefined' ? true : navigator.onLine
   );
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    prefetchAppCatalogs();
+  }, []);
 
   useEffect(() => {
     const onQuotaExceeded = () => setMapsQuotaExceeded(true);

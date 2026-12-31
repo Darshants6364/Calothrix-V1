@@ -1,4 +1,4 @@
-import { useCalothrix } from '../../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 import { errorText, listMessages, sendMessage, useRemoteList } from '../../services/supabase';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
@@ -109,6 +109,14 @@ export function CoachMessagesView({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onBack]);
+  useAndroidBackHandler(
+    true,
+    () => {
+      onBack();
+      return true;
+    },
+    0
+  );
   const allEntries = useMemo<CoachFeedEntry[]>(() => {
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
@@ -373,7 +381,7 @@ export function CoachMessagesView({
               <button
                 type="button"
                 onClick={() => onViewPlan({ tab: entry.targetTab ?? 'recipes' })}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container inline-flex items-center justify-center"
+                className="min-h-[44px] px-3.5 py-2 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container inline-flex items-center justify-center"
               >
                 {entry.actionLabel}
               </button>
@@ -434,7 +442,7 @@ export function CoachMessagesView({
               onClick={() =>
                 onViewPlan({ tab: 'workouts', dayIndex: entry.targetDayIndex })
               }
-              className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container inline-flex items-center justify-center"
+              className="min-h-[44px] px-3.5 py-2 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container inline-flex items-center justify-center"
             >
               {entry.actionLabel ?? 'Open'}
             </button>
@@ -521,7 +529,7 @@ export function CoachMessagesView({
                 type="button"
                 onClick={onBack}
                 aria-label="Back to Your Trainer"
-                className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
+                className="w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
               >
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -553,7 +561,7 @@ export function CoachMessagesView({
             <button
               type="button"
               onClick={() => onViewPlan()}
-              className="min-h-10 px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container-low inline-flex items-center justify-center"
+              className="min-h-[44px] px-3.5 py-2 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container-low inline-flex items-center justify-center"
             >
               View Plan
             </button>
@@ -572,7 +580,7 @@ export function CoachMessagesView({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setFilter(btn.id)}
-                  className={`min-h-[38px] px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 inline-flex items-center ${
+                  className={`min-h-[44px] px-3.5 py-2 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 inline-flex items-center ${
                     isSelected
                       ? 'bg-primary text-on-primary'
                       : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -590,7 +598,7 @@ export function CoachMessagesView({
           {earlierVisible.length > 0 && (
             <>
               <div className="flex justify-center">
-                <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
+                <span className="px-3 py-1 rounded-md bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
                   Earlier
                 </span>
               </div>
@@ -601,7 +609,7 @@ export function CoachMessagesView({
           {yesterdayVisible.length > 0 && (
             <>
               <div className={`flex justify-center ${earlierVisible.length > 0 ? 'pt-1' : ''}`}>
-                <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
+                <span className="px-3 py-1 rounded-md bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
                   Yesterday
                 </span>
               </div>
@@ -612,7 +620,7 @@ export function CoachMessagesView({
           {todayVisible.length > 0 && (
             <>
               <div className={`flex justify-center ${(earlierVisible.length > 0 || yesterdayVisible.length > 0) ? 'pt-1' : ''}`}>
-                <span className="px-3 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
+                <span className="px-3 py-1 rounded-md bg-surface-container-low font-label text-[11px] font-medium text-on-surface-variant">
                   Today
                 </span>
               </div>
@@ -643,7 +651,7 @@ export function CoachMessagesView({
                 type="button"
                 disabled={sending}
                 onClick={() => appendUserMessage(text)}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container inline-flex items-center disabled:opacity-60"
+                className="min-h-[44px] px-3.5 py-2 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface shrink-0 active:scale-95 transition-transform duration-100 hover:bg-surface-container inline-flex items-center disabled:opacity-60"
               >
                 {text}
               </button>
@@ -658,7 +666,7 @@ export function CoachMessagesView({
               onChange={(e) => setDraft(e.target.value)}
               placeholder={`Message ${displayName}...`}
               aria-label={`Message ${displayName}`}
-              className="flex-1 min-w-0 rounded-full border border-outline-variant bg-surface-container-low px-4 py-2.5 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none"
+              className="flex-1 min-w-0 min-h-[44px] rounded-full border border-outline-variant bg-surface-container-low px-4 py-2.5 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none"
             />
             <button
               type="submit"

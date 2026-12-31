@@ -20,10 +20,14 @@ export function PasswordRecoveryModal() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isPasswordRecovery, cancelPasswordRecovery]);
 
-  useAndroidBackHandler(isPasswordRecovery, () => {
-    cancelPasswordRecovery();
-    return true;
-  });
+  useAndroidBackHandler(
+    isPasswordRecovery,
+    () => {
+      cancelPasswordRecovery();
+      return true;
+    },
+    15
+  );
 
   if (!isPasswordRecovery) return null;
 
@@ -75,7 +79,7 @@ export function PasswordRecoveryModal() {
             type="button"
             onClick={cancelPasswordRecovery}
             aria-label="Close password reset"
-            className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+            className="w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -100,7 +104,7 @@ export function PasswordRecoveryModal() {
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+              className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
             >
               {showPassword ? (
                 <EyeOff className="w-4 h-4" aria-hidden="true" />

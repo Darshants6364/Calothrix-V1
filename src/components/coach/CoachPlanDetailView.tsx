@@ -21,6 +21,7 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
+import { useCatalogExercises } from '../../services/appCatalogService';
 import { generateOrAssistRecipeWithAI } from '../../services/coachAiService';
 import { useAndroidBackHandler } from '../../context/CalothrixContext';
 import type { MealSlot, WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
@@ -42,9 +43,9 @@ import {
 import { CoachRecipeDetailView } from './CoachRecipeDetailView';
 import { CoachEmptyState } from './CoachEmptyState';
 import {
-  EXERCISE_CATALOG,
   EQUIPMENT_FILTERS,
   formatMuscleBreakdown,
+  type CatalogExercise,
   type EquipmentFilter,
 } from '../workout/exerciseCatalog';
 import {
@@ -115,6 +116,7 @@ export function CoachPlanDetailView({
   onAssignPlanToClient,
   onShowToast,
 }: CoachPlanDetailViewProps) {
+  const { exercises: exerciseCatalog } = useCatalogExercises();
   const [screen, setScreen] = useState<PlanScreen>(() => {
     const initialKind = classifyPlanKind(plan);
     if (initialKind === 'workout') return 'workouts';
@@ -224,8 +226,8 @@ export function CoachPlanDetailView({
   );
 
   const coveredBodyMuscles = useMemo(
-    () => getCoveredBodyMuscles(activeDay?.exercises ?? []),
-    [activeDay?.exercises]
+    () => getCoveredBodyMuscles(activeDay?.exercises ?? [], exerciseCatalog),
+    [activeDay?.exercises, exerciseCatalog]
   );
 
   const activeDayExerciseNames = useMemo(
@@ -246,12 +248,12 @@ export function CoachPlanDetailView({
   const catalogFiltered = useMemo(
     () =>
       filterCatalogByBodyMuscles(
-        EXERCISE_CATALOG,
+        exerciseCatalog,
         exerciseSearch.trim() ? [] : selectedMuscles,
         equipmentFilter,
         exerciseSearch
       ),
-    [selectedMuscles, equipmentFilter, exerciseSearch]
+    [exerciseCatalog, selectedMuscles, equipmentFilter, exerciseSearch]
   );
 
   const suggestedBodyLifts = useMemo(
@@ -259,9 +261,10 @@ export function CoachPlanDetailView({
       suggestExercisesForBodyMuscles(
         selectedMuscles,
         (activeDay?.exercises ?? []).map((e) => e.name),
-        equipmentFilter
+        equipmentFilter,
+        exerciseCatalog
       ),
-    [selectedMuscles, activeDay?.exercises, equipmentFilter]
+    [selectedMuscles, activeDay?.exercises, equipmentFilter, exerciseCatalog]
   );
 
   const filteredClients = useMemo(() => {
@@ -288,11 +291,12 @@ export function CoachPlanDetailView({
   const hasInnerPlanScreen =
     screen !== (planKind === 'workout' ? 'workouts' : planKind === 'meal' ? 'meals' : 'overview');
 
-  useAndroidBackHandler(hasInnerPlanScreen, () => {
-    if (screen === 'exercise-guide' && inspectedExercise) {
-      setScreen(inspectedExercise.returnTo);
-      return true;
-    }
+  useAndroidBackHandler(Boolean(editingExId), () => {
+    setEditingExId(null);
+    return true;
+  }, 10);
+
+  useAndroidBackHandler(hasInnerPlanScreen && screen !== 'exercise-guide', () => {
     if (screen === 'add-exercise') {
       setScreen('workouts');
       return true;
@@ -335,7 +339,7 @@ export function CoachPlanDetailView({
       return true;
     }
     return false;
-  });
+  }, 0);
 
   const filteredRecipes = useMemo(() => {
     const q = recipeSearch.trim().toLowerCase();
@@ -605,7 +609,7 @@ export function CoachPlanDetailView({
     persistDraft(next);
   };
 
-  const handleToggleExerciseFromCatalog = (item: (typeof EXERCISE_CATALOG)[number]) => {
+  const handleToggleExerciseFromCatalog = (item: CatalogExercise) => {
     const alreadyIn = activeDayExerciseNames.has(item.name.toLowerCase());
     if (alreadyIn) {
       updateDaySchedule((day) => {
@@ -832,7 +836,7 @@ export function CoachPlanDetailView({
               <button
                 type="button"
                 onClick={() => setScreen('clients')}
-                className="min-h-10 px-2.5 sm:px-3 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low active:scale-95 transition-all whitespace-nowrap shrink-0"
+                className="min-h-11 px-2.5 sm:px-3 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low active:scale-95 transition-all whitespace-nowrap shrink-0"
               >
                 Assign ({draft.assignedClientIds.length})
               </button>
@@ -840,7 +844,7 @@ export function CoachPlanDetailView({
             <button
               type="button"
               onClick={() => openMealForm(undefined, 'lunch')}
-              className="inline-flex items-center gap-1 min-h-10 px-3 sm:px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 min-h-11 px-3 sm:px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Add Meal</span>
@@ -864,13 +868,13 @@ export function CoachPlanDetailView({
                     type="text"
                     value={draft.name}
                     onChange={(e) => persistDraft({ ...draft, name: e.target.value })}
-                    className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/80 font-title text-base sm:text-sm font-semibold text-on-surface outline-none focus:bg-surface focus:border-primary"
+                    className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant/80 font-title text-base sm:text-sm font-semibold text-on-surface outline-none focus:bg-surface focus:border-primary"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => setScreen('nutrition-targets')}
-                  className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container shrink-0 whitespace-nowrap"
+                  className="min-h-11 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container shrink-0 whitespace-nowrap"
                 >
                   Edit Macros
                 </button>
@@ -927,7 +931,7 @@ export function CoachPlanDetailView({
                   <button
                     type="button"
                     onClick={() => openMealForm(undefined, slot)}
-                    className="min-h-10 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container inline-flex items-center gap-1 shrink-0"
+                    className="min-h-11 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container inline-flex items-center gap-1 shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Add</span>
@@ -994,7 +998,7 @@ export function CoachPlanDetailView({
                               type="button"
                               onClick={() => openMealForm(meal, undefined, 'meals')}
                               aria-label={`Edit ${meal.title}`}
-                              className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
+                              className="w-11 h-11 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
                             >
                               <Pencil className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -1002,7 +1006,7 @@ export function CoachPlanDetailView({
                               type="button"
                               onClick={() => handleRemoveMeal(meal.id)}
                               aria-label={`Remove ${meal.title}`}
-                              className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
+                              className="w-11 h-11 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
                             >
                               <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -1180,7 +1184,7 @@ export function CoachPlanDetailView({
                 setShowCustomMealForm(false);
                 setScreen('meals');
               }}
-              className="min-h-10 px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+              className="min-h-11 px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               Done ({draft.prescribedMeals.length})
             </button>
@@ -1258,14 +1262,14 @@ export function CoachPlanDetailView({
                   onChange={(e) => setRecipeSearch(e.target.value)}
                   placeholder="Search recipes or ingredients..."
                   aria-label="Search coach recipes"
-                  className={`w-full min-h-11 pl-10 ${recipeSearch ? 'pr-10' : 'pr-4'} rounded-full bg-surface-container-low border border-outline-variant/80 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:bg-surface focus:border-primary outline-none`}
+                  className={`w-full min-h-11 pl-10 ${recipeSearch ? 'pr-11' : 'pr-4'} rounded-full bg-surface-container-low border border-outline-variant/80 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:bg-surface focus:border-primary outline-none`}
                 />
                 {recipeSearch && (
                   <button
                     type="button"
                     onClick={() => setRecipeSearch('')}
                     aria-label="Clear recipe search"
-                    className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-0.5"
+                    className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-0.5"
                   >
                     <X className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -1288,7 +1292,7 @@ export function CoachPlanDetailView({
                       key={tab.id}
                       type="button"
                       onClick={() => setRecipeCategoryFilter(tab.id)}
-                      className={`min-h-10 px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                      className={`min-h-11 px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                         active
                           ? 'bg-primary text-on-primary'
                           : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
@@ -1482,7 +1486,7 @@ export function CoachPlanDetailView({
                     key={recipe.id}
                     type="button"
                     onClick={() => handleToggleRecipeForSlot(recipe)}
-                    className="min-h-10 px-3 py-1.5 rounded-full bg-water-tint border border-brand-sky/40 font-label text-xs font-semibold text-brand-blue-dark hover:bg-brand-sky/20 shrink-0 whitespace-nowrap"
+                    className="min-h-11 px-3 py-1.5 rounded-full bg-water-tint border border-brand-sky/40 font-label text-xs font-semibold text-brand-blue-dark hover:bg-brand-sky/20 shrink-0 whitespace-nowrap"
                   >
                     {recipe.name} · {recipe.kcal} kcal
                   </button>
@@ -1511,7 +1515,7 @@ export function CoachPlanDetailView({
                     type="button"
                     disabled={newMealUploadingPhoto}
                     onClick={() => mealPhotoInputRef.current?.click()}
-                    className="min-h-10 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface inline-flex items-center gap-1 hover:bg-surface-container"
+                    className="min-h-11 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface inline-flex items-center gap-1 hover:bg-surface-container"
                   >
                     {newMealUploadingPhoto ? (
                       <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
@@ -1523,7 +1527,7 @@ export function CoachPlanDetailView({
                   <button
                     type="button"
                     onClick={() => setNewMealShowGallery((v) => !v)}
-                    className="min-h-10 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface inline-flex items-center gap-1 hover:bg-surface-container"
+                    className="min-h-11 px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface inline-flex items-center gap-1 hover:bg-surface-container"
                   >
                     <ImagePlus className="w-3 h-3" aria-hidden="true" />
                     <span>Gallery</span>
@@ -1535,7 +1539,7 @@ export function CoachPlanDetailView({
                         setNewMealImageUrl('');
                         setNewMealImageError(false);
                       }}
-                      className="min-h-10 px-2.5 rounded-full text-brand-coral font-label text-[11px] font-semibold hover:bg-brand-coral/10"
+                      className="min-h-11 px-2.5 rounded-full text-brand-coral font-label text-[11px] font-semibold hover:bg-brand-coral/10"
                     >
                       Remove
                     </button>
@@ -1605,7 +1609,7 @@ export function CoachPlanDetailView({
                         key={opt.slot}
                         type="button"
                         onClick={() => setNewMealSlot(opt.slot)}
-                        className={`min-w-0 min-h-10 px-2 rounded-xl border font-label text-xs font-semibold transition-colors ${
+                        className={`min-w-0 min-h-11 px-2 rounded-xl border font-label text-xs font-semibold transition-colors ${
                           active
                             ? 'bg-primary text-on-primary border-primary'
                             : 'bg-surface-container-low border-outline-variant/70 text-on-surface'
@@ -1642,7 +1646,7 @@ export function CoachPlanDetailView({
                     type="button"
                     disabled={newMealAiLoading}
                     onClick={handleMealFormAiFill}
-                    className="min-h-10 px-2 -mr-2 rounded-lg inline-flex items-center gap-1 font-label text-[11px] font-semibold text-primary hover:underline disabled:opacity-60"
+                    className="min-h-11 px-2.5 -mr-2 rounded-lg inline-flex items-center gap-1 font-label text-[11px] font-semibold text-primary hover:underline disabled:opacity-60"
                   >
                     {newMealAiLoading ? (
                       <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
@@ -1784,7 +1788,7 @@ export function CoachPlanDetailView({
             <button
               type="button"
               onClick={() => setScreen('clients')}
-              className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+              className="min-h-11 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               Assign ({draft.assignedClientIds.length})
             </button>
@@ -1837,7 +1841,7 @@ export function CoachPlanDetailView({
                     setEditingExId(null);
                     setSelectedMuscles(focusToBodyMuscles(dayObj?.focus ?? ''));
                   }}
-                  className={`min-w-0 w-full min-h-10 sm:min-h-11 px-0.5 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-colors ${
+                  className={`min-w-0 w-full min-h-11 px-0.5 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-colors ${
                     active
                       ? 'bg-primary text-on-primary border-primary shadow-sm'
                       : 'bg-surface border-outline-variant/80 text-on-surface hover:bg-surface-container-low'
@@ -1891,7 +1895,7 @@ export function CoachPlanDetailView({
                       exercises: !d.isRest ? [] : d.exercises,
                     }))
                   }
-                  className="min-h-10 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container whitespace-nowrap shrink-0"
+                  className="min-h-11 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container whitespace-nowrap shrink-0"
                 >
                   {activeDay.isRest ? 'Make Training Day' : 'Make Rest Day'}
                 </button>
@@ -1909,7 +1913,7 @@ export function CoachPlanDetailView({
                       setSelectedMuscles(focusToBodyMuscles(activeDay.focus));
                       setScreen('add-exercise');
                     }}
-                    className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
+                    className="min-h-11 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
                   >
                     Add Exercise to {activeDay.dayShort}
                   </button>
@@ -1924,7 +1928,7 @@ export function CoachPlanDetailView({
                       {coveredBodyMuscles.map((id) => (
                         <span
                           key={id}
-                          className="px-2 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/25 font-label text-[10px] font-semibold text-brand-green"
+                          className="px-2 py-0.5 rounded-md bg-brand-green/10 border border-brand-green/25 font-label text-[10px] font-semibold text-brand-green"
                         >
                           {BODY_MUSCLE_META[id].label}
                         </span>
@@ -1982,7 +1986,7 @@ export function CoachPlanDetailView({
                                   type="text"
                                   value={editingSetsReps}
                                   onChange={(e) => setEditingSetsReps(e.target.value)}
-                                  className="w-16 sm:w-20 min-h-10 px-2 rounded-lg bg-surface border border-outline-variant font-mono text-base sm:text-xs"
+                                  className="w-16 sm:w-20 min-h-11 px-2 rounded-lg bg-surface border border-outline-variant font-mono text-base sm:text-xs"
                                 />
                                 <button
                                   type="button"
@@ -2001,7 +2005,7 @@ export function CoachPlanDetailView({
                                     setEditingExId(null);
                                   }}
                                   aria-label="Save sets and reps"
-                                  className="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center"
+                                  className="w-11 h-11 rounded-lg bg-primary text-on-primary flex items-center justify-center"
                                 >
                                   <Check className="w-4 h-4" aria-hidden="true" />
                                 </button>
@@ -2013,7 +2017,7 @@ export function CoachPlanDetailView({
                                   setEditingExId(ex.id);
                                   setEditingSetsReps(ex.setsReps);
                                 }}
-                                className="min-h-10 px-2.5 py-1 rounded-lg bg-surface border border-outline-variant/70 font-mono text-xs font-semibold text-on-surface hover:bg-surface-container"
+                                className="min-h-11 px-2.5 py-1 rounded-lg bg-surface border border-outline-variant/70 font-mono text-xs font-semibold text-on-surface hover:bg-surface-container"
                               >
                                 {ex.setsReps}
                               </button>
@@ -2034,7 +2038,7 @@ export function CoachPlanDetailView({
                                 })
                               }
                               aria-label={`Remove ${ex.name}`}
-                              className="w-10 h-10 rounded-lg text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
+                              className="w-11 h-11 rounded-lg text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
                             >
                               <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -2056,7 +2060,7 @@ export function CoachPlanDetailView({
                                   }));
                                   setEditingExId(null);
                                 }}
-                                className={`min-h-10 px-3 py-1 rounded-full font-mono text-xs font-semibold tabular-nums ${
+                                className={`min-h-11 px-3 py-1 rounded-full font-mono text-xs font-semibold tabular-nums ${
                                   ex.setsReps === preset
                                     ? 'bg-primary text-on-primary'
                                     : 'bg-surface border border-outline-variant/80 text-on-surface'
@@ -2103,7 +2107,7 @@ export function CoachPlanDetailView({
           <button
             type="button"
             onClick={() => setScreen('workouts')}
-            className="min-h-10 px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+            className="min-h-11 px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
           >
             Done ({activeDay?.exercises.length ?? 0})
           </button>
@@ -2136,14 +2140,14 @@ export function CoachPlanDetailView({
                 onChange={(e) => setExerciseSearch(e.target.value)}
                 placeholder="Search exercises, muscle, equipment..."
                 aria-label="Search exercises"
-                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface-container-low border border-outline-variant/80 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:bg-surface focus:border-primary outline-none"
+                className={`w-full min-h-11 pl-10 ${exerciseSearch ? 'pr-11' : 'pr-4'} rounded-full bg-surface-container-low border border-outline-variant/80 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:bg-surface focus:border-primary outline-none`}
               />
               {exerciseSearch && (
                 <button
                   type="button"
                   onClick={() => setExerciseSearch('')}
                   aria-label="Clear exercise search"
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-0.5"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-0.5"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -2158,7 +2162,7 @@ export function CoachPlanDetailView({
                     key={eq}
                     type="button"
                     onClick={() => setEquipmentFilter(eq)}
-                    className={`min-h-10 px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-11 px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface-container-low border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
@@ -2183,7 +2187,7 @@ export function CoachPlanDetailView({
                       setEquipmentFilter('All');
                       setSelectedMuscles([]);
                     }}
-                    className="min-h-10 px-3.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface"
+                    className="min-h-11 px-3.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface"
                   >
                     Reset filters
                   </button>
@@ -2309,14 +2313,14 @@ export function CoachPlanDetailView({
                 onChange={(e) => setClientSearch(e.target.value)}
                 placeholder="Search clients..."
                 aria-label="Search clients to assign"
-                className="w-full min-h-11 pl-10 pr-10 rounded-full bg-surface border border-outline-variant/80 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none"
+                className={`w-full min-h-11 pl-10 ${clientSearch ? 'pr-11' : 'pr-4'} rounded-full bg-surface border border-outline-variant/80 text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary outline-none`}
               />
               {clientSearch && (
                 <button
                   type="button"
                   onClick={() => setClientSearch('')}
                   aria-label="Clear client search"
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-0.5"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface absolute right-0.5"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -2335,7 +2339,7 @@ export function CoachPlanDetailView({
                 <button
                   type="button"
                   onClick={() => setClientSearch('')}
-                  className="min-h-10 px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface"
+                  className="min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface"
                 >
                   Clear search
                 </button>
@@ -2403,7 +2407,7 @@ export function CoachPlanDetailView({
                           setAssigningClientId(null);
                         }
                       }}
-                      className={`min-h-10 px-4 py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 ${
+                      className={`min-h-11 px-4 py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 ${
                         isJustSynced
                           ? 'bg-brand-green/15 text-brand-green border border-brand-green/40'
                           : isAssigned
@@ -2429,7 +2433,7 @@ export function CoachPlanDetailView({
                     </button>
                   </div>
                   {rowError && (
-                    <p className="font-body text-xs text-accent-coral px-0.5">{rowError}</p>
+                    <p role="alert" className="font-body text-xs text-accent-coral px-0.5">{rowError}</p>
                   )}
                 </div>
               );
@@ -2644,7 +2648,7 @@ export function CoachPlanDetailView({
           <button
             type="button"
             onClick={() => setScreen('clients')}
-            className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+            className="min-h-11 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
           >
             Assign ({draft.assignedClientIds.length})
           </button>
@@ -2683,7 +2687,7 @@ function PlanShell({
               type="button"
               onClick={onBack}
               aria-label="Back"
-              className="inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-surface border border-outline-variant/80 text-on-surface shadow-[0_1px_3px_rgba(20,22,25,0.04)] hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant/80 text-on-surface shadow-[0_1px_3px_rgba(20,22,25,0.04)] hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>

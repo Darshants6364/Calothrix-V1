@@ -7,7 +7,9 @@ import {
   Utensils,
 } from 'lucide-react';
 import { toISODate, useAndroidBackHandler } from '../../context/CalothrixContext';
+import type { CoachPlanPreset } from '../../data/appCatalogDefaults';
 import { createScheduleFromPreset } from '../../data/coachSeedData';
+import { useCatalogConfig } from '../../services/appCatalogService';
 import { generateCoachPlanWithAI } from '../../services/coachAiService';
 import type { CoachClient, CoachPlanTemplate } from '../../types/coach';
 
@@ -18,51 +20,13 @@ interface CoachPlanBuilderPageProps {
   onSavePlan: (plan: CoachPlanTemplate, assignClientId?: string) => void;
 }
 
-const PLAN_PRESETS = [
-  {
-    id: 'cut',
-    label: 'Fat Loss',
-    category: 'Fat Loss',
-    split: '4x Upper / Lower',
-    kcal: '1900',
-    protein: '165',
-    carbs: '175',
-    fat: '58',
-    fibre: '30',
-    water: '3000',
-  },
-  {
-    id: 'recomp',
-    label: 'Recomp',
-    category: 'Recomposition',
-    split: '4x Upper / Lower',
-    kcal: '2200',
-    protein: '175',
-    carbs: '230',
-    fat: '65',
-    fibre: '32',
-    water: '3000',
-  },
-  {
-    id: 'bulk',
-    label: 'Lean Muscle',
-    category: 'Muscle Gain',
-    split: '5x Push / Pull / Legs',
-    kcal: '2650',
-    protein: '185',
-    carbs: '315',
-    fat: '72',
-    fibre: '34',
-    water: '3200',
-  },
-] as const;
-
 export function CoachPlanBuilderPage({
   initialMode,
   clients,
   onBack,
   onSavePlan,
 }: CoachPlanBuilderPageProps) {
+  const { coachPlanPresets } = useCatalogConfig();
   const [screen, setScreen] = useState<'form' | 'ai-helper'>(
     initialMode === 'ai' ? 'ai-helper' : 'form'
   );
@@ -70,7 +34,7 @@ export function CoachPlanBuilderPage({
   useAndroidBackHandler(initialMode !== 'ai' && screen === 'ai-helper', () => {
     setScreen('form');
     return true;
-  });
+  }, 5);
 
   // AI prompt fields (only shown on 'ai-helper' page if coach requests AI)
   const [aiGoal, setAiGoal] = useState('Lean fat loss while preserving muscle');
@@ -100,8 +64,8 @@ export function CoachPlanBuilderPage({
   const [assignClientId, setAssignClientId] = useState<string>('');
   const [generatedPreview, setGeneratedPreview] = useState<CoachPlanTemplate | null>(null);
 
-  const applyQuickPreset = (presetId: (typeof PLAN_PRESETS)[number]['id']) => {
-    const p = PLAN_PRESETS.find((item) => item.id === presetId);
+  const applyQuickPreset = (presetId: CoachPlanPreset['id']) => {
+    const p = coachPlanPresets.find((item) => item.id === presetId);
     if (!p) return;
     setPlanCategory(p.category);
     setPlanSplit(p.split);
@@ -357,7 +321,7 @@ export function CoachPlanBuilderPage({
             <button
               type="button"
               onClick={() => setScreen('form')}
-              className="min-h-10 px-3.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low whitespace-nowrap shrink-0"
+              className="min-h-11 px-3.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low whitespace-nowrap shrink-0"
             >
               Skip to Manual
             </button>
@@ -473,7 +437,7 @@ export function CoachPlanBuilderPage({
               </div>
 
               {aiError && (
-                <div className="rounded-2xl bg-brand-coral/10 border border-brand-coral/40 px-3.5 py-2.5 text-xs text-on-surface">
+                <div role="alert" className="rounded-2xl bg-brand-coral/10 border border-brand-coral/40 px-3.5 py-2.5 text-xs text-on-surface">
                   {aiError}
                 </div>
               )}
@@ -519,7 +483,7 @@ export function CoachPlanBuilderPage({
           <button
             type="button"
             onClick={() => setScreen('ai-helper')}
-            className="inline-flex items-center gap-1.5 min-h-10 px-3.5 rounded-full bg-surface border border-outline-variant shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full bg-surface border border-outline-variant shadow-[0_1px_3px_rgba(20,22,25,0.04)] font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low whitespace-nowrap shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
             <span>AI Draft</span>
@@ -543,12 +507,12 @@ export function CoachPlanBuilderPage({
 
               {!generatedPreview && (
                 <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                  {PLAN_PRESETS.map((preset) => (
+                  {coachPlanPresets.map((preset) => (
                     <button
                       key={preset.id}
                       type="button"
                       onClick={() => applyQuickPreset(preset.id)}
-                      className="min-h-10 px-1.5 rounded-xl bg-surface-container-low border border-outline-variant/70 font-label text-[11px] sm:text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors"
+                      className="min-h-11 px-1.5 rounded-xl bg-surface-container-low border border-outline-variant/70 font-label text-[11px] sm:text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors"
                     >
                       {preset.label}
                     </button>

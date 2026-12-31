@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
+import { useCatalogConfig } from '../../services/appCatalogService';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { PrivacyPolicyView } from '../PrivacyPolicyView';
 
@@ -8,41 +9,22 @@ interface HelpSupportViewProps {
   onBack: () => void;
 }
 
-const SUPPORT_EMAIL = 'support@calothrix.app';
-
-const FAQ_TOPICS = [
-  {
-    id: 'calories',
-    question: 'How calorie targets are calculated',
-    answer:
-      'Your daily target uses your age, height, weight, activity level, and selected goal pace to estimate maintenance calories and apply a steady deficit or surplus.',
-  },
-  {
-    id: 'trainer',
-    question: 'Connecting with a trainer',
-    answer:
-      'Enter your coach invite code from the Trainer section in Profile. You can control what they see anytime in Privacy.',
-  },
-  {
-    id: 'export',
-    question: 'Exporting your data',
-    answer:
-      'You can download your profile, targets, meals, hydration, workouts, outdoor activities, weight history, and saved items anytime from Profile → Privacy → Download my data.',
-  },
-] as const;
-
 export function HelpSupportView({ onBack }: HelpSupportViewProps) {
   const { showToast } = useCalothrix();
+  const appConfig = useCatalogConfig();
+  const supportEmail = appConfig.supportEmail;
+  const faqTopics = appConfig.faqTopics;
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [legalDialog, setLegalDialog] = useState<'terms' | 'privacy' | null>(null);
 
   useAndroidBackHandler(true, () => {
     if (legalDialog) {
       setLegalDialog(null);
-    } else {
-      onBack();
+      return true;
     }
-  });
+    onBack();
+    return true;
+  }, 0);
 
   useEffect(() => {
     if (!legalDialog) return;
@@ -58,8 +40,8 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
   };
 
   const handleCopySupportEmail = async () => {
-    const copied = await copyTextToClipboard(SUPPORT_EMAIL);
-    showToast(copied ? `Copied ${SUPPORT_EMAIL}` : `Email: ${SUPPORT_EMAIL}`);
+    const copied = await copyTextToClipboard(supportEmail);
+    showToast(copied ? `Copied ${supportEmail}` : `Email: ${supportEmail}`);
   };
 
   if (legalDialog === 'privacy') {
@@ -80,7 +62,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
             type="button"
             onClick={onBack}
             aria-label="Back to Profile"
-            className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            className="justify-self-start w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -89,7 +71,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
             Help &amp; support
           </h1>
 
-          <div className="justify-self-end w-10 h-10 shrink-0" aria-hidden="true" />
+          <div className="justify-self-end w-11 h-11 shrink-0" aria-hidden="true" />
         </header>
 
         {/* Main Content */}
@@ -109,7 +91,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
                     Copy support email
                   </span>
                   <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
-                    {SUPPORT_EMAIL}
+                    {supportEmail}
                   </span>
                 </div>
                 <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
@@ -122,7 +104,7 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
             <h2 className="font-title text-lg font-semibold text-on-surface">Common topics</h2>
 
             <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              {FAQ_TOPICS.map((item) => {
+              {faqTopics.map((item) => {
                 const isExpanded = expandedId === item.id;
                 return (
                   <div key={item.id}>
@@ -204,15 +186,13 @@ export function HelpSupportView({ onBack }: HelpSupportViewProps) {
                 type="button"
                 onClick={() => setLegalDialog(null)}
                 aria-label="Close"
-                className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container shrink-0"
+                className="w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
             <p className="font-body text-sm leading-5 text-on-surface-variant">
-              {legalDialog === 'terms'
-                ? 'Calothrix helps you track nutrition, hydration, workouts, and body weight. Calorie and training targets are informational guidance and are not medical advice.'
-                : 'Calothrix saves your nutrition logs, workout targets, body weight entries, and preferences to your account so you can access them across devices. Manage trainer access anytime in Profile → Privacy.'}
+              {legalDialog === 'terms' ? appConfig.legalSummary.terms : appConfig.legalSummary.privacy}
             </p>
             <button
               type="button"

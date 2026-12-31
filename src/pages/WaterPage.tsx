@@ -32,17 +32,21 @@ export function WaterPage() {
   );
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  useAndroidBackHandler(goalModalOpen || historyOpen, () => {
-    if (goalModalOpen) {
-      setGoalModalOpen(false);
-      return true;
-    }
-    if (historyOpen) {
-      setHistoryOpen(false);
-      return true;
-    }
-    return false;
-  });
+  useAndroidBackHandler(
+    goalModalOpen || historyOpen,
+    () => {
+      if (goalModalOpen) {
+        setGoalModalOpen(false);
+        return true;
+      }
+      if (historyOpen) {
+        setHistoryOpen(false);
+        return true;
+      }
+      return false;
+    },
+    0
+  );
 
   const rawPct = Math.round((activeWaterDay.ml / Math.max(1, goals.waterGoalMl)) * 100);
   const clampedPct = Math.max(0, Math.min(100, rawPct));
@@ -114,7 +118,7 @@ export function WaterPage() {
                 setGoalModalOpen(true);
               }}
               aria-label="Edit daily water goal"
-              className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100"
+              className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100"
             >
               <Calculator className="w-[18px] h-[18px]" aria-hidden="true" />
             </button>
@@ -122,7 +126,7 @@ export function WaterPage() {
               type="button"
               onClick={() => setHistoryOpen(true)}
               aria-label="7-day water intake history"
-              className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100"
+              className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100"
             >
               <History className="w-[18px] h-[18px]" aria-hidden="true" />
             </button>
@@ -139,7 +143,7 @@ export function WaterPage() {
             <button
               type="button"
               onClick={() => setSelectedDateISO(todayISO)}
-              className="min-h-[38px] px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 hover:bg-secondary active:scale-95 transition-all"
+              className="min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 hover:bg-secondary active:scale-95 transition-all"
             >
               Today
             </button>
@@ -384,7 +388,7 @@ export function WaterPage() {
                     key={val}
                     type="button"
                     onClick={() => (useOz ? setSipOz(val) : setSipMl(val))}
-                    className={`min-h-10 rounded-full py-2 px-3 font-label text-xs font-semibold tabular-nums active:scale-95 transition-all duration-100 ${
+                    className={`min-h-[44px] rounded-full py-2 px-3 font-label text-xs font-semibold tabular-nums active:scale-95 transition-all duration-100 ${
                       active
                         ? 'border border-brand-sky bg-brand-sky text-on-surface'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -416,7 +420,7 @@ export function WaterPage() {
                 <button
                   type="button"
                   onClick={() => undoWater(activeWaterDay.dayNum)}
-                  className="min-h-[40px] inline-flex items-center px-3 rounded-full font-label text-sm font-semibold text-brand-blue hover:underline active:scale-95 transition-transform duration-100"
+                  className="min-h-[44px] inline-flex items-center px-3 rounded-full font-label text-sm font-semibold text-brand-blue hover:underline active:scale-95 transition-transform duration-100"
                 >
                   Undo
                 </button>
@@ -447,7 +451,7 @@ export function WaterPage() {
                 type="button"
                 onClick={() => setGoalModalOpen(false)}
                 aria-label="Close"
-                className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
+                className="w-11 h-11 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -509,7 +513,7 @@ export function WaterPage() {
                 type="button"
                 onClick={() => setHistoryOpen(false)}
                 aria-label="Close"
-                className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface shrink-0"
+                className="w-11 h-11 rounded-full border border-outline-variant flex items-center justify-center text-on-surface shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -550,7 +554,7 @@ export function WaterPage() {
                       setSelectedDateISO(item.dateISO);
                       setHistoryOpen(false);
                     }}
-                    className="min-h-[38px] grid grid-cols-[3.25rem_1fr_auto] items-center gap-2 text-left hover:opacity-85"
+                    className="min-h-[44px] grid grid-cols-[3.25rem_1fr_auto] items-center gap-2 text-left hover:opacity-85"
                   >
                     <span
                       className={`font-label text-xs font-semibold ${

@@ -49,10 +49,14 @@ export function ExerciseHistoryModal({
     return () => window.removeEventListener('keydown', onEsc);
   }, [onClose]);
 
-  useAndroidBackHandler(true, () => {
-    onClose();
-    return true;
-  });
+  useAndroidBackHandler(
+    true,
+    () => {
+      onClose();
+      return true;
+    },
+    10
+  );
 
   const sortedSessions = useMemo(
     () =>
@@ -152,7 +156,7 @@ export function ExerciseHistoryModal({
             type="button"
             onClick={onClose}
             aria-label="Close exercise history"
-            className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface shrink-0 hover:bg-surface-container-low"
+            className="w-11 h-11 rounded-full border border-outline-variant flex items-center justify-center text-on-surface shrink-0 hover:bg-surface-container-low"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -269,7 +273,7 @@ export function ExerciseHistoryModal({
                 type="button"
                 aria-pressed={metric === opt.id}
                 onClick={() => setMetric(opt.id)}
-                className={`px-3 min-h-10 rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`px-3 min-h-[44px] rounded-full font-label text-xs font-semibold transition-colors whitespace-nowrap ${
                   metric === opt.id
                     ? 'bg-primary text-on-primary'
                     : 'text-on-surface-variant hover:text-on-surface'
@@ -291,7 +295,7 @@ export function ExerciseHistoryModal({
                 type="button"
                 aria-pressed={range === opt.id}
                 onClick={() => setRange(opt.id)}
-                className={`px-3 min-h-10 rounded-full font-label text-[11px] font-semibold transition-colors ${
+                className={`px-3 min-h-[44px] rounded-full font-label text-[11px] font-semibold transition-colors ${
                   range === opt.id
                     ? 'bg-surface-container text-on-surface'
                     : 'text-on-surface-variant hover:text-on-surface'

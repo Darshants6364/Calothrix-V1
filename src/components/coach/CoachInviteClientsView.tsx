@@ -109,7 +109,7 @@ export function CoachInviteClientsView({
       return true;
     }
     return false;
-  });
+  }, 10);
 
   useEffect(() => {
     if (!toastText) return;
@@ -191,12 +191,12 @@ export function CoachInviteClientsView({
       <div className="min-h-[100dvh] w-full max-w-md lg:max-w-xl mx-auto bg-[#F4F6F9] lg:bg-transparent flex flex-col relative">
         {/* Contextual Header */}
         <header className="sticky top-0 z-20 bg-[#F4F6F9]/95 lg:bg-surface-container-low/95 backdrop-blur-md px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-          <div className="justify-self-start min-w-10">
+          <div className="justify-self-start min-w-11">
             <button
               type="button"
               onClick={onBack}
               aria-label="Back"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -204,7 +204,7 @@ export function CoachInviteClientsView({
           <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
             Invite Clients
           </h1>
-          <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
+          <div role="status" aria-live="polite" className="justify-self-end min-w-11 flex justify-end">
             {toastText && (
               <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap max-w-[110px] truncate">
                 {toastText}
@@ -262,7 +262,7 @@ export function CoachInviteClientsView({
                   type="button"
                   disabled={!hasInviteCode}
                   onClick={() => setShowQrView((v) => !v)}
-                  className="shrink-0 min-h-10 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
+                  className="shrink-0 min-h-11 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
                 >
                   {showQrView ? (
                     <>
@@ -318,7 +318,7 @@ export function CoachInviteClientsView({
                       type="button"
                       disabled={!hasInviteCode}
                       onClick={handleCopyCode}
-                      className="shrink-0 min-h-10 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold shadow-xs hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
+                      className="shrink-0 min-h-11 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold shadow-xs hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
                     >
                       {codeCopied ? (
                         <>
@@ -349,7 +349,7 @@ export function CoachInviteClientsView({
                       disabled={!hasInviteCode}
                       onClick={handleCopyLink}
                       aria-label="Copy invite link"
-                      className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
+                      className="shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container active:scale-95 transition-all disabled:opacity-50 disabled:pointer-events-none"
                     >
                       {linkCopied ? (
                         <Check className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
@@ -378,7 +378,7 @@ export function CoachInviteClientsView({
                   type="button"
                   disabled={!hasInviteCode}
                   onClick={() => setIsEditingMessage((prev) => !prev)}
-                  className="min-h-10 px-3 rounded-full font-label text-xs font-semibold text-brand-blue-dark hover:bg-surface-container-low disabled:opacity-50 disabled:pointer-events-none"
+                  className="min-h-11 px-3 rounded-full font-label text-xs font-semibold text-brand-blue-dark hover:bg-surface-container-low disabled:opacity-50 disabled:pointer-events-none"
                 >
                   {isEditingMessage ? 'Done' : 'Edit'}
                 </button>

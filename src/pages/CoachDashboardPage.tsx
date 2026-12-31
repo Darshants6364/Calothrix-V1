@@ -259,18 +259,6 @@ export function CoachDashboardPage() {
     deleteAccount,
     todayDate,
     todayISO,
-    goals,
-    updateGoals,
-    mealsByDate,
-    waterDays,
-    weightEntries,
-    completedWorkoutsByDate,
-    workoutMinutesByDate,
-    caloriesBurnedByDate,
-    todayExercises,
-    workoutPlan,
-    saveWorkoutPlan,
-    trackedExercises,
   } = useCalothrix();
 
   const [activeTab, setActiveTab] = useState<CoachTab>('clients');
@@ -374,7 +362,7 @@ export function CoachDashboardPage() {
       return true;
     }
     return false;
-  });
+  }, -20);
   const [lastReviewedUndo, setLastReviewedUndo] = useState<{
     clientId: string;
     name: string;
@@ -1266,14 +1254,6 @@ export function CoachDashboardPage() {
       prevStatusLabel: target.statusLabel,
     });
 
-    if (clientId === 'c-live-user') {
-      setWorkspace((prev) => ({
-        ...prev,
-        liveClientReviewedDateISO: todayISO,
-      }));
-      showToast(`${target.name} marked reviewed`);
-      return;
-    }
     setWorkspace((prev) => ({
       ...prev,
       rosterClients: withClientOverlay(prev, clientId).map((c) =>
@@ -1286,18 +1266,14 @@ export function CoachDashboardPage() {
   const handleUndoReviewed = () => {
     if (!lastReviewedUndo) return;
     const { clientId, prevStatus, prevStatusLabel, name } = lastReviewedUndo;
-    if (clientId === 'c-live-user') {
-      setWorkspace((prev) => ({ ...prev, liveClientReviewedDateISO: undefined }));
-    } else {
-      setWorkspace((prev) => ({
-        ...prev,
-        rosterClients: withClientOverlay(prev, clientId).map((c) =>
-          c.id === clientId
-            ? { ...c, status: prevStatus, statusLabel: prevStatusLabel }
-            : c
-        ),
-      }));
-    }
+    setWorkspace((prev) => ({
+      ...prev,
+      rosterClients: withClientOverlay(prev, clientId).map((c) =>
+        c.id === clientId
+          ? { ...c, status: prevStatus, statusLabel: prevStatusLabel }
+          : c
+      ),
+    }));
     setLastReviewedUndo(null);
     showToast(`Restored ${name} to Check-in Queue`);
   };
@@ -1349,11 +1325,6 @@ export function CoachDashboardPage() {
     if (!userId) return;
     try { await sendMessage(clientId, userId, 'Please share a new progress photo when you’re ready.'); setRemoteVersion((v) => v + 1); }
     catch (error) { showToast(errorText(error)); return; }
-    if (clientId === 'c-live-user') {
-      setWorkspace((prev) => ({ ...prev, liveClientPhotoRequested: true }));
-      showToast('Progress photo request sent');
-      return;
-    }
     setWorkspace((prev) => ({
       ...prev,
       rosterClients: withClientOverlay(prev, clientId).map((c) =>
@@ -1452,30 +1423,6 @@ export function CoachDashboardPage() {
       ? `${cleanNutriName || 'Nutrition Plan'} · ${existingSplitSuffix}`
       : cleanNutriName || 'Nutrition Plan';
 
-    if (clientId === 'c-live-user') {
-      updateGoals({
-        kcal: updates.kcalTarget,
-        protein: updates.proteinTarget,
-        carbs: updates.carbsTarget,
-        fat: updates.fatTarget,
-        fibre: updates.fibreTarget,
-        waterGoalMl: updates.waterTargetMl,
-        ...(nextStepsGoal !== undefined ? { dailyStepsGoal: nextStepsGoal } : {}),
-        ...(nextDistanceGoalKm !== undefined ? { dailyDistanceGoalKm: nextDistanceGoalKm } : {}),
-        ...(nextWeeklyOutdoorDays !== undefined ? { weeklyOutdoorDays: nextWeeklyOutdoorDays } : {}),
-      });
-      setWorkspace((prev) => ({
-        ...prev,
-        liveClientCoachNote: updates.coachNote,
-        liveClientPlanName: nextCompositeName,
-        liveClientMealsPerDay: updates.mealsPerDay,
-        liveClientPrescribedMeals: updates.prescribedMeals,
-      }));
-      syncPrescribedMealsToClient(updates.prescribedMeals);
-      showToast('Saved & synced nutrition plan to client app');
-      return;
-    }
-
     setWorkspace((prev) => ({
       ...prev,
       rosterClients: withClientOverlay(prev, clientId).map((c) =>
@@ -1556,20 +1503,6 @@ export function CoachDashboardPage() {
       return;
     }
 
-    if (clientId === 'c-live-user') {
-      updateGoals({
-        dailyStepsGoal: nextSteps,
-        dailyDistanceGoalKm: nextDistanceKm,
-        weeklyOutdoorDays: nextWeeklyDays,
-      });
-      setWorkspace((prev) => ({
-        ...prev,
-        liveClientCoachNote: updates.coachNote || prev.liveClientCoachNote,
-      }));
-      showToast('Saved & synced outdoor goals to client app');
-      return;
-    }
-
     setWorkspace((prev) => ({
       ...prev,
       rosterClients: withClientOverlay(prev, clientId).map((c) =>
@@ -1635,51 +1568,6 @@ export function CoachDashboardPage() {
       ? `${existingNutriPrefix} · ${cleanSplitName || 'Workout Split'}`
       : cleanSplitName || 'Workout Split';
 
-    if (clientId === 'c-live-user') {
-      const lower = updates.planName.toLowerCase();
-      const inferredSplit = lower.includes('push')
-        ? 'Push / Pull / Legs'
-        : lower.includes('upper')
-        ? 'Upper / Lower'
-        : lower.includes('full')
-        ? 'Full body'
-        : lower.includes('muscle')
-        ? 'One muscle a day'
-        : 'AI Hybrid Split';
-
-      const inferredDuration = inferSessionDuration(updates.weeklySchedule);
-      const basePlan = workoutPlan ?? {
-        id: `wp-coach-${Date.now()}`,
-        level: 'Intermediate',
-        goal: 'Build muscle',
-        split: inferredSplit,
-        equipment: 'Full gym',
-        daysPerWeek: updates.weeklySchedule.filter((d) => !d.isRest && d.exercises.length > 0).length || updates.weeklySchedule.filter((d) => !d.isRest).length,
-        sessionMinutes: inferredDuration,
-        days: updates.weeklySchedule,
-        updatedAtISO: new Date().toISOString(),
-      };
-      const nextPlan: WorkoutPlan = {
-        ...basePlan,
-        split: inferredSplit,
-        daysPerWeek:
-          updates.weeklySchedule.filter((d) => !d.isRest && d.exercises.length > 0).length ||
-          updates.weeklySchedule.filter((d) => !d.isRest).length,
-        sessionMinutes: inferredDuration,
-        days: updates.weeklySchedule,
-        updatedAtISO: new Date().toISOString(),
-      };
-      saveWorkoutPlan(nextPlan);
-      syncTrainerWorkoutPlan(nextPlan, updates.coachNote);
-      setWorkspace((prev) => ({
-        ...prev,
-        liveClientCoachNote: updates.coachNote,
-        liveClientPlanName: nextCompositeName,
-      }));
-      showToast('Saved & synced workout plan to client app');
-      return;
-    }
-
     setWorkspace((prev) => ({
       ...prev,
       rosterClients: withClientOverlay(prev, clientId).map((c) =>
@@ -1697,14 +1585,6 @@ export function CoachDashboardPage() {
   };
 
   const handleUpdateDayComment = (clientId: string, dateISO: string, comment: string) => {
-    if (clientId === 'c-live-user') {
-      setWorkspace((prev) => ({
-        ...prev,
-        liveClientComments: { ...prev.liveClientComments, [dateISO]: comment },
-      }));
-      showToast('Saved dietitian feedback for day');
-      return;
-    }
     setWorkspace((prev) => ({
       ...prev,
       rosterClients: withClientOverlay(prev, clientId).map((c) => {
@@ -1747,33 +1627,6 @@ export function CoachDashboardPage() {
           .catch(() => {});
       }
     } catch (error) { showToast(errorText(error)); return; }
-    if (clientId === 'c-live-user') {
-      const inferredDuration = inferSessionDuration(schedule);
-      const basePlan = workoutPlan ?? {
-        id: `wp-coach-${Date.now()}`,
-        level: 'Intermediate',
-        goal: 'Build muscle',
-        split: 'AI Hybrid Split',
-        equipment: 'Full gym',
-        daysPerWeek: schedule.filter((d) => !d.isRest && d.exercises.length > 0).length || schedule.filter((d) => !d.isRest).length,
-        sessionMinutes: inferredDuration,
-        days: schedule,
-        updatedAtISO: new Date().toISOString(),
-      };
-      const nextPlan: WorkoutPlan = {
-        ...basePlan,
-        daysPerWeek:
-          schedule.filter((d) => !d.isRest && d.exercises.length > 0).length ||
-          schedule.filter((d) => !d.isRest).length,
-        sessionMinutes: inferredDuration,
-        days: schedule,
-        updatedAtISO: new Date().toISOString(),
-      };
-      saveWorkoutPlan(nextPlan);
-      syncTrainerWorkoutPlan(nextPlan);
-      showToast('Synced workout schedule to client app');
-      return;
-    }
 
     setWorkspace((prev) => ({
       ...prev,
@@ -1927,17 +1780,7 @@ export function CoachDashboardPage() {
     setWorkspace((prev) => ({
       ...prev,
       plans: prev.plans.map((p) => (p.id === updatedPlan.id ? updatedPlan : p)),
-      ...(updatedPlan.assignedClientIds.includes('c-live-user') &&
-      updatedPlan.prescribedMeals.length > 0
-        ? { liveClientPrescribedMeals: updatedPlan.prescribedMeals }
-        : {}),
     }));
-    if (
-      updatedPlan.assignedClientIds.includes('c-live-user') &&
-      updatedPlan.prescribedMeals.length > 0
-    ) {
-      syncPrescribedMealsToClient(updatedPlan.prescribedMeals);
-    }
 
     const syncedClientIds = updatedPlan.assignedClientIds.filter(
       (id) => isUuid(id) && allClients.some((client) => client.id === id)
@@ -1972,6 +1815,7 @@ export function CoachDashboardPage() {
       showToast(errorText(error));
       return false;
     }
+    const targetClient = allClients.find((c) => c.id === clientId);
     const clonedSchedule = plan.weeklySchedule.map((d) => ({
       ...d,
       exercises: d.exercises.map((e) => ({ ...e })),
@@ -2012,103 +1856,44 @@ export function CoachDashboardPage() {
       });
     }
 
-    const targetClient = allClients.find((c) => c.id === clientId);
-    const existingNutriPrefix = targetClient?.planName.includes('·')
-      ? targetClient.planName.split('·')[0].trim()
-      : targetClient?.planName || 'Custom Nutrition Plan';
-    const existingSplitSuffix = targetClient?.planName.includes('·')
-      ? targetClient.planName.split('·').slice(1).join('·').trim()
-      : `${Math.max(1, plan.daysPerWeek)}-Day Split`;
+    setWorkspace((prev) => ({
+      ...prev,
+      rosterClients: (prev.rosterClients.some((c) => c.id === clientId) ? prev.rosterClients : [...prev.rosterClients, ...(targetClient ? [{ ...targetClient, days7: [], weightHistory7d: [], trackedPrs: [], messages: [] }] : [])]).map((c) => {
+        if (c.id !== clientId) return c;
+        const clientNutriPrefix = c.planName.includes('·')
+          ? c.planName.split('·')[0].trim()
+          : c.planName || 'Custom Nutrition Plan';
+        const clientSplitSuffix = c.planName.includes('·')
+          ? c.planName.split('·').slice(1).join('·').trim()
+          : `${Math.max(1, c.weeklySchedule.filter((d) => !d.isRest).length)}-Day Split`;
 
-    if (clientId === 'c-live-user') {
-      if (!isWorkoutOnly) {
-        updateGoals({
-          kcal: plan.kcal,
-          protein: plan.protein,
-          carbs: plan.carbs,
-          fat: plan.fat,
-          fibre: plan.fibre,
-          waterGoalMl: plan.waterGoalMl,
-        });
-        if (shouldSyncMeals) {
-          syncPrescribedMealsToClient(plan.prescribedMeals);
-        }
-      }
-      if (!isMealOnly && hasWorkouts) {
-        const lowerSplit = (plan.split || '').toLowerCase();
-        const resolvedSplit = lowerSplit.includes('push')
-          ? 'Push / Pull / Legs'
-          : lowerSplit.includes('upper')
-          ? 'Upper / Lower'
-          : lowerSplit.includes('full')
-          ? 'Full body'
-          : lowerSplit.includes('muscle') ||
-            lowerSplit.includes('bro') ||
-            lowerSplit.includes('bodypart')
-          ? 'One muscle a day'
-          : 'AI Hybrid Split';
-
-        saveWorkoutPlan({
-          id: `wp-${plan.id}-${Date.now()}`,
-          level: 'Intermediate',
-          goal: 'Build muscle',
-          split: resolvedSplit,
-          equipment: plan.equipment,
-          daysPerWeek: plan.daysPerWeek,
-          sessionMinutes: inferSessionDuration(clonedSchedule),
-          days: clonedSchedule,
-          updatedAtISO: new Date().toISOString(),
-        });
-      }
-      setWorkspace((prev) => ({
-        ...prev,
-        liveClientPlanName: isWorkoutOnly
-          ? `${existingNutriPrefix} · ${plan.split}`
-          : isMealOnly || !hasWorkouts
-          ? `${plan.name} · ${existingSplitSuffix}`
-          : `${plan.name} · ${plan.split}`,
-        ...(shouldSyncMeals ? { liveClientPrescribedMeals: plan.prescribedMeals } : {}),
-      }));
-    } else {
-      setWorkspace((prev) => ({
-        ...prev,
-        rosterClients: (prev.rosterClients.some((c) => c.id === clientId) ? prev.rosterClients : [...prev.rosterClients, ...(targetClient ? [{ ...targetClient, days7: [], weightHistory7d: [], trackedPrs: [], messages: [] }] : [])]).map((c) => {
-          if (c.id !== clientId) return c;
-          const clientNutriPrefix = c.planName.includes('·')
-            ? c.planName.split('·')[0].trim()
-            : c.planName || 'Custom Nutrition Plan';
-          const clientSplitSuffix = c.planName.includes('·')
-            ? c.planName.split('·').slice(1).join('·').trim()
-            : `${Math.max(1, c.weeklySchedule.filter((d) => !d.isRest).length)}-Day Split`;
-
-          return {
-            ...c,
-            planId: plan.id,
-            planName: isWorkoutOnly
-              ? `${clientNutriPrefix} · ${plan.split}`
-              : isMealOnly || !hasWorkouts
-              ? `${plan.name} · ${clientSplitSuffix}`
-              : `${plan.name} · ${plan.split}`,
-            ...(isWorkoutOnly
-              ? {}
-              : {
-                  kcalTarget: plan.kcal,
-                  proteinTarget: plan.protein,
-                  carbsTarget: plan.carbs,
-                  fatTarget: plan.fat,
-                  fibreTarget: plan.fibre,
-                  waterTargetMl: plan.waterGoalMl,
-                  ...(shouldSyncMeals ? { prescribedMeals: plan.prescribedMeals } : {}),
-                }),
-            ...(isMealOnly || !hasWorkouts
-              ? {}
-              : { weeklySchedule: clonedSchedule }),
-            status: c.status === 'review' ? 'ontrack' : c.status,
-            statusLabel: c.status === 'review' ? 'On Track' : c.statusLabel,
-          };
-        }),
-      }));
-    }
+        return {
+          ...c,
+          planId: plan.id,
+          planName: isWorkoutOnly
+            ? `${clientNutriPrefix} · ${plan.split}`
+            : isMealOnly || !hasWorkouts
+            ? `${plan.name} · ${clientSplitSuffix}`
+            : `${plan.name} · ${plan.split}`,
+          ...(isWorkoutOnly
+            ? {}
+            : {
+                kcalTarget: plan.kcal,
+                proteinTarget: plan.protein,
+                carbsTarget: plan.carbs,
+                fatTarget: plan.fat,
+                fibreTarget: plan.fibre,
+                waterTargetMl: plan.waterGoalMl,
+                ...(shouldSyncMeals ? { prescribedMeals: plan.prescribedMeals } : {}),
+              }),
+          ...(isMealOnly || !hasWorkouts
+            ? {}
+            : { weeklySchedule: clonedSchedule }),
+          status: c.status === 'review' ? 'ontrack' : c.status,
+          statusLabel: c.status === 'review' ? 'On Track' : c.statusLabel,
+        };
+      }),
+    }));
 
     setWorkspace((prev) => ({
       ...prev,
@@ -2859,7 +2644,7 @@ export function CoachDashboardPage() {
                   type="button"
                   onClick={handleOpenInviteQrPage}
                   aria-label="Open coach QR code"
-                  className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.05)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+                  className="inline-flex items-center gap-1.5 min-h-11 px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.05)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
                 >
                   <QrCode className="w-4 h-4" aria-hidden="true" />
                   <span>QR Pass</span>
@@ -2873,7 +2658,7 @@ export function CoachDashboardPage() {
                     ? `Messages (${coachUnreadMessagesCount} unread)`
                     : 'Messages'
                 }
-                className="relative w-10 h-10 rounded-full bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.05)] flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+                className="relative w-11 h-11 rounded-full bg-surface border border-outline-variant/70 shadow-[0_2px_10px_rgba(17,24,39,0.05)] flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
               >
                 <MessageSquare className="w-[18px] h-[18px]" aria-hidden="true" />
                 {coachUnreadMessagesCount > 0 && (
@@ -2975,7 +2760,7 @@ export function CoachDashboardPage() {
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Clear client search"
-                      className="absolute right-0.5 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+                      className="absolute right-0.5 w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -3002,7 +2787,7 @@ export function CoachDashboardPage() {
                   role="tab"
                   aria-selected={statusFilter === 'all'}
                   onClick={() => setStatusFilter('all')}
-                  className={`min-h-10 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                  className={`min-h-11 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
                     statusFilter === 'all'
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
@@ -3015,7 +2800,7 @@ export function CoachDashboardPage() {
                   role="tab"
                   aria-selected={statusFilter === 'review'}
                   onClick={() => setStatusFilter('review')}
-                  className={`min-h-10 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                  className={`min-h-11 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
                     statusFilter === 'review'
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
@@ -3028,7 +2813,7 @@ export function CoachDashboardPage() {
                   role="tab"
                   aria-selected={statusFilter === 'ontrack'}
                   onClick={() => setStatusFilter('ontrack')}
-                  className={`min-h-10 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                  className={`min-h-11 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
                     statusFilter === 'ontrack'
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
@@ -3042,7 +2827,7 @@ export function CoachDashboardPage() {
                     role="tab"
                     aria-selected={statusFilter === 'rest'}
                     onClick={() => setStatusFilter('rest')}
-                    className={`min-h-10 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
+                    className={`min-h-11 px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 whitespace-nowrap transition-colors ${
                       statusFilter === 'rest'
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:bg-surface-container-low'
@@ -3167,7 +2952,7 @@ export function CoachDashboardPage() {
                 <button
                   type="button"
                   onClick={handleUndoDeclinedRequest}
-                  className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-primary hover:bg-surface-container shrink-0"
+                  className="min-h-11 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-primary hover:bg-surface-container shrink-0"
                 >
                   Undo
                 </button>
@@ -3182,7 +2967,7 @@ export function CoachDashboardPage() {
                 <button
                   type="button"
                   onClick={handleUndoReviewed}
-                  className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-primary hover:bg-surface-container shrink-0"
+                  className="min-h-11 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-primary hover:bg-surface-container shrink-0"
                 >
                   Undo
                 </button>
@@ -3201,7 +2986,7 @@ export function CoachDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setMessagesInboxOpen(true)}
-                    className="min-h-10 px-2 -mr-2 rounded-lg inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
+                    className="min-h-11 px-2 -mr-2 rounded-lg inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
                   >
                     Open inbox
                   </button>
@@ -3373,7 +3158,7 @@ export function CoachDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => handleOpenInquiryChat(reqInq)}
-                                className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface shrink-0 min-h-10 px-2"
+                                className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface shrink-0 min-h-11 px-2"
                               >
                                 <MessageSquare className="w-4 h-4" aria-hidden="true" />
                                 <span>Chat</span>
@@ -3516,7 +3301,7 @@ export function CoachDashboardPage() {
                                 aria-selected={isActive}
                                 aria-label={`View request ${idx + 1} of ${pendingRequests.length}: ${req.name}`}
                                 onClick={() => handleScrollToRequest(idx)}
-                                className="min-w-[40px] min-h-[44px] inline-flex items-center justify-center"
+                                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center"
                               >
                                 <span
                                   className={`block h-1.5 rounded-full transition-all duration-200 ${

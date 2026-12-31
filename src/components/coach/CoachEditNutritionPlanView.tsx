@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { analyzeClientWithAI } from '../../services/coachAiService';
+import { useCatalogFoods } from '../../services/appCatalogService';
 import type { MealSlot } from '../../types/calothrix';
 import type {
   CoachClient,
@@ -35,194 +36,6 @@ const SLOT_ORDER: Array<{
   { slot: 'lunch', label: 'Lunch', time: '1:00 PM' },
   { slot: 'dinner', label: 'Dinner', time: '8:00 PM' },
   { slot: 'snack', label: 'Snacks', time: '4:30 PM' },
-];
-
-interface CuratedOptionPreset {
-  slot: MealSlot;
-  title: string;
-  itemsSummary: string;
-  kcal: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  fibre: number;
-}
-
-const CURATED_SLOT_OPTIONS: CuratedOptionPreset[] = [
-  // Breakfast options
-  {
-    slot: 'breakfast',
-    title: 'Greek Yogurt & Chia Crunch Bowl',
-    itemsSummary: '200g 0% Greek yogurt, berries, 10g chia seeds',
-    kcal: 340,
-    protein: 32,
-    carbs: 29,
-    fat: 9,
-    fibre: 8,
-  },
-  {
-    slot: 'breakfast',
-    title: 'Egg White & Oats Protein Bowl',
-    itemsSummary: '4 egg whites + 1 whole egg, 45g rolled oats, berries',
-    kcal: 390,
-    protein: 34,
-    carbs: 42,
-    fat: 9,
-    fibre: 7,
-  },
-  {
-    slot: 'breakfast',
-    title: 'Paneer Bhurji & Multigrain Toast',
-    itemsSummary: '130g low-fat paneer scramble, 2 multigrain toast, herbs',
-    kcal: 430,
-    protein: 29,
-    carbs: 38,
-    fat: 16,
-    fibre: 6,
-  },
-  {
-    slot: 'breakfast',
-    title: 'Moong Dal Chilla & Mint Chutney',
-    itemsSummary: '2 protein moong chillas, 80g paneer stuffing, mint chutney',
-    kcal: 380,
-    protein: 28,
-    carbs: 40,
-    fat: 10,
-    fibre: 7,
-  },
-  {
-    slot: 'breakfast',
-    title: 'Avocado Toast & Poached Eggs',
-    itemsSummary: '2 sourdough slices, 2 eggs + 2 whites, 1/2 avocado',
-    kcal: 440,
-    protein: 28,
-    carbs: 36,
-    fat: 20,
-    fibre: 7,
-  },
-  // Lunch options
-  {
-    slot: 'lunch',
-    title: 'Peri-Peri Chicken & Sweet Potato',
-    itemsSummary: '170g grilled chicken breast, 160g baked sweet potato, greens',
-    kcal: 540,
-    protein: 48,
-    carbs: 56,
-    fat: 12,
-    fibre: 7,
-  },
-  {
-    slot: 'lunch',
-    title: 'Mediterranean Chicken Quinoa Bowl',
-    itemsSummary: '160g grilled chicken, 140g cooked quinoa, cucumber, feta',
-    kcal: 560,
-    protein: 46,
-    carbs: 54,
-    fat: 15,
-    fibre: 8,
-  },
-  {
-    slot: 'lunch',
-    title: 'Tandoori Paneer, Dal & Jeera Rice',
-    itemsSummary: '150g grilled paneer, 150g yellow dal, 130g jeera rice, salad',
-    kcal: 590,
-    protein: 36,
-    carbs: 66,
-    fat: 18,
-    fibre: 9,
-  },
-  {
-    slot: 'lunch',
-    title: 'Turkey Wrap & Roasted Peppers',
-    itemsSummary: '150g lean turkey breast, whole-grain tortilla, hummus, greens',
-    kcal: 480,
-    protein: 42,
-    carbs: 48,
-    fat: 12,
-    fibre: 7,
-  },
-  // Snack options
-  {
-    slot: 'snack',
-    title: 'Turkey & Avocado Rice Cakes',
-    itemsSummary: '110g sliced turkey, 2 rice cakes, 1/4 avocado',
-    kcal: 265,
-    protein: 24,
-    carbs: 22,
-    fat: 8,
-    fibre: 4,
-  },
-  {
-    slot: 'snack',
-    title: 'Whey Isolate & Banana Shake',
-    itemsSummary: '1 scoop whey isolate, 1 medium banana, cold water',
-    kcal: 235,
-    protein: 27,
-    carbs: 28,
-    fat: 2,
-    fibre: 3,
-  },
-  {
-    slot: 'snack',
-    title: 'Roasted Chana & Boiled Eggs',
-    itemsSummary: '30g roasted chana, 2 boiled eggs, cucumber',
-    kcal: 250,
-    protein: 20,
-    carbs: 18,
-    fat: 11,
-    fibre: 5,
-  },
-  {
-    slot: 'snack',
-    title: 'Cottage Cheese & Almonds',
-    itemsSummary: '180g low-fat cottage cheese, 12 almonds, cinnamon',
-    kcal: 260,
-    protein: 24,
-    carbs: 10,
-    fat: 13,
-    fibre: 3,
-  },
-  // Dinner options
-  {
-    slot: 'dinner',
-    title: 'Miso Glazed Salmon & Greens',
-    itemsSummary: '160g roasted salmon, sautéed bok choy, steamed broccoli',
-    kcal: 490,
-    protein: 42,
-    carbs: 24,
-    fat: 22,
-    fibre: 6,
-  },
-  {
-    slot: 'dinner',
-    title: 'Herb Paneer & Quinoa Stir-Fry',
-    itemsSummary: '150g low-fat paneer/tofu, 110g cooked quinoa, broccoli & peppers',
-    kcal: 520,
-    protein: 38,
-    carbs: 48,
-    fat: 17,
-    fibre: 8,
-  },
-  {
-    slot: 'dinner',
-    title: 'Grilled Chicken Caesar Salad',
-    itemsSummary: '170g grilled chicken, romaine, light parmesan dressing, croutons',
-    kcal: 470,
-    protein: 46,
-    carbs: 26,
-    fat: 18,
-    fibre: 5,
-  },
-  {
-    slot: 'dinner',
-    title: 'Lemon Garlic Prawns & Zucchini Noodles',
-    itemsSummary: '180g tiger prawns, zucchini noodles, cherry tomatoes, olive oil',
-    kcal: 390,
-    protein: 40,
-    carbs: 18,
-    fat: 15,
-    fibre: 4,
-  },
 ];
 
 function buildInitialOptions(client: CoachClient): CoachPrescribedMeal[] {
@@ -321,6 +134,8 @@ export function CoachEditNutritionPlanView({
   // AI Adjust state
   const [aiLoading, setAiLoading] = useState(false);
 
+  const { curatedNutritionOptions } = useCatalogFoods();
+
   useEffect(() => {
     if (!addingSlot) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -330,17 +145,23 @@ export function CoachEditNutritionPlanView({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [addingSlot]);
 
-  useAndroidBackHandler(Boolean(addingSlot || inspectingMealId), () => {
-    if (addingSlot) {
+  useAndroidBackHandler(
+    Boolean(addingSlot),
+    () => {
       setAddingSlot(null);
       return true;
-    }
-    if (inspectingMealId) {
+    },
+    10
+  );
+
+  useAndroidBackHandler(
+    Boolean(inspectingMealId && !addingSlot),
+    () => {
       setInspectingMealId(null);
       return true;
-    }
-    return false;
-  });
+    },
+    5
+  );
 
   const macroCalc = useMemo(() => {
     const p = Math.max(0, protein);
@@ -557,8 +378,8 @@ export function CoachEditNutritionPlanView({
 
   const curatedForSlot = useMemo(() => {
     if (!addingSlot) return [];
-    return CURATED_SLOT_OPTIONS.filter((o) => o.slot === addingSlot);
-  }, [addingSlot]);
+    return curatedNutritionOptions.filter((o) => o.slot === addingSlot);
+  }, [addingSlot, curatedNutritionOptions]);
 
   if (inspectingMealId) {
     const rawOpt = mealOptions.find((m) => m.id === inspectingMealId);
@@ -653,7 +474,7 @@ export function CoachEditNutritionPlanView({
               type="button"
               onClick={handleAiAdjust}
               disabled={aiLoading}
-              className="inline-flex items-center gap-1.5 min-h-10 px-3 sm:px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 sm:px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all shrink-0 disabled:opacity-60"
             >
               {aiLoading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -681,7 +502,7 @@ export function CoachEditNutritionPlanView({
                   Auto-calculated from macros
                 </span>
               </div>
-              <div className="px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-mono text-xs font-semibold tabular-nums">
+              <div className="px-3.5 py-1.5 rounded-lg bg-primary text-on-primary font-mono text-xs font-semibold tabular-nums">
                 {macroCalc.kcal.toLocaleString()} kcal
               </div>
             </div>
@@ -756,7 +577,7 @@ export function CoachEditNutritionPlanView({
                       type="button"
                       onClick={() => row.onChange(Math.max(row.min, row.value - 5))}
                       aria-label={`Decrease ${row.label} by 5g`}
-                      className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                      className="w-11 h-11 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
                     >
                       <Minus className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -781,7 +602,7 @@ export function CoachEditNutritionPlanView({
                       type="button"
                       onClick={() => row.onChange(Math.min(row.max, row.value + 5))}
                       aria-label={`Increase ${row.label} by 5g`}
-                      className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                      className="w-11 h-11 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all"
                     >
                       <Plus className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -804,7 +625,7 @@ export function CoachEditNutritionPlanView({
                   max={80}
                   value={fibre}
                   onChange={(e) => setFibre(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
+                  className="w-full min-w-0 min-h-[44px] px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-0">
@@ -820,7 +641,7 @@ export function CoachEditNutritionPlanView({
                   max={6000}
                   value={waterMl}
                   onChange={(e) => setWaterMl(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
+                  className="w-full min-w-0 min-h-[44px] px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -840,7 +661,7 @@ export function CoachEditNutritionPlanView({
                   max={50000}
                   value={dailySteps}
                   onChange={(e) => setDailySteps(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full min-w-0 min-h-10 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
+                  className="w-full min-w-0 min-h-[44px] px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-0">
@@ -856,7 +677,7 @@ export function CoachEditNutritionPlanView({
                   max={100}
                   value={dailyDistanceKm}
                   onChange={(e) => setDailyDistanceKm(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full min-w-0 min-h-10 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
+                  className="w-full min-w-0 min-h-[44px] px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
                 />
               </div>
               <div className="flex flex-col gap-1 min-w-0">
@@ -871,7 +692,7 @@ export function CoachEditNutritionPlanView({
                   max={7}
                   value={weeklyOutdoorDays}
                   onChange={(e) => setWeeklyOutdoorDays(Math.max(1, Math.min(7, Number(e.target.value) || 1)))}
-                  className="w-full min-w-0 min-h-10 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
+                  className="w-full min-w-0 min-h-[44px] px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -907,7 +728,7 @@ export function CoachEditNutritionPlanView({
                           <span className="font-title text-[15px] font-semibold text-on-surface">
                             {slotMeta.label}
                           </span>
-                          <span className="px-2 py-0.5 rounded-full bg-water-tint text-brand-blue-dark font-label text-[10px] font-semibold tabular-nums">
+                          <span className="px-2 py-0.5 rounded-md bg-water-tint text-brand-blue-dark font-label text-[10px] font-semibold tabular-nums">
                             {slotList.length} {slotList.length === 1 ? 'meal' : 'meals'}
                           </span>
                         </div>
@@ -919,7 +740,7 @@ export function CoachEditNutritionPlanView({
                       <button
                         type="button"
                         onClick={() => setAddingSlot(slotMeta.slot)}
-                        className="inline-flex items-center gap-1 min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
+                        className="inline-flex items-center gap-1 min-h-[44px] px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Add</span>
@@ -931,7 +752,7 @@ export function CoachEditNutritionPlanView({
                         <button
                           type="button"
                           onClick={() => setAddingSlot(slotMeta.slot)}
-                          className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low/60 px-3 py-2.5 text-xs text-on-surface-variant hover:text-on-surface text-left transition-colors"
+                          className="min-h-[44px] rounded-xl border border-dashed border-outline-variant bg-surface-container-low/60 px-3 py-2.5 text-xs text-on-surface-variant hover:text-on-surface text-left transition-colors"
                         >
                           No meals suggested yet — tap + Add to suggest recipes for {slotMeta.label.toLowerCase()}.
                         </button>
@@ -990,7 +811,7 @@ export function CoachEditNutritionPlanView({
                                 type="button"
                                 onClick={() => handleRemoveOption(opt.id)}
                                 aria-label={`Remove ${opt.title}`}
-                                className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface transition-colors shrink-0"
+                                className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface transition-colors shrink-0"
                               >
                                 <X className="w-4 h-4" aria-hidden="true" />
                               </button>
@@ -1067,7 +888,7 @@ export function CoachEditNutritionPlanView({
                 type="button"
                 onClick={() => setAddingSlot(null)}
                 aria-label="Done"
-                className="min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                className="min-h-[44px] px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
               >
                 Done ({optionsBySlot[addingSlot].length})
               </button>
@@ -1235,7 +1056,7 @@ export function CoachEditNutritionPlanView({
                 value={customItems}
                 onChange={(e) => setCustomItems(e.target.value)}
                 placeholder="Ingredients / portion (e.g., 2 chillas, 150g low-fat curd)"
-                className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-xs text-on-surface outline-none focus:border-primary"
+                className="w-full min-h-[44px] px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-xs text-on-surface outline-none focus:border-primary"
               />
               <input
                 type="url"
@@ -1243,7 +1064,7 @@ export function CoachEditNutritionPlanView({
                 onChange={(e) => setCustomYoutubeUrl(e.target.value)}
                 placeholder="YouTube video link (optional)"
                 aria-label="YouTube video link"
-                className="w-full min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-xs text-on-surface outline-none focus:border-primary"
+                className="w-full min-h-[44px] px-3 rounded-xl bg-surface-container-low border border-outline-variant font-body text-base sm:text-xs text-on-surface outline-none focus:border-primary"
               />
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1 min-w-0">
@@ -1259,7 +1080,7 @@ export function CoachEditNutritionPlanView({
                     value={customKcal}
                     onChange={(e) => setCustomKcal(e.target.value)}
                     placeholder="e.g. 420"
-                    className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface tabular-nums outline-none focus:border-primary"
+                    className="w-full min-w-0 min-h-[44px] px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface tabular-nums outline-none focus:border-primary"
                   />
                 </div>
                 <div className="flex flex-col gap-1 min-w-0">
@@ -1275,7 +1096,7 @@ export function CoachEditNutritionPlanView({
                     value={customProtein}
                     onChange={(e) => setCustomProtein(e.target.value)}
                     placeholder="e.g. 32"
-                    className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface tabular-nums outline-none focus:border-primary"
+                    className="w-full min-w-0 min-h-[44px] px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm text-on-surface tabular-nums outline-none focus:border-primary"
                   />
                 </div>
               </div>

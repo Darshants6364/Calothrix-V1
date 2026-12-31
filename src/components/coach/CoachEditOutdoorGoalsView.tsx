@@ -155,7 +155,7 @@ export function CoachEditOutdoorGoalsView({
                         setStepsInput(String(preset));
                         setDistanceInput(approxDistKm(preset).toFixed(1));
                       }}
-                      className={`min-h-10 rounded-xl font-mono text-xs font-semibold tabular-nums transition-colors ${
+                      className={`min-h-[44px] rounded-xl font-mono text-xs font-semibold tabular-nums transition-colors ${
                         active
                           ? 'bg-primary text-on-primary'
                           : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'

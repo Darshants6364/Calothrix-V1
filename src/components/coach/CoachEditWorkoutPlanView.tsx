@@ -21,9 +21,9 @@ import { ExerciseGuideView } from '../workout/ExerciseGuideView';
 import type { WorkoutPlanDay, WorkoutPlanExercise } from '../../types/calothrix';
 import type { CoachClient } from '../../types/coach';
 import { useAndroidBackHandler } from '../../context/CalothrixContext';
+import { useCatalogExercises } from '../../services/appCatalogService';
 import {
   EQUIPMENT_FILTERS,
-  EXERCISE_CATALOG,
   MUSCLE_CATEGORIES,
   formatMuscleBreakdown,
   getPrimaryMuscleCategory,
@@ -138,6 +138,7 @@ export function CoachEditWorkoutPlanView({
   onSave,
   onShowToast,
 }: CoachEditWorkoutPlanViewProps) {
+  const { exercises: exerciseCatalog } = useCatalogExercises();
   const [step, setStep] = useState<EditStep>('overview');
 
   // Plan details
@@ -214,16 +215,19 @@ export function CoachEditWorkoutPlanView({
   }, [lastRemovedEx]);
 
   useEffect(() => {
-    if (!customModalOpen) return;
+    if (!customModalOpen && !aiPanelOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCustomModalOpen(false);
+      if (e.key === 'Escape') {
+        if (customModalOpen) setCustomModalOpen(false);
+        else if (aiPanelOpen) setAiPanelOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [customModalOpen]);
+  }, [customModalOpen, aiPanelOpen]);
 
   useAndroidBackHandler(
-    customModalOpen || aiPanelOpen || Boolean(editingSetsId) || step !== 'overview',
+    customModalOpen || aiPanelOpen || Boolean(editingSetsId),
     () => {
       if (customModalOpen) {
         setCustomModalOpen(false);
@@ -237,16 +241,18 @@ export function CoachEditWorkoutPlanView({
         setEditingSetsId(null);
         return true;
       }
-      if (step === 'exercise-guide' && inspectedExercise) {
-        setStep(inspectedExercise.returnTo);
-        return true;
-      }
-      if (step === 'browse-exercises') {
-        setStep('overview');
-        return true;
-      }
       return false;
-    }
+    },
+    10
+  );
+
+  useAndroidBackHandler(
+    step === 'browse-exercises',
+    () => {
+      setStep('overview');
+      return true;
+    },
+    5
   );
 
   const orderedDays = useMemo(
@@ -273,29 +279,30 @@ export function CoachEditWorkoutPlanView({
   );
 
   const coveredBodyMuscles = useMemo(
-    () => getCoveredBodyMuscles(activeDay.exercises),
-    [activeDay.exercises]
+    () => getCoveredBodyMuscles(activeDay.exercises, exerciseCatalog),
+    [activeDay.exercises, exerciseCatalog]
   );
 
   const filteredCatalog = useMemo(() => {
     const base = filterCatalogByBodyMuscles(
-      EXERCISE_CATALOG,
+      exerciseCatalog,
       browseQuery.trim() || browseCategory !== 'All' ? [] : selectedMuscles,
       browseEq,
       browseQuery
     );
     if (browseCategory === 'All') return base;
     return base.filter((ex) => ex.category === browseCategory);
-  }, [browseQuery, browseCategory, selectedMuscles, browseEq]);
+  }, [exerciseCatalog, browseQuery, browseCategory, selectedMuscles, browseEq]);
 
   const suggestedBodyLifts = useMemo(
     () =>
       suggestExercisesForBodyMuscles(
         selectedMuscles,
         activeDay.exercises.map((e) => e.name),
-        browseEq
+        browseEq,
+        exerciseCatalog
       ),
-    [selectedMuscles, activeDay.exercises, browseEq]
+    [selectedMuscles, activeDay.exercises, browseEq, exerciseCatalog]
   );
 
   const activeIsRest = activeDay.isRest || activeDay.exercises.length === 0;
@@ -643,7 +650,7 @@ export function CoachEditWorkoutPlanView({
             type="button"
             onClick={() => setCustomModalOpen(false)}
             aria-label="Close"
-            className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface"
+            className="w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -674,7 +681,7 @@ export function CoachEditWorkoutPlanView({
                 key={m}
                 type="button"
                 onClick={() => setCustomMuscle(m)}
-                className={`min-h-10 px-3 py-1 rounded-full font-label text-xs font-semibold transition-colors ${
+                className={`min-h-11 px-3 py-1 rounded-full font-label text-xs font-semibold transition-colors ${
                   customMuscle === m
                     ? 'bg-primary text-on-primary'
                     : 'bg-surface-container-low border border-outline-variant text-on-surface'
@@ -697,7 +704,7 @@ export function CoachEditWorkoutPlanView({
                   key={s}
                   type="button"
                   onClick={() => setCustomSets(s)}
-                  className={`min-h-10 min-w-10 px-2.5 rounded-full font-mono text-xs font-semibold tabular-nums ${
+                  className={`min-h-11 min-w-11 px-2.5 rounded-full font-mono text-xs font-semibold tabular-nums ${
                     customSets === s
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface-container-low border border-outline-variant text-on-surface'
@@ -715,7 +722,7 @@ export function CoachEditWorkoutPlanView({
               max={10}
               value={customSets}
               onChange={(e) => setCustomSets(e.target.value)}
-              className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums text-on-surface outline-none"
+              className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums text-on-surface outline-none"
             />
           </div>
           <div className="flex flex-col gap-1.5 min-w-0">
@@ -728,7 +735,7 @@ export function CoachEditWorkoutPlanView({
                   key={r}
                   type="button"
                   onClick={() => setCustomReps(r)}
-                  className={`min-h-10 px-2.5 rounded-full font-mono text-xs font-semibold tabular-nums ${
+                  className={`min-h-11 px-2.5 rounded-full font-mono text-xs font-semibold tabular-nums ${
                     customReps === r
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface-container-low border border-outline-variant text-on-surface'
@@ -744,7 +751,7 @@ export function CoachEditWorkoutPlanView({
               value={customReps}
               onChange={(e) => setCustomReps(e.target.value)}
               placeholder="12 or 45s"
-              className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums text-on-surface outline-none"
+              className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums text-on-surface outline-none"
             />
           </div>
         </div>
@@ -762,7 +769,7 @@ export function CoachEditWorkoutPlanView({
             value={customWeightKg}
             onChange={(e) => setCustomWeightKg(e.target.value)}
             placeholder="e.g. 25"
-            className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums text-on-surface outline-none focus:bg-surface focus:border-primary"
+            className="w-full min-w-0 min-h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-sm tabular-nums text-on-surface outline-none focus:bg-surface focus:border-primary"
           />
         </div>
 
@@ -789,7 +796,7 @@ export function CoachEditWorkoutPlanView({
                 type="button"
                 onClick={() => setStep('overview')}
                 aria-label="Back to edit workout plan"
-                className="w-10 h-10 rounded-full bg-surface border border-outline-variant/80 flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+                className="w-11 h-11 rounded-full bg-surface border border-outline-variant/80 flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
               >
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -806,7 +813,7 @@ export function CoachEditWorkoutPlanView({
             <button
               type="button"
               onClick={() => setStep('overview')}
-              className="min-h-10 px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+              className="min-h-11 px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               Done ({activeDay.exercises.length})
             </button>
@@ -823,7 +830,7 @@ export function CoachEditWorkoutPlanView({
                     key={dayObj.dayIndex}
                     type="button"
                     onClick={() => handleSelectDay(dayObj)}
-                    className={`min-w-0 w-full min-h-10 sm:min-h-11 px-0.5 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-colors ${
+                    className={`min-w-0 w-full min-h-11 px-0.5 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-colors ${
                       active
                         ? 'bg-primary text-on-primary border-primary shadow-sm'
                         : 'bg-surface border-outline-variant/80 text-on-surface hover:bg-surface-container-low'
@@ -873,7 +880,7 @@ export function CoachEditWorkoutPlanView({
                       type="button"
                       onClick={() => setBrowseQuery('')}
                       aria-label="Clear search"
-                      className="w-10 h-10 -mr-1.5 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                      className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -902,7 +909,7 @@ export function CoachEditWorkoutPlanView({
                       key={cat}
                       type="button"
                       onClick={() => setBrowseCategory(cat)}
-                      className={`min-h-10 px-3 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors ${
+                      className={`min-h-11 px-3 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors ${
                         active
                           ? 'bg-primary text-on-primary'
                           : 'border border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-on-surface'
@@ -927,7 +934,7 @@ export function CoachEditWorkoutPlanView({
                       type="button"
                       onClick={() => setBrowseEq(eq)}
                       aria-pressed={active}
-                      className={`min-h-10 px-3 py-1 rounded-full font-label text-[11px] font-semibold shrink-0 transition-colors ${
+                      className={`min-h-11 px-3 py-1 rounded-full font-label text-[11px] font-semibold shrink-0 transition-colors ${
                         active
                           ? 'bg-primary text-on-primary'
                           : 'border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface'
@@ -958,7 +965,7 @@ export function CoachEditWorkoutPlanView({
                       setBrowseEq('All');
                       setSelectedMuscles([]);
                     }}
-                    className="min-h-10 px-2 -mr-2 rounded-lg font-label text-[11px] font-semibold text-primary hover:underline shrink-0 inline-flex items-center"
+                    className="min-h-11 px-2 -mr-2 rounded-lg font-label text-[11px] font-semibold text-primary hover:underline shrink-0 inline-flex items-center"
                   >
                     Show all
                   </button>
@@ -980,7 +987,7 @@ export function CoachEditWorkoutPlanView({
                           setBrowseEq('All');
                           setSelectedMuscles([]);
                         }}
-                        className="min-h-10 px-3.5 py-2 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface"
+                        className="min-h-11 px-3.5 py-2 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface"
                       >
                         Reset filters
                       </button>
@@ -990,7 +997,7 @@ export function CoachEditWorkoutPlanView({
                           setCustomName(browseQuery.trim());
                           setCustomModalOpen(true);
                         }}
-                        className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
+                        className="min-h-11 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
                       >
                         + Create custom exercise
                       </button>
@@ -1087,7 +1094,7 @@ export function CoachEditWorkoutPlanView({
               type="button"
               onClick={onBack}
               aria-label="Back to client"
-              className="w-10 h-10 rounded-full bg-surface border border-outline-variant/80 flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+              className="w-11 h-11 rounded-full bg-surface border border-outline-variant/80 flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -1106,7 +1113,7 @@ export function CoachEditWorkoutPlanView({
             type="button"
             onClick={() => setAiPanelOpen((v) => !v)}
             aria-expanded={aiPanelOpen}
-            className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full font-label text-xs font-semibold transition-all shrink-0 ${
+            className={`inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full font-label text-xs font-semibold transition-all shrink-0 ${
               aiPanelOpen
                 ? 'bg-primary text-on-primary shadow-sm'
                 : 'bg-surface border border-outline-variant text-on-surface hover:bg-surface-container-low'
@@ -1142,7 +1149,7 @@ export function CoachEditWorkoutPlanView({
                   type="button"
                   onClick={() => setAiPanelOpen(false)}
                   aria-label="Close AI panel"
-                  className="w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center shrink-0"
+                  className="w-11 h-11 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -1179,7 +1186,7 @@ export function CoachEditWorkoutPlanView({
                     type="button"
                     disabled={aiLoading}
                     onClick={() => runWorkoutAI(chip.mode, chip.prompt, chip.targetIdx)}
-                    className="min-h-10 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container shrink-0 disabled:opacity-50"
+                    className="min-h-11 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container shrink-0 disabled:opacity-50"
                   >
                     {chip.label}
                   </button>
@@ -1204,7 +1211,7 @@ export function CoachEditWorkoutPlanView({
                   type="submit"
                   disabled={aiLoading}
                   aria-label="Run AI prompt"
-                  className="min-h-10 px-3.5 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary active:scale-95 transition-all shrink-0 disabled:opacity-60"
+                  className="min-h-11 px-3.5 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary active:scale-95 transition-all shrink-0 disabled:opacity-60"
                 >
                   {aiLoading ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -1289,7 +1296,7 @@ export function CoachEditWorkoutPlanView({
                   key={dayObj.dayIndex}
                   type="button"
                   onClick={() => handleSelectDay(dayObj)}
-                  className={`relative min-w-0 w-full min-h-10 sm:min-h-11 px-0.5 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-colors ${
+                  className={`relative min-w-0 w-full min-h-11 px-0.5 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-colors ${
                     active
                       ? 'bg-primary text-on-primary border-primary shadow-sm'
                       : 'bg-surface border-outline-variant/80 text-on-surface hover:bg-surface-container-low'
@@ -1350,7 +1357,7 @@ export function CoachEditWorkoutPlanView({
               <button
                 type="button"
                 onClick={handleToggleDayRest}
-                className={`min-h-10 px-3 py-1.5 rounded-full border font-label text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
+                className={`min-h-11 px-3 py-1.5 rounded-full border font-label text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
                   activeDay.isRest
                     ? 'bg-primary text-on-primary border-primary'
                     : 'bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container'
@@ -1398,7 +1405,7 @@ export function CoachEditWorkoutPlanView({
                     {coveredBodyMuscles.map((id) => (
                       <span
                         key={id}
-                        className="px-2 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/25 font-label text-[10px] font-semibold text-brand-green"
+                        className="px-2 py-0.5 rounded-md bg-brand-green/10 border border-brand-green/25 font-label text-[10px] font-semibold text-brand-green"
                       >
                         {BODY_MUSCLE_META[id].label}
                       </span>
@@ -1421,7 +1428,7 @@ export function CoachEditWorkoutPlanView({
                             disabled={idx === 0}
                             onClick={() => handleMoveExercise(idx, -1)}
                             aria-label={`Move ${ex.name} up`}
-                            className="w-10 min-h-[36px] flex items-center justify-center text-on-surface-variant hover:text-on-surface disabled:opacity-25"
+                            className="w-11 min-h-[44px] flex items-center justify-center text-on-surface-variant hover:text-on-surface disabled:opacity-25"
                           >
                             <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
@@ -1430,7 +1437,7 @@ export function CoachEditWorkoutPlanView({
                             disabled={idx === activeDay.exercises.length - 1}
                             onClick={() => handleMoveExercise(idx, 1)}
                             aria-label={`Move ${ex.name} down`}
-                            className="w-10 min-h-[36px] flex items-center justify-center text-on-surface-variant hover:text-on-surface disabled:opacity-25"
+                            className="w-11 min-h-[44px] flex items-center justify-center text-on-surface-variant hover:text-on-surface disabled:opacity-25"
                           >
                             <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
@@ -1478,7 +1485,7 @@ export function CoachEditWorkoutPlanView({
                               );
                             }
                           }}
-                          className={`min-h-10 px-2 sm:px-2.5 py-1 rounded-lg border font-mono text-xs font-semibold tabular-nums shrink-0 transition-colors ${
+                          className={`min-h-11 px-2 sm:px-2.5 py-1 rounded-lg border font-mono text-xs font-semibold tabular-nums shrink-0 transition-colors ${
                             isEditingSets
                               ? 'border-primary bg-primary text-on-primary'
                               : 'border-outline-variant/70 bg-surface text-on-surface hover:bg-surface-container'
@@ -1491,7 +1498,7 @@ export function CoachEditWorkoutPlanView({
                           type="button"
                           onClick={() => handleRemoveExercise(ex.id)}
                           aria-label={`Remove ${ex.name}`}
-                          className="w-10 h-10 rounded-lg text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center shrink-0 transition-colors"
+                          className="w-11 h-11 rounded-lg text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center shrink-0 transition-colors"
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -1507,7 +1514,7 @@ export function CoachEditWorkoutPlanView({
                                 onClick={() =>
                                   handleSaveSets(ex.id, preset, customWeightDraft)
                                 }
-                                className={`min-h-10 px-2.5 py-1 rounded-full font-mono text-xs font-semibold tabular-nums ${
+                                className={`min-h-11 px-2.5 py-1 rounded-full font-mono text-xs font-semibold tabular-nums ${
                                   formatCompactSets(ex.setsReps) === preset
                                     ? 'bg-primary text-on-primary'
                                     : 'bg-surface border border-outline-variant/80 text-on-surface'
@@ -1530,7 +1537,7 @@ export function CoachEditWorkoutPlanView({
                               onChange={(e) => setCustomSetsDraft(e.target.value)}
                               placeholder="e.g. 4 × 8"
                               aria-label="Sets and reps"
-                              className="flex-1 min-w-[110px] min-h-10 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
+                              className="flex-1 min-w-[110px] min-h-11 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 font-mono text-base sm:text-xs text-on-surface focus:outline-none focus:border-primary"
                             />
                             <input
                               type="number"
@@ -1541,11 +1548,11 @@ export function CoachEditWorkoutPlanView({
                               onChange={(e) => setCustomWeightDraft(e.target.value)}
                               placeholder="kg"
                               aria-label="Target weight in kg"
-                              className="w-16 sm:w-20 min-w-0 min-h-10 rounded-xl border border-outline-variant bg-surface px-2.5 py-1.5 font-mono text-base sm:text-xs tabular-nums text-on-surface focus:outline-none focus:border-primary"
+                              className="w-16 sm:w-20 min-w-0 min-h-11 rounded-xl border border-outline-variant bg-surface px-2.5 py-1.5 font-mono text-base sm:text-xs tabular-nums text-on-surface focus:outline-none focus:border-primary"
                             />
                             <button
                               type="submit"
-                              className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                              className="min-h-11 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
                             >
                               Apply
                             </button>
@@ -1632,7 +1639,7 @@ export function CoachEditWorkoutPlanView({
             <button
               type="button"
               onClick={handleUndoRemove}
-              className="min-h-10 px-2 -mr-1 inline-flex items-center font-label text-xs font-semibold text-brand-sky underline underline-offset-4 shrink-0"
+              className="min-h-11 px-2.5 -mr-1.5 inline-flex items-center font-label text-xs font-semibold text-brand-sky underline underline-offset-4 shrink-0"
             >
               Undo
             </button>

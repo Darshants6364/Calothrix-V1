@@ -21,8 +21,8 @@ import type {
   WorkoutPlanDay,
   WorkoutPlanExercise,
 } from '../../types/calothrix';
+import { getCachedExercisesCatalog, useCatalogExercises } from '../../services/appCatalogService';
 import {
-  EXERCISE_CATALOG,
   groupExercisesByMuscle,
   parseSetsCount,
   type CatalogExercise,
@@ -224,7 +224,7 @@ function resolveBaselineWeight(
     return BASELINE_WEIGHTS_KG[norm];
   }
 
-  const catalogMatch = EXERCISE_CATALOG.find(
+  const catalogMatch = getCachedExercisesCatalog().exercises.find(
     (c) => c.name.trim().toLowerCase() === norm
   );
   if (catalogMatch?.equipment === 'Bodyweight') return 0;
@@ -271,6 +271,7 @@ export function ActiveSessionView({
   onBack,
   onFinish,
 }: ActiveSessionViewProps) {
+  const { exercises: exerciseCatalog } = useCatalogExercises();
   const [groups, setGroups] = useState<SessionMuscleGroup[]>(() => {
     const grouped = groupExercisesByMuscle(day.exercises);
     return grouped.map((g) => ({
@@ -505,8 +506,7 @@ export function ActiveSessionView({
       muscleSummaries.push({
         muscle: g.muscle,
         exerciseNames: g.exercises.map((e) => e.name).join(', '),
-        completedCount:
-          groupCompletedExercises > 0 ? groupCompletedExercises : g.exercises.length,
+        completedCount: groupCompletedExercises,
         totalCount: g.exercises.length,
       });
     }
@@ -522,27 +522,27 @@ export function ActiveSessionView({
     }
 
     const elapsedMins = Math.floor(elapsedSec / 60);
-    const activeEffortMins = Math.max(
-      elapsedMins,
-      loggedSetsCount > 0 ? Math.max(12, Math.round(loggedSetsCount * 2.5)) : day.durationMin || 35
-    );
-    const caloriesBurned = Math.round(
-      Math.max(45, activeEffortMins * 6.8 + totalVolumeKg * 0.008)
-    );
+    const activeEffortMins =
+      loggedSetsCount > 0
+        ? Math.max(elapsedMins, Math.round(loggedSetsCount * 2.5))
+        : elapsedMins;
+    const caloriesBurned =
+      activeEffortMins > 0 || totalVolumeKg > 0
+        ? Math.round(activeEffortMins * 6.8 + totalVolumeKg * 0.008)
+        : 0;
 
     return {
       totalVolumeKg: Math.round(totalVolumeKg),
       loggedSetsCount,
       plannedSetsCount,
-      exercisesWorkedCount:
-        exercisesWorkedCount > 0 ? exercisesWorkedCount : flatExercises.length,
+      exercisesWorkedCount,
       prExercisesCount,
       muscleSummaries,
       bestLift,
       activeEffortMins,
       caloriesBurned,
     };
-  }, [groups, flatExercises, elapsedSec, day.durationMin]);
+  }, [groups, flatExercises, elapsedSec]);
 
   const handleLogActiveSet = () => {
     if (!currentExercise || !activeSet) return;
@@ -724,10 +724,7 @@ export function ActiveSessionView({
       .map((g) => g.muscle)
       .slice(0, 3)
       .join(' · ');
-    const setsUsed =
-      sessionStats.loggedSetsCount > 0
-        ? sessionStats.loggedSetsCount
-        : sessionStats.plannedSetsCount;
+    const setsUsed = sessionStats.loggedSetsCount;
 
     onFinish({
       name: `${day.focus} session`,
@@ -739,14 +736,10 @@ export function ActiveSessionView({
         dateISO: '',
         focusHeadline,
         durationMinutes: sessionStats.activeEffortMins,
-        durationSeconds:
-          elapsedSec > 0 ? elapsedSec : sessionStats.activeEffortMins * 60,
+        durationSeconds: elapsedSec,
         caloriesBurned: sessionStats.caloriesBurned,
         totalVolumeKg: sessionStats.totalVolumeKg,
-        setsCount:
-          sessionStats.loggedSetsCount > 0
-            ? sessionStats.loggedSetsCount
-            : sessionStats.plannedSetsCount,
+        setsCount: sessionStats.loggedSetsCount,
         exercisesCount: sessionStats.exercisesWorkedCount,
         muscleSummaries: sessionStats.muscleSummaries,
         completedAtISO: new Date().toISOString(),
@@ -770,14 +763,13 @@ export function ActiveSessionView({
         return true;
       }
       return false;
-    }
+    },
+    0
   );
 
   // Phase 4: Workout Complete & Share Workout screen
   if (phase === 'complete') {
-    const durationDisplay = formatTimerMMSS(
-      elapsedSec > 0 ? elapsedSec : sessionStats.activeEffortMins * 60
-    );
+    const durationDisplay = formatTimerMMSS(elapsedSec);
 
     if (shareOpen) {
       return (
@@ -789,11 +781,7 @@ export function ActiveSessionView({
           totalVolumeKg={sessionStats.totalVolumeKg}
           weightUnit={weightUnit}
           exercisesCount={sessionStats.exercisesWorkedCount}
-          setsCount={
-            sessionStats.loggedSetsCount > 0
-              ? sessionStats.loggedSetsCount
-              : sessionStats.plannedSetsCount
-          }
+          setsCount={sessionStats.loggedSetsCount}
           onClose={() => setShareOpen(false)}
         />
       );
@@ -983,12 +971,12 @@ export function ActiveSessionView({
         type="button"
         onClick={onBack}
         aria-label="Minimise session"
-        className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+        className="justify-self-start w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
       >
         <ChevronDown className="w-5 h-5" aria-hidden="true" />
       </button>
 
-      <div className="justify-self-center h-10 px-4 rounded-full bg-primary text-on-primary flex items-center gap-2">
+      <div className="justify-self-center min-h-[40px] px-3.5 rounded-xl bg-primary text-on-primary flex items-center gap-2">
         <span className="w-2 h-2 rounded-full bg-surface" aria-hidden="true" />
         <span className="font-mono text-[17px] leading-[22px] font-semibold tabular-nums">
           {formatTimerMMSS(elapsedSec)}
@@ -998,7 +986,7 @@ export function ActiveSessionView({
       <button
         type="button"
         onClick={() => setPhase('complete')}
-        className="justify-self-end h-10 px-4 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all"
+        className="justify-self-end min-h-[44px] px-4 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all"
       >
         Finish
       </button>
@@ -1009,11 +997,7 @@ export function ActiveSessionView({
   if (phase === 'muscle-done' && currentGroup) {
     const nextGroup = groups[groupIdx + 1];
     const groupSetsDone = currentGroup.exercises.reduce(
-      (sum, ex) =>
-        sum +
-        (ex.sets.some((s) => s.completed)
-          ? ex.sets.filter((s) => s.completed).length
-          : ex.sets.length),
+      (sum, ex) => sum + ex.sets.filter((s) => s.completed).length,
       0
     );
     const groupVolume = currentGroup.exercises.reduce(
@@ -1028,7 +1012,7 @@ export function ActiveSessionView({
     const existingNames = new Set(
       currentGroup.exercises.map((e) => e.name.trim().toLowerCase())
     );
-    const addableCatalog = EXERCISE_CATALOG.filter(
+    const addableCatalog = exerciseCatalog.filter(
       (c) =>
         c.category === currentGroup.muscle &&
         !existingNames.has(c.name.trim().toLowerCase())
@@ -1093,7 +1077,7 @@ export function ActiveSessionView({
                   type="button"
                   onClick={() => setAddExerciseOpen(false)}
                   aria-label="Close exercise picker"
-                  className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                  className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -1209,7 +1193,7 @@ export function ActiveSessionView({
     <button
       type="button"
       onClick={() => setPhase('complete')}
-      className="mt-auto h-11 rounded-full bg-primary text-on-primary font-title text-sm font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.98] transition-all"
+      className="mt-auto min-h-[44px] rounded-full bg-primary text-on-primary font-title text-sm font-bold flex items-center justify-center hover:bg-secondary active:scale-[0.98] transition-all"
     >
       Finish workout
     </button>
@@ -1217,7 +1201,7 @@ export function ActiveSessionView({
     <button
       type="button"
       onClick={handleGoToNextExercise}
-      className="mt-auto h-11 rounded-full border border-surface-container-highest bg-surface text-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-all px-4 truncate"
+      className="mt-auto min-h-[44px] rounded-full border border-surface-container-highest bg-surface text-primary font-label text-sm font-semibold flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-all px-4 truncate"
     >
       Next: {nextFlatItem.exercise.name}
     </button>
@@ -1305,7 +1289,7 @@ export function ActiveSessionView({
               )}
 
               {/* Top-left Phase Indicator */}
-              <div className="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/80 text-on-primary backdrop-blur-sm">
+              <div className="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/80 text-on-primary backdrop-blur-sm">
                 <span
                   className={`w-1.5 h-1.5 rounded-full transition-colors ${
                     isPull ? 'bg-brand-lime' : 'bg-on-primary/70'
@@ -1324,7 +1308,7 @@ export function ActiveSessionView({
                   onClick={() => setDemoPlaying((prev) => !prev)}
                   aria-label={demoPlaying ? 'Pause form preview' : 'Play form preview'}
                   aria-pressed={demoPlaying}
-                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full bg-primary/85 text-on-primary backdrop-blur-sm font-label text-xs font-semibold active:scale-95 transition-transform"
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-full bg-primary/85 text-on-primary backdrop-blur-sm font-label text-xs font-semibold active:scale-95 transition-transform"
                 >
                   {demoPlaying ? (
                     <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
@@ -1338,7 +1322,7 @@ export function ActiveSessionView({
                   type="button"
                   onClick={() => setGuideOpen(true)}
                   aria-label={`Open full guide for ${currentExercise.name}`}
-                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full bg-surface/95 text-on-surface border border-outline-variant/80 backdrop-blur-sm font-label text-xs font-semibold active:scale-95 transition-transform hover:bg-surface"
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-full bg-surface/95 text-on-surface border border-outline-variant/80 backdrop-blur-sm font-label text-xs font-semibold active:scale-95 transition-transform hover:bg-surface"
                 >
                   <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Full guide</span>
@@ -1362,7 +1346,7 @@ export function ActiveSessionView({
                   setPhase('active-set');
                 }}
                 aria-label={`Edit set ${s.setNumber}: ${formatDisplayWeight(s.weightKg, weightUnit)} ${weightUnit} by ${s.reps}`}
-                className="min-h-[36px] pl-1.5 pr-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant flex items-center gap-1.5 hover:bg-surface-container active:scale-95 transition-all"
+                className="min-h-[44px] pl-2 pr-3 py-1 rounded-full bg-surface-container-low border border-outline-variant flex items-center gap-1.5 hover:bg-surface-container active:scale-95 transition-all"
               >
                 <span className="w-[18px] h-[18px] rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
                   <Check className="w-3 h-3" strokeWidth={2.75} aria-hidden="true" />
@@ -1432,7 +1416,7 @@ export function ActiveSessionView({
                     restEndsAtRef.current = Date.now() + nextVal * 1000;
                     setRestSeconds(nextVal);
                   }}
-                  className="min-h-10 px-4 py-2 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                  className="min-h-[44px] px-4 py-2 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
                 >
                   −15s
                 </button>
@@ -1450,14 +1434,14 @@ export function ActiveSessionView({
                     }
                     setRestSeconds(nextVal);
                   }}
-                  className="min-h-10 px-4 py-2 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                  className="min-h-[44px] px-4 py-2 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
                 >
                   +15s
                 </button>
                 <button
                   type="button"
                   onClick={handleSkipRest}
-                  className="min-h-10 px-5 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+                  className="min-h-[44px] px-5 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
                 >
                   Skip rest
                 </button>
@@ -1487,7 +1471,7 @@ export function ActiveSessionView({
                     <button
                       type="button"
                       onClick={() => setEditingSetId(null)}
-                      className="min-h-[36px] inline-flex items-center px-1 font-label text-[11px] font-medium text-on-surface-variant hover:text-on-surface"
+                      className="min-h-[44px] inline-flex items-center px-2 font-label text-[11px] font-medium text-on-surface-variant hover:text-on-surface"
                     >
                       Cancel edit
                     </button>
@@ -1510,7 +1494,7 @@ export function ActiveSessionView({
                           )
                         }
                         aria-label="Decrease weight"
-                        className="w-10 h-10 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-11 h-11 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
                         <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -1523,7 +1507,7 @@ export function ActiveSessionView({
                           setWeightInput((prev) => prev + (weightUnit === 'lb' ? 5 : 2.5))
                         }
                         aria-label="Increase weight"
-                        className="w-10 h-10 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-11 h-11 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -1542,7 +1526,7 @@ export function ActiveSessionView({
                           setRepsInput((prev) => Math.max(1, prev - 1))
                         }
                         aria-label="Decrease reps"
-                        className="w-10 h-10 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-11 h-11 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
                         <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -1553,7 +1537,7 @@ export function ActiveSessionView({
                         type="button"
                         onClick={() => setRepsInput((prev) => prev + 1)}
                         aria-label="Increase reps"
-                        className="w-10 h-10 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                        className="w-11 h-11 rounded-full border border-outline-variant bg-surface text-primary flex items-center justify-center shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -1576,9 +1560,9 @@ export function ActiveSessionView({
               {upcomingSets.map((s) => (
                 <div
                   key={s.id}
-                  className="h-7 pl-1 pr-2 rounded-full border border-outline-variant bg-surface flex items-center gap-1.5 text-on-surface-variant"
+                  className="h-7 pl-1.5 pr-2 rounded-lg border border-outline-variant bg-surface flex items-center gap-1.5 text-on-surface-variant"
                 >
-                  <span className="w-[18px] h-[18px] rounded-full border border-surface-container-highest flex items-center justify-center font-mono text-[10px] font-semibold shrink-0">
+                  <span className="w-[18px] h-[18px] rounded-md border border-surface-container-highest flex items-center justify-center font-mono text-[10px] font-semibold shrink-0">
                     {s.setNumber}
                   </span>
                   <span className="font-mono text-[11px] font-medium tabular-nums">
@@ -1590,7 +1574,7 @@ export function ActiveSessionView({
               <button
                 type="button"
                 onClick={handleAddSet}
-                className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1 rounded-full border border-dashed border-outline-variant bg-surface-container-low font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+                className="min-h-[44px] inline-flex items-center gap-1 px-3.5 py-1 rounded-full border border-dashed border-outline-variant bg-surface-container-low font-label text-[11px] font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
               >
                 <Plus className="w-3 h-3" aria-hidden="true" />
                 <span>Add set</span>

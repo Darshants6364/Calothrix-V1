@@ -141,11 +141,24 @@ export function ExercisesPerformancePanel({
   const muscleGroups = useMemo(() => {
     if (timeframe !== 'day') return [];
     if (completedWorkout && completedWorkout.muscleSummaries.length > 0 && exercises.length === 0) {
-      return completedWorkout.muscleSummaries.map((ms) => ({
-        muscle: ms.muscle,
-        exercisesCount: ms.completedCount || ms.totalCount || 1,
-        setsCount: Math.max(1, (ms.completedCount || 1) * 3),
-      }));
+      const totalExCount = completedWorkout.muscleSummaries.reduce(
+        (sum, ms) => sum + (ms.completedCount || ms.totalCount || 0),
+        0
+      );
+      return completedWorkout.muscleSummaries
+        .filter((ms) => (ms.completedCount || ms.totalCount || 0) > 0)
+        .map((ms) => {
+          const exCount = ms.completedCount || ms.totalCount || 0;
+          const setsCount =
+            completedWorkout.setsCount > 0 && totalExCount > 0
+              ? Math.max(0, Math.round((exCount / totalExCount) * completedWorkout.setsCount))
+              : 0;
+          return {
+            muscle: ms.muscle,
+            exercisesCount: exCount,
+            setsCount,
+          };
+        });
     }
 
     const map = new Map<string, { muscle: string; exercisesCount: number; setsCount: number }>();
@@ -154,10 +167,10 @@ export function ExercisesPerformancePanel({
       const parsed = parseExerciseEntry(ex, weightUnit);
       const prev = map.get(key) ?? { muscle: key, exercisesCount: 0, setsCount: 0 };
       prev.exercisesCount += 1;
-      prev.setsCount += parsed.sets ?? 3;
+      prev.setsCount += parsed.sets ?? 0;
       map.set(key, prev);
     }
-    return Array.from(map.values()).sort((a, b) => b.setsCount - a.setsCount);
+    return Array.from(map.values()).sort((a, b) => b.setsCount - a.setsCount || b.exercisesCount - a.exercisesCount);
   }, [completedWorkout, exercises, timeframe, weightUnit]);
 
   const maxMuscleSets = Math.max(1, ...muscleGroups.map((g) => g.setsCount));
@@ -173,7 +186,7 @@ export function ExercisesPerformancePanel({
     if (completedWorkout?.setsCount && completedWorkout.setsCount > 0) {
       return completedWorkout.setsCount;
     }
-    return exercises.reduce((sum, item) => sum + (parseExerciseEntry(item, weightUnit).sets ?? 3), 0);
+    return exercises.reduce((sum, item) => sum + (parseExerciseEntry(item, weightUnit).sets ?? 0), 0);
   }, [completedWorkout, exercises, weightUnit]);
 
   const hasLoggedToday = exercises.length > 0 || Boolean(completedWorkout);
@@ -257,7 +270,7 @@ export function ExercisesPerformancePanel({
             <button
               type="button"
               onClick={onStartWorkout}
-              className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
             >
               <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
               <span>Start</span>
@@ -266,7 +279,7 @@ export function ExercisesPerformancePanel({
               type="button"
               onClick={onLogExercise}
               aria-label="Log exercise"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -607,7 +620,7 @@ export function ExercisesPerformancePanel({
               <button
                 type="button"
                 onClick={onLogExercise}
-                className="min-h-[36px] px-2 -mr-2 font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface inline-flex items-center gap-1"
+                className="min-h-[44px] px-2.5 -mr-2 font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface inline-flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Add lift</span>
@@ -681,7 +694,7 @@ export function ExercisesPerformancePanel({
               <button
                 type="button"
                 onClick={onStartWorkout}
-                className="px-4 min-h-10 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 hover:bg-secondary transition-colors"
+                className="px-4 min-h-[44px] py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0 hover:bg-secondary transition-colors"
               >
                 Start
               </button>
@@ -727,7 +740,7 @@ export function ExercisesPerformancePanel({
             <button
               type="button"
               onClick={onLogExercise}
-              className="px-4 min-h-10 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+              className="px-4 min-h-[44px] py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
             >
               Log lift
             </button>
@@ -884,7 +897,7 @@ export function ExercisesPerformancePanel({
         <button
           type="button"
           onClick={onViewOutdoor}
-          className="rounded-2xl bg-surface px-4 py-3 border border-outline-variant flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+          className="rounded-2xl bg-surface px-4 py-3 min-h-[44px] border border-outline-variant flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
         >
           <span className="font-label text-xs font-medium text-on-surface-variant">
             {selectedDayOutdoorCount} outdoor{' '}

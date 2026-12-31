@@ -368,7 +368,7 @@ export function ProgressPage() {
     <button
       type="button"
       onClick={() => navigateTo('log-weight', { returnTo: 'progress' })}
-      className="w-full flex items-center justify-between px-4 py-3.5 bg-brand-lime/25 border-t border-brand-lime/60 font-label text-sm font-semibold text-on-surface hover:bg-brand-lime/35 active:bg-brand-lime/45 transition-colors text-left"
+      className="w-full min-h-[44px] flex items-center justify-between px-4 py-3.5 bg-brand-lime/25 border-t border-brand-lime/60 font-label text-sm font-semibold text-on-surface hover:bg-brand-lime/35 active:bg-brand-lime/45 transition-colors text-left"
     >
       <span>Log my weight</span>
       <ChevronRight className="w-[18px] h-[18px] text-on-surface" aria-hidden="true" />
@@ -388,7 +388,7 @@ export function ProgressPage() {
               type="button"
               onClick={handleShareProgress}
               aria-label="Share progress"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-100"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-100"
             >
               <Share className="w-[18px] h-[18px]" aria-hidden="true" />
             </button>
@@ -434,7 +434,7 @@ export function ProgressPage() {
               <button
                 type="button"
                 onClick={() => selectTab('calories')}
-                className="w-full flex items-center justify-between mb-4 text-left group"
+                className="w-full min-h-[44px] flex items-center justify-between mb-3 text-left group"
               >
                 <h2 className="font-title text-lg font-semibold text-on-surface">Calories</h2>
                 <ChevronRight
@@ -470,7 +470,7 @@ export function ProgressPage() {
                 <button
                   type="button"
                   onClick={() => selectTab('weight')}
-                  className="w-full flex items-center justify-between mb-4 text-left group"
+                  className="w-full min-h-[44px] flex items-center justify-between mb-3 text-left group"
                 >
                   <h2 className="font-title text-lg font-semibold text-on-surface">Weight</h2>
                   <ChevronRight
@@ -549,7 +549,7 @@ export function ProgressPage() {
               <button
                 type="button"
                 onClick={() => selectTab('workouts')}
-                className="w-full flex items-center justify-between mb-4 text-left group"
+                className="w-full min-h-[44px] flex items-center justify-between mb-3 text-left group"
               >
                 <h2 className="font-title text-lg font-semibold text-on-surface">Workouts</h2>
                 <ChevronRight
@@ -585,7 +585,7 @@ export function ProgressPage() {
                 <button
                   type="button"
                   onClick={() => selectTab('macros')}
-                  className="w-full flex items-center justify-between mb-3 text-left group"
+                  className="w-full min-h-[44px] flex items-center justify-between mb-2 text-left group"
                 >
                   <h2 className="font-title text-lg font-semibold text-on-surface">Macros</h2>
                   <ChevronRight

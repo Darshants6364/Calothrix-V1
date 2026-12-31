@@ -22,7 +22,6 @@ import {
 } from '../coach/WorkoutBodyMap';
 import {
   EQUIPMENT_FILTERS,
-  EXERCISE_CATALOG,
   MUSCLE_CATEGORIES,
   getPrimaryMuscleCategory,
   type CatalogExercise,
@@ -30,6 +29,7 @@ import {
   type MuscleCategory,
 } from './exerciseCatalog';
 import { useAndroidBackHandler } from '../../context/CalothrixContext';
+import { useCatalogExercises } from '../../services/appCatalogService';
 
 interface BrowseExercisesViewProps {
   day: WorkoutPlanDay;
@@ -69,6 +69,7 @@ export function BrowseExercisesView({
   const [activeCat, setActiveCat] = useState<'All' | MuscleCategory>('All');
   const [activeEq, setActiveEq] = useState<EquipmentFilter>('All');
   const [query, setQuery] = useState('');
+  const { exercises: catalogExercises } = useCatalogExercises();
   const [inspectedExercise, setInspectedExercise] = useState<{
     name: string;
     setsReps?: string;
@@ -87,7 +88,7 @@ export function BrowseExercisesView({
     }>
   >(() =>
     day.exercises.map((ex) => {
-      const catMatch = EXERCISE_CATALOG.find(
+      const catMatch = catalogExercises.find(
         (c) => c.name.trim().toLowerCase() === ex.name.trim().toLowerCase()
       );
       return {
@@ -123,7 +124,7 @@ export function BrowseExercisesView({
     for (const cat of MUSCLE_CATEGORIES) {
       totals.set(cat, 0);
     }
-    for (const ex of EXERCISE_CATALOG) {
+    for (const ex of catalogExercises) {
       totals.set(ex.category, (totals.get(ex.category) ?? 0) + 1);
     }
     const selectedByCat = new Map<MuscleCategory, number>();
@@ -132,18 +133,18 @@ export function BrowseExercisesView({
       selectedByCat.set(primary, (selectedByCat.get(primary) ?? 0) + 1);
     }
     return { totals, selectedByCat };
-  }, [selectedList]);
+  }, [catalogExercises, selectedList]);
 
   const filteredCatalog = useMemo(() => {
     const base = filterCatalogByBodyMuscles(
-      EXERCISE_CATALOG,
+      catalogExercises,
       trimmedQuery || activeCat !== 'All' ? [] : selectedMuscles,
       activeEq,
       query
     );
     if (activeCat === 'All') return base;
     return base.filter((ex) => ex.category === activeCat);
-  }, [activeCat, activeEq, query, selectedMuscles, trimmedQuery]);
+  }, [activeCat, activeEq, catalogExercises, query, selectedMuscles, trimmedQuery]);
 
   const filteredSelected = useMemo(() => {
     return selectedList.filter((item) => {
@@ -244,18 +245,18 @@ export function BrowseExercisesView({
       ? planDays[currentPlanIdx + 1]
       : null;
 
-  useAndroidBackHandler(true, () => {
-    if (inspectedExercise) {
-      setInspectedExercise(null);
+  useAndroidBackHandler(
+    !inspectedExercise,
+    () => {
+      if (stepByStep && planDays && currentPlanIdx > 0 && onSelectPlanDay) {
+        onSelectPlanDay(planDays[currentPlanIdx - 1].dayIndex, buildCurrentExercises());
+        return true;
+      }
+      onClose();
       return true;
-    }
-    if (stepByStep && planDays && currentPlanIdx > 0 && onSelectPlanDay) {
-      onSelectPlanDay(planDays[currentPlanIdx - 1].dayIndex, buildCurrentExercises());
-      return true;
-    }
-    onClose();
-    return true;
-  });
+    },
+    0
+  );
 
   if (inspectedExercise) {
     return (
@@ -286,7 +287,7 @@ export function BrowseExercisesView({
                 }
               }}
               aria-label="Back"
-              className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+              className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -309,7 +310,7 @@ export function BrowseExercisesView({
               <button
                 type="button"
                 onClick={() => onOpenBuildDay(buildCurrentExercises())}
-                className="px-3 min-h-10 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all whitespace-nowrap"
+                className="px-3 min-h-[44px] rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all whitespace-nowrap"
               >
                 Suggested
               </button>
@@ -318,7 +319,7 @@ export function BrowseExercisesView({
               <button
                 type="button"
                 onClick={handleConfirm}
-                className="px-3.5 min-h-10 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap"
+                className="px-3.5 min-h-[44px] rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap"
               >
                 Edit plan
               </button>
@@ -350,7 +351,7 @@ export function BrowseExercisesView({
                           onSelectPlanDay(pd.dayIndex, buildCurrentExercises());
                         }
                       }}
-                      className={`px-3 min-h-10 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                      className={`px-3 min-h-[44px] py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                         isActive
                           ? 'bg-primary text-on-primary'
                           : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -360,7 +361,7 @@ export function BrowseExercisesView({
                         {pd.dayShort} · {isRestTab ? 'Rest' : pd.focus}
                       </span>
                       <span
-                        className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums inline-flex items-center justify-center ${
+                        className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums inline-flex items-center justify-center ${
                           isActive
                             ? 'bg-secondary text-on-primary'
                             : 'bg-surface-container-low text-on-surface-variant'
@@ -410,7 +411,7 @@ export function BrowseExercisesView({
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label="Clear search"
-                  className="w-10 h-10 -mr-1.5 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container shrink-0"
+                  className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -440,7 +441,7 @@ export function BrowseExercisesView({
                       setActiveCat(cat);
                     }}
                     aria-pressed={active}
-                    className={`px-3 min-h-10 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                    className={`px-3 min-h-[44px] py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -449,7 +450,7 @@ export function BrowseExercisesView({
                     <span>{cat}</span>
                     {ticked > 0 && (
                       <span
-                        className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums leading-none ${
+                        className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums leading-none ${
                           active
                             ? 'bg-secondary text-on-primary'
                             : 'bg-surface-container-low text-primary'
@@ -477,7 +478,7 @@ export function BrowseExercisesView({
                     type="button"
                     onClick={() => setActiveEq(eq)}
                     aria-pressed={active}
-                    className={`px-3.5 min-h-10 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center transition-colors ${
+                    className={`px-3.5 min-h-[44px] py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -503,7 +504,7 @@ export function BrowseExercisesView({
                       <button
                         type="button"
                         onClick={() => setSelectedList([])}
-                        className="min-h-10 inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+                        className="min-h-[44px] inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
                       >
                         Set as rest
                       </button>
@@ -517,7 +518,7 @@ export function BrowseExercisesView({
                           setSelectedMuscles(focusToBodyMuscles(day.focus));
                         }
                       }}
-                      className="min-h-10 inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
+                      className="min-h-[44px] inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
                     >
                       + Add more
                     </button>
@@ -540,7 +541,7 @@ export function BrowseExercisesView({
                     <button
                       type="button"
                       onClick={() => setViewMode('category')}
-                      className="mt-1 px-4 min-h-10 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+                      className="mt-1 px-4 min-h-[44px] rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
                     >
                       Add workout exercises
                     </button>
@@ -582,7 +583,7 @@ export function BrowseExercisesView({
                           type="button"
                           onClick={() => handleRemoveChip(item.name)}
                           aria-label={`Deselect ${item.name}`}
-                          className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-all"
+                          className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 active:scale-95 transition-all"
                         >
                           <Check className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -608,7 +609,7 @@ export function BrowseExercisesView({
                       <button
                         type="button"
                         onClick={handleResetFilters}
-                        className="min-h-10 inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+                        className="min-h-[44px] inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
                       >
                         Show all
                       </button>
@@ -619,7 +620,7 @@ export function BrowseExercisesView({
                         setQuery('');
                         setViewMode('selected');
                       }}
-                      className="min-h-10 inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
+                      className="min-h-[44px] inline-flex items-center font-label text-xs font-semibold text-primary hover:underline"
                     >
                       {selectedList.length === 0
                         ? 'Rest day'
@@ -636,7 +637,7 @@ export function BrowseExercisesView({
                       <button
                         type="button"
                         onClick={handleResetFilters}
-                        className="px-4 min-h-10 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container"
+                        className="px-4 min-h-[44px] rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container"
                       >
                         Reset filters
                       </button>
@@ -682,7 +683,7 @@ export function BrowseExercisesView({
                             aria-label={
                               selected ? `Deselect ${ex.name}` : `Select ${ex.name}`
                             }
-                            className={`min-h-10 px-3.5 rounded-full inline-flex items-center justify-center gap-1 font-label text-xs font-semibold shrink-0 active:scale-95 transition-all ${
+                            className={`min-h-[44px] px-3.5 rounded-full inline-flex items-center justify-center gap-1 font-label text-xs font-semibold shrink-0 active:scale-95 transition-all ${
                               selected
                                 ? 'bg-primary text-on-primary'
                                 : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -719,7 +720,7 @@ export function BrowseExercisesView({
                   key={item.name}
                   type="button"
                   onClick={() => handleRemoveChip(item.name)}
-                  className="min-h-10 inline-flex items-center gap-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface px-3 py-1.5 font-label text-xs font-semibold shrink-0 hover:bg-surface-container active:scale-95 transition-all"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface px-3 py-1.5 font-label text-xs font-semibold shrink-0 hover:bg-surface-container active:scale-95 transition-all"
                 >
                   <span>{item.shortName}</span>
                   <X className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />

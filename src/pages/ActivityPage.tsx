@@ -25,6 +25,7 @@ import {
   useAndroidBackHandler,
   useCalothrix,
 } from '../context/CalothrixContext';
+import { useCatalogExercises } from '../services/appCatalogService';
 import type {
   ActivityTab,
   OutdoorActivitySession,
@@ -76,13 +77,6 @@ const RANGE_OPTIONS: Array<{ id: TimeframeRange; label: string }> = [
   { id: 'month', label: 'Month' },
 ];
 
-const QUICK_TRACK_LIFTS = [
-  'Barbell row',
-  'Overhead press',
-  'Romanian deadlift',
-  'Weighted pull-up',
-];
-
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function ActivityPage() {
@@ -116,6 +110,8 @@ export function ActivityPage() {
     showToast,
   } = useCalothrix();
 
+  const exercisesCatalog = useCatalogExercises();
+  const quickTrackLifts = exercisesCatalog.quickTrackLifts;
   const isImperial = userProfile.units === 'imperial';
   const heightCm = useMemo(() => parseHeightCm(userProfile.height), [userProfile.height]);
 
@@ -150,31 +146,34 @@ export function ActivityPage() {
   const weightUnit = getWeightUnit(userProfile.units);
 
   useAndroidBackHandler(
-    Boolean(
-      calendarOpen ||
-        trackModalOpen ||
-        logModalOpen ||
-        historyTarget ||
-        selectedOutdoorSession ||
-        shareOutdoorSession
-    ),
+    Boolean(calendarOpen || trackModalOpen || logModalOpen || historyTarget || shareOutdoorSession),
     () => {
       if (shareOutdoorSession) {
         setShareOutdoorSession(null);
-        return;
+        return true;
       }
       if (historyTarget) {
         setHistoryTarget(null);
-        return;
+        return true;
       }
-      if (selectedOutdoorSession) {
-        setSelectedOutdoorSession(null);
-        return;
+      if (calendarOpen || trackModalOpen || logModalOpen) {
+        setCalendarOpen(false);
+        setTrackModalOpen(false);
+        setLogModalOpen(false);
+        return true;
       }
-      setCalendarOpen(false);
-      setTrackModalOpen(false);
-      setLogModalOpen(false);
-    }
+      return false;
+    },
+    0
+  );
+
+  useAndroidBackHandler(
+    Boolean(selectedOutdoorSession),
+    () => {
+      setSelectedOutdoorSession(null);
+      return true;
+    },
+    -10
   );
 
   useEffect(() => {
@@ -803,7 +802,7 @@ export function ActivityPage() {
               type="button"
               onClick={() => navigateTo('workout')}
               aria-label="Go to workout"
-              className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100"
+              className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100"
             >
               <Plus className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -811,7 +810,7 @@ export function ActivityPage() {
               type="button"
               onClick={() => setCalendarOpen(true)}
               aria-label="Pick a day"
-              className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100"
+              className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100"
             >
               <Calendar className="w-[18px] h-[18px]" aria-hidden="true" />
             </button>
@@ -853,7 +852,7 @@ export function ActivityPage() {
                     {wk.sub}
                   </span>
                   <span
-                    className={`w-full h-9 px-2 rounded-full flex items-center justify-center font-label text-xs font-semibold whitespace-nowrap transition-colors ${
+                    className={`w-full min-h-[44px] px-2 rounded-full flex items-center justify-center font-label text-xs font-semibold whitespace-nowrap transition-colors ${
                       isSelected
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:border-outline'
@@ -890,7 +889,7 @@ export function ActivityPage() {
                     {mo.sub}
                   </span>
                   <span
-                    className={`w-full h-9 rounded-full flex items-center justify-center font-label text-xs font-semibold transition-colors ${
+                    className={`w-full min-h-[44px] rounded-full flex items-center justify-center font-label text-xs font-semibold transition-colors ${
                       isSelected
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:border-outline'
@@ -913,7 +912,7 @@ export function ActivityPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActivityTab(tab.id)}
-                className={`px-4 min-h-[38px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center active:scale-95 transition-all duration-100 ${
+                className={`px-4 min-h-[44px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center active:scale-95 transition-all duration-100 ${
                   isActive
                     ? 'bg-primary text-on-primary'
                     : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -943,7 +942,7 @@ export function ActivityPage() {
                     key={opt.id}
                     type="button"
                     onClick={() => setTimeframe(opt.id)}
-                    className={`px-2.5 sm:px-3 min-h-[38px] py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap inline-flex items-center active:scale-95 transition-all duration-100 ${
+                    className={`px-2.5 sm:px-3 min-h-[44px] py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap inline-flex items-center active:scale-95 transition-all duration-100 ${
                       isActive
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -974,7 +973,7 @@ export function ActivityPage() {
                 <button
                   type="button"
                   onClick={() => setTrackModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-3.5 min-h-[38px] py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
+                  className="inline-flex items-center gap-1 px-3.5 min-h-[44px] py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Add</span>
@@ -1044,7 +1043,7 @@ export function ActivityPage() {
                       ? setActivityTab('outdoor')
                       : navigateTo('outdoor', { returnTo: 'activity' })
                   }
-                  className="inline-flex items-center gap-1 px-3.5 min-h-[38px] py-1.5 rounded-full bg-surface-container-low text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all shrink-0"
+                  className="inline-flex items-center gap-1 px-3.5 min-h-[44px] py-1.5 rounded-full bg-surface-container-low text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all shrink-0"
                 >
                   <span>{outdoorPRGroups.length > 0 ? 'View outdoor' : 'Start tracking'}</span>
                 </button>
@@ -1235,7 +1234,7 @@ export function ActivityPage() {
               <button
                 type="button"
                 onClick={() => setActivityTab('exercises')}
-                className="px-4 min-h-10 py-2 rounded-full bg-surface-container-low text-on-surface font-label text-xs font-semibold hover:bg-surface-container transition-colors shrink-0"
+                className="px-4 min-h-[44px] py-2 rounded-full bg-surface-container-low text-on-surface font-label text-xs font-semibold hover:bg-surface-container transition-colors shrink-0"
               >
                 View plan
               </button>
@@ -1395,7 +1394,7 @@ export function ActivityPage() {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setOutdoorFilter(id)}
-                    className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                    className={`min-h-[44px] px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface'
@@ -1437,7 +1436,7 @@ export function ActivityPage() {
                   <button
                     type="button"
                     onClick={() => navigateTo('outdoor', { returnTo: 'activity' })}
-                    className="inline-flex items-center gap-1.5 px-3.5 min-h-10 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all shrink-0"
                   >
                     <Plus className="w-4 h-4" aria-hidden="true" />
                     <span>Track</span>
@@ -1550,7 +1549,7 @@ export function ActivityPage() {
                         type="button"
                         aria-pressed={effectiveOutdoorMetric === m.id}
                         onClick={() => setOutdoorTrendMetric(m.id)}
-                        className={`px-3 min-h-[38px] rounded-full font-label text-[11px] font-semibold shrink-0 transition-colors ${
+                        className={`px-3 min-h-[44px] rounded-full font-label text-[11px] font-semibold shrink-0 transition-colors ${
                           effectiveOutdoorMetric === m.id
                             ? 'bg-primary text-on-primary'
                             : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'
@@ -1660,7 +1659,7 @@ export function ActivityPage() {
                   <button
                     type="button"
                     onClick={() => setActivityTab('volume')}
-                    className="font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+                    className="min-h-[44px] px-2 -mr-2 inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
                   >
                     All PRs
                   </button>
@@ -1697,7 +1696,7 @@ export function ActivityPage() {
                 <button
                   type="button"
                   onClick={() => navigateTo('outdoor', { returnTo: 'activity' })}
-                  className="px-4 min-h-10 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                  className="px-4 min-h-[44px] py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
                 >
                   Start activity
                 </button>
@@ -1711,7 +1710,7 @@ export function ActivityPage() {
                   <button
                     type="button"
                     onClick={() => navigateTo('outdoor-history')}
-                    className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+                    className="min-h-[44px] px-2 -mr-2 inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
                   >
                     <span>Full timeline</span>
                     <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1764,7 +1763,7 @@ export function ActivityPage() {
                             e.stopPropagation();
                             setShareOutdoorSession(session);
                           }}
-                          className="w-9 h-9 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                          className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                         >
                           <Share2 className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -1799,7 +1798,7 @@ export function ActivityPage() {
                 type="button"
                 onClick={() => setCalendarOpen(false)}
                 aria-label="Close calendar"
-                className="w-10 h-10 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center"
+                className="w-11 h-11 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -1873,7 +1872,7 @@ export function ActivityPage() {
                 type="button"
                 onClick={() => setTrackModalOpen(false)}
                 aria-label="Close"
-                className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
+                className="w-11 h-11 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1882,7 +1881,7 @@ export function ActivityPage() {
             <div className="flex flex-col gap-2">
               <span className="font-label text-xs font-semibold text-on-surface-variant">Quick lifts</span>
               <div className="grid grid-cols-2 gap-2">
-                {QUICK_TRACK_LIFTS.map((liftName) => (
+                {quickTrackLifts.map((liftName) => (
                   <button
                     key={liftName}
                     type="button"
@@ -1952,7 +1951,7 @@ export function ActivityPage() {
                 type="button"
                 onClick={() => setLogModalOpen(false)}
                 aria-label="Close"
-                className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
+                className="w-11 h-11 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

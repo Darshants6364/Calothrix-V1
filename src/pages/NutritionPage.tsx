@@ -135,11 +135,22 @@ export function NutritionPage() {
     sourceRecipe: PublicCoachRecipe | null;
   } | null>(null);
 
-  useAndroidBackHandler(calendarOpen, () => setCalendarOpen(false));
-  useAndroidBackHandler(Boolean(selectedPublicRecipe) && !viewingCoachState, () => {
-    setSelectedPublicRecipe(null);
-    return true;
-  });
+  useAndroidBackHandler(
+    calendarOpen,
+    () => {
+      setCalendarOpen(false);
+      return true;
+    },
+    0
+  );
+  useAndroidBackHandler(
+    Boolean(selectedPublicRecipe) && !viewingCoachState,
+    () => {
+      setSelectedPublicRecipe(null);
+      return true;
+    },
+    -10
+  );
 
   useEffect(() => {
     let active = true;
@@ -475,7 +486,7 @@ export function NutritionPage() {
               type="button"
               onClick={() => openMealLogger({ title: 'Add food', slot: 'breakfast', mode: 'log-food' })}
               aria-label="Add food"
-              className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100"
+              className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100"
             >
               <Plus className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -483,7 +494,7 @@ export function NutritionPage() {
               type="button"
               onClick={handleOpenCalendar}
               aria-label="Pick a day"
-              className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100"
+              className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100"
             >
               <Calendar className="w-[18px] h-[18px]" aria-hidden="true" />
             </button>
@@ -525,7 +536,7 @@ export function NutritionPage() {
                     {wk.sub}
                   </span>
                   <span
-                    className={`w-full h-9 px-2 rounded-full flex items-center justify-center font-label text-xs font-semibold whitespace-nowrap transition-colors ${
+                    className={`w-full min-h-[44px] px-2 rounded-full flex items-center justify-center font-label text-xs font-semibold whitespace-nowrap transition-colors ${
                       isSelected
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:border-outline'
@@ -562,7 +573,7 @@ export function NutritionPage() {
                     {mo.sub}
                   </span>
                   <span
-                    className={`w-full h-9 rounded-full flex items-center justify-center font-label text-xs font-semibold transition-colors ${
+                    className={`w-full min-h-[44px] rounded-full flex items-center justify-center font-label text-xs font-semibold transition-colors ${
                       isSelected
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:border-outline'
@@ -585,7 +596,7 @@ export function NutritionPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setNutritionTab(tab.id)}
-                className={`px-4 min-h-[38px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center active:scale-95 transition-all duration-100 ${
+                className={`px-4 min-h-[44px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center active:scale-95 transition-all duration-100 ${
                   isActive
                     ? 'bg-primary text-on-primary'
                     : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -610,7 +621,7 @@ export function NutritionPage() {
                   key={opt.id}
                   type="button"
                   onClick={() => setTimeframe(opt.id)}
-                  className={`px-2.5 sm:px-3 min-h-[38px] py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap inline-flex items-center active:scale-95 transition-all duration-100 ${
+                  className={`px-2.5 sm:px-3 min-h-[44px] py-1.5 rounded-full font-label text-xs font-semibold whitespace-nowrap inline-flex items-center active:scale-95 transition-all duration-100 ${
                     isActive
                       ? 'bg-primary text-on-primary'
                       : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -712,7 +723,7 @@ export function NutritionPage() {
                   <button
                     type="button"
                     onClick={() => setNutritionTab('carbs')}
-                    className="min-h-[40px] flex items-center justify-between gap-2 text-left hover:opacity-80"
+                    className="min-h-[44px] flex items-center justify-between gap-2 text-left hover:opacity-80"
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-macro-carbs shrink-0" />
@@ -726,7 +737,7 @@ export function NutritionPage() {
                   <button
                     type="button"
                     onClick={() => setNutritionTab('protein')}
-                    className="min-h-[40px] flex items-center justify-between gap-2 text-left hover:opacity-80"
+                    className="min-h-[44px] flex items-center justify-between gap-2 text-left hover:opacity-80"
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-macro-protein shrink-0" />
@@ -740,7 +751,7 @@ export function NutritionPage() {
                   <button
                     type="button"
                     onClick={() => setNutritionTab('fat')}
-                    className="min-h-[40px] flex items-center justify-between gap-2 text-left hover:opacity-80"
+                    className="min-h-[44px] flex items-center justify-between gap-2 text-left hover:opacity-80"
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-macro-fat shrink-0" />
@@ -845,7 +856,7 @@ export function NutritionPage() {
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-brand-green shrink-0" />
                   <span className="font-title text-[15px] font-semibold text-on-surface">Fibre</span>
-                  <span className="font-label text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-full">
+                  <span className="font-label text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-md">
                     Extra
                   </span>
                 </div>
@@ -1016,7 +1027,7 @@ export function NutritionPage() {
                   <button
                     type="button"
                     onClick={() => openMealLogger({ title: 'Log food', slot: 'dinner', mode: 'log-food' })}
-                    className="min-h-[38px] inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+                    className="min-h-[44px] px-2 -mr-2 inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface"
                   >
                     + Add meal
                   </button>
@@ -1030,7 +1041,7 @@ export function NutritionPage() {
                     <button
                       type="button"
                       onClick={() => openMealLogger({ title: 'Log food', slot: 'breakfast', mode: 'log-food' })}
-                      className="px-4 min-h-10 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
+                      className="px-4 min-h-[44px] py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold shrink-0"
                     >
                       Log meal
                     </button>
@@ -1093,7 +1104,7 @@ export function NutritionPage() {
                 onClick={() =>
                   openMealLogger({ title: 'Add food', slot: 'breakfast', mode: 'log-food' })
                 }
-                className="min-h-[36px] px-3 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low shrink-0"
+                className="min-h-[44px] px-3.5 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low shrink-0"
               >
                 Explore
               </button>
@@ -1111,7 +1122,7 @@ export function NutritionPage() {
                     role="tab"
                     aria-selected={publicRecipeFilter === 'all'}
                     onClick={() => setPublicRecipeFilter('all')}
-                    className={`min-h-9 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-[44px] px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                       publicRecipeFilter === 'all'
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
@@ -1131,7 +1142,7 @@ export function NutritionPage() {
                         role="tab"
                         aria-selected={active}
                         onClick={() => setPublicRecipeFilter(cat.id)}
-                        className={`min-h-9 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                        className={`min-h-[44px] px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                           active
                             ? 'bg-primary text-on-primary'
                             : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
@@ -1307,7 +1318,7 @@ export function NutritionPage() {
                 type="button"
                 onClick={() => setCalendarOpen(false)}
                 aria-label="Close calendar"
-                className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low"
+                className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -1320,7 +1331,7 @@ export function NutritionPage() {
                   key={m}
                   type="button"
                   onClick={() => setCalMode(m)}
-                  className={`min-h-[38px] py-2 rounded-full font-label text-xs font-semibold capitalize transition-colors ${
+                  className={`min-h-[44px] py-2 rounded-full font-label text-xs font-semibold capitalize transition-colors ${
                     calMode === m
                       ? 'bg-primary text-on-primary'
                       : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -1350,7 +1361,7 @@ export function NutritionPage() {
                     setCalYear((y) => y - 12);
                   }
                 }}
-                className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low"
+                className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1362,7 +1373,7 @@ export function NutritionPage() {
                     prev === 'days' ? 'months' : prev === 'months' ? 'years' : 'days'
                   )
                 }
-                className="min-h-10 font-title text-[15px] font-semibold text-on-surface text-center px-3 py-1 rounded-full hover:bg-surface-container-low"
+                className="min-h-[44px] font-title text-[15px] font-semibold text-on-surface text-center px-3 py-1 rounded-full hover:bg-surface-container-low"
               >
                 {calMode === 'days'
                   ? `${MONTHS_LONG[calMonth]} ${calYear}`
@@ -1399,7 +1410,7 @@ export function NutritionPage() {
                         setCalYear((y) => Math.min(todayDate.getFullYear(), y + 12));
                       }
                     }}
-                    className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low disabled:opacity-35 disabled:pointer-events-none"
+                    className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low disabled:opacity-35 disabled:pointer-events-none"
                   >
                     <ChevronRight className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -1432,7 +1443,7 @@ export function NutritionPage() {
                         onClick={() => {
                           if (!isFutureCell) setDraftDateISO(cellISO);
                         }}
-                        className={`w-10 h-10 mx-auto rounded-full font-mono text-xs tabular-nums flex items-center justify-center transition-colors ${
+                        className={`w-11 h-11 mx-auto rounded-full font-mono text-xs tabular-nums flex items-center justify-center transition-colors ${
                           isSelected
                             ? 'bg-primary text-on-primary font-semibold'
                             : isFutureCell
@@ -1464,7 +1475,7 @@ export function NutritionPage() {
                         setCalMonth(idx);
                         setCalMode('days');
                       }}
-                      className={`min-h-10 py-2.5 rounded-xl font-label text-xs font-semibold transition-colors ${
+                      className={`min-h-[44px] py-2.5 rounded-xl font-label text-xs font-semibold transition-colors ${
                         idx === calMonth
                           ? 'bg-primary text-on-primary'
                           : isFutureMonth
@@ -1496,7 +1507,7 @@ export function NutritionPage() {
                         }
                         setCalMode('months');
                       }}
-                      className={`min-h-10 py-2.5 rounded-xl font-mono text-xs font-semibold tabular-nums transition-colors ${
+                      className={`min-h-[44px] py-2.5 rounded-xl font-mono text-xs font-semibold tabular-nums transition-colors ${
                         yr === calYear
                           ? 'bg-primary text-on-primary'
                           : isFutureYear

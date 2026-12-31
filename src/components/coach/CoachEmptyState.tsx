@@ -380,7 +380,7 @@ export function CoachEmptyState({
             <button
               type="button"
               onClick={onSecondaryAction}
-              className="min-h-10 px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
+              className="min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all"
             >
               {secondaryActionLabel}
             </button>

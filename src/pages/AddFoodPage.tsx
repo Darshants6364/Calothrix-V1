@@ -58,7 +58,7 @@ import {
   type ScannerMode,
 } from '../components/food-library/MealScannerModal';
 import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
-import { COMMON_FOODS } from '../data/foodCatalog';
+import { useCatalogFoods } from '../services/appCatalogService';
 import type {
   PublicCoachProfile,
   PublicCoachRecipe,
@@ -105,15 +105,6 @@ const LIBRARY_TABS: ReadonlyArray<{ tab: FoodLibraryTab; label: string }> = [
   { tab: 1, label: 'My meals' },
   { tab: 2, label: 'Trainer recipes' },
   { tab: 3, label: 'My favorite' },
-];
-
-const ALL_RECENT_FOODS: LibraryFood[] = [
-  { id: 'a1', name: 'Banana milkshake', kcal: 390, serving: '1 regular', p: 12, c: 64, f: 9, fibre: 3, verified: true },
-  { id: 'a2', name: 'Potato, boiled', kcal: 164, serving: '1 medium', p: 4, c: 37, f: 0, fibre: 3, verified: true },
-  { id: 'a3', name: 'Soya chunks', kcal: 173, serving: '50 g', p: 26, c: 16, f: 1, fibre: 6, verified: false },
-  { id: 'a4', name: 'Oats', kcal: 369, serving: '1 cup', p: 13, c: 63, f: 6, fibre: 9, verified: false },
-  { id: 'a5', name: 'Milk, whole', kcal: 149, serving: '1 cup', p: 8, c: 12, f: 8, fibre: 0, verified: true },
-  { id: 'a6', name: 'Ragi mudde', kcal: 236, serving: '65 g', p: 5, c: 49, f: 1, fibre: 4, verified: false },
 ];
 
 const EMPTY_LIBRARY_STATE: Record<
@@ -295,6 +286,7 @@ export function AddFoodPage() {
     mealModalTab,
     mealReturnPage,
     closeMealLogger,
+    mealsByDate,
     logMeal,
     savedMeals,
     addSavedMeal,
@@ -310,6 +302,7 @@ export function AddFoodPage() {
     isFoodFavorited,
     showToast,
   } = useCalothrix();
+  const { commonFoods } = useCatalogFoods();
 
   const [subView, setSubView] = useState<'add-food' | 'quick-add' | 'create-meal' | 'connect-trainer' | 'food-detail'>('add-food');
   const [selectedFoodDetail, setSelectedFoodDetail] = useState<FoodDetailItem | null>(null);
@@ -539,7 +532,8 @@ export function AddFoodPage() {
         return true;
       }
       return false;
-    }
+    },
+    0
   );
 
   useEffect(() => {
@@ -688,7 +682,40 @@ export function AddFoodPage() {
     commitLogToSlot(resolvedSlot, payload);
   };
 
-  // All Tab merged food items (favorites + saved meals + trainer recipes + recent items + catalog)
+  const recentLoggedFoods = useMemo<LibraryFood[]>(() => {
+    const entries: LibraryFood[] = [];
+    const seen = new Set<string>();
+    const dates = Object.keys(mealsByDate).sort().reverse();
+    for (const dateKey of dates) {
+      const dayMeals = mealsByDate[dateKey] ?? [];
+      for (let i = dayMeals.length - 1; i >= 0; i--) {
+        const m = dayMeals[i];
+        const name = (m.itemsSummary || m.title || '').trim();
+        if (!name) continue;
+        const key = name.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        entries.push({
+          id: `recent-${m.id}`,
+          name,
+          kcal: m.kcal,
+          serving: m.serving || '1 serving',
+          p: m.protein,
+          c: m.carbs,
+          f: m.fat,
+          fibre: m.fibre,
+          verified: false,
+          brand: m.brand || 'Recent',
+          imageUrl: m.imageUrl,
+          ingredientsSummary: m.ingredientsSummary,
+        });
+        if (entries.length >= 20) return entries;
+      }
+    }
+    return entries;
+  }, [mealsByDate]);
+
+  // All Tab merged food items (recent logged + favorites + saved meals + trainer recipes + public + catalog)
   const allTabItems = useMemo<LibraryFood[]>(() => {
     const fromFavorites: LibraryFood[] = favoriteFoods.map((f) => ({
       id: `all-fav-${f.id}`,
@@ -757,11 +784,11 @@ export function AddFoodPage() {
       coachAvatarUrl: r.coachAvatarUrl,
     }));
     const baseCandidates = [
+      ...recentLoggedFoods,
       ...fromFavorites,
       ...fromMeals,
       ...fromTrainer,
       ...fromPublicCoach,
-      ...ALL_RECENT_FOODS,
     ];
     const baseItems: LibraryFood[] = [];
     const seenNames = new Set<string>();
@@ -772,7 +799,7 @@ export function AddFoodPage() {
         baseItems.push(item);
       }
     }
-    const fromCatalog: LibraryFood[] = COMMON_FOODS.filter(
+    const fromCatalog: LibraryFood[] = commonFoods.filter(
       (c) => !seenNames.has(c.name.toLowerCase())
     ).map((c) => ({
       id: c.id,
@@ -787,18 +814,27 @@ export function AddFoodPage() {
       brand: c.verified ? 'Verified' : 'Catalog',
     }));
     return [...baseItems, ...fromCatalog];
-  }, [favoriteFoods, savedMeals, trainerConnected, trainerRecipes, trainerProfile, publicRecipes]);
+  }, [recentLoggedFoods, favoriteFoods, savedMeals, trainerConnected, trainerRecipes, trainerProfile, publicRecipes, commonFoods]);
+
+  const hasPersonalHistory =
+    recentLoggedFoods.length > 0 ||
+    favoriteFoods.length > 0 ||
+    savedMeals.length > 0 ||
+    (trainerConnected && trainerRecipes.length > 0) ||
+    publicRecipes.length > 0;
 
   const filteredAllItems = useMemo(() => {
     const q = query.trim().toLowerCase();
     const visibleBase = q
       ? allTabItems
-      : allTabItems.filter((item) => !item.id.startsWith('cat-'));
+      : hasPersonalHistory
+      ? allTabItems.filter((item) => !item.id.startsWith('cat-'))
+      : allTabItems.slice(0, 12);
     return visibleBase.filter((item) => {
       if (verifiedOnly && !item.verified) return false;
       return !q || item.name.toLowerCase().includes(q);
     });
-  }, [allTabItems, verifiedOnly, query]);
+  }, [allTabItems, hasPersonalHistory, verifiedOnly, query]);
 
   const filteredSavedMeals = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -1198,7 +1234,7 @@ export function AddFoodPage() {
             }}
             aria-current={isActive ? 'page' : undefined}
             aria-pressed={isActive}
-            className={`min-h-[42px] px-0 border-b-2 -mb-px inline-flex items-center font-label text-xs font-semibold whitespace-nowrap transition-colors duration-100 ${
+            className={`min-h-[44px] px-0 border-b-2 -mb-px inline-flex items-center font-label text-xs font-semibold whitespace-nowrap transition-colors duration-100 ${
               isActive
                 ? 'border-primary text-on-surface'
                 : 'border-transparent text-on-surface-variant hover:text-on-surface'
@@ -1230,7 +1266,7 @@ export function AddFoodPage() {
 
     return (
       <div className="mt-2.5 pt-2.5 border-t border-outline-variant flex items-center">
-        <div className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 max-w-full ${toneClass}`}>
+        <div className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 max-w-full ${toneClass}`}>
           {highlight.kind === 'protein' && (
             <span className="macro-icon-mask macro-icon-protein w-3.5 h-3.5 bg-macro-protein shrink-0" aria-hidden="true" />
           )}
@@ -1469,7 +1505,7 @@ export function AddFoodPage() {
                     setSubView(backTo);
                   }}
                   aria-label="Back to meal"
-                  className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+                  className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
                 >
                   <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -1478,7 +1514,7 @@ export function AddFoodPage() {
                   type="button"
                   onClick={closeMealLogger}
                   aria-label="Back"
-                  className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+                  className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
                 >
                   <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -1498,7 +1534,7 @@ export function AddFoodPage() {
                     onClick={() => setMealMenuOpen((prev) => !prev)}
                     aria-haspopup="listbox"
                     aria-expanded={mealMenuOpen}
-                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full active:scale-95 transition-all duration-100 ${
+                    className={`inline-flex items-center gap-1 min-h-[44px] px-3 py-1 rounded-full active:scale-95 transition-all duration-100 ${
                       isLibraryView ? 'hover:bg-surface' : 'hover:bg-surface-container-low'
                     }`}
                   >
@@ -1531,7 +1567,7 @@ export function AddFoodPage() {
                               setSlot(opt.slot);
                               setMealMenuOpen(false);
                             }}
-                            className={`rounded-xl px-3 py-2.5 flex items-center justify-between text-left transition-colors ${
+                            className={`min-h-[44px] rounded-xl px-3 py-2 flex items-center justify-between text-left transition-colors ${
                               isOn ? 'bg-surface-container-low' : 'hover:bg-surface-container-low'
                             }`}
                           >
@@ -1548,7 +1584,7 @@ export function AddFoodPage() {
               )}
 
               {mealDraftTarget ? (
-                <div className="w-10 h-10 shrink-0" aria-hidden="true" />
+                <div className="w-11 h-11 shrink-0" aria-hidden="true" />
               ) : (
                 <button
                   type="button"
@@ -1558,7 +1594,7 @@ export function AddFoodPage() {
                       ? `Messages (${inboxUnreadCount} unread)`
                       : 'Messages'
                   }
-                  className="relative w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+                  className="relative w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
                 >
                   <MessageCircle className="w-[18px] h-[18px]" aria-hidden="true" />
                   {inboxUnreadCount > 0 && (
@@ -1594,7 +1630,7 @@ export function AddFoodPage() {
                         type="button"
                         onClick={() => setQuery('')}
                         aria-label="Clear search"
-                        className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                        className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                       >
                         <X className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -1668,7 +1704,7 @@ export function AddFoodPage() {
                               <button
                                 type="button"
                                 onClick={() => setQuery('')}
-                                className="min-h-[40px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
+                                className="min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold"
                               >
                                 Clear search
                               </button>
@@ -1713,12 +1749,12 @@ export function AddFoodPage() {
                                           </span>
                                         </button>
 
-                                        <div className="flex items-center gap-1.5 shrink-0">
+                                        <div className="flex items-center gap-1 shrink-0">
                                           <button
                                             type="button"
                                             onClick={() => removeSavedMeal(meal.id)}
                                             aria-label={`Remove ${meal.name}`}
-                                            className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral"
+                                            className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral"
                                           >
                                             <Trash2 className="w-4 h-4" aria-hidden="true" />
                                           </button>
@@ -1726,7 +1762,7 @@ export function AddFoodPage() {
                                             type="button"
                                             onClick={() => handleLogSavedMeal(meal)}
                                             aria-label={`Log ${meal.name}`}
-                                            className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                                            className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                               isJustAdded
                                                 ? 'bg-primary text-on-primary'
                                                 : 'border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
@@ -1883,7 +1919,7 @@ export function AddFoodPage() {
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low font-label text-[11px] font-medium text-brand-green shrink-0">
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-surface-container-low font-label text-[11px] font-medium text-brand-green shrink-0">
                               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>Synced</span>
                             </span>
@@ -1892,7 +1928,7 @@ export function AddFoodPage() {
                               onClick={disconnectTrainer}
                               aria-label="Disconnect trainer"
                               title="Disconnect trainer"
-                              className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface-container-low active:scale-95 transition-colors"
+                              className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface-container-low active:scale-95 transition-colors"
                             >
                               <UserMinus className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -1904,7 +1940,7 @@ export function AddFoodPage() {
                           <button
                             type="button"
                             onClick={() => setTrainerSlotFilter('all')}
-                            className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                            className={`min-h-[44px] px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                               trainerSlotFilter === 'all'
                                 ? 'bg-primary text-on-primary'
                                 : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
@@ -1922,7 +1958,7 @@ export function AddFoodPage() {
                                 key={opt.slot}
                                 type="button"
                                 onClick={() => setTrainerSlotFilter(opt.slot)}
-                                className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                                className={`min-h-[44px] px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                                   active
                                     ? 'bg-primary text-on-primary'
                                     : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
@@ -2018,7 +2054,7 @@ export function AddFoodPage() {
                                       type="button"
                                       onClick={() => handleLogTrainerRecipe(recipe)}
                                       aria-label={`Log ${recipe.name}`}
-                                      className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                                      className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                         isJustAdded
                                           ? 'bg-primary text-on-primary'
                                           : 'bg-surface-container-low text-on-surface hover:bg-primary hover:text-on-primary'
@@ -2130,7 +2166,7 @@ export function AddFoodPage() {
                                         onClick={() => removeFavoriteFood(food.id)}
                                         aria-label={`Remove ${food.name} from favorites`}
                                         title="Remove from favorites"
-                                        className="w-10 h-10 rounded-full flex items-center justify-center text-brand-coral hover:bg-surface-container-low active:scale-95 transition-colors"
+                                        className="w-11 h-11 rounded-full flex items-center justify-center text-brand-coral hover:bg-surface-container-low active:scale-95 transition-colors"
                                       >
                                         <Heart className="w-4 h-4 fill-current" aria-hidden="true" />
                                       </button>
@@ -2138,7 +2174,7 @@ export function AddFoodPage() {
                                         type="button"
                                         onClick={() => handleLogFavoriteFood(food)}
                                         aria-label={`Log ${food.name}`}
-                                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                                        className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                           isJustAdded
                                             ? 'bg-primary text-on-primary'
                                             : 'bg-surface-container-low text-on-surface hover:bg-primary hover:text-on-primary'
@@ -2200,7 +2236,7 @@ export function AddFoodPage() {
                       type="button"
                       onClick={() => setQuery('')}
                       aria-label="Clear search"
-                      className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                      className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -2286,7 +2322,7 @@ export function AddFoodPage() {
                         disabled={transcribingVoice || analyzingVoiceMeal}
                         aria-label={recordingVoice ? 'Stop voice recording' : 'Start voice recording'}
                         aria-pressed={recordingVoice}
-                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all active:scale-95 ${
+                        className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-all active:scale-95 ${
                           recordingVoice
                             ? 'bg-brand-coral text-white animate-pulse'
                             : 'bg-surface-container-low text-primary hover:bg-surface-container'
@@ -2329,7 +2365,7 @@ export function AddFoodPage() {
                         type="button"
                         onClick={() => setDescribeOpen(false)}
                         aria-label="Close voice log"
-                        className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                        className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
                       >
                         <X className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -2346,7 +2382,7 @@ export function AddFoodPage() {
                       type="button"
                       onClick={handleAnalyzeMeal}
                       disabled={analyzingVoiceMeal || transcribingVoice || recordingVoice}
-                      className="w-full h-10 rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-[0.98] transition-all duration-100 disabled:opacity-60"
+                      className="w-full min-h-[44px] rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-[0.98] transition-all duration-100 disabled:opacity-60"
                     >
                       {analyzingVoiceMeal ? (
                         <>
@@ -2417,14 +2453,14 @@ export function AddFoodPage() {
                             <button
                               type="button"
                               onClick={() => handleOpenAnalyzedDetail()}
-                              className="min-h-10 px-3.5 rounded-full border border-outline-variant bg-surface-container-low text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all duration-100"
+                              className="min-h-[44px] px-3.5 rounded-full border border-outline-variant bg-surface-container-low text-on-surface font-label text-xs font-semibold hover:bg-surface-container active:scale-95 transition-all duration-100"
                             >
                               Nutrition details
                             </button>
                             <button
                               type="button"
                               onClick={handleLogAnalyzed}
-                              className="min-h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all duration-100"
+                              className="min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all duration-100"
                             >
                               {slot ? `Log to ${activeSlotLabel}` : 'Log meal'}
                             </button>
@@ -2448,7 +2484,7 @@ export function AddFoodPage() {
                           Coach picks for {activeSlotLabel}
                         </span>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface-variant shrink-0">
+                      <span className="px-2 py-0.5 rounded-md bg-surface-container-low border border-outline-variant font-label text-[11px] font-semibold text-on-surface-variant shrink-0">
                         Choose 1 · {slotCoachSuggestions.length}
                       </span>
                     </div>
@@ -2509,7 +2545,7 @@ export function AddFoodPage() {
                                 })
                               }
                               aria-label={`Log ${recipe.name}`}
-                              className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                              className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                 isJustAdded
                                   ? 'bg-primary text-on-primary'
                                   : 'bg-primary text-on-primary hover:bg-secondary'
@@ -2531,14 +2567,14 @@ export function AddFoodPage() {
                 {/* Section Heading + Filter Button */}
                 <div className="flex items-center justify-between gap-2 pt-0.5">
                   <h2 className="font-title text-[15px] font-semibold text-on-surface">
-                    {query.trim() ? 'Results' : 'Recently logged'}
+                    {query.trim() ? 'Results' : hasPersonalHistory ? 'Recently logged' : 'Popular foods'}
                   </h2>
                   <button
                     type="button"
                     onClick={() => setVerifiedOnly((prev) => !prev)}
                     aria-label="Filter verified foods"
                     aria-pressed={verifiedOnly}
-                    className={`w-10 h-10 rounded-full border flex items-center justify-center active:scale-95 transition-colors duration-100 shrink-0 ${
+                    className={`w-11 h-11 rounded-full border flex items-center justify-center active:scale-95 transition-colors duration-100 shrink-0 ${
                       verifiedOnly
                         ? 'bg-primary text-on-primary border-primary'
                         : 'bg-surface text-on-surface border-outline-variant hover:bg-surface-container-low'
@@ -2560,7 +2596,7 @@ export function AddFoodPage() {
                     <button
                       type="button"
                       onClick={() => setSubView('quick-add')}
-                      className="mt-1 h-10 px-4 rounded-full bg-primary text-on-primary font-label text-sm font-semibold active:scale-95 transition-transform duration-100"
+                      className="mt-1 min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-sm font-semibold active:scale-95 transition-transform duration-100"
                     >
                       {query.trim() ? `Quick add “${query.trim()}”` : 'Quick add'}
                     </button>
@@ -2624,7 +2660,7 @@ export function AddFoodPage() {
                               </span>
                             </button>
 
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="flex items-center gap-1 shrink-0">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -2644,7 +2680,7 @@ export function AddFoodPage() {
                                     : `Save ${item.name} to favorites`
                                 }
                                 aria-pressed={isFav}
-                                className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-100 active:scale-95 ${
+                                className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-100 active:scale-95 ${
                                   isFav
                                     ? 'text-brand-coral hover:bg-surface-container-low'
                                     : 'text-on-surface-variant hover:text-brand-coral hover:bg-surface-container-low'
@@ -2670,7 +2706,7 @@ export function AddFoodPage() {
                                   })
                                 }
                                 aria-label={`Log ${item.name}`}
-                                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                                className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                   isJustAdded
                                     ? 'bg-primary text-on-primary'
                                     : 'border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
@@ -2743,7 +2779,7 @@ export function AddFoodPage() {
                 type="button"
                 onClick={() => setPendingLog(null)}
                 aria-label="Cancel"
-                className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
+                className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>

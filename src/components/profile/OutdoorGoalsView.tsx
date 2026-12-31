@@ -113,7 +113,7 @@ export function OutdoorGoalsView({ onBack }: OutdoorGoalsViewProps) {
             type="button"
             onClick={onBack}
             aria-label="Back to Profile"
-            className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            className="justify-self-start w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -125,7 +125,7 @@ export function OutdoorGoalsView({ onBack }: OutdoorGoalsViewProps) {
           <button
             type="button"
             onClick={handleToggleEdit}
-            className={`justify-self-end px-4 h-10 rounded-full font-label text-sm font-semibold active:scale-95 transition-all duration-100 shrink-0 ${
+            className={`justify-self-end px-4 min-h-[44px] rounded-full font-label text-sm font-semibold active:scale-95 transition-all duration-100 shrink-0 ${
               isEditing
                 ? 'bg-primary text-on-primary hover:bg-secondary'
                 : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -186,7 +186,7 @@ export function OutdoorGoalsView({ onBack }: OutdoorGoalsViewProps) {
                       value={stepsInput}
                       onChange={(e) => setStepsInput(e.target.value)}
                       aria-label="Daily steps goal"
-                      className="w-28 min-h-[40px] shrink-0 text-right font-mono text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary tabular-nums"
+                      className="w-28 min-h-[44px] shrink-0 text-right font-mono text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary tabular-nums"
                     />
                   ) : (
                     <span className="font-mono text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
@@ -207,7 +207,7 @@ export function OutdoorGoalsView({ onBack }: OutdoorGoalsViewProps) {
                             setStepsInput(String(preset));
                             setDistanceInput(formatDistInput(approxDistForStepsKm(preset)));
                           }}
-                          className={`min-h-[38px] rounded-xl font-mono text-xs font-semibold tabular-nums transition-colors ${
+                          className={`min-h-[44px] rounded-xl font-mono text-xs font-semibold tabular-nums transition-colors ${
                             active
                               ? 'bg-primary text-on-primary'
                               : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'
@@ -235,7 +235,7 @@ export function OutdoorGoalsView({ onBack }: OutdoorGoalsViewProps) {
                     value={distanceInput}
                     onChange={(e) => setDistanceInput(e.target.value)}
                     aria-label={`Daily distance goal in ${distanceUnit}`}
-                    className="w-24 min-h-[40px] shrink-0 text-right font-mono text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary tabular-nums"
+                    className="w-24 min-h-[44px] shrink-0 text-right font-mono text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary tabular-nums"
                   />
                 ) : (
                   <span className="font-mono text-[15px] font-semibold text-on-surface text-right tabular-nums shrink-0">
@@ -254,7 +254,7 @@ export function OutdoorGoalsView({ onBack }: OutdoorGoalsViewProps) {
                       value={weeklyDaysInput}
                       onChange={(e) => setWeeklyDaysInput(e.target.value)}
                       aria-label="Active outdoor days per week"
-                      className="w-full min-h-[40px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full min-h-[44px] appearance-none truncate font-title text-base sm:text-[15px] font-semibold text-on-surface bg-surface-container-low border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:border-primary cursor-pointer"
                     >
                       {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                         <option key={n} value={`${n} ${n === 1 ? 'day' : 'days'} / week`}>

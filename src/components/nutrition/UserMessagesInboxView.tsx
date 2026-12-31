@@ -110,11 +110,22 @@ export function UserMessagesInboxView({
 
   const hasSubChatOpen = activeCoachChatOpen || Boolean(activeInquiryCoachId);
 
-  useAndroidBackHandler(open && !hasSubChatOpen, onBack);
-  useAndroidBackHandler(open && activeCoachChatOpen, () => {
-    setActiveCoachChatOpen(false);
-    return true;
-  });
+  useAndroidBackHandler(
+    open && !hasSubChatOpen,
+    () => {
+      onBack();
+      return true;
+    },
+    -10
+  );
+  useAndroidBackHandler(
+    open && activeCoachChatOpen,
+    () => {
+      setActiveCoachChatOpen(false);
+      return true;
+    },
+    0
+  );
 
   useEffect(() => {
     if (!open) {
@@ -377,7 +388,7 @@ export function UserMessagesInboxView({
             type="button"
             onClick={onBack}
             aria-label="Back to Food Search"
-            className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-transform duration-100 shrink-0"
+            className="w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-transform duration-100 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -393,7 +404,7 @@ export function UserMessagesInboxView({
             )}
           </div>
 
-          <div className="w-10 h-10 shrink-0" aria-hidden="true" />
+          <div className="w-11 h-11 shrink-0" aria-hidden="true" />
         </header>
 
         {/* Scrollable Conversation List */}
@@ -414,7 +425,7 @@ export function UserMessagesInboxView({
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear message search"
-                  className="w-10 h-10 -mr-1 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface"
+                  className="w-11 h-11 -mr-1 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -623,7 +634,7 @@ export function UserMessagesInboxView({
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="min-h-10 px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface"
+                    className="min-h-[44px] px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface"
                   >
                     Clear filter
                   </button>

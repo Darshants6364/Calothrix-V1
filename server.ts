@@ -23,6 +23,12 @@ import {
   type NormalizedFoodScanItem,
   type NormalizedFoodScanMeal,
 } from './src/utils/openFoodFacts.ts';
+import {
+  APP_CONFIG_DEFAULT,
+  EXERCISES_CATALOG_DEFAULT,
+  FOODS_CATALOG_DEFAULT,
+  PLANS_CATALOG_DEFAULT,
+} from './src/data/appCatalogDefaults.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -870,6 +876,26 @@ async function startServer() {
       googleMapsApiKey,
       ...(googleMapsMapId ? { googleMapsMapId } : {}),
     });
+  });
+
+  app.get('/api/catalog/plans', (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json(PLANS_CATALOG_DEFAULT);
+  });
+
+  app.get('/api/catalog/foods', (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json(FOODS_CATALOG_DEFAULT);
+  });
+
+  app.get('/api/catalog/exercises', (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json(EXERCISES_CATALOG_DEFAULT);
+  });
+
+  app.get('/api/catalog/config', (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json(APP_CONFIG_DEFAULT);
   });
 
   // Trusted Multi-Role Account, Trainer Approval & Subscription Verification Endpoints

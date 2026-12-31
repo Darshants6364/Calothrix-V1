@@ -160,51 +160,66 @@ export function OnboardingWizard() {
     setName((prev) => (prev.trim() ? prev : candidate));
   }, [isOAuthOnboarding, userProfile.name]);
 
-  useAndroidBackHandler(authStep.startsWith('onboarding-'), () => {
-    if (legalDialog) {
+  useAndroidBackHandler(
+    Boolean(legalDialog),
+    () => {
       setLegalDialog(null);
-      return;
-    }
-    if (authStep === 'onboarding-name') {
-      if (isOAuthOnboarding) {
-        void cancelPendingOnboarding('signup');
-      } else {
-        setAuthStep('signup');
+      return true;
+    },
+    10
+  );
+
+  useAndroidBackHandler(
+    authStep.startsWith('onboarding-'),
+    () => {
+      if (legalDialog) {
+        setLegalDialog(null);
+        return true;
       }
-      return;
-    }
-    if (authStep === 'onboarding-goals') {
-      setAuthStep('onboarding-name');
-      return;
-    }
-    if (authStep === 'onboarding-activity') {
-      setAuthStep('onboarding-goals');
-      return;
-    }
-    if (authStep === 'onboarding-trainer') {
-      setAuthStep('onboarding-activity');
-      return;
-    }
-    if (authStep === 'onboarding-about') {
-      setAuthStep('onboarding-trainer');
-      return;
-    }
-    if (authStep === 'onboarding-metrics') {
-      setAuthStep('onboarding-about');
-      return;
-    }
-    if (authStep === 'onboarding-training') {
-      setAuthStep('onboarding-metrics');
-      return;
-    }
-    if (authStep === 'onboarding-plan') {
-      setAuthStep('onboarding-training');
-      return;
-    }
-    if (authStep === 'onboarding-account') {
-      setAuthStep('onboarding-plan');
-    }
-  });
+      if (authStep === 'onboarding-name') {
+        if (isOAuthOnboarding) {
+          void cancelPendingOnboarding('signup');
+        } else {
+          setAuthStep('signup');
+        }
+        return true;
+      }
+      if (authStep === 'onboarding-goals') {
+        setAuthStep('onboarding-name');
+        return true;
+      }
+      if (authStep === 'onboarding-activity') {
+        setAuthStep('onboarding-goals');
+        return true;
+      }
+      if (authStep === 'onboarding-trainer') {
+        setAuthStep('onboarding-activity');
+        return true;
+      }
+      if (authStep === 'onboarding-about') {
+        setAuthStep('onboarding-trainer');
+        return true;
+      }
+      if (authStep === 'onboarding-metrics') {
+        setAuthStep('onboarding-about');
+        return true;
+      }
+      if (authStep === 'onboarding-training') {
+        setAuthStep('onboarding-metrics');
+        return true;
+      }
+      if (authStep === 'onboarding-plan') {
+        setAuthStep('onboarding-training');
+        return true;
+      }
+      if (authStep === 'onboarding-account') {
+        setAuthStep('onboarding-plan');
+        return true;
+      }
+      return false;
+    },
+    -5
+  );
 
   useEffect(() => {
     if (!legalDialog) return;
@@ -478,7 +493,7 @@ export function OnboardingWizard() {
               <button
                 type="button"
                 onClick={() => setAuthStep('onboarding-goals')}
-                className="justify-self-end min-h-[40px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
+                className="justify-self-end min-h-[44px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
               >
                 Skip
               </button>
@@ -936,7 +951,7 @@ export function OnboardingWizard() {
                   setTrainerCode('');
                   setAuthStep('onboarding-about');
                 }}
-                className="justify-self-end min-h-[40px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
+                className="justify-self-end min-h-[44px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
               >
                 Skip
               </button>
@@ -965,7 +980,7 @@ export function OnboardingWizard() {
                   >
                     Trainer invite code
                   </label>
-                  <span className="px-2.5 py-0.5 rounded-full bg-surface border border-outline-variant font-label text-[11px] font-medium text-on-surface-variant">
+                  <span className="px-2 py-0.5 rounded-md bg-surface border border-outline-variant font-label text-[11px] font-medium text-on-surface-variant">
                     Optional
                   </span>
                 </div>
@@ -1151,7 +1166,7 @@ export function OnboardingWizard() {
                     type="button"
                     aria-pressed={isMetric}
                     onClick={() => switchUnitMode(true)}
-                    className={`min-h-8 px-2.5 rounded-full font-label text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                    className={`min-h-[44px] px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap transition-colors ${
                       isMetric
                         ? 'bg-surface text-on-surface shadow-sm'
                         : 'text-on-surface-variant hover:text-on-surface'
@@ -1163,7 +1178,7 @@ export function OnboardingWizard() {
                     type="button"
                     aria-pressed={!isMetric}
                     onClick={() => switchUnitMode(false)}
-                    className={`min-h-8 px-2.5 rounded-full font-label text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                    className={`min-h-[44px] px-3 rounded-full font-label text-[11px] font-semibold whitespace-nowrap transition-colors ${
                       !isMetric
                         ? 'bg-surface text-on-surface shadow-sm'
                         : 'text-on-surface-variant hover:text-on-surface'
@@ -1373,7 +1388,7 @@ export function OnboardingWizard() {
                       <span className="font-body text-sm text-on-primary/70 whitespace-nowrap">kcal / day</span>
                     </div>
                   </div>
-                  <span className="px-3 py-1 rounded-full bg-[#0E1116] border border-on-primary/15 font-label text-[11px] font-medium text-[#34D399] whitespace-nowrap shrink-0">
+                  <span className="px-2.5 py-1 rounded-md bg-[#0E1116] border border-on-primary/15 font-label text-[11px] font-medium text-[#34D399] whitespace-nowrap shrink-0">
                     {computedPlan.primaryGoal}
                   </span>
                 </div>
@@ -1576,7 +1591,7 @@ export function OnboardingWizard() {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-1.5 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
+                  className="absolute right-1 w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
                 >
                   {showPassword ? (
                     <EyeOff className="w-5 h-5" aria-hidden="true" />
@@ -1717,7 +1732,7 @@ export function OnboardingWizard() {
                 type="button"
                 onClick={() => setLegalDialog(null)}
                 aria-label="Close"
-                className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container"
+                className="w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

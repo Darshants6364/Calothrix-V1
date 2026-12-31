@@ -343,7 +343,7 @@ export function CoachClientProgressView({
                       key={key}
                       type="button"
                       onClick={() => setRange(key)}
-                      className={`min-h-10 px-2.5 sm:px-3 py-1 rounded-full font-label text-xs font-semibold uppercase transition-colors ${
+                      className={`min-h-[44px] px-2.5 sm:px-3 py-1 rounded-full font-label text-xs font-semibold uppercase transition-colors ${
                         range === key
                           ? 'bg-primary text-on-primary'
                           : 'text-on-surface-variant hover:text-on-surface'
@@ -457,7 +457,7 @@ export function CoachClientProgressView({
                   <button
                     type="button"
                     onClick={() => onRequestPhoto(client.id)}
-                    className={`inline-flex items-center gap-1 min-h-10 px-3 rounded-full border font-label text-xs font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full border font-label text-xs font-semibold transition-colors ${
                       client.photoRequested
                         ? 'bg-primary border-primary text-on-primary'
                         : 'bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container'
@@ -479,7 +479,7 @@ export function CoachClientProgressView({
                   <button
                     type="button"
                     onClick={() => setShareOpen(true)}
-                    className="inline-flex items-center gap-1 min-h-10 px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+                    className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
                   >
                     <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Share</span>
@@ -662,7 +662,7 @@ export function CoachClientProgressView({
                 <button
                   type="button"
                   onClick={onOpenWorkoutLog}
-                  className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
+                  className="min-h-[44px] px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
                 >
                   View Log
                 </button>
@@ -728,7 +728,7 @@ export function CoachClientProgressView({
                   <button
                     type="button"
                     onClick={() => onMarkReviewed(client.id)}
-                    className="min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors"
+                    className="min-h-[44px] px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors"
                   >
                     Mark Reviewed
                   </button>

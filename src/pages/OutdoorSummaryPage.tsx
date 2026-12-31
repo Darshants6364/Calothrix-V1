@@ -144,14 +144,18 @@ export function OutdoorSummaryPage({
 }: OutdoorSummaryPageProps) {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-  useAndroidBackHandler(true, () => {
-    if (confirmDeleteOpen) {
-      setConfirmDeleteOpen(false);
+  useAndroidBackHandler(
+    true,
+    () => {
+      if (confirmDeleteOpen) {
+        setConfirmDeleteOpen(false);
+        return true;
+      }
+      onClose();
       return true;
-    }
-    onClose();
-    return true;
-  });
+    },
+    0
+  );
 
   useEffect(() => {
     if (!confirmDeleteOpen) return;

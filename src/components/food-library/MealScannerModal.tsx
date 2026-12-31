@@ -350,16 +350,20 @@ export function MealScannerModal({
     return () => document.removeEventListener('keydown', onEsc, true);
   }, [open, slotMenuOpen, manualBarcodeOpen, onClose]);
 
-  useAndroidBackHandler(open, () => {
-    if (slotMenuOpen) {
-      setSlotMenuOpen(false);
-    } else if (manualBarcodeOpen) {
-      setManualBarcodeOpen(false);
-    } else {
-      onClose();
-    }
-    return true;
-  });
+  useAndroidBackHandler(
+    open,
+    () => {
+      if (slotMenuOpen) {
+        setSlotMenuOpen(false);
+      } else if (manualBarcodeOpen) {
+        setManualBarcodeOpen(false);
+      } else {
+        onClose();
+      }
+      return true;
+    },
+    10
+  );
 
   useEffect(() => {
     if (!slotMenuOpen) return;
@@ -763,6 +767,7 @@ export function MealScannerModal({
           <img
             src={previewImageUrl}
             alt="Captured meal preview"
+            onError={() => setPreviewImageUrl(null)}
             className="w-full h-full object-cover"
           />
         ) : (
@@ -808,7 +813,7 @@ export function MealScannerModal({
             ref={centerSlotButtonRef}
             type="button"
             onClick={() => setSlotMenuOpen((prev) => !prev)}
-            className="mt-0.5 px-2.5 py-0.5 rounded-full font-label text-xs font-medium text-white/90 hover:bg-white/15 transition-colors"
+            className="mt-0.5 min-h-[44px] px-3 py-1.5 rounded-full font-label text-xs font-medium text-white/90 hover:bg-white/15 inline-flex items-center transition-colors"
           >
             {activeSlotLabel}
           </button>
@@ -844,7 +849,7 @@ export function MealScannerModal({
                       onSlotChange(opt.slot);
                       setSlotMenuOpen(false);
                     }}
-                    className={`rounded-xl px-3 py-2.5 flex items-center justify-between text-left font-label text-sm transition-colors ${
+                    className={`min-h-[44px] rounded-xl px-3 py-2.5 flex items-center justify-between text-left font-label text-sm transition-colors ${
                       isSelected
                         ? 'bg-[#F3F4F6] text-[#141619] font-semibold'
                         : 'bg-white text-[#141619] font-medium hover:bg-[#F3F4F6]'
@@ -894,7 +899,7 @@ export function MealScannerModal({
 
         {!analyzing && !manualBarcodeOpen && (
           <div className="flex flex-col items-center gap-2">
-            <p className="px-3 py-1 rounded-full bg-black/45 backdrop-blur-md font-label text-[11px] font-medium text-white/85 text-center">
+            <p className="px-3 py-1 rounded-md bg-black/45 backdrop-blur-md font-label text-[11px] font-medium text-white/85 text-center">
               {modeHint}
             </p>
             {mode === 'barcode' && (
@@ -904,7 +909,7 @@ export function MealScannerModal({
                   setScanError(null);
                   setManualBarcodeOpen(true);
                 }}
-                className="px-3.5 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/20 font-label text-xs font-semibold text-white inline-flex items-center gap-1.5 hover:bg-black/75 active:scale-95 transition-all"
+                className="min-h-[44px] px-4 py-2 rounded-full bg-black/60 backdrop-blur-md border border-white/20 font-label text-xs font-semibold text-white inline-flex items-center gap-1.5 hover:bg-black/75 active:scale-95 transition-all"
               >
                 <Keyboard className="w-3.5 h-3.5 text-white" aria-hidden="true" />
                 <span>Enter barcode</span>
@@ -926,7 +931,7 @@ export function MealScannerModal({
                 type="button"
                 onClick={() => setManualBarcodeOpen(false)}
                 aria-label="Close barcode input"
-                className="w-10 h-10 -mr-1.5 rounded-full flex items-center justify-center text-white/75 hover:text-white"
+                className="w-11 h-11 -mr-1.5 rounded-full flex items-center justify-center text-white/75 hover:text-white"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -939,11 +944,11 @@ export function MealScannerModal({
                 onChange={(e) => setManualBarcodeText(e.target.value)}
                 placeholder="e.g. 8901058851234"
                 autoFocus
-                className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-white/10 border border-white/20 font-mono text-base sm:text-sm text-white placeholder:text-white/45 focus:outline-none focus:border-brand-lime"
+                className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-white/10 border border-white/20 font-mono text-base sm:text-sm text-white placeholder:text-white/45 focus:outline-none focus:border-brand-lime"
               />
               <button
                 type="submit"
-                className="h-10 px-4 rounded-xl bg-brand-lime text-[#16171B] font-label text-xs font-semibold shrink-0 hover:brightness-95 active:scale-95 transition-all"
+                className="h-11 px-4 rounded-xl bg-brand-lime text-[#16171B] font-label text-xs font-semibold shrink-0 hover:brightness-95 active:scale-95 transition-all"
               >
                 Look up
               </button>
@@ -960,7 +965,7 @@ export function MealScannerModal({
             <button
               type="button"
               onClick={handleResetScan}
-              className="min-h-10 px-2.5 -my-1 flex items-center font-label text-xs font-semibold text-white shrink-0 underline underline-offset-2 hover:text-white/80"
+              className="min-h-[44px] px-2.5 -my-1 flex items-center font-label text-xs font-semibold text-white shrink-0 underline underline-offset-2 hover:text-white/80"
             >
               Retry
             </button>
@@ -975,7 +980,7 @@ export function MealScannerModal({
             <button
               type="button"
               onClick={handleResetScan}
-              className="px-3.5 py-1.5 rounded-full bg-black/65 border border-white/20 font-label text-xs font-semibold text-white hover:bg-black/80"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-black/65 border border-white/20 font-label text-xs font-semibold text-white hover:bg-black/80 inline-flex items-center"
             >
               Retake photo
             </button>

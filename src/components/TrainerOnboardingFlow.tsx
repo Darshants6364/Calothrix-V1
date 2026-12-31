@@ -195,49 +195,64 @@ export function TrainerOnboardingFlow() {
     }
   }, [isOAuthOnboarding, userProfile.name, userProfile.avatarUrl, fullName, photoPreviewUrl]);
 
-  useAndroidBackHandler(authStep.startsWith('trainer-'), () => {
-    if (legalDialog) {
+  useAndroidBackHandler(
+    Boolean(legalDialog),
+    () => {
       setLegalDialog(null);
-      return;
-    }
-    if (authStep === 'trainer-login') {
-      if (portalMismatch) {
-        void clearPortalMismatch('welcome');
-      } else {
-        setAuthStep('welcome');
+      return true;
+    },
+    10
+  );
+
+  useAndroidBackHandler(
+    authStep.startsWith('trainer-'),
+    () => {
+      if (legalDialog) {
+        setLegalDialog(null);
+        return true;
       }
-      return;
-    }
-    if (authStep === 'trainer-signup') {
-      setAuthStep('trainer-login');
-      return;
-    }
-    if (authStep === 'trainer-create-account') {
-      setAuthStep('trainer-signup');
-      return;
-    }
-    if (authStep === 'trainer-onboarding-specialty') {
-      if (isOAuthOnboarding && accountRoles.includes('client')) {
-        void switchPortal('client');
-      } else if (isOAuthOnboarding) {
-        void cancelPendingOnboarding('trainer-signup');
-      } else {
-        setAuthStep(enteredViaSocial ? 'trainer-signup' : 'trainer-create-account');
+      if (authStep === 'trainer-login') {
+        if (portalMismatch) {
+          void clearPortalMismatch('welcome');
+        } else {
+          setAuthStep('welcome');
+        }
+        return true;
       }
-      return;
-    }
-    if (authStep === 'trainer-onboarding-clients') {
-      setAuthStep('trainer-onboarding-specialty');
-      return;
-    }
-    if (authStep === 'trainer-onboarding-certification') {
-      setAuthStep('trainer-onboarding-clients');
-      return;
-    }
-    if (authStep === 'trainer-onboarding-code') {
-      setAuthStep('trainer-onboarding-certification');
-    }
-  });
+      if (authStep === 'trainer-signup') {
+        setAuthStep('trainer-login');
+        return true;
+      }
+      if (authStep === 'trainer-create-account') {
+        setAuthStep('trainer-signup');
+        return true;
+      }
+      if (authStep === 'trainer-onboarding-specialty') {
+        if (isOAuthOnboarding && accountRoles.includes('client')) {
+          void switchPortal('client');
+        } else if (isOAuthOnboarding) {
+          void cancelPendingOnboarding('trainer-signup');
+        } else {
+          setAuthStep(enteredViaSocial ? 'trainer-signup' : 'trainer-create-account');
+        }
+        return true;
+      }
+      if (authStep === 'trainer-onboarding-clients') {
+        setAuthStep('trainer-onboarding-specialty');
+        return true;
+      }
+      if (authStep === 'trainer-onboarding-certification') {
+        setAuthStep('trainer-onboarding-clients');
+        return true;
+      }
+      if (authStep === 'trainer-onboarding-code') {
+        setAuthStep('trainer-onboarding-certification');
+        return true;
+      }
+      return false;
+    },
+    -5
+  );
 
   useEffect(() => {
     if (!legalDialog) return;
@@ -318,7 +333,7 @@ export function TrainerOnboardingFlow() {
             type="button"
             onClick={() => setLegalDialog(null)}
             aria-label="Close"
-            className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container"
+            className="w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -488,7 +503,7 @@ export function TrainerOnboardingFlow() {
                   }
                 }}
                 aria-label="Back to welcome"
-                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
               >
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -526,7 +541,7 @@ export function TrainerOnboardingFlow() {
                       <button
                         type="button"
                         onClick={() => void switchPortal('client')}
-                        className="min-h-10 px-4 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container transition-colors"
+                        className="min-h-[44px] px-4 py-2 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold hover:bg-surface-container transition-colors"
                       >
                         Open Member Portal
                       </button>
@@ -534,7 +549,7 @@ export function TrainerOnboardingFlow() {
                     <button
                       type="button"
                       onClick={() => void clearPortalMismatch('trainer-login')}
-                      className="min-h-10 px-3 py-2 rounded-full text-on-surface-variant font-label text-xs font-semibold hover:text-on-surface transition-colors"
+                      className="min-h-[44px] px-3 py-2 rounded-full text-on-surface-variant font-label text-xs font-semibold hover:text-on-surface transition-colors"
                     >
                       Use another account
                     </button>
@@ -589,7 +604,7 @@ export function TrainerOnboardingFlow() {
                   type="button"
                   onClick={() => setShowLoginPw((prev) => !prev)}
                   aria-label={showLoginPw ? 'Hide password' : 'Show password'}
-                  className="absolute right-1.5 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
+                  className="absolute right-1 w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
                 >
                   {showLoginPw ? (
                     <EyeOff className="w-5 h-5" aria-hidden="true" />
@@ -623,7 +638,7 @@ export function TrainerOnboardingFlow() {
                 type="button"
                 disabled={resetSending}
                 onClick={() => void handleTrainerForgotPassword()}
-                className="self-center min-h-[40px] px-3 py-1 font-label text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors disabled:opacity-60"
+                className="self-center min-h-[44px] px-3 py-1 font-label text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors disabled:opacity-60"
               >
                 {resetSending ? 'Sending reset link…' : 'Forgot password?'}
               </button>
@@ -700,7 +715,7 @@ export function TrainerOnboardingFlow() {
                 type="button"
                 onClick={() => setAuthStep('trainer-login')}
                 aria-label="Back to trainer log in"
-                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
               >
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -714,7 +729,7 @@ export function TrainerOnboardingFlow() {
           {/* Center Trainer Auth Options */}
           <main className="flex flex-col items-center gap-4 my-auto py-3">
             <div className="flex flex-col items-center gap-2.5">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-surface-container-low border border-outline-variant text-on-surface">
                 <Dumbbell className="w-4 h-4 text-primary" aria-hidden="true" />
                 <span className="font-label text-xs font-semibold">Coach &amp; Trainer Portal</span>
               </div>
@@ -850,7 +865,7 @@ export function TrainerOnboardingFlow() {
                   type="button"
                   onClick={() => setAuthStep('trainer-signup')}
                   aria-label="Back to trainer sign up"
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
                 >
                   <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -866,7 +881,7 @@ export function TrainerOnboardingFlow() {
                 <h2 className="font-headline text-xl sm:text-2xl font-bold leading-tight tracking-[-0.25px] text-on-surface">
                   Set up your coach account
                 </h2>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-[11px] font-semibold shrink-0">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-label text-[11px] font-semibold shrink-0">
                   <Dumbbell className="w-3 h-3 text-primary" aria-hidden="true" />
                   Coach
                 </span>
@@ -884,6 +899,8 @@ export function TrainerOnboardingFlow() {
                       <img
                         src={photoPreviewUrl}
                         alt="Trainer profile preview"
+                        referrerPolicy="no-referrer"
+                        onError={() => setPhotoPreviewUrl('')}
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -909,7 +926,7 @@ export function TrainerOnboardingFlow() {
 
                 <label
                   htmlFor="trainer-photo-input"
-                  className="shrink-0 min-h-10 px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold inline-flex items-center justify-center cursor-pointer hover:bg-surface-container transition-colors"
+                  className="shrink-0 min-h-[44px] px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-xs font-semibold inline-flex items-center justify-center cursor-pointer hover:bg-surface-container transition-colors"
                 >
                   {photoPreviewUrl ? 'Change' : 'Upload'}
                 </label>
@@ -993,7 +1010,7 @@ export function TrainerOnboardingFlow() {
                     type="button"
                     onClick={() => setShowCreatePw((prev) => !prev)}
                     aria-label={showCreatePw ? 'Hide password' : 'Show password'}
-                    className="absolute right-1 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
+                    className="absolute right-0.5 w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
                   >
                     {showCreatePw ? (
                       <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -1117,7 +1134,7 @@ export function TrainerOnboardingFlow() {
                       ? 'Back to trainer sign up'
                       : 'Back to create account'
                   }
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
                 >
                   <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -1128,7 +1145,7 @@ export function TrainerOnboardingFlow() {
               <button
                 type="button"
                 onClick={() => setAuthStep('trainer-onboarding-clients')}
-                className="justify-self-end min-h-[40px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
+                className="justify-self-end min-h-[44px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
               >
                 Skip
               </button>
@@ -1210,7 +1227,7 @@ export function TrainerOnboardingFlow() {
                   type="button"
                   onClick={() => setAuthStep('trainer-onboarding-specialty')}
                   aria-label="Back to specialty"
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
                 >
                   <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -1221,7 +1238,7 @@ export function TrainerOnboardingFlow() {
               <button
                 type="button"
                 onClick={() => setAuthStep('trainer-onboarding-certification')}
-                className="justify-self-end min-h-[40px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
+                className="justify-self-end min-h-[44px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
               >
                 Skip
               </button>
@@ -1319,7 +1336,7 @@ export function TrainerOnboardingFlow() {
                   type="button"
                   onClick={() => setAuthStep('trainer-onboarding-clients')}
                   aria-label="Back to client volume"
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
                 >
                   <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -1330,7 +1347,7 @@ export function TrainerOnboardingFlow() {
               <button
                 type="button"
                 onClick={() => setAuthStep('trainer-onboarding-code')}
-                className="justify-self-end min-h-[40px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
+                className="justify-self-end min-h-[44px] px-2.5 -mr-2 rounded-full inline-flex items-center justify-center font-label text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
               >
                 Skip
               </button>
@@ -1475,7 +1492,7 @@ export function TrainerOnboardingFlow() {
                 type="button"
                 onClick={() => setAuthStep('trainer-onboarding-certification')}
                 aria-label="Back to certification"
-                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_2px_10px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
               >
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>

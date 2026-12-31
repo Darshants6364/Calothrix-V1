@@ -38,10 +38,14 @@ export function TrainerSharingConsentModal() {
     }
   };
 
-  useAndroidBackHandler(Boolean(pendingTrainerConsent && trainerConnected && !saving), () => {
-    void handleSave(false);
-    return true;
-  });
+  useAndroidBackHandler(
+    Boolean(pendingTrainerConsent && trainerConnected && !saving),
+    () => {
+      void handleSave(false);
+      return true;
+    },
+    15
+  );
 
   return (
     <AnimatePresence>

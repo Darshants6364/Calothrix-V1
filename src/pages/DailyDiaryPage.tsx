@@ -252,30 +252,44 @@ export function DailyDiaryPage() {
   }, [diaryFocusSlot, selectedDateISO, setDiaryFocusSlot]);
 
   useAndroidBackHandler(
-    Boolean(
-      shareFood ||
-        inspectedLoggedMeal ||
-        inspectedCoachRecipe ||
-        copyMenuOpen ||
-        calOpen ||
-        isEditMode
-    ),
+    Boolean(copyMenuOpen || calOpen),
+    () => {
+      if (copyMenuOpen) {
+        setCopyMenuOpen(false);
+        return true;
+      }
+      if (calOpen) {
+        setCalOpen(false);
+        return true;
+      }
+      return false;
+    },
+    0
+  );
+
+  useAndroidBackHandler(
+    Boolean(shareFood || inspectedLoggedMeal || inspectedCoachRecipe || isEditMode),
     () => {
       if (shareFood) {
         setShareFood(null);
-      } else if (inspectedLoggedMeal) {
+        return true;
+      }
+      if (inspectedLoggedMeal) {
         setInspectedLoggedMeal(null);
-      } else if (inspectedCoachRecipe) {
+        return true;
+      }
+      if (inspectedCoachRecipe) {
         setInspectedCoachRecipe(null);
-      } else if (copyMenuOpen) {
-        setCopyMenuOpen(false);
-      } else if (calOpen) {
-        setCalOpen(false);
-      } else if (isEditMode) {
+        return true;
+      }
+      if (isEditMode) {
         setIsEditMode(false);
         setSelectedIds({});
+        return true;
       }
-    }
+      return false;
+    },
+    -10
   );
 
   useEffect(() => {
@@ -483,7 +497,7 @@ export function DailyDiaryPage() {
               type="button"
               onClick={() => navigateTo('today')}
               aria-label="Back to Today"
-              className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+              className="justify-self-start w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -494,7 +508,7 @@ export function DailyDiaryPage() {
                 onClick={() => slideToDayIndex(selectedDayIndex - 1)}
                 disabled={selectedDayIndex <= 0}
                 aria-label="Previous day"
-                className="w-10 h-10 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100 shrink-0"
+                className="w-11 h-11 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100 shrink-0"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -512,7 +526,7 @@ export function DailyDiaryPage() {
                 }}
                 aria-haspopup="dialog"
                 aria-expanded={calOpen}
-                className="min-h-10 inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-1 rounded-full hover:bg-surface-container active:scale-95 transition-all duration-100 min-w-0"
+                className="min-h-[44px] inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-1 rounded-full hover:bg-surface-container active:scale-95 transition-all duration-100 min-w-0"
               >
                 <span className="font-title text-base sm:text-lg font-semibold text-on-surface truncate max-w-[38vw] sm:max-w-none">
                   {formatRelativeDateLabel(selectedDateISO, todayDate)}
@@ -530,7 +544,7 @@ export function DailyDiaryPage() {
                 onClick={() => slideToDayIndex(selectedDayIndex + 1)}
                 disabled={selectedDayIndex >= diaryDays.length - 1}
                 aria-label="Next day"
-                className="w-10 h-10 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100 shrink-0"
+                className="w-11 h-11 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant disabled:opacity-35 active:scale-95 transition-all duration-100 shrink-0"
               >
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -576,7 +590,7 @@ export function DailyDiaryPage() {
                           setCalYear((y) => y - 12);
                         }
                       }}
-                      className="w-10 h-10 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface"
+                      className="w-11 h-11 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface"
                     >
                       <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -587,7 +601,7 @@ export function DailyDiaryPage() {
                           prev === 'days' ? 'months' : prev === 'months' ? 'years' : 'days'
                         )
                       }
-                      className="min-h-10 px-3 rounded-full font-label text-sm font-semibold text-on-surface hover:bg-surface-container-low"
+                      className="min-h-[44px] px-3 rounded-full font-label text-sm font-semibold text-on-surface hover:bg-surface-container-low"
                     >
                       {calMode === 'days'
                         ? `${MONTHS_FULL[calMonth]} ${calYear}`
@@ -620,7 +634,7 @@ export function DailyDiaryPage() {
                           setCalYear((y) => Math.min(todayDate.getFullYear(), y + 12));
                         }
                       }}
-                      className="w-10 h-10 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface disabled:opacity-35 disabled:pointer-events-none"
+                      className="w-11 h-11 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface disabled:opacity-35 disabled:pointer-events-none"
                     >
                       <ChevronRight className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -743,7 +757,7 @@ export function DailyDiaryPage() {
               })()}
             </div>
 
-            <div className="justify-self-end w-10 h-10 shrink-0" aria-hidden="true" />
+            <div className="justify-self-end w-11 h-11 shrink-0" aria-hidden="true" />
           </header>
         ) : (
           <header className="sticky top-0 z-20 bg-surface-page/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
@@ -754,7 +768,7 @@ export function DailyDiaryPage() {
                 setSelectedIds({});
               }}
               aria-label="Cancel editing"
-              className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+              className="justify-self-start w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -767,7 +781,7 @@ export function DailyDiaryPage() {
                 setIsEditMode(false);
                 setSelectedIds({});
               }}
-              className="justify-self-end min-h-[40px] px-4 py-2 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
+              className="justify-self-end min-h-[44px] px-4 py-2 rounded-full bg-primary text-on-primary font-label text-sm font-semibold hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
             >
               Done
             </button>
@@ -1152,7 +1166,7 @@ export function DailyDiaryPage() {
                                   : `Coach picks · Choose 1`}
                               </span>
                             </div>
-                            <span className="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant/80 font-mono text-[10px] font-semibold text-on-surface-variant shrink-0">
+                            <span className="px-2 py-0.5 rounded-md bg-surface-container-low border border-outline-variant/80 font-mono text-[10px] font-semibold text-on-surface-variant shrink-0">
                               {coachOptions.length} {coachOptions.length === 1 ? 'meal' : 'meals'}
                             </span>
                           </div>
@@ -1226,7 +1240,7 @@ export function DailyDiaryPage() {
                                         rel="noopener noreferrer"
                                         onClick={(e) => openExternalUrlOnNative(e, safeYoutubeUrl)}
                                         aria-label={`Watch ${recipe.name} video on YouTube`}
-                                        className="w-10 h-10 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-brand-coral hover:bg-surface-container transition-colors"
+                                        className="w-11 h-11 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-brand-coral hover:bg-surface-container transition-colors"
                                       >
                                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                                       </a>
@@ -1234,7 +1248,7 @@ export function DailyDiaryPage() {
                                     <button
                                       type="button"
                                       onClick={() => handleLogCoachOption(recipe)}
-                                      className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all ${
+                                      className={`min-h-[44px] px-3.5 rounded-full font-label text-xs font-semibold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all ${
                                         alreadyLogged
                                           ? 'bg-primary text-on-primary'
                                           : 'bg-primary text-on-primary hover:bg-secondary'
@@ -1284,7 +1298,7 @@ export function DailyDiaryPage() {
                                     mode: 'log-food',
                                   });
                                 }}
-                                className="min-h-10 px-4 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-100"
+                                className="min-h-[44px] px-4 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-100"
                               >
                                 Log food
                               </button>
@@ -1379,7 +1393,7 @@ export function DailyDiaryPage() {
                                       })
                                     }
                                     aria-label={`Share ${item.itemsSummary}`}
-                                    className="w-10 h-10 rounded-full hover:bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-all duration-100"
+                                    className="w-11 h-11 rounded-full hover:bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-all duration-100"
                                   >
                                     <Share className="w-4 h-4" aria-hidden="true" />
                                   </button>
@@ -1398,7 +1412,7 @@ export function DailyDiaryPage() {
                                     [slotExpandKey]: !prev[slotExpandKey],
                                   }))
                                 }
-                                className="min-h-10 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface inline-flex items-center gap-1"
+                                className="min-h-[44px] px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface inline-flex items-center gap-1"
                               >
                                 <Sparkles className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
                                 <span>
@@ -1425,7 +1439,7 @@ export function DailyDiaryPage() {
                                   mode: 'log-food',
                                 });
                               }}
-                              className="min-h-10 px-4 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-100"
+                              className="min-h-[44px] px-4 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-100"
                             >
                               Log more
                             </button>
@@ -1452,7 +1466,7 @@ export function DailyDiaryPage() {
                 type="button"
                 onClick={handleSaveSelected}
                 aria-label="Save meal"
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 font-label text-xs font-semibold whitespace-nowrap"
+                className="flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 font-label text-xs font-semibold whitespace-nowrap"
               >
                 <Bookmark className="w-4 h-4 text-on-surface" aria-hidden="true" />
                 <span>Save meal</span>
@@ -1462,7 +1476,7 @@ export function DailyDiaryPage() {
                 type="button"
                 onClick={handleRemoveSelected}
                 aria-label="Delete selected"
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 font-label text-xs font-semibold whitespace-nowrap"
+                className="flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-surface text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 font-label text-xs font-semibold whitespace-nowrap"
               >
                 <Trash2 className="w-4 h-4 text-on-surface" aria-hidden="true" />
                 <span>Delete</span>

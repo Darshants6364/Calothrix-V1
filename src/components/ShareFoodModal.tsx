@@ -92,13 +92,18 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
   const fRound = Math.round(food.fat);
   const kcalRound = Math.round(food.kcal);
 
-  useAndroidBackHandler(true, () => {
-    if (previewUrl) {
-      setPreviewUrl(null);
-    } else {
-      onClose();
-    }
-  });
+  useAndroidBackHandler(
+    true,
+    () => {
+      if (previewUrl) {
+        setPreviewUrl(null);
+      } else {
+        onClose();
+      }
+      return true;
+    },
+    10
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -368,7 +373,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close share screen"
-            className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all duration-150"
+            className="w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all duration-150"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -378,7 +383,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
           >
             Share food
           </h1>
-          <span className="w-10" aria-hidden="true" />
+          <span className="w-11" aria-hidden="true" />
         </header>
 
         {/* Main Centered Content */}
@@ -391,7 +396,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
                 setSlideIdx((prev) => (prev - 1 + SHARE_SLIDE_COUNT) % SHARE_SLIDE_COUNT)
               }
               aria-label="Previous sticker layout"
-              className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all duration-150"
+              className="w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all duration-150"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -549,7 +554,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
               type="button"
               onClick={() => setSlideIdx((prev) => (prev + 1) % SHARE_SLIDE_COUNT)}
               aria-label="Next sticker layout"
-              className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all duration-150"
+              className="w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all duration-150"
             >
               <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -564,7 +569,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
                 onClick={() => setSlideIdx(idx)}
                 aria-label={`Sticker layout ${idx + 1}`}
                 aria-pressed={slideIdx === idx}
-                className="min-h-[44px] min-w-[36px] px-1.5 flex items-center justify-center"
+                className="min-h-[44px] min-w-[44px] px-1.5 flex items-center justify-center"
               >
                 <span
                   className={`w-2 h-2 rounded-full transition-opacity ${
@@ -665,7 +670,7 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
                 type="button"
                 aria-label="Close save preview"
                 onClick={() => setPreviewUrl(null)}
-                className="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white"
+                className="w-11 h-11 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -675,6 +680,9 @@ export function ShareFoodModal({ food, onClose }: ShareFoodModalProps) {
               <img
                 src={previewUrl}
                 alt={`${food.name} nutrition sticker`}
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
                 className="w-full h-auto block"
               />
             </div>

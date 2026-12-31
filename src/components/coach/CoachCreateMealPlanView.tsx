@@ -85,12 +85,8 @@ export function CoachCreateMealPlanView({
   const [recipeCategoryFilter, setRecipeCategoryFilter] = useState<'all' | CoachRecipeCategory>('all');
 
   useAndroidBackHandler(
-    Boolean(inspectingMealId || selectingSlotKey || creatingRecipeForSlot),
+    Boolean((inspectingMealId || selectingSlotKey) && !creatingRecipeForSlot),
     () => {
-      if (creatingRecipeForSlot) {
-        setCreatingRecipeForSlot(false);
-        return true;
-      }
       if (inspectingMealId) {
         setInspectingMealId(null);
         return true;
@@ -101,7 +97,8 @@ export function CoachCreateMealPlanView({
         return true;
       }
       return false;
-    }
+    },
+    5
   );
 
   const pNum = Math.max(0, Number(protein) || 0);
@@ -683,7 +680,7 @@ export function CoachCreateMealPlanView({
               <button
                 type="button"
                 onClick={() => setCreatingRecipeForSlot(true)}
-                className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Create</span>
@@ -718,7 +715,7 @@ export function CoachCreateMealPlanView({
                     type="button"
                     onClick={() => setRecipeSearch('')}
                     aria-label="Clear recipe search"
-                    className="absolute right-0.5 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+                    className="absolute right-0.5 w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
                   >
                     <X className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -739,7 +736,7 @@ export function CoachCreateMealPlanView({
                     key={tab.id}
                     type="button"
                     onClick={() => setRecipeCategoryFilter(tab.id)}
-                    className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-[44px] px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                       recipeCategoryFilter === tab.id
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface border border-outline-variant/80 text-on-surface-variant hover:text-on-surface'
@@ -913,7 +910,7 @@ export function CoachCreateMealPlanView({
               type="button"
               aria-expanded={aiOpen}
               onClick={() => setAiOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-full bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               <span>AI Fill</span>
@@ -947,7 +944,7 @@ export function CoachCreateMealPlanView({
                   type="button"
                   onClick={() => setAiOpen(false)}
                   aria-label="Hide AI Coach"
-                  className="w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center shrink-0"
+                  className="w-11 h-11 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -967,21 +964,21 @@ export function CoachCreateMealPlanView({
                   <button
                     type="button"
                     onClick={() => applyAiPreset('fat-loss')}
-                    className="shrink-0 min-h-10 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
+                    className="shrink-0 min-h-[44px] px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
                   >
                     1,850 Fat Loss
                   </button>
                   <button
                     type="button"
                     onClick={() => applyAiPreset('muscle-gain')}
-                    className="shrink-0 min-h-10 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
+                    className="shrink-0 min-h-[44px] px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
                   >
                     2,850 Muscle Gain
                   </button>
                   <button
                     type="button"
                     onClick={() => applyAiPreset('balanced')}
-                    className="shrink-0 min-h-10 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
+                    className="shrink-0 min-h-[44px] px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/80 text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors whitespace-nowrap"
                   >
                     2,200 Balanced
                   </button>
@@ -1138,7 +1135,7 @@ export function CoachCreateMealPlanView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setFibre(e.target.value)}
-                      className="w-full min-h-10 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs text-on-surface tabular-nums outline-none"
+                      className="w-full min-h-[44px] px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs text-on-surface tabular-nums outline-none"
                     />
                   </label>
                   <label className="flex flex-col gap-1 min-w-0">
@@ -1155,7 +1152,7 @@ export function CoachCreateMealPlanView({
                         if (e.target.value === '0') e.target.select();
                       }}
                       onChange={(e) => setWaterMl(e.target.value)}
-                      className="w-full min-h-10 px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs text-on-surface tabular-nums outline-none"
+                      className="w-full min-h-[44px] px-3 rounded-2xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs text-on-surface tabular-nums outline-none"
                     />
                   </label>
                 </div>
@@ -1190,7 +1187,7 @@ export function CoachCreateMealPlanView({
                         type="button"
                         onClick={() => openSlotSelector(slot)}
                         aria-label={`Add recipe to ${label}`}
-                        className="min-h-10 px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all"
+                        className="min-h-[44px] px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Add</span>
@@ -1262,7 +1259,7 @@ export function CoachCreateMealPlanView({
                                   type="button"
                                   onClick={() => openSlotSelector(slot, meal.id)}
                                   aria-label={`Change ${meal.title}`}
-                                  className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
+                                  className="w-11 h-11 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
                                 >
                                   <Pencil className="w-4 h-4" aria-hidden="true" />
                                 </button>
@@ -1270,7 +1267,7 @@ export function CoachCreateMealPlanView({
                                   type="button"
                                   onClick={() => handleRemoveMeal(meal.id)}
                                   aria-label={`Remove ${meal.title}`}
-                                  className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
+                                  className="w-11 h-11 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center transition-colors"
                                 >
                                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                                 </button>

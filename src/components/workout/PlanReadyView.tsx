@@ -87,11 +87,11 @@ export function PlanReadyView({
                       </p>
                     </div>
                     {isHighlighted ? (
-                      <span className="px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
+                      <span className="px-2 py-0.5 rounded-md bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
                         Today
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full bg-surface border border-outline-variant font-label text-[11px] font-semibold text-on-surface-variant shrink-0">
+                      <span className="px-2 py-0.5 rounded-md bg-surface border border-outline-variant font-label text-[11px] font-semibold text-on-surface-variant shrink-0">
                         Rest
                       </span>
                     )}
@@ -122,7 +122,7 @@ export function PlanReadyView({
                     </p>
                   </div>
                   {isHighlighted ? (
-                    <span className="px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
+                    <span className="px-2 py-0.5 rounded-md bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
                       Today
                     </span>
                   ) : (
@@ -149,7 +149,7 @@ export function PlanReadyView({
           <button
             type="button"
             onClick={onOpenMyPlan}
-            className="min-h-[40px] flex items-center justify-center text-center font-label text-xs font-normal text-on-surface-variant hover:text-on-surface transition-colors"
+            className="min-h-[44px] flex items-center justify-center text-center font-label text-xs font-normal text-on-surface-variant hover:text-on-surface transition-colors"
           >
             You can change anything later from My plan
           </button>

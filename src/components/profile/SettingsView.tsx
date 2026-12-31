@@ -21,7 +21,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
             type="button"
             onClick={onBack}
             aria-label="Back to Profile"
-            className="justify-self-start w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+            className="justify-self-start w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -30,7 +30,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
             Settings
           </h1>
 
-          <div className="justify-self-end w-10 h-10 shrink-0" aria-hidden="true" />
+          <div className="justify-self-end w-11 h-11 shrink-0" aria-hidden="true" />
         </header>
 
         {/* Main Content */}
@@ -64,7 +64,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                         showToast('Measurement system: Metric (kg, ml)');
                       }
                     }}
-                    className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold transition-all duration-100 ${
+                    className={`min-h-[44px] px-3.5 rounded-full font-label text-xs font-semibold transition-all duration-100 ${
                       userProfile.units !== 'imperial'
                         ? 'bg-primary text-on-primary shadow-xs'
                         : 'text-on-surface-variant hover:text-on-surface'
@@ -82,7 +82,7 @@ export function SettingsView({ onBack }: SettingsViewProps) {
                         showToast('Measurement system: Imperial (lb, oz)');
                       }
                     }}
-                    className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold transition-all duration-100 ${
+                    className={`min-h-[44px] px-3.5 rounded-full font-label text-xs font-semibold transition-all duration-100 ${
                       userProfile.units === 'imperial'
                         ? 'bg-primary text-on-primary shadow-xs'
                         : 'text-on-surface-variant hover:text-on-surface'

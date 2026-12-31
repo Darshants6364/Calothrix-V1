@@ -235,7 +235,14 @@ export function PhotosPage() {
     setConfirmRemoveId(null);
   };
 
-  useAndroidBackHandler(Boolean(selectedCheckInId), closeDetailModal);
+  useAndroidBackHandler(
+    Boolean(selectedCheckInId),
+    () => {
+      closeDetailModal();
+      return true;
+    },
+    0
+  );
 
   useEffect(() => {
     if (!selectedCheckInId) return;
@@ -421,7 +428,7 @@ export function PhotosPage() {
                   disabled={isUploading}
                   onClick={() => handleOpenPhotoPicker()}
                   aria-label="Add check-in photo"
-                  className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0 disabled:opacity-60"
+                  className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0 disabled:opacity-60"
                 >
                   <Camera className="w-[18px] h-[18px]" aria-hidden="true" />
                 </button>
@@ -429,7 +436,7 @@ export function PhotosPage() {
                   type="button"
                   onClick={() => handleShare()}
                   aria-label="Share photos summary"
-                  className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+                  className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
                 >
                   <Share className="w-[18px] h-[18px]" aria-hidden="true" />
                 </button>
@@ -466,13 +473,13 @@ export function PhotosPage() {
                     role="tab"
                     aria-selected={compareMode === 'slider'}
                     onClick={() => setCompareMode('slider')}
-                    className={`h-8 px-2.5 rounded-full font-label text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
+                    className={`min-h-[44px] px-3 rounded-full font-label text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
                       compareMode === 'slider'
                         ? 'bg-surface text-on-surface shadow-sm'
                         : 'text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
-                    <SlidersHorizontal className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>Slider</span>
                   </button>
                   <button
@@ -480,13 +487,13 @@ export function PhotosPage() {
                     role="tab"
                     aria-selected={compareMode === 'side-by-side'}
                     onClick={() => setCompareMode('side-by-side')}
-                    className={`h-8 px-2.5 rounded-full font-label text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
+                    className={`min-h-[44px] px-3 rounded-full font-label text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
                       compareMode === 'side-by-side'
                         ? 'bg-surface text-on-surface shadow-sm'
                         : 'text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
-                    <Columns2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <Columns2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>Side by side</span>
                   </button>
                 </div>
@@ -730,7 +737,7 @@ export function PhotosPage() {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setFilter(item.id)}
-                      className={`min-h-[34px] px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap transition-colors ${
+                      className={`min-h-[44px] px-3.5 rounded-full font-label text-xs font-semibold whitespace-nowrap transition-colors ${
                         active
                           ? 'bg-surface text-on-surface shadow-sm'
                           : 'text-on-surface-variant hover:text-on-surface'
@@ -937,7 +944,7 @@ export function PhotosPage() {
                 type="button"
                 onClick={closeDetailModal}
                 aria-label="Close"
-                className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
+                className="w-11 h-11 rounded-full border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -960,7 +967,7 @@ export function PhotosPage() {
                       setSelectedCheckInId(filteredEntries[selectedIndex - 1].id);
                     }}
                     aria-label="Previous check-in"
-                    className="w-10 h-10 rounded-full bg-black/55 text-white flex items-center justify-center absolute left-2.5 top-1/2 -translate-y-1/2 hover:bg-black/75 disabled:opacity-25 transition-opacity"
+                    className="w-11 h-11 rounded-full bg-black/55 text-white flex items-center justify-center absolute left-2.5 top-1/2 -translate-y-1/2 hover:bg-black/75 disabled:opacity-25 transition-opacity"
                   >
                     <ChevronLeft className="w-5 h-5" aria-hidden="true" />
                   </button>
@@ -972,7 +979,7 @@ export function PhotosPage() {
                       setSelectedCheckInId(filteredEntries[selectedIndex + 1].id);
                     }}
                     aria-label="Next check-in"
-                    className="w-10 h-10 rounded-full bg-black/55 text-white flex items-center justify-center absolute right-2.5 top-1/2 -translate-y-1/2 hover:bg-black/75 disabled:opacity-25 transition-opacity"
+                    className="w-11 h-11 rounded-full bg-black/55 text-white flex items-center justify-center absolute right-2.5 top-1/2 -translate-y-1/2 hover:bg-black/75 disabled:opacity-25 transition-opacity"
                   >
                     <ChevronRight className="w-5 h-5" aria-hidden="true" />
                   </button>

@@ -165,7 +165,7 @@ export function WeekStreakStrip({ className = '' }: WeekStreakStripProps) {
                 }}
                 aria-pressed={isSelected}
                 aria-label={`${d.label} (${d.dateISO})`}
-                className={`flex flex-col items-center gap-1.5 transition-transform duration-100 ${
+                className={`min-h-[44px] flex flex-col items-center justify-center gap-1.5 transition-transform duration-100 ${
                   isFuture ? 'cursor-default' : 'active:scale-95'
                 }`}
               >

@@ -211,24 +211,13 @@ const VALID_OAUTH_RETURN_STEPS = new Set<AuthFlowStep>([
   'onboarding-account',
 ]);
 
-const DEFAULT_MEASUREMENTS: BodyMeasurement[] = [
-  { id: 'm-waist', label: 'Waist', value: 86.0, unit: 'cm', delta: -2.5 },
-  { id: 'm-chest', label: 'Chest', value: 98.5, unit: 'cm', delta: 1.0 },
-  { id: 'm-arms', label: 'Arms', value: 33.0, unit: 'cm', delta: 0.5 },
-  { id: 'm-bodyfat', label: 'Body fat', value: 19.2, unit: '%', delta: -1.4 },
-];
-
-const STORAGE_KEY = 'calothrix_frontend_state_v1';
-const CLIENT_ACCOUNTS_KEY = 'calothrix_client_accounts_by_email_v1';
-const COACH_PROFILES_KEY = 'calothrix_coach_profiles_by_email_v1';
-
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAY_SHORT_1 = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const WEEKDAY_SHORT_3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-const SAMPLE_WORKOUT_MINS_BY_WEEKDAY = [38, 45, 0, 41, 34, 36, 32];
-const SAMPLE_WORKOUT_BURN_BY_WEEKDAY = [295, 360, 0, 340, 310, 305, 280];
-const SAMPLE_WATER_ML_BY_WEEKDAY = [2100, 2550, 1950, 2600, 2500, 2350, 1800];
+const STORAGE_KEY = 'calothrix_frontend_state_v1';
+const CLIENT_ACCOUNTS_KEY = 'calothrix_client_accounts_by_email_v1';
+const COACH_PROFILES_KEY = 'calothrix_coach_profiles_by_email_v1';
 
 const DEFAULT_USER_PROFILE: UserProfile = {
   name: '',
@@ -261,284 +250,17 @@ const DEFAULT_TRAINER_PROFILE: TrainerProfile = {
   program: '',
 };
 
-const DEFAULT_TRAINER_RECIPES: TrainerRecipe[] = [
-  {
-    id: 'tr-b-1',
-    slot: 'breakfast',
-    tag: 'Breakfast · High protein',
-    name: 'Greek Yogurt & Chia Crunch Bowl',
-    coachNote: '200g 0% Greek yogurt, berries, 10g chia seeds',
-    ingredientsSummary: '200g 0% Greek yogurt, mixed berries, 10g chia seeds & honey',
-    prepSteps: [
-      'Spoon chilled 0% Greek yogurt into a wide bowl.',
-      'Top with mixed berries and chia seeds.',
-    ],
-    imageUrl: RECIPE_IMAGES.yogurtBerry,
-    serving: '1 bowl',
-    kcal: 340,
-    protein: 32,
-    carbs: 29,
-    fat: 9,
-    fibre: 8,
-  },
-  {
-    id: 'tr-b-2',
-    slot: 'breakfast',
-    tag: 'Breakfast · Energy & protein',
-    name: 'Egg White & Oats Protein Bowl',
-    coachNote: '4 egg whites + 1 whole egg, 45g rolled oats, berries',
-    ingredientsSummary: '4 egg whites, 1 whole egg, 45g rolled oats, berries',
-    imageUrl: RECIPE_IMAGES.bananaOat,
-    serving: '1 bowl',
-    kcal: 390,
-    protein: 34,
-    carbs: 42,
-    fat: 9,
-    fibre: 7,
-  },
-  {
-    id: 'tr-b-3',
-    slot: 'breakfast',
-    tag: 'Breakfast · Savory protein',
-    name: 'Paneer Bhurji & Multigrain Toast',
-    coachNote: '130g low-fat paneer scramble, 2 multigrain toast, herbs',
-    ingredientsSummary: '130g low-fat paneer crumble, 2 multigrain toast, herbs',
-    imageUrl: RECIPE_IMAGES.avocadoEgg,
-    serving: '1 plate',
-    kcal: 430,
-    protein: 29,
-    carbs: 38,
-    fat: 16,
-    fibre: 6,
-  },
-  {
-    id: 'tr-1',
-    slot: 'lunch',
-    tag: 'Lunch · High protein',
-    name: 'Peri-Peri Chicken & Sweet Potato',
-    coachNote: '170g grilled chicken breast, 160g baked sweet potato, greens',
-    ingredientsSummary: '170g grilled peri-peri chicken, 160g baked sweet potato & greens',
-    imageUrl: RECIPE_IMAGES.chickenBowl,
-    serving: '1 meal',
-    kcal: 540,
-    protein: 48,
-    carbs: 56,
-    fat: 12,
-    fibre: 7,
-  },
-  {
-    id: 'tr-l-2',
-    slot: 'lunch',
-    tag: 'Lunch · Balanced bowl',
-    name: 'Mediterranean Chicken Quinoa Bowl',
-    coachNote: '160g grilled chicken, 140g cooked quinoa, cucumber, feta',
-    ingredientsSummary: '160g grilled chicken, 140g quinoa, cucumber & greens',
-    imageUrl: RECIPE_IMAGES.chickenBowl,
-    serving: '1 bowl',
-    kcal: 560,
-    protein: 46,
-    carbs: 54,
-    fat: 15,
-    fibre: 8,
-  },
-  {
-    id: 'tr-4',
-    slot: 'snack',
-    tag: 'Snack · Light & crisp',
-    name: 'Turkey & Avocado Rice Cakes',
-    coachNote: '110g sliced turkey, 2 rice cakes, 1/4 avocado',
-    ingredientsSummary: '110g smoked turkey, 2 rice cakes, 1/4 avocado',
-    imageUrl: RECIPE_IMAGES.avocadoEgg,
-    serving: '1 serving',
-    kcal: 265,
-    protein: 24,
-    carbs: 22,
-    fat: 8,
-    fibre: 4,
-  },
-  {
-    id: 'tr-s-2',
-    slot: 'snack',
-    tag: 'Snack · Fast protein',
-    name: 'Whey Isolate & Banana Shake',
-    coachNote: '1 scoop whey isolate, 1 medium banana, cold water',
-    ingredientsSummary: '1 scoop whey isolate, 1 medium banana, cold water',
-    imageUrl: RECIPE_IMAGES.bananaOat,
-    serving: '1 shake',
-    kcal: 235,
-    protein: 27,
-    carbs: 28,
-    fat: 2,
-    fibre: 3,
-  },
-  {
-    id: 'tr-2',
-    slot: 'dinner',
-    tag: 'Dinner · Omega-rich',
-    name: 'Miso Glazed Salmon & Greens',
-    coachNote: '160g roasted salmon, sautéed bok choy, steamed broccoli',
-    ingredientsSummary: '160g roasted Atlantic salmon, broccolini & steamed greens',
-    imageUrl: RECIPE_IMAGES.salmonGreens,
-    serving: '1 meal',
-    kcal: 490,
-    protein: 42,
-    carbs: 24,
-    fat: 22,
-    fibre: 6,
-  },
-];
-
-const DEFAULT_TRAINER_WORKOUT_NOTE =
-  'Focus on controlled 2-second eccentrics, 90s rest on compounds, and leaving 1–2 reps in reserve.';
-
-const DEFAULT_TRAINER_WORKOUT_PLAN: WorkoutPlan = {
-  id: 'wp-trainer-lean-cut',
+const EMPTY_TRAINER_WORKOUT_PLAN: WorkoutPlan = {
+  id: 'no-trainer-workout',
   level: 'Intermediate',
-  goal: 'Lose fat',
-  split: 'Push / Pull / Legs',
+  goal: 'Build muscle',
+  split: 'Full body',
   equipment: 'Full gym',
-  daysPerWeek: 5,
-  sessionMinutes: 45,
-  updatedAtISO: '2026-12-01T08:00:00.000Z',
-  days: [
-    {
-      dayIndex: 0,
-      dayShort: 'Sun',
-      dayName: 'Sunday',
-      isRest: true,
-      focus: 'Active recovery & walk',
-      durationMin: 0,
-      exercises: [],
-    },
-    {
-      dayIndex: 1,
-      dayShort: 'Mon',
-      dayName: 'Monday',
-      isRest: false,
-      focus: 'Push · Chest & Shoulders',
-      durationMin: 48,
-      exercises: [
-        { id: 'tw-1-1', name: 'Barbell bench press', muscleGroup: 'Chest', setsReps: '4 × 8', weightKg: 80 },
-        { id: 'tw-1-2', name: 'Incline barbell bench press', muscleGroup: 'Chest', setsReps: '3 × 8', weightKg: 65 },
-        { id: 'tw-1-3', name: 'Overhead press', muscleGroup: 'Shoulders', setsReps: '3 × 10', weightKg: 45 },
-        { id: 'tw-1-4', name: 'Cable lateral raise', muscleGroup: 'Shoulders', setsReps: '3 × 14', weightKg: 10 },
-        { id: 'tw-1-5', name: 'Triceps pushdown', muscleGroup: 'Triceps', setsReps: '3 × 12', weightKg: 25 },
-      ],
-    },
-    {
-      dayIndex: 2,
-      dayShort: 'Tue',
-      dayName: 'Tuesday',
-      isRest: false,
-      focus: 'Pull · Back & Biceps',
-      durationMin: 46,
-      exercises: [
-        { id: 'tw-2-1', name: 'Weighted pull-ups', muscleGroup: 'Back', setsReps: '4 × 8' },
-        { id: 'tw-2-2', name: 'Barbell bent-over row', muscleGroup: 'Back', setsReps: '4 × 8', weightKg: 70 },
-        { id: 'tw-2-3', name: 'Seated cable row', muscleGroup: 'Back', setsReps: '3 × 12', weightKg: 55 },
-        { id: 'tw-2-4', name: 'Face pulls', muscleGroup: 'Shoulders', setsReps: '3 × 15', weightKg: 20 },
-        { id: 'tw-2-5', name: 'Incline dumbbell curl', muscleGroup: 'Biceps', setsReps: '3 × 12', weightKg: 14 },
-      ],
-    },
-    {
-      dayIndex: 3,
-      dayShort: 'Wed',
-      dayName: 'Wednesday',
-      isRest: false,
-      focus: 'Legs & Core',
-      durationMin: 50,
-      exercises: [
-        { id: 'tw-3-1', name: 'Back squat', muscleGroup: 'Legs', setsReps: '4 × 8', weightKg: 100 },
-        { id: 'tw-3-2', name: 'Romanian deadlift', muscleGroup: 'Legs', setsReps: '3 × 10', weightKg: 90 },
-        { id: 'tw-3-3', name: 'Bulgarian split squat', muscleGroup: 'Legs', setsReps: '3 × 10', weightKg: 20 },
-        { id: 'tw-3-4', name: 'Standing calf raise', muscleGroup: 'Legs', setsReps: '4 × 15', weightKg: 60 },
-        { id: 'tw-3-5', name: 'Hanging leg raise', muscleGroup: 'Core', setsReps: '3 × 12' },
-      ],
-    },
-    {
-      dayIndex: 4,
-      dayShort: 'Thu',
-      dayName: 'Thursday',
-      isRest: false,
-      focus: 'Upper Body · Lean Hypertrophy',
-      durationMin: 45,
-      exercises: [
-        { id: 'tw-4-1', name: 'Incline barbell bench press', muscleGroup: 'Chest', setsReps: '4 × 8', weightKg: 65 },
-        { id: 'tw-4-2', name: 'Lat pulldown', muscleGroup: 'Back', setsReps: '3 × 10', weightKg: 60 },
-        { id: 'tw-4-3', name: 'Seated dumbbell shoulder press', muscleGroup: 'Shoulders', setsReps: '3 × 10', weightKg: 22 },
-        { id: 'tw-4-4', name: 'High cable fly', muscleGroup: 'Chest', setsReps: '3 × 12', weightKg: 15 },
-        { id: 'tw-4-5', name: 'Hammer curl', muscleGroup: 'Biceps', setsReps: '3 × 12', weightKg: 16 },
-      ],
-    },
-    {
-      dayIndex: 5,
-      dayShort: 'Fri',
-      dayName: 'Friday',
-      isRest: false,
-      focus: 'Lower Body & Conditioning',
-      durationMin: 44,
-      exercises: [
-        { id: 'tw-5-1', name: 'Deadlift', muscleGroup: 'Legs', setsReps: '3 × 5', weightKg: 130 },
-        { id: 'tw-5-2', name: 'Leg press', muscleGroup: 'Legs', setsReps: '3 × 12', weightKg: 160 },
-        { id: 'tw-5-3', name: 'Seated leg curl', muscleGroup: 'Legs', setsReps: '3 × 12', weightKg: 45 },
-        { id: 'tw-5-4', name: 'Hip thrust', muscleGroup: 'Glutes', setsReps: '3 × 10', weightKg: 100 },
-        { id: 'tw-5-5', name: 'Cable crunch', muscleGroup: 'Core', setsReps: '3 × 15', weightKg: 35 },
-      ],
-    },
-    {
-      dayIndex: 6,
-      dayShort: 'Sat',
-      dayName: 'Saturday',
-      isRest: true,
-      focus: 'Rest & Steps Target',
-      durationMin: 0,
-      exercises: [],
-    },
-  ],
+  daysPerWeek: 0,
+  sessionMinutes: 0,
+  updatedAtISO: '',
+  days: [],
 };
-
-const DEFAULT_FAVORITE_FOODS: FavoriteFood[] = [
-  {
-    id: 'fav-1',
-    name: 'Avocado Toast & Eggs',
-    serving: '1 serving · 240 g',
-    kcal: 420,
-    protein: 18,
-    carbs: 34,
-    fat: 24,
-    fibre: 6,
-  },
-  {
-    id: 'fav-2',
-    name: 'Seared Salmon & Quinoa',
-    serving: '1 bowl · 320 g',
-    kcal: 510,
-    protein: 40,
-    carbs: 36,
-    fat: 22,
-    fibre: 5,
-  },
-  {
-    id: 'fav-3',
-    name: 'Greek Yogurt & Berries',
-    serving: '1 bowl · 220 g',
-    kcal: 290,
-    protein: 24,
-    carbs: 32,
-    fat: 6,
-    fibre: 4,
-  },
-  {
-    id: 'fav-4',
-    name: 'Grilled Chicken Rice Bowl',
-    serving: '1 bowl · 350 g',
-    kcal: 480,
-    protein: 46,
-    carbs: 52,
-    fat: 8,
-    fibre: 5,
-  },
-];
 
 export const WEEK_OFFSETS = [-4, -3, -2, -1, 0, 1] as const;
 
@@ -645,7 +367,13 @@ export function formatRelativeDayLabel(dayNum: number, dateISO?: string): string
   return `${MONTHS_SHORT[today.getMonth()]} ${dayNum}`;
 }
 
-export function buildWeekDays(weekSunday: Date, today: Date): DaySummary[] {
+export function buildWeekDays(
+  weekSunday: Date,
+  today: Date,
+  workoutMinutesByDate: Record<string, number> = {},
+  caloriesBurnedByDate: Record<string, number> = {},
+  kcalTarget = 0
+): DaySummary[] {
   const todayISO = toISODate(today);
   return Array.from({ length: 7 }, (_, weekdayIdx) => {
     const date = addDays(weekSunday, weekdayIdx);
@@ -659,9 +387,9 @@ export function buildWeekDays(weekSunday: Date, today: Date): DaySummary[] {
       year: date.getFullYear(),
       weekdayShort: WEEKDAY_SHORT_1[weekdayIdx],
       label: formatRelativeDateLabel(iso, today),
-      workoutMinutes: isFuture ? 0 : SAMPLE_WORKOUT_MINS_BY_WEEKDAY[weekdayIdx] ?? 0,
-      caloriesBurned: isFuture ? 0 : SAMPLE_WORKOUT_BURN_BY_WEEKDAY[weekdayIdx] ?? 0,
-      kcalTarget: 2200,
+      workoutMinutes: isFuture ? 0 : workoutMinutesByDate[iso] ?? 0,
+      caloriesBurned: isFuture ? 0 : caloriesBurnedByDate[iso] ?? 0,
+      kcalTarget,
     };
   });
 }
@@ -680,257 +408,10 @@ function formatWeightDateLabel(d: Date): string {
   return `${WEEKDAYS_LONG[d.getDay()]} ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-function buildSeedWeightEntries(today: Date): WeightEntry[] {
-  const weights = [68.5, 68.8, 69.4, 70.1, 70.9, 72.0];
-  const photos = [true, false, true, false, true, false];
-  return weights.map((weight, idx) => {
-    const d = addDays(today, -idx * 7);
-    return {
-      id: `w-${idx + 1}`,
-      dateISO: toISODate(d),
-      dateLabel: formatWeightDateLabel(d),
-      shortDate: `${d.getDate()}/${d.getMonth() + 1}`,
-      weight,
-      hasPhoto: photos[idx],
-    };
-  });
-}
-
-function buildSeedMealsForToday(dateISO: string): MealEntry[] {
-  return [
-    {
-      id: `m-${dateISO}-breakfast`,
-      slot: 'breakfast',
-      title: 'Breakfast',
-      itemsSummary: 'Greek yogurt, berries, whey',
-      kcal: 460,
-      protein: 42,
-      carbs: 48,
-      fat: 10,
-      fibre: 7,
-    },
-    {
-      id: `m-${dateISO}-lunch`,
-      slot: 'lunch',
-      title: 'Lunch',
-      itemsSummary: 'Grilled chicken quinoa bowl',
-      kcal: 680,
-      protein: 58,
-      carbs: 68,
-      fat: 16,
-      fibre: 11,
-    },
-    {
-      id: `m-${dateISO}-snack`,
-      slot: 'snack',
-      title: 'Snack',
-      itemsSummary: 'Almonds & iced protein latte',
-      kcal: 340,
-      protein: 24,
-      carbs: 32,
-      fat: 18,
-      fibre: 4,
-    },
-  ];
-}
-
-function buildSeedMealPatternForWeekday(dateISO: string, weekdayIdx: number): MealEntry[] {
-  // Sun(0), Mon(1), Tue(2), Thu(4): goal hit (~2020-2140 kcal -> solid check)
-  // Wed(3): over target (~2480 kcal -> coral ring)
-  // Fri(5): partial (~1540 kcal -> dark progress ring)
-  // Sat(6): partial (~1890 kcal -> dark progress ring, also Yesterday when Today is Sun)
-  if (weekdayIdx === 3) {
-    return [
-      {
-        id: `m-${dateISO}-1`,
-        slot: 'breakfast',
-        title: 'Breakfast',
-        itemsSummary: '3 eggs, avocado toast & latte',
-        kcal: 640,
-        protein: 34,
-        carbs: 54,
-        fat: 30,
-        fibre: 8,
-      },
-      {
-        id: `m-${dateISO}-2`,
-        slot: 'lunch',
-        title: 'Lunch',
-        itemsSummary: 'Butter chicken rice bowl',
-        kcal: 920,
-        protein: 52,
-        carbs: 98,
-        fat: 34,
-        fibre: 7,
-      },
-      {
-        id: `m-${dateISO}-3`,
-        slot: 'dinner',
-        title: 'Dinner',
-        itemsSummary: 'Loaded pasta & garlic bread',
-        kcal: 920,
-        protein: 38,
-        carbs: 104,
-        fat: 36,
-        fibre: 6,
-      },
-    ];
-  }
-  if (weekdayIdx === 5) {
-    return [
-      {
-        id: `m-${dateISO}-1`,
-        slot: 'breakfast',
-        title: 'Breakfast',
-        itemsSummary: 'Oatmeal, banana & whey',
-        kcal: 490,
-        protein: 38,
-        carbs: 62,
-        fat: 9,
-        fibre: 8,
-      },
-      {
-        id: `m-${dateISO}-2`,
-        slot: 'lunch',
-        title: 'Lunch',
-        itemsSummary: 'Salmon & jasmine rice',
-        kcal: 670,
-        protein: 46,
-        carbs: 72,
-        fat: 20,
-        fibre: 6,
-      },
-      {
-        id: `m-${dateISO}-3`,
-        slot: 'snack',
-        title: 'Snack',
-        itemsSummary: 'Greek yogurt & honey',
-        kcal: 380,
-        protein: 24,
-        carbs: 42,
-        fat: 12,
-        fibre: 2,
-      },
-    ];
-  }
-  if (weekdayIdx === 6) {
-    return [
-      {
-        id: `m-${dateISO}-1`,
-        slot: 'breakfast',
-        title: 'Breakfast',
-        itemsSummary: 'Oatmeal, banana & whey',
-        kcal: 490,
-        protein: 38,
-        carbs: 62,
-        fat: 9,
-        fibre: 8,
-      },
-      {
-        id: `m-${dateISO}-2`,
-        slot: 'lunch',
-        title: 'Lunch',
-        itemsSummary: 'Salmon & jasmine rice',
-        kcal: 670,
-        protein: 46,
-        carbs: 72,
-        fat: 20,
-        fibre: 6,
-      },
-      {
-        id: `m-${dateISO}-3`,
-        slot: 'dinner',
-        title: 'Dinner',
-        itemsSummary: 'Chicken stir-fry & veggies',
-        kcal: 730,
-        protein: 56,
-        carbs: 64,
-        fat: 22,
-        fibre: 11,
-      },
-    ];
-  }
-  // Sun, Mon, Tue, Thu -> goal-hitting ~2040-2120 kcal
-  const mains = [
-    ['Paneer bhurji & roti', 620, 40, 56, 22, 8],
-    ['Steak, sweet potato & greens', 780, 58, 66, 26, 9],
-    ['Seared salmon & roasted potatoes', 720, 52, 64, 24, 9],
-  ] as const;
-  return [
-    {
-      id: `m-${dateISO}-1`,
-      slot: 'breakfast',
-      title: 'Breakfast',
-      itemsSummary: 'Scrambled eggs & sourdough',
-      kcal: 540,
-      protein: 38,
-      carbs: 48,
-      fat: 20,
-      fibre: 6,
-    },
-    {
-      id: `m-${dateISO}-2`,
-      slot: 'lunch',
-      title: 'Lunch',
-      itemsSummary: 'Turkey avocado wrap & whey',
-      kcal: mains[weekdayIdx % 3][1] + 180,
-      protein: mains[weekdayIdx % 3][2] + 14,
-      carbs: mains[weekdayIdx % 3][3],
-      fat: mains[weekdayIdx % 3][4],
-      fibre: mains[weekdayIdx % 3][5],
-    },
-    {
-      id: `m-${dateISO}-3`,
-      slot: 'dinner',
-      title: 'Dinner',
-      itemsSummary: mains[(weekdayIdx + 1) % 3][0],
-      kcal: mains[(weekdayIdx + 1) % 3][1],
-      protein: mains[(weekdayIdx + 1) % 3][2],
-      carbs: mains[(weekdayIdx + 1) % 3][3],
-      fat: mains[(weekdayIdx + 1) % 3][4],
-      fibre: mains[(weekdayIdx + 1) % 3][5],
-    },
-  ];
-}
-
-function buildSeedHistoryMaps(today: Date): {
-  mealsByDate: Record<string, MealEntry[]>;
-  workoutMinutesByDate: Record<string, number>;
-  caloriesBurnedByDate: Record<string, number>;
-} {
-  const todayISO = toISODate(today);
-  const currentSunday = getSundayOfWeek(today);
-  const mealsByDate: Record<string, MealEntry[]> = {};
-  const workoutMinutesByDate: Record<string, number> = {};
-  const caloriesBurnedByDate: Record<string, number> = {};
-
-  // Populate past 2 weeks (Sun-Sat) + up to Today in current week
-  for (let weekOffset = -2; weekOffset <= 0; weekOffset += 1) {
-    const weekSun = addDays(currentSunday, weekOffset * 7);
-    for (let wd = 0; wd < 7; wd += 1) {
-      const d = addDays(weekSun, wd);
-      const iso = toISODate(d);
-      if (iso > todayISO) continue;
-
-      workoutMinutesByDate[iso] = SAMPLE_WORKOUT_MINS_BY_WEEKDAY[wd] ?? 0;
-      caloriesBurnedByDate[iso] = SAMPLE_WORKOUT_BURN_BY_WEEKDAY[wd] ?? 0;
-
-      if (iso === todayISO) {
-        mealsByDate[iso] = buildSeedMealsForToday(iso);
-      } else if (weekOffset >= -1) {
-        mealsByDate[iso] = buildSeedMealPatternForWeekday(iso, wd);
-      }
-    }
-  }
-
-  return { mealsByDate, workoutMinutesByDate, caloriesBurnedByDate };
-}
-
 function buildWaterDaysForWeek(
   weekSunday: Date,
   today: Date,
-  existingWater: WaterDay[],
-  isInitial: boolean
+  existingWater: WaterDay[]
 ): WaterDay[] {
   const todayISO = toISODate(today);
   return Array.from({ length: 7 }, (_, wd) => {
@@ -938,119 +419,25 @@ function buildWaterDaysForWeek(
     const iso = toISODate(d);
     const dayNum = d.getDate();
     const prev = existingWater.find((w) => w.dateISO === iso);
-    const isFuture = iso > todayISO;
-    const defaultMl = isFuture ? 0 : isInitial ? SAMPLE_WATER_ML_BY_WEEKDAY[wd] ?? 1800 : 0;
     return {
       dayNum,
       dateISO: iso,
       short: WEEKDAY_SHORT_3[wd],
       label: formatRelativeDateLabel(iso, today),
       dateSub: `${MONTHS_SHORT[d.getMonth()]} ${dayNum}`,
-      ml: prev ? prev.ml : defaultMl,
-      lastAddedMl: prev ? prev.lastAddedMl : iso === todayISO && isInitial ? 250 : 0,
+      ml: prev ? prev.ml : 0,
+      lastAddedMl: prev ? prev.lastAddedMl : 0,
       isToday: iso === todayISO,
     };
   });
 }
 
-function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreState {
-  const todayISO = toISODate(today);
-  const currentSunday = getSundayOfWeek(today);
-  const { mealsByDate, workoutMinutesByDate, caloriesBurnedByDate } = buildSeedHistoryMaps(today);
-
-  const waterDays = [
-    ...buildWaterDaysForWeek(addDays(currentSunday, -7), today, [], true),
-    ...buildWaterDaysForWeek(currentSunday, today, [], true),
-  ];
-
-  const mealsByDay: Record<number, MealEntry[]> = {};
-  const workoutMinutesByDay: Record<number, number> = {};
-  const caloriesBurnedByDay: Record<number, number> = {};
-  for (const [iso, meals] of Object.entries(mealsByDate)) {
-    mealsByDay[parseISODate(iso).getDate()] = meals;
-  }
-  for (const [iso, mins] of Object.entries(workoutMinutesByDate)) {
-    workoutMinutesByDay[parseISODate(iso).getDate()] = mins;
-  }
-  for (const [iso, cals] of Object.entries(caloriesBurnedByDate)) {
-    caloriesBurnedByDay[parseISODate(iso).getDate()] = cals;
-  }
-
-  return {
-    lastTodayISO: todayISO,
-    selectedDateISO: todayISO,
-    selectedDay: today.getDate(),
-    goals: {
-      kcal: 2200,
-      protein: 160,
-      carbs: 220,
-      fat: 70,
-      fibre: 38,
-      calorieGoalType: 'Fat loss',
-      activityBonus: 'Include workout burn',
-      workoutMinutes: 45,
-      workoutBurnKcal: 400,
-      weeklyWorkoutDays: 5,
-      preferredSplit: 'Push / Pull / Legs',
-      trainingDays: [false, true, true, true, true, true, false],
-      weightStartKg: 72.0,
-      weightGoalKg: 65.0,
-      weightGoalType: 'Lose weight',
-      weeklyPace: '0.5 kg / week',
-      waterGoalMl: 2500,
-      cupSizeMl: 250,
-      hydrationUnit: 'Milliliters (ml)',
-      workoutDayBoostMl: 500,
-      dailyStepsGoal: 8000,
-      dailyDistanceGoalKm: 5,
-      weeklyOutdoorDays: 4,
-    },
-    mealsByDate,
-    mealsByDay,
-    savedMeals: [],
-    savedRecipes: [],
-    customFoods: [],
-    trainerConnected: true,
-    trainerProfile: DEFAULT_TRAINER_PROFILE,
-    trainerRecipes: DEFAULT_TRAINER_RECIPES,
-    trainerWorkoutPlan: DEFAULT_TRAINER_WORKOUT_PLAN,
-    trainerWorkoutNote: DEFAULT_TRAINER_WORKOUT_NOTE,
-    favoriteFoods: DEFAULT_FAVORITE_FOODS,
-    waterDays,
-    weightEntries: buildSeedWeightEntries(today),
-    measurements: DEFAULT_MEASUREMENTS,
-    trackedExercises: [
-      { id: 'ex-1', name: 'Barbell bench press', bestText: 'Best: 82.5 kg × 8 reps · +2.5 kg', rmText: '104 kg 1RM', isTopPr: true },
-      { id: 'ex-2', name: 'Barbell back squat', bestText: 'Best: 110 kg × 6 reps · +5 kg', rmText: '128 kg 1RM' },
-      { id: 'ex-3', name: 'Deadlift', bestText: 'Best: 140 kg × 5 reps · +5 kg', rmText: '158 kg 1RM' },
-    ],
-    todayExercises: [
-      { id: 'log-1', name: 'Barbell bench press', muscleGroup: 'Chest', setsReps: '4 sets × 8 · 82.5 kg', volumeText: 'PR', isPr: true },
-      { id: 'log-2', name: 'Incline dumbbell press', muscleGroup: 'Chest', setsReps: '3 sets × 10 · 30 kg', volumeText: '900 kg' },
-      { id: 'log-3', name: 'Overhead shoulder press', muscleGroup: 'Shoulders', setsReps: '3 sets × 10 · 45 kg', volumeText: '1,350 kg' },
-      { id: 'log-4', name: 'Cable lateral raise', muscleGroup: 'Shoulders', setsReps: '3 sets × 15 · 10 kg', volumeText: '450 kg' },
-      { id: 'log-5', name: 'Tricep rope pushdown', muscleGroup: 'Triceps', setsReps: '3 sets × 12 · 25 kg', volumeText: '900 kg' },
-    ],
-    workoutMinutesByDate,
-    caloriesBurnedByDate,
-    workoutMinutesByDay,
-    caloriesBurnedByDay,
-    completedWorkoutDays: 6,
-    streakDays: 7,
-    outdoorSessions: [],
-    userProfile: DEFAULT_USER_PROFILE,
-    authCompleted: false,
-  };
-}
-
-const EMPTY_TRAINER_WORKOUT_PLAN: WorkoutPlan = { ...DEFAULT_TRAINER_WORKOUT_PLAN, id: 'no-trainer-workout', daysPerWeek: 0, sessionMinutes: 0, days: [] };
-
 function buildFreshClientState(today: Date = getLocalTodayDate()): CalothrixStoreState {
   const todayISO = toISODate(today);
   const currentSunday = getSundayOfWeek(today);
   const waterDays = [
-    ...buildWaterDaysForWeek(addDays(currentSunday, -7), today, [], false),
-    ...buildWaterDaysForWeek(currentSunday, today, [], false),
+    ...buildWaterDaysForWeek(addDays(currentSunday, -7), today, []),
+    ...buildWaterDaysForWeek(currentSunday, today, []),
   ];
 
   return {
@@ -1139,20 +526,15 @@ function rollStoreToToday(
   parsed: Partial<CalothrixStoreState>,
   today: Date
 ): CalothrixStoreState {
-  const isFresh = Boolean(parsed.isFreshClientAccount);
-  const seed = isFresh ? buildFreshClientState(today) : buildInitialState(today);
+  const seed = buildFreshClientState(today);
   const todayISO = toISODate(today);
   const isSameCalendarDay = parsed.lastTodayISO === todayISO;
-  const hasISOMigration = !!parsed.mealsByDate || isFresh;
 
-  // Migrate mealsByDate from seed + existing mealsByDate or legacy mealsByDay
   const mealsByDate: Record<string, MealEntry[]> = {
-    ...(isFresh ? {} : seed.mealsByDate ?? {}),
     ...(parsed.mealsByDate ?? {}),
   };
 
-  if (!hasISOMigration && parsed.mealsByDay) {
-    // Map legacy dayNums (6..13) into their real dates in current/prev week
+  if (!parsed.mealsByDate && parsed.mealsByDay) {
     for (let offset = -14; offset <= 0; offset += 1) {
       const d = addDays(today, offset);
       const iso = toISODate(d);
@@ -1164,22 +546,18 @@ function rollStoreToToday(
   }
 
   const workoutMinutesByDate: Record<string, number> = {
-    ...(isFresh ? {} : seed.workoutMinutesByDate ?? {}),
     ...(parsed.workoutMinutesByDate ?? {}),
   };
   const caloriesBurnedByDate: Record<string, number> = {
-    ...(isFresh ? {} : seed.caloriesBurnedByDate ?? {}),
     ...(parsed.caloriesBurnedByDate ?? {}),
   };
 
-  // Preserve waterDays across last week + current week + any extra ISO entries
   const prevWaterList = parsed.waterDays ?? [];
   const currentSunday = getSundayOfWeek(today);
   const baseWaterDays = [
-    ...buildWaterDaysForWeek(addDays(currentSunday, -7), today, prevWaterList, !isFresh && !hasISOMigration),
-    ...buildWaterDaysForWeek(currentSunday, today, prevWaterList, !isFresh && !hasISOMigration),
+    ...buildWaterDaysForWeek(addDays(currentSunday, -7), today, prevWaterList),
+    ...buildWaterDaysForWeek(currentSunday, today, prevWaterList),
   ];
-  // Merge any extra water days outside the 2-week range if user logged them
   const seenWaterISO = new Set(baseWaterDays.map((w) => w.dateISO));
   const extraWaterDays = prevWaterList
     .filter((w) => w.dateISO && !seenWaterISO.has(w.dateISO))
@@ -1189,17 +567,7 @@ function rollStoreToToday(
       isToday: w.dateISO === todayISO,
     }));
 
-  // Update legacy default weight entry dates if user hasn't logged custom weights
-  let weightEntries = parsed.weightEntries ?? seed.weightEntries;
-  if (
-    !isFresh &&
-    !hasISOMigration &&
-    weightEntries.length === 6 &&
-    weightEntries[0]?.id === 'w-1' &&
-    weightEntries[0]?.dateISO === '2026-12-12'
-  ) {
-    weightEntries = seed.weightEntries;
-  }
+  const weightEntries = parsed.weightEntries ?? [];
 
   const resolvedSelectedDateISO =
     isSameCalendarDay && parsed.selectedDateISO && parsed.selectedDateISO <= todayISO
@@ -1218,14 +586,14 @@ function rollStoreToToday(
     weightEntries,
     workoutMinutesByDate,
     caloriesBurnedByDate,
-    outdoorSessions: parsed.outdoorSessions ?? seed.outdoorSessions ?? [],
-    todayExercises: isSameCalendarDay ? parsed.todayExercises ?? seed.todayExercises : [],
-    trainerConnected: parsed.trainerConnected ?? seed.trainerConnected,
+    outdoorSessions: parsed.outdoorSessions ?? [],
+    todayExercises: isSameCalendarDay ? parsed.todayExercises ?? [] : [],
+    trainerConnected: parsed.trainerConnected ?? false,
     trainerProfile: parsed.trainerProfile ?? seed.trainerProfile,
-    trainerRecipes: parsed.trainerRecipes ?? seed.trainerRecipes,
+    trainerRecipes: parsed.trainerRecipes ?? [],
     trainerWorkoutPlan: parsed.trainerWorkoutPlan ?? seed.trainerWorkoutPlan,
     trainerWorkoutNote: parsed.trainerWorkoutNote ?? seed.trainerWorkoutNote,
-    favoriteFoods: parsed.favoriteFoods ?? seed.favoriteFoods,
+    favoriteFoods: parsed.favoriteFoods ?? [],
     userProfile: (() => {
       const merged = { ...DEFAULT_USER_PROFILE, ...(parsed.userProfile || {}) };
       if (merged.avatarUrl && merged.avatarUrl.includes('lh3.googleusercontent.com/aida/')) {
@@ -1237,7 +605,7 @@ function rollStoreToToday(
     authCompleted: parsed.authCompleted ?? false,
     accountRole: parsed.accountRole ?? 'client',
     coachInfo: parsed.coachInfo,
-    isFreshClientAccount: isFresh,
+    isFreshClientAccount: true,
     isNewCoachWorkspace: parsed.isNewCoachWorkspace,
   };
 }
@@ -1459,7 +827,7 @@ interface CalothrixContextValue {
   // Global overlays & feedback
   plusSheetOpen: boolean;
   setPlusSheetOpen: (open: boolean) => void;
-  registerBackHandler: (handler: () => boolean) => () => void;
+  registerBackHandler: (handler: () => boolean, priority?: number) => () => void;
   mealModalTitle: string;
   mealModalSlot: MealSlot | null;
   mealModalMode: QuickActionMode;
@@ -1668,25 +1036,37 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   // All 6 Sunday-to-Saturday weeks (4 past weeks, current week, next week)
   const weekPages = useMemo(() => {
     const currentSunday = getSundayOfWeek(todayDate);
+    const minsMap = store.workoutMinutesByDate ?? {};
+    const burnMap = store.caloriesBurnedByDate ?? {};
     return WEEK_OFFSETS.map((offset) =>
-      buildWeekDays(addDays(currentSunday, offset * 7), todayDate)
+      buildWeekDays(addDays(currentSunday, offset * 7), todayDate, minsMap, burnMap, store.goals.kcal)
     );
-  }, [todayDate]);
+  }, [todayDate, store.workoutMinutesByDate, store.caloriesBurnedByDate, store.goals.kcal]);
 
   // Active Sunday-to-Saturday week containing selectedDateISO
   const activeWeekDays = useMemo(() => {
     const selSun = getSundayOfWeek(parseISODate(selectedDateISO));
-    return buildWeekDays(selSun, todayDate);
-  }, [selectedDateISO, todayDate]);
+    return buildWeekDays(
+      selSun,
+      todayDate,
+      store.workoutMinutesByDate ?? {},
+      store.caloriesBurnedByDate ?? {},
+      store.goals.kcal
+    );
+  }, [selectedDateISO, todayDate, store.workoutMinutesByDate, store.caloriesBurnedByDate, store.goals.kcal]);
 
   // Extended day list for DailyDiaryPage so swiping left from Sunday crosses cleanly into last week's Saturday
   const diaryDays = useMemo(() => {
     const currentSunday = getSundayOfWeek(todayDate);
     const startOffset = -2;
     const endOffset = 0;
+    const minsMap = store.workoutMinutesByDate ?? {};
+    const burnMap = store.caloriesBurnedByDate ?? {};
     const result: DaySummary[] = [];
     for (let w = startOffset; w <= endOffset; w += 1) {
-      result.push(...buildWeekDays(addDays(currentSunday, w * 7), todayDate));
+      result.push(
+        ...buildWeekDays(addDays(currentSunday, w * 7), todayDate, minsMap, burnMap, store.goals.kcal)
+      );
     }
     // Include days only up to Today (unless selectedDateISO is in the future)
     const maxISO = selectedDateISO > todayISO ? selectedDateISO : todayISO;
@@ -1696,7 +1076,15 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       return [...activeWeekDays, ...filtered];
     }
     return filtered;
-  }, [todayDate, todayISO, selectedDateISO, activeWeekDays]);
+  }, [
+    todayDate,
+    todayISO,
+    selectedDateISO,
+    activeWeekDays,
+    store.workoutMinutesByDate,
+    store.caloriesBurnedByDate,
+    store.goals.kcal,
+  ]);
 
   useEffect(() => {
     if (
@@ -2828,8 +2216,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     return buildWaterDaysForWeek(
       getSundayOfWeek(parseISODate(selectedDateISO)),
       todayDate,
-      store.waterDays,
-      false
+      store.waterDays
     );
   }, [selectedDateISO, todayDate, store.waterDays]);
 
@@ -4438,14 +3825,13 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     stripOAuthParamsFromUrl();
   };
 
-  const backHandlersRef = useRef<Array<() => boolean>>([]);
-  const registerBackHandler = useCallback((handler: () => boolean) => {
-    backHandlersRef.current.push(handler);
+  const backHandlersRef = useRef<Array<{ id: number; priority: number; handler: () => boolean }>>([]);
+  const backHandlerSeqRef = useRef(0);
+  const registerBackHandler = useCallback((handler: () => boolean, priority = 0) => {
+    const id = (backHandlerSeqRef.current += 1);
+    backHandlersRef.current.push({ id, priority, handler });
     return () => {
-      const idx = backHandlersRef.current.lastIndexOf(handler);
-      if (idx !== -1) {
-        backHandlersRef.current.splice(idx, 1);
-      }
+      backHandlersRef.current = backHandlersRef.current.filter((entry) => entry.id !== id);
     };
   }, []);
 
@@ -4501,8 +3887,11 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       setPlusSheetOpen(false);
       return true;
     }
-    for (let i = backHandlersRef.current.length - 1; i >= 0; i -= 1) {
-      if (backHandlersRef.current[i]()) {
+    const orderedHandlers = [...backHandlersRef.current].sort(
+      (a, b) => b.priority - a.priority || b.id - a.id
+    );
+    for (const entry of orderedHandlers) {
+      if (entry.handler()) {
         return true;
       }
     }
@@ -4966,13 +4355,17 @@ export function useCalothrix() {
   return ctx;
 }
 
-export function useAndroidBackHandler(enabled: boolean, onBack: () => boolean | void) {
+export function useAndroidBackHandler(
+  enabled: boolean,
+  onBack: () => boolean | void,
+  priority = 0
+) {
   const { registerBackHandler } = useCalothrix();
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
 
   useEffect(() => {
     if (!enabled) return;
-    return registerBackHandler(() => onBackRef.current() !== false);
-  }, [enabled, registerBackHandler]);
+    return registerBackHandler(() => onBackRef.current() !== false, priority);
+  }, [enabled, priority, registerBackHandler]);
 }

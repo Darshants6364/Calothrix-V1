@@ -64,13 +64,18 @@ export function CreateMealView({
   const nameInputRef = useRef<HTMLInputElement>(null);
   const slotMenuRef = useRef<HTMLDivElement>(null);
 
-  useAndroidBackHandler(true, () => {
-    if (slotMenuOpen) {
-      setSlotMenuOpen(false);
-    } else {
-      onBack();
-    }
-  });
+  useAndroidBackHandler(
+    true,
+    () => {
+      if (slotMenuOpen) {
+        setSlotMenuOpen(false);
+      } else {
+        onBack();
+      }
+      return true;
+    },
+    slotMenuOpen ? 10 : 0
+  );
 
   useEffect(() => {
     if (!slotMenuOpen) return;
@@ -192,6 +197,7 @@ export function CreateMealView({
             <img
               src={photoDataUrl}
               alt="Meal preview"
+              onError={() => onDraftChange((prev) => ({ ...prev, photoDataUrl: undefined }))}
               className="absolute inset-0 w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-black/45 to-black/75" />
@@ -220,7 +226,7 @@ export function CreateMealView({
             type="button"
             onClick={onBack}
             aria-label="Back to My meals"
-            className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-sm flex items-center justify-center text-white active:scale-95 transition-all shrink-0"
+            className="w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-sm flex items-center justify-center text-white active:scale-95 transition-all shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -232,7 +238,7 @@ export function CreateMealView({
           <button
             type="button"
             onClick={handleSave}
-            className={`min-h-[40px] px-3 rounded-full font-label text-sm font-semibold transition-colors ${
+            className={`min-h-[44px] px-3 rounded-full font-label text-sm font-semibold transition-colors ${
               canSave ? 'text-white hover:bg-white/15' : 'text-white/65 hover:text-white'
             }`}
           >
@@ -264,7 +270,7 @@ export function CreateMealView({
             <button
               type="button"
               onClick={() => onDraftChange((prev) => ({ ...prev, photoDataUrl: undefined }))}
-              className="font-label text-[11px] text-white/80 hover:text-white underline"
+              className="min-h-[44px] px-3 inline-flex items-center font-label text-xs text-white/85 hover:text-white underline"
             >
               Remove photo
             </button>
@@ -317,7 +323,7 @@ export function CreateMealView({
           <button
             type="button"
             onClick={() => setSlotMenuOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1 font-label text-sm font-semibold text-primary hover:opacity-80 min-h-[40px] px-2 -mr-2 rounded-lg"
+            className="inline-flex items-center gap-1 font-label text-sm font-semibold text-primary hover:opacity-80 min-h-[44px] px-2 -mr-2 rounded-lg"
           >
             <span>{activeSlotLabel}</span>
             <ChevronDown
@@ -344,7 +350,7 @@ export function CreateMealView({
                       onDraftChange((prev) => ({ ...prev, slot: opt.slot }));
                       setSlotMenuOpen(false);
                     }}
-                    className={`rounded-xl px-3 py-2 flex items-center justify-between text-left ${
+                    className={`min-h-[44px] rounded-xl px-3 py-2 flex items-center justify-between text-left ${
                       isSelected ? 'bg-surface-container-low' : 'hover:bg-surface-container-low'
                     }`}
                   >
@@ -430,7 +436,7 @@ export function CreateMealView({
                         }))
                       }
                       aria-label={`Remove ${item.name}`}
-                      className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface-container-low"
+                      className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-brand-coral hover:bg-surface-container-low"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -460,7 +466,7 @@ export function CreateMealView({
               onClick={() =>
                 onDraftChange((prev) => ({ ...prev, directionsOpen: !prev.directionsOpen }))
               }
-              className="min-h-[40px] px-2 -mr-2 font-label text-sm font-semibold text-primary hover:underline"
+              className="min-h-[44px] px-2 -mr-2 font-label text-sm font-semibold text-primary hover:underline"
             >
               {directionsOpen ? 'Done' : directions.trim() ? 'Edit' : 'Add'}
             </button>

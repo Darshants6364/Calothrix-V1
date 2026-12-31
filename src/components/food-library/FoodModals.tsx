@@ -47,10 +47,14 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
     return () => window.removeEventListener('keydown', onEsc);
   }, [open, onClose]);
 
-  useAndroidBackHandler(open, () => {
-    onClose();
-    return true;
-  });
+  useAndroidBackHandler(
+    open,
+    () => {
+      onClose();
+      return true;
+    },
+    10
+  );
 
   if (!open) return null;
 
@@ -121,7 +125,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
             type="button"
             onClick={onClose}
             aria-label="Close Create a food"
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
+            className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -201,7 +205,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
                     setKcal(String(estimatedKcal));
                     setError('');
                   }}
-                  className="min-h-[40px] inline-flex items-center gap-1 font-label text-xs font-semibold text-primary hover:underline shrink-0"
+                  className="min-h-[44px] inline-flex items-center gap-1 font-label text-xs font-semibold text-primary hover:underline shrink-0"
                 >
                   <Calculator className="w-3.5 h-3.5" />
                   <span>Use {estimatedKcal} kcal from macros</span>
@@ -291,7 +295,7 @@ export function CreateFoodModal({ open, onClose, onSaveFood }: CreateFoodModalPr
             </div>
           </div>
 
-          {error && <p className="font-label text-xs text-brand-coral">{error}</p>}
+          {error && <p role="alert" className="font-label text-xs text-brand-coral">{error}</p>}
         </div>
 
         <footer className="px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-outline-variant bg-surface flex items-center gap-2.5 shrink-0">

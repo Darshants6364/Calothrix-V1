@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, ChevronRight, ExternalLink, Minus, Play, Plus, X } from 'lucide-react';
 import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
+import { useCatalogFoods } from '../../services/appCatalogService';
 import type { MealSlot } from '../../types/calothrix';
 import { normalizeExternalHttpUrl } from '../../utils/recipeMedia';
 import { openExternalUrlOnNative } from '../../utils/openExternalUrl';
@@ -25,65 +26,6 @@ export interface FoodDetailItem {
   coachInitials?: string;
   coachAvatarUrl?: string;
 }
-
-interface PairedFoodOption {
-  id: string;
-  name: string;
-  serving: string;
-  kcal: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  fibre: number;
-  verified: boolean;
-}
-
-const PAIRED_FOOD_CANDIDATES: PairedFoodOption[] = [
-  {
-    id: 'p-soya',
-    name: 'Soya Chunks',
-    serving: 'Soya Vadi, 50 g',
-    kcal: 173,
-    protein: 26,
-    carbs: 16,
-    fat: 1,
-    fibre: 6,
-    verified: false,
-  },
-  {
-    id: 'p-milkshake',
-    name: 'Banana Milkshake',
-    serving: '1 regular',
-    kcal: 390,
-    protein: 12,
-    carbs: 64,
-    fat: 9,
-    fibre: 3,
-    verified: true,
-  },
-  {
-    id: 'p-potato',
-    name: 'Potato',
-    serving: '1 medium boiled',
-    kcal: 164,
-    protein: 4,
-    carbs: 37,
-    fat: 0,
-    fibre: 3,
-    verified: true,
-  },
-  {
-    id: 'p-eggs',
-    name: 'Boiled Eggs',
-    serving: '2 large',
-    kcal: 156,
-    protein: 13,
-    carbs: 1,
-    fat: 11,
-    fibre: 0,
-    verified: true,
-  },
-];
 
 const MEAL_OPTIONS: Array<{ slot: MealSlot; label: string }> = [
   { slot: 'breakfast', label: 'Breakfast' },
@@ -198,6 +140,7 @@ export function FoodDetailView({
   onOpenCoachProfile,
 }: FoodDetailViewProps) {
   const { goals, showToast } = useCalothrix();
+  const { pairedFoodCandidates } = useCatalogFoods();
 
   const servingOptions = useMemo(() => buildServingOptions(food.serving), [food.serving]);
   const [selectedServingIdx, setSelectedServingIdx] = useState(0);
@@ -207,6 +150,7 @@ export function FoodDetailView({
 
   const [reportOpen, setReportOpen] = useState(false);
   const [selectedReason, setSelectedReason] = useState('');
+  const [coachAvatarFailed, setCoachAvatarFailed] = useState(false);
 
   useEffect(() => {
     setSelectedServingIdx(0);
@@ -215,6 +159,7 @@ export function FoodDetailView({
     setSelectedPairedIds([]);
     setReportOpen(false);
     setSelectedReason('');
+    setCoachAvatarFailed(false);
   }, [food.id, initialSlot]);
 
   useEffect(() => {
@@ -235,12 +180,12 @@ export function FoodDetailView({
   useAndroidBackHandler(reportOpen, () => {
     setReportOpen(false);
     return true;
-  });
+  }, 0);
 
   const pairedFoods = useMemo(() => {
     const currentLower = food.name.trim().toLowerCase();
-    return PAIRED_FOOD_CANDIDATES.filter((p) => p.name.toLowerCase() !== currentLower).slice(0, 3);
-  }, [food.name]);
+    return pairedFoodCandidates.filter((p) => p.name.toLowerCase() !== currentLower).slice(0, 3);
+  }, [food.name, pairedFoodCandidates]);
 
   const activeServing = servingOptions[selectedServingIdx] ?? servingOptions[0];
   const factor = activeServing.multiplier * servingsCount;
@@ -355,7 +300,7 @@ export function FoodDetailView({
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+          className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
         >
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
@@ -367,7 +312,7 @@ export function FoodDetailView({
         <button
           type="button"
           onClick={handleLog}
-          className="min-h-[40px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
+          className="min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0"
         >
           <span>{logActionLabel}</span>
         </button>
@@ -410,7 +355,7 @@ export function FoodDetailView({
                 </span>
               )}
             </div>
-            <span className="max-w-[42%] truncate font-label text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-full shrink-0">
+            <span className="max-w-[42%] truncate font-label text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-md shrink-0">
               {food.brand}
             </span>
           </div>
@@ -456,7 +401,7 @@ export function FoodDetailView({
                   id="serving-size-select"
                   value={selectedServingIdx}
                   onChange={(e) => setSelectedServingIdx(Number(e.target.value) || 0)}
-                  className="appearance-none w-full max-w-full truncate h-10 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-base sm:text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
+                  className="appearance-none w-full max-w-full truncate h-11 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-base sm:text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
                 >
                   {servingOptions.map((opt, idx) => (
                     <option key={`${opt.label}-${idx}`} value={idx}>
@@ -474,7 +419,7 @@ export function FoodDetailView({
             {/* Number of Servings */}
             <div className="py-3 flex items-center justify-between gap-4">
               <span className="font-body text-sm text-on-surface">Number of servings</span>
-              <div className="inline-flex items-center rounded-xl border border-outline-variant bg-surface-container-low h-10 overflow-hidden">
+              <div className="inline-flex items-center rounded-xl border border-outline-variant bg-surface-container-low h-11 overflow-hidden">
                 <button
                   type="button"
                   onClick={() =>
@@ -483,7 +428,7 @@ export function FoodDetailView({
                     )
                   }
                   aria-label="Decrease servings"
-                  className="w-10 h-full flex items-center justify-center text-on-surface-variant hover:text-on-surface active:bg-surface-container transition-colors"
+                  className="w-11 h-full flex items-center justify-center text-on-surface-variant hover:text-on-surface active:bg-surface-container transition-colors"
                 >
                   <Minus className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -498,7 +443,7 @@ export function FoodDetailView({
                     )
                   }
                   aria-label="Increase servings"
-                  className="w-10 h-full flex items-center justify-center text-on-surface-variant hover:text-on-surface active:bg-surface-container transition-colors"
+                  className="w-11 h-full flex items-center justify-center text-on-surface-variant hover:text-on-surface active:bg-surface-container transition-colors"
                 >
                   <Plus className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -515,7 +460,7 @@ export function FoodDetailView({
                   id="meal-type-select"
                   value={mealSlot}
                   onChange={(e) => setMealSlot(e.target.value as MealSlot)}
-                  className="appearance-none h-10 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-base sm:text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
+                  className="appearance-none h-11 pl-3 pr-8 rounded-xl border border-outline-variant bg-surface-container-low font-label text-base sm:text-xs font-semibold text-on-surface focus:border-primary focus:outline-none cursor-pointer"
                 >
                   {MEAL_OPTIONS.map((opt) => (
                     <option key={opt.slot} value={opt.slot}>
@@ -719,7 +664,8 @@ export function FoodDetailView({
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant/60 flex items-center justify-center shrink-0 overflow-hidden">
-                  {food.coachAvatarUrl &&
+                  {!coachAvatarFailed &&
+                  food.coachAvatarUrl &&
                   (food.coachAvatarUrl.startsWith('http') ||
                     food.coachAvatarUrl.startsWith('data:') ||
                     food.coachAvatarUrl.startsWith('blob:')) ? (
@@ -727,6 +673,7 @@ export function FoodDetailView({
                       src={food.coachAvatarUrl}
                       alt={food.coachName}
                       referrerPolicy="no-referrer"
+                      onError={() => setCoachAvatarFailed(true)}
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -904,7 +851,7 @@ export function FoodDetailView({
                 type="button"
                 onClick={() => setReportOpen(false)}
                 aria-label="Close feedback"
-                className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-100 shrink-0"
+                className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-100 shrink-0"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -915,7 +862,7 @@ export function FoodDetailView({
                 type="button"
                 onClick={handleSubmitReport}
                 aria-label="Submit feedback"
-                className={`w-10 h-10 rounded-full flex items-center justify-center active:scale-95 transition-all duration-100 shrink-0 ${
+                className={`w-11 h-11 rounded-full flex items-center justify-center active:scale-95 transition-all duration-100 shrink-0 ${
                   selectedReason
                     ? 'bg-primary text-on-primary'
                     : 'bg-surface-container text-on-surface-variant'

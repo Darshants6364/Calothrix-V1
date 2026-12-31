@@ -234,7 +234,7 @@ function DarkMapControls({
           onClick={onToggleMapType}
           aria-label={isSatellite ? 'Switch to dark street map' : 'Switch to satellite map'}
           title={isSatellite ? 'Street Map' : 'Satellite'}
-          className={`w-10 h-10 rounded-full backdrop-blur-md border flex items-center justify-center shadow-lg active:scale-95 transition-all duration-100 ${
+          className={`w-11 h-11 rounded-full backdrop-blur-md border flex items-center justify-center shadow-lg active:scale-95 transition-all duration-100 ${
             isSatellite
               ? 'bg-[#C2E846] text-[#121316] border-[#C2E846]'
               : 'bg-[#141820]/88 text-white border-white/12 hover:bg-[#1E2430]'
@@ -250,7 +250,7 @@ function DarkMapControls({
           onClick={onZoomIn}
           disabled={!canZoomIn}
           aria-label="Zoom in map"
-          className="w-10 h-10 flex items-center justify-center text-white hover:bg-white/10 disabled:opacity-35 active:scale-95 transition-all border-b border-white/10"
+          className="w-11 h-11 flex items-center justify-center text-white hover:bg-white/10 disabled:opacity-35 active:scale-95 transition-all border-b border-white/10"
         >
           <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
         </button>
@@ -259,7 +259,7 @@ function DarkMapControls({
           onClick={onZoomOut}
           disabled={!canZoomOut}
           aria-label="Zoom out map"
-          className="w-10 h-10 flex items-center justify-center text-white hover:bg-white/10 disabled:opacity-35 active:scale-95 transition-all"
+          className="w-11 h-11 flex items-center justify-center text-white hover:bg-white/10 disabled:opacity-35 active:scale-95 transition-all"
         >
           <Minus className="w-[18px] h-[18px]" aria-hidden="true" />
         </button>
@@ -269,7 +269,7 @@ function DarkMapControls({
         type="button"
         onClick={onRecenter}
         aria-label="Recenter map to current location"
-        className="w-10 h-10 rounded-full bg-[#141820]/90 backdrop-blur-md text-[#54BEF7] border border-white/12 flex items-center justify-center shadow-lg hover:bg-[#1E2430] active:scale-95 transition-all duration-100"
+        className="w-11 h-11 rounded-full bg-[#141820]/90 backdrop-blur-md text-[#54BEF7] border border-white/12 flex items-center justify-center shadow-lg hover:bg-[#1E2430] active:scale-95 transition-all duration-100"
       >
         <LocateFixed className="w-[18px] h-[18px]" aria-hidden="true" />
       </button>
@@ -469,7 +469,7 @@ function DarkFallbackVectorMap({
       {(statusLabel || onRetry) && (
         <div className="absolute top-[max(4.5rem,calc(env(safe-area-inset-top)+3.75rem))] left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 whitespace-nowrap">
           {statusLabel && (
-            <div className="pointer-events-none rounded-full bg-[#141820]/88 backdrop-blur-md border border-white/12 px-3 py-1 font-label text-[11px] font-medium text-[#D1D5DB] shadow-md">
+            <div className="pointer-events-none rounded-md bg-[#141820]/88 backdrop-blur-md border border-white/12 px-3 py-1 font-label text-[11px] font-medium text-[#D1D5DB] shadow-md">
               {statusLabel}
             </div>
           )}
@@ -477,7 +477,7 @@ function DarkFallbackVectorMap({
             <button
               type="button"
               onClick={onRetry}
-              className="min-h-10 rounded-full bg-[#141820]/92 backdrop-blur-md border border-white/12 px-3 py-1.5 font-label text-[11px] font-semibold text-white shadow-md hover:bg-[#1E2430] active:scale-95 transition-all inline-flex items-center gap-1"
+              className="min-h-[44px] rounded-full bg-[#141820]/92 backdrop-blur-md border border-white/12 px-3.5 py-2 font-label text-[11px] font-semibold text-white shadow-md hover:bg-[#1E2430] active:scale-95 transition-all inline-flex items-center gap-1"
             >
               <RefreshCw className="w-3 h-3" aria-hidden="true" />
               <span>Retry</span>
@@ -528,7 +528,7 @@ function PermissionBanner({
           <button
             type="button"
             onClick={onRequestLocation}
-            className="min-h-10 px-3 rounded-full bg-[#C2E846] text-[#121316] font-label text-[11px] font-bold"
+            className="min-h-[44px] px-3.5 rounded-full bg-[#C2E846] text-[#121316] font-label text-xs font-bold"
           >
             Retry GPS
           </button>
@@ -537,7 +537,7 @@ function PermissionBanner({
           <button
             type="button"
             onClick={onUseManualMode}
-            className="min-h-10 px-3 rounded-full bg-[#242A35] text-white font-label text-[11px] font-semibold border border-white/12"
+            className="min-h-[44px] px-3.5 rounded-full bg-[#242A35] text-white font-label text-xs font-semibold border border-white/12"
           >
             Indoor
           </button>
@@ -703,7 +703,7 @@ function GoogleMapInner({
           </GoogleMap>
 
           {isLoadingApi && (
-            <div className="pointer-events-none absolute top-[max(4.5rem,calc(env(safe-area-inset-top)+3.75rem))] left-1/2 -translate-x-1/2 z-10 rounded-full bg-[#141820]/90 backdrop-blur-md border border-white/12 px-3 py-1 font-label text-[11px] font-medium text-[#D1D5DB] shadow-md">
+            <div className="pointer-events-none absolute top-[max(4.5rem,calc(env(safe-area-inset-top)+3.75rem))] left-1/2 -translate-x-1/2 z-10 rounded-md bg-[#141820]/90 backdrop-blur-md border border-white/12 px-3 py-1 font-label text-[11px] font-medium text-[#D1D5DB] shadow-md">
               Loading dark map...
             </div>
           )}

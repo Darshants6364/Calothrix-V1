@@ -12,14 +12,13 @@ import {
   type BodyMuscleId,
 } from '../coach/WorkoutBodyMap';
 import {
-  EXERCISE_CATALOG,
   SPLIT_PILL_OPTIONS,
-  SUGGESTED_EXERCISES_BY_SPLIT,
   formatMuscleBreakdown,
   resolveSplitPill,
   type SplitPillOption,
 } from './exerciseCatalog';
 import { useAndroidBackHandler } from '../../context/CalothrixContext';
+import { useCatalogExercises } from '../../services/appCatalogService';
 
 interface BuildDayViewProps {
   day: WorkoutPlanDay;
@@ -42,20 +41,21 @@ export function BuildDayView({
   const [selectedMuscles, setSelectedMuscles] = useState<BodyMuscleId[]>(() =>
     focusToBodyMuscles(day.focus)
   );
+  const { exercises: catalogExercises, suggestedBySplit } = useCatalogExercises();
   const [inspectedExercise, setInspectedExercise] = useState<{
     name: string;
     setsReps?: string;
     muscleGroup?: string;
   } | null>(null);
 
-  useAndroidBackHandler(true, () => {
-    if (inspectedExercise) {
-      setInspectedExercise(null);
+  useAndroidBackHandler(
+    !inspectedExercise,
+    () => {
+      onBack();
       return true;
-    }
-    onBack();
-    return true;
-  });
+    },
+    0
+  );
 
   const coveredBodyMuscles = useMemo(
     () => getCoveredBodyMuscles(day.exercises),
@@ -74,7 +74,7 @@ export function BuildDayView({
 
   const suggestions = useMemo(() => {
     if (selectedMuscles.length > 0) {
-      return filterCatalogByBodyMuscles(EXERCISE_CATALOG, selectedMuscles, 'All', '')
+      return filterCatalogByBodyMuscles(catalogExercises, selectedMuscles, 'All', '')
         .slice(0, 8)
         .map((ex) => ({
           name: ex.name,
@@ -82,8 +82,8 @@ export function BuildDayView({
           setsReps: ex.defaultSetsReps,
         }));
     }
-    return SUGGESTED_EXERCISES_BY_SPLIT[activeSplit];
-  }, [activeSplit, selectedMuscles]);
+    return suggestedBySplit[activeSplit] ?? [];
+  }, [activeSplit, catalogExercises, selectedMuscles, suggestedBySplit]);
 
   const isExerciseAdded = (name: string) => {
     const norm = name.trim().toLowerCase();
@@ -228,7 +228,7 @@ export function BuildDayView({
             type="button"
             onClick={onBack}
             aria-label="Back"
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+            className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
           >
             <ChevronLeft className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -253,7 +253,7 @@ export function BuildDayView({
                     type="button"
                     onClick={() => handleSelectSplit(pill)}
                     aria-pressed={active}
-                    className={`px-3.5 min-h-10 py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center transition-colors ${
+                    className={`px-3.5 min-h-[44px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -267,7 +267,7 @@ export function BuildDayView({
                 type="button"
                 onClick={handleSetRestDay}
                 aria-pressed={isRestDay}
-                className={`px-3.5 min-h-10 py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
+                className={`px-3.5 min-h-[44px] py-2 rounded-full font-label text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                   isRestDay
                     ? 'bg-primary text-on-primary'
                     : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -315,7 +315,7 @@ export function BuildDayView({
               <button
                 type="button"
                 onClick={handleAddAll}
-                className="px-3.5 py-1.5 min-h-10 rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
+                className="px-3.5 py-1.5 min-h-[44px] rounded-full border border-outline-variant bg-surface font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0"
               >
                 Add all {suggestions.length}
               </button>
@@ -363,7 +363,7 @@ export function BuildDayView({
                       aria-label={
                         added ? `Remove ${item.name}` : `Add ${item.name}`
                       }
-                      className={`min-h-10 px-3.5 rounded-full inline-flex items-center justify-center gap-1 font-label text-xs font-semibold shrink-0 active:scale-95 transition-all ${
+                      className={`min-h-[44px] px-3.5 rounded-full inline-flex items-center justify-center gap-1 font-label text-xs font-semibold shrink-0 active:scale-95 transition-all ${
                         added
                           ? 'bg-primary text-on-primary'
                           : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'

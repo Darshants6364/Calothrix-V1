@@ -7,7 +7,7 @@ import {
   Pause,
   Play,
 } from 'lucide-react';
-import { useCalothrix } from '../../context/CalothrixContext';
+import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 import {
   getAlternativeExercises,
   resolveExerciseGuide,
@@ -286,6 +286,26 @@ export function ExerciseGuideView({
     [guide.title]
   );
 
+  useAndroidBackHandler(
+    true,
+    () => {
+      onBack();
+      return true;
+    },
+    10
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onBack();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onBack]);
+
   useEffect(() => {
     if (!playing) return;
     const timer = window.setTimeout(() => {
@@ -358,7 +378,7 @@ export function ExerciseGuideView({
             type="button"
             onClick={onBack}
             aria-label={contextLabel ? `Back to ${contextLabel}` : 'Back to workout'}
-            className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform shrink-0"
+            className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform shrink-0"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -377,7 +397,7 @@ export function ExerciseGuideView({
             onClick={handleToggleBookmark}
             aria-label={isSaved ? 'Remove saved exercise' : 'Save exercise'}
             aria-pressed={isSaved}
-            className={`w-10 h-10 rounded-full border flex items-center justify-center active:scale-95 transition-all shrink-0 ${
+            className={`w-11 h-11 rounded-full border flex items-center justify-center active:scale-95 transition-all shrink-0 ${
               isSaved
                 ? 'border-brand-green/40 bg-brand-green-soft text-brand-green hover:bg-brand-green-soft/80'
                 : 'border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -416,7 +436,7 @@ export function ExerciseGuideView({
                       role="tab"
                       aria-selected={gender === 'male'}
                       onClick={() => setGender('male')}
-                      className={`relative px-2.5 py-1 rounded-full font-label text-[11px] leading-[14px] font-semibold transition-colors after:content-[''] after:absolute after:-inset-y-1.5 after:inset-x-0 ${
+                      className={`relative min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-full font-label text-xs leading-[14px] font-semibold transition-colors ${
                         gender === 'male'
                           ? 'bg-primary text-on-primary'
                           : 'text-on-surface-variant hover:text-on-surface'
@@ -429,7 +449,7 @@ export function ExerciseGuideView({
                       role="tab"
                       aria-selected={gender === 'female'}
                       onClick={() => setGender('female')}
-                      className={`relative px-2.5 py-1 rounded-full font-label text-[11px] leading-[14px] font-semibold transition-colors after:content-[''] after:absolute after:-inset-y-1.5 after:inset-x-0 ${
+                      className={`relative min-h-[44px] sm:min-h-[36px] px-3 py-1 rounded-full font-label text-xs leading-[14px] font-semibold transition-colors ${
                         gender === 'female'
                           ? 'bg-primary text-on-primary'
                           : 'text-on-surface-variant hover:text-on-surface'
@@ -477,8 +497,8 @@ export function ExerciseGuideView({
                     />
                   )}
 
-                  {/* Top-left Phase Pill */}
-                  <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/85 text-on-primary backdrop-blur-sm">
+                  {/* Top-left Phase Indicator */}
+                  <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary/85 text-on-primary backdrop-blur-sm">
                     <span
                       className={`w-2 h-2 rounded-full transition-colors ${
                         isPull ? 'bg-brand-green-soft' : 'bg-on-primary/70'
@@ -490,7 +510,7 @@ export function ExerciseGuideView({
                   </div>
 
                   {/* Bottom-left Small Calothrix Brand Mark */}
-                  <div className="absolute bottom-3 left-3 z-10 px-2.5 py-1 rounded-full bg-primary/75 text-on-primary backdrop-blur-sm">
+                  <div className="absolute bottom-3 left-3 z-10 px-2.5 py-1 rounded-md bg-primary/75 text-on-primary backdrop-blur-sm">
                     <span className="font-headline text-[11px] leading-[14px] font-semibold tracking-tight">
                       Calothrix
                     </span>
@@ -501,7 +521,7 @@ export function ExerciseGuideView({
                     type="button"
                     onClick={() => setPlaying((p) => !p)}
                     aria-label={playing ? 'Pause demonstration' : 'Play demonstration'}
-                    className="absolute bottom-3 right-3 z-10 w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-md hover:bg-secondary active:scale-95 transition-transform"
+                    className="absolute bottom-3 right-3 z-10 w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-md hover:bg-secondary active:scale-95 transition-transform"
                   >
                     {playing ? (
                       <Pause className="w-5 h-5" aria-hidden="true" />
@@ -521,7 +541,7 @@ export function ExerciseGuideView({
                       type="button"
                       onClick={() => setPhase(0)}
                       aria-label={`Jump to ${guide.phase1}`}
-                      className="min-h-10 py-2 flex items-center"
+                      className="min-h-[44px] py-2 flex items-center"
                     >
                       <span
                         className={`w-full h-2.5 rounded-full transition-colors ${
@@ -533,7 +553,7 @@ export function ExerciseGuideView({
                       type="button"
                       onClick={() => setPhase(1)}
                       aria-label={`Jump to ${guide.phase2}`}
-                      className="min-h-10 py-2 flex items-center"
+                      className="min-h-[44px] py-2 flex items-center"
                     >
                       <span
                         className={`w-full h-2.5 rounded-full transition-colors ${
@@ -558,7 +578,7 @@ export function ExerciseGuideView({
                     {guide.muscles.map((muscle) => (
                       <span
                         key={muscle}
-                        className="px-2.5 py-1 rounded-full bg-brand-green-soft text-brand-green border border-brand-green/20 font-label text-xs font-semibold"
+                        className="px-2.5 py-1 rounded-md bg-brand-green-soft text-brand-green border border-brand-green/20 font-label text-xs font-semibold"
                       >
                         {muscle}
                       </span>

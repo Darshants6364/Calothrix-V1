@@ -145,16 +145,17 @@ export function TrainerHubPage() {
   }, []);
 
   useAndroidBackHandler(
-    showDisconnectConfirm ||
-      Boolean(activeExerciseGuide) ||
-      Boolean(detailFood) ||
-      activeSessionOpen ||
-      showMessages,
+    showDisconnectConfirm,
     () => {
-      if (showDisconnectConfirm) {
-        setShowDisconnectConfirm(false);
-        return true;
-      }
+      setShowDisconnectConfirm(false);
+      return true;
+    },
+    10
+  );
+
+  useAndroidBackHandler(
+    Boolean(activeExerciseGuide || detailFood || activeSessionOpen || showMessages),
+    () => {
       if (activeExerciseGuide) {
         setActiveExerciseGuide(null);
         return true;
@@ -172,7 +173,8 @@ export function TrainerHubPage() {
         return true;
       }
       return false;
-    }
+    },
+    -10
   );
 
   useEffect(() => {
@@ -414,7 +416,7 @@ export function TrainerHubPage() {
               type="button"
               onClick={() => navigateTo('today')}
               aria-label="Back to Today"
-              className="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
+              className="w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -430,7 +432,7 @@ export function TrainerHubPage() {
               setShowMessages(true);
             }}
             aria-label={`Message ${trainerProfile.name}`}
-            className="relative w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
+            className="relative w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-100 shrink-0 hover:bg-surface-container"
           >
             <MessageSquare className="w-[19px] h-[19px]" aria-hidden="true" />
             {hasUnreadMessages && (
@@ -484,7 +486,7 @@ export function TrainerHubPage() {
                 onClick={() => setShowDisconnectConfirm(true)}
                 aria-label="Disconnect trainer"
                 title="Disconnect trainer"
-                className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant shrink-0 active:scale-95 transition-transform duration-100 hover:text-accent-coral hover:border-accent-coral/40"
+                className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant shrink-0 active:scale-95 transition-transform duration-100 hover:text-accent-coral hover:border-accent-coral/40"
               >
                 <UserMinus className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>
@@ -544,7 +546,7 @@ export function TrainerHubPage() {
                 type="button"
                 aria-pressed={activeTab === 'workouts'}
                 onClick={() => goToTab('workouts')}
-                className={`min-h-[40px] py-2 px-3 rounded-full font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-100 ${
+                className={`min-h-[44px] py-2 px-3 rounded-full font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-100 ${
                   activeTab === 'workouts'
                     ? 'bg-primary text-on-primary'
                     : 'text-on-surface-variant hover:text-on-surface'
@@ -557,7 +559,7 @@ export function TrainerHubPage() {
                 type="button"
                 aria-pressed={activeTab === 'recipes'}
                 onClick={() => goToTab('recipes')}
-                className={`min-h-[40px] py-2 px-3 rounded-full font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-100 ${
+                className={`min-h-[44px] py-2 px-3 rounded-full font-label text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-100 ${
                   activeTab === 'recipes'
                     ? 'bg-primary text-on-primary'
                     : 'text-on-surface-variant hover:text-on-surface'
@@ -673,7 +675,7 @@ export function TrainerHubPage() {
                         <button
                           type="button"
                           onClick={() => goToTab('recipes')}
-                          className="h-10 px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors"
+                          className="min-h-[44px] px-4 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors"
                         >
                           View recipes ({trainerRecipes.length})
                         </button>
@@ -681,7 +683,7 @@ export function TrainerHubPage() {
                       <button
                         type="button"
                         onClick={() => setShowMessages(true)}
-                        className="h-10 px-4 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low transition-colors"
+                        className="min-h-[44px] px-4 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-xs font-semibold hover:bg-surface-container-low transition-colors"
                       >
                         Message {displayCoachName}
                       </button>
@@ -724,7 +726,7 @@ export function TrainerHubPage() {
                       <button
                         type="button"
                         onClick={handleStartWorkout}
-                        className="px-4 py-2 min-h-[40px] rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary"
+                        className="px-4 py-2 min-h-[44px] rounded-full bg-primary text-on-primary font-label text-xs font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform duration-100 hover:bg-secondary"
                       >
                         <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                         <span>Start</span>
@@ -811,7 +813,7 @@ export function TrainerHubPage() {
                     type="button"
                     aria-pressed={slotFilter === 'all'}
                     onClick={() => setSlotFilter('all')}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 ${
+                    className={`min-h-[44px] px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 ${
                       slotFilter === 'all'
                         ? 'bg-primary text-on-primary'
                         : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -830,7 +832,7 @@ export function TrainerHubPage() {
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => setSlotFilter(opt.slot)}
-                        className={`min-h-[38px] px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 ${
+                        className={`min-h-[44px] px-3.5 py-1.5 rounded-full font-label text-xs font-semibold shrink-0 transition-colors duration-100 ${
                           isSelected
                             ? 'bg-primary text-on-primary'
                             : 'border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'
@@ -924,7 +926,7 @@ export function TrainerHubPage() {
                               type="button"
                               onClick={() => handleQuickLogRecipe(recipe)}
                               aria-label={`Add ${recipe.name} to ${getSlotLabel(slot)}`}
-                              className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
+                              className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors duration-100 ${
                                 isJustAdded
                                   ? 'bg-primary text-on-primary border border-primary'
                                   : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-primary hover:text-on-primary hover:border-primary'

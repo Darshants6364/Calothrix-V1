@@ -47,7 +47,14 @@ export function TrackerHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement>(null);
 
-  useAndroidBackHandler(menuOpen, () => setMenuOpen(false));
+  useAndroidBackHandler(
+    menuOpen,
+    () => {
+      setMenuOpen(false);
+      return true;
+    },
+    10
+  );
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -77,7 +84,7 @@ export function TrackerHeader({
           type="button"
           onClick={onBack ?? (() => navigateTo('today'))}
           aria-label={backLabel ?? 'Back to Today'}
-          className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+          className="w-11 h-11 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
         >
           <ChevronLeft className="w-5 h-5" aria-hidden="true" />
         </button>
@@ -122,7 +129,7 @@ export function TrackerHeader({
                     setMenuOpen(false);
                     navigateTo(item.page);
                   }}
-                  className={`w-full rounded-xl px-3 py-2.5 flex items-center justify-between transition-colors text-left ${
+                  className={`w-full min-h-[44px] rounded-xl px-3 py-2.5 flex items-center justify-between transition-colors text-left ${
                     isCurrent
                       ? 'bg-surface-container-low text-on-surface'
                       : 'hover:bg-surface-container-low text-on-surface'
@@ -149,7 +156,7 @@ export function TrackerHeader({
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-1.5 shrink-0 min-w-[40px] justify-self-end">
+      <div className="flex items-center justify-end gap-1.5 shrink-0 min-w-[44px] justify-self-end">
         {rightSlot}
       </div>
     </header>

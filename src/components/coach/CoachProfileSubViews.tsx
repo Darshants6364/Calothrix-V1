@@ -185,7 +185,7 @@ export function CoachPersonalDetailsView({
   useAndroidBackHandler(deleteModalOpen, () => {
     if (!deleting) setDeleteModalOpen(false);
     return true;
-  });
+  }, 10);
 
   useEffect(() => {
     if (!deleteModalOpen) return;
@@ -276,12 +276,12 @@ export function CoachPersonalDetailsView({
       {/* Contextual Header */}
       <header className="sticky top-0 z-20 bg-[#F4F6F9] px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
         <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-          <div className="justify-self-start min-w-10">
+          <div className="justify-self-start min-w-11">
             <button
               type="button"
               onClick={onBack}
               aria-label="Back to profile"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -289,7 +289,7 @@ export function CoachPersonalDetailsView({
           <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
             Personal Details
           </h1>
-          <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
+          <div role="status" aria-live="polite" className="justify-self-end min-w-11 flex justify-end">
             {toastLabel && (
               <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap max-w-[110px] truncate">
                 {toastLabel}
@@ -333,7 +333,7 @@ export function CoachPersonalDetailsView({
                 </span>
               </div>
             </div>
-            <label className="cursor-pointer shrink-0 inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container transition-colors">
+            <label className="cursor-pointer shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-[12px] font-semibold hover:bg-surface-container transition-colors">
               <Camera className="w-[15px] h-[15px]" aria-hidden="true" />
               <span>Change</span>
               <input
@@ -470,7 +470,7 @@ export function CoachPersonalDetailsView({
             type="button"
             aria-expanded={accountOptionsOpen}
             onClick={() => setAccountOptionsOpen((prev) => !prev)}
-            className="min-h-10 inline-flex items-center font-label text-[11px] font-medium text-on-surface-variant/75 hover:text-on-surface-variant py-1 px-3 transition-colors"
+            className="min-h-11 inline-flex items-center font-label text-[11px] font-medium text-on-surface-variant/75 hover:text-on-surface-variant py-1 px-3 transition-colors"
           >
             Manage account
           </button>
@@ -481,7 +481,7 @@ export function CoachPersonalDetailsView({
                 setDeleteError(null);
                 setDeleteModalOpen(true);
               }}
-              className="min-h-10 inline-flex items-center font-label text-xs font-medium text-on-surface-variant hover:text-brand-coral py-1.5 px-3 transition-colors"
+              className="min-h-11 inline-flex items-center font-label text-xs font-medium text-on-surface-variant hover:text-brand-coral py-1.5 px-3 transition-colors"
             >
               Close and delete account
             </button>
@@ -517,7 +517,7 @@ export function CoachPersonalDetailsView({
             </div>
 
             {deleteError && (
-              <p className="rounded-xl bg-brand-coral/10 border border-brand-coral/30 px-3 py-2 font-body text-xs text-brand-coral">
+              <p role="alert" className="rounded-xl bg-brand-coral/10 border border-brand-coral/30 px-3 py-2 font-body text-xs text-brand-coral">
                 {deleteError}
               </p>
             )}
@@ -578,12 +578,12 @@ export function CoachClientReviewsView({
       {/* Contextual Header */}
       <header className="sticky top-0 z-20 bg-[#F4F6F9] px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
         <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-          <div className="justify-self-start min-w-10">
+          <div className="justify-self-start min-w-11">
             <button
               type="button"
               onClick={onBack}
               aria-label="Back to profile"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -591,7 +591,7 @@ export function CoachClientReviewsView({
           <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
             Client Reviews
           </h1>
-          <span className="w-10 justify-self-end" aria-hidden="true" />
+          <span className="w-11 justify-self-end" aria-hidden="true" />
         </div>
       </header>
 
@@ -712,7 +712,7 @@ export function CoachCertificationsView({
     setViewingCert(null);
     setUploadOpen(false);
     return true;
-  });
+  }, 10);
 
   useEffect(() => {
     if (!viewingCert && !uploadOpen) return;
@@ -767,12 +767,12 @@ export function CoachCertificationsView({
       {/* Contextual Header */}
       <header className="sticky top-0 z-20 bg-[#F4F6F9] px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
         <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-          <div className="justify-self-start min-w-10">
+          <div className="justify-self-start min-w-11">
             <button
               type="button"
               onClick={onBack}
               aria-label="Back to profile"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -780,7 +780,7 @@ export function CoachCertificationsView({
           <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
             Certifications
           </h1>
-          <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
+          <div role="status" aria-live="polite" className="justify-self-end min-w-11 flex justify-end">
             {toastLabel && (
               <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap max-w-[110px] truncate">
                 {toastLabel}
@@ -833,7 +833,7 @@ export function CoachCertificationsView({
                       </div>
                     </div>
                     <span
-                      className={`px-2.5 py-0.5 rounded-full font-label text-[11px] font-semibold shrink-0 ${
+                      className={`px-2.5 py-0.5 rounded-md font-label text-[11px] font-semibold shrink-0 ${
                         cert.status === 'Verified'
                           ? 'bg-[#E8F5EC] text-[#15803D]'
                           : 'bg-surface-container-low text-on-surface-variant'
@@ -853,7 +853,7 @@ export function CoachCertificationsView({
                     <button
                       type="button"
                       onClick={() => setViewingCert(cert)}
-                      className="inline-flex items-center gap-1 min-h-10 px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors shrink-0"
+                      className="inline-flex items-center gap-1 min-h-11 px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-[11px] font-semibold hover:bg-surface-container transition-colors shrink-0"
                     >
                       <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>View</span>
@@ -900,7 +900,7 @@ export function CoachCertificationsView({
                 type="button"
                 aria-label="Close"
                 onClick={() => setViewingCert(null)}
-                className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors shrink-0"
+                className="w-11 h-11 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors shrink-0"
               >
                 <X className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>
@@ -994,7 +994,7 @@ export function CoachCertificationsView({
                 type="button"
                 aria-label="Close"
                 onClick={() => setUploadOpen(false)}
-                className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors"
+                className="w-11 h-11 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -1149,12 +1149,12 @@ export function CoachSpecialtiesView({
       {/* Contextual Header */}
       <header className="sticky top-0 z-20 bg-[#F4F6F9] px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
         <div className="w-full max-w-md lg:max-w-3xl mx-auto grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-          <div className="justify-self-start min-w-10">
+          <div className="justify-self-start min-w-11">
             <button
               type="button"
               onClick={onBack}
               aria-label="Back to profile"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface shadow-[0_2px_10px_rgba(17,24,39,0.06)] border border-outline-variant/70 text-on-surface hover:bg-surface-container-low transition-colors"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -1162,7 +1162,7 @@ export function CoachSpecialtiesView({
           <h1 className="justify-self-center font-headline text-[18px] leading-6 font-bold text-on-surface truncate max-w-full">
             Specialties
           </h1>
-          <div role="status" aria-live="polite" className="justify-self-end min-w-10 flex justify-end">
+          <div role="status" aria-live="polite" className="justify-self-end min-w-11 flex justify-end">
             {toastLabel && (
               <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-medium pointer-events-none whitespace-nowrap max-w-[110px] truncate">
                 {toastLabel}
@@ -1201,7 +1201,7 @@ export function CoachSpecialtiesView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => toggleChip(label)}
-                    className={`min-h-10 px-3.5 py-2 rounded-full font-label text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                    className={`min-h-11 px-3.5 py-2 rounded-full font-label text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
                       active
                         ? 'bg-primary text-on-primary'
                         : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'

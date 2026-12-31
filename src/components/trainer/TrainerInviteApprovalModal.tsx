@@ -126,10 +126,14 @@ export function TrainerInviteApprovalModal() {
     setSnoozedIds((prev) => ({ ...prev, [activeInvite.id]: true }));
   };
 
-  useAndroidBackHandler(visible && !busy, () => {
-    handleSnooze();
-    return true;
-  });
+  useAndroidBackHandler(
+    visible && !busy,
+    () => {
+      handleSnooze();
+      return true;
+    },
+    15
+  );
 
   return (
     <AnimatePresence>
@@ -158,7 +162,7 @@ export function TrainerInviteApprovalModal() {
               disabled={busy}
               onClick={handleSnooze}
               aria-label="Decide later"
-              className="absolute top-4 right-4 w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
+              className="absolute top-4 right-4 w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>

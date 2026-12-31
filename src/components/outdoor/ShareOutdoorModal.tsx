@@ -80,14 +80,18 @@ export function ShareOutdoorModal({
     return projectRoutePointsToCanvas(session.routePoints!, 200, 108, 16);
   }, [hasRealRoute, session.routePoints]);
 
-  useAndroidBackHandler(true, () => {
-    if (previewUrl) {
-      setPreviewUrl(null);
-    } else {
-      onClose();
-    }
-    return true;
-  });
+  useAndroidBackHandler(
+    true,
+    () => {
+      if (previewUrl) {
+        setPreviewUrl(null);
+      } else {
+        onClose();
+      }
+      return true;
+    },
+    10
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -515,7 +519,7 @@ export function ShareOutdoorModal({
             type="button"
             onClick={onClose}
             aria-label="Close share screen"
-            className="w-10 h-10 rounded-full bg-[#141820] border border-white/12 text-white flex items-center justify-center hover:bg-[#1E2430] active:scale-95 transition-all"
+            className="w-11 h-11 rounded-full bg-[#141820] border border-white/12 text-white flex items-center justify-center hover:bg-[#1E2430] active:scale-95 transition-all"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -525,7 +529,7 @@ export function ShareOutdoorModal({
             </h1>
             <span className="font-label text-[11px] text-[#9CA3AF]">{dateDisplay}</span>
           </div>
-          <span className="w-10" aria-hidden="true" />
+          <span className="w-11" aria-hidden="true" />
         </header>
 
         {/* Main Card Carousel */}
@@ -535,7 +539,7 @@ export function ShareOutdoorModal({
               type="button"
               onClick={() => setSlideIdx((prev) => (prev - 1 + SLIDES.length) % SLIDES.length)}
               aria-label="Previous share layout"
-              className="w-10 h-10 rounded-full bg-[#141820] border border-white/12 text-white flex items-center justify-center shrink-0 hover:bg-[#1E2430] active:scale-95 transition-all"
+              className="w-11 h-11 rounded-full bg-[#141820] border border-white/12 text-white flex items-center justify-center shrink-0 hover:bg-[#1E2430] active:scale-95 transition-all"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -557,7 +561,7 @@ export function ShareOutdoorModal({
                   />
 
                   <div className="relative flex items-center justify-between text-[11px]">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/10 text-white px-2 py-0.5 font-label font-bold uppercase tracking-wider text-[10px]">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-white/10 text-white px-2 py-0.5 font-label font-bold uppercase tracking-wider text-[10px]">
                       <OutdoorActivityIcon type={session.type} className="w-3 h-3" strokeWidth={2.4} />
                       <span>{profile.label}</span>
                     </span>
@@ -751,7 +755,7 @@ export function ShareOutdoorModal({
               type="button"
               onClick={() => setSlideIdx((prev) => (prev + 1) % SLIDES.length)}
               aria-label="Next share layout"
-              className="w-10 h-10 rounded-full bg-[#141820] border border-white/12 text-white flex items-center justify-center shrink-0 hover:bg-[#1E2430] active:scale-95 transition-all"
+              className="w-11 h-11 rounded-full bg-[#141820] border border-white/12 text-white flex items-center justify-center shrink-0 hover:bg-[#1E2430] active:scale-95 transition-all"
             >
               <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -768,7 +772,7 @@ export function ShareOutdoorModal({
                   onClick={() => setSlideIdx(s.id)}
                   aria-label={s.label}
                   aria-current={active ? 'true' : undefined}
-                  className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-full"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full"
                 >
                   <span
                     className={`h-1.5 rounded-full transition-all duration-150 ${
@@ -844,7 +848,7 @@ export function ShareOutdoorModal({
                 type="button"
                 aria-label="Close save preview"
                 onClick={() => setPreviewUrl(null)}
-                className="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white"
+                className="w-11 h-11 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -854,6 +858,7 @@ export function ShareOutdoorModal({
               <img
                 src={previewUrl}
                 alt={`${profile.label} share card`}
+                onError={() => setPreviewUrl(null)}
                 className="w-full h-auto block"
               />
             </div>

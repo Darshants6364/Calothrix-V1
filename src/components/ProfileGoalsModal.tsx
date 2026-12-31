@@ -62,10 +62,14 @@ export function ProfileGoalsModal() {
     return () => window.removeEventListener('keydown', onEsc);
   }, [profileOpen, setProfileOpen]);
 
-  useAndroidBackHandler(profileOpen, () => {
-    setProfileOpen(false);
-    return true;
-  });
+  useAndroidBackHandler(
+    profileOpen,
+    () => {
+      setProfileOpen(false);
+      return true;
+    },
+    10
+  );
 
   if (!profileOpen) return null;
 
@@ -125,7 +129,7 @@ export function ProfileGoalsModal() {
             type="button"
             onClick={() => setProfileOpen(false)}
             aria-label="Close"
-            className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
+            className="w-11 h-11 rounded-full border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low shrink-0"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>

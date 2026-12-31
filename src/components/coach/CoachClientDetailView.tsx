@@ -35,9 +35,8 @@ import type {
   CoachRecipeItem,
 } from '../../types/coach';
 import { analyzeClientWithAI, chatWithCoachAI } from '../../services/coachAiService';
-import {
-  EXERCISE_CATALOG,
-} from '../workout/exerciseCatalog';
+import { useCatalogExercises } from '../../services/appCatalogService';
+import type { CatalogExercise } from '../workout/exerciseCatalog';
 import {
   BODY_MUSCLE_META,
   WorkoutBodyMap,
@@ -163,24 +162,39 @@ export function CoachClientDetailView({
   onSendMessage,
   onShowToast,
 }: CoachClientDetailViewProps) {
+  const { exercises: exerciseCatalog } = useCatalogExercises();
   const [screen, setScreen] = useState<ClientPageScreen>(initialScreen);
-  useAndroidBackHandler(screen !== 'overview', () => {
-    if (screen === 'exercise-guide' && inspectedExercise) {
-      setScreen(inspectedExercise.returnTo);
+  const [editingExId, setEditingExId] = useState<string | null>(null);
+
+  useAndroidBackHandler(
+    Boolean(editingExId),
+    () => {
+      if (editingExId) {
+        setEditingExId(null);
+        return true;
+      }
+      return false;
+    },
+    10
+  );
+
+  useAndroidBackHandler(
+    screen !== 'overview' && screen !== 'exercise-guide',
+    () => {
+      if (screen === 'meal-detail') {
+        setSelectedNutritionMealId(null);
+        setScreen('nutrition');
+        return true;
+      }
+      if (screen === 'add-exercise') {
+        setScreen('workouts');
+        return true;
+      }
+      setScreen('overview');
       return true;
-    }
-    if (screen === 'meal-detail') {
-      setSelectedNutritionMealId(null);
-      setScreen('nutrition');
-      return true;
-    }
-    if (screen === 'add-exercise') {
-      setScreen('workouts');
-      return true;
-    }
-    setScreen('overview');
-    return true;
-  });
+    },
+    0
+  );
   const [avatarFailed, setAvatarFailed] = useState(false);
   useEffect(() => {
     setAvatarFailed(false);
@@ -203,7 +217,6 @@ export function CoachClientDetailView({
   const [selectedMuscles, setSelectedMuscles] = useState<BodyMuscleId[]>([]);
   const [pickerSearch, setPickerSearch] = useState('');
   const [customExName, setCustomExName] = useState('');
-  const [editingExId, setEditingExId] = useState<string | null>(null);
   const [editingSetsReps, setEditingSetsReps] = useState('');
   const [inspectedExercise, setInspectedExercise] = useState<{
     name: string;
@@ -318,8 +331,8 @@ export function CoachClientDetailView({
       [
         ['breakfast', 'Breakfast'],
         ['lunch', 'Lunch'],
-        ['snack', 'Snack'],
         ['dinner', 'Dinner'],
+        ['snack', 'Snacks'],
       ] as const
     )
       .map(([slot, label]) => {
@@ -373,19 +386,19 @@ export function CoachClientDetailView({
   );
 
   const coveredBodyMuscles = useMemo(
-    () => getCoveredBodyMuscles(activeSplitDay?.exercises ?? []),
-    [activeSplitDay?.exercises]
+    () => getCoveredBodyMuscles(activeSplitDay?.exercises ?? [], exerciseCatalog),
+    [activeSplitDay?.exercises, exerciseCatalog]
   );
 
   const catalogFiltered = useMemo(
     () =>
       filterCatalogByBodyMuscles(
-        EXERCISE_CATALOG,
+        exerciseCatalog,
         pickerSearch.trim() ? [] : selectedMuscles,
         'All',
         pickerSearch
       ),
-    [selectedMuscles, pickerSearch]
+    [exerciseCatalog, selectedMuscles, pickerSearch]
   );
 
   const suggestedBodyLifts = useMemo(
@@ -393,9 +406,10 @@ export function CoachClientDetailView({
       suggestExercisesForBodyMuscles(
         selectedMuscles,
         (activeSplitDay?.exercises ?? []).map((e) => e.name),
-        'All'
+        'All',
+        exerciseCatalog
       ),
-    [selectedMuscles, activeSplitDay?.exercises]
+    [selectedMuscles, activeSplitDay?.exercises, exerciseCatalog]
   );
 
   const completedSessions7d = useMemo(
@@ -473,7 +487,7 @@ export function CoachClientDetailView({
     onUpdateWeeklySchedule(client.id, updated);
   };
 
-  const handleAddExerciseToDay = (item: (typeof EXERCISE_CATALOG)[number]) => {
+  const handleAddExerciseToDay = (item: CatalogExercise) => {
     const newEx: WorkoutPlanExercise = {
       id: `coach-ex-${Date.now()}`,
       name: item.name,
@@ -541,7 +555,7 @@ export function CoachClientDetailView({
             key={d.dateISO}
             type="button"
             onClick={() => handleSelectDay(idx)}
-            className={`min-w-0 w-full py-1.5 px-0.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors ${
+            className={`min-w-0 w-full min-h-[44px] py-1.5 px-0.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors ${
               isSelected
                 ? 'bg-primary text-on-primary'
                 : 'bg-surface border border-outline-variant/80 text-on-surface hover:bg-surface-container-low'
@@ -777,7 +791,7 @@ export function CoachClientDetailView({
                 <button
                   type="button"
                   onClick={() => onMarkReviewed(client.id)}
-                  className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap"
+                  className="min-h-11 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap"
                 >
                   Reviewed
                 </button>
@@ -873,7 +887,7 @@ export function CoachClientDetailView({
                   <button
                     type="button"
                     onClick={() => setScreen('edit-nutrition')}
-                    className="inline-flex items-center gap-1 min-h-10 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
+                    className="inline-flex items-center gap-1 min-h-11 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
                   >
                     <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Edit Plan</span>
@@ -940,7 +954,7 @@ export function CoachClientDetailView({
                   <button
                     type="button"
                     onClick={() => setScreen('nutrition')}
-                    className="inline-flex items-center gap-0.5 font-label text-xs font-semibold text-on-surface hover:underline shrink-0"
+                    className="min-h-11 px-2 -mr-2 inline-flex items-center gap-0.5 font-label text-xs font-semibold text-on-surface hover:underline shrink-0"
                   >
                     <span>Meals</span>
                     <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -966,7 +980,7 @@ export function CoachClientDetailView({
                   <button
                     type="button"
                     onClick={() => setScreen('edit-workout')}
-                    className="inline-flex items-center gap-1 min-h-10 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
+                    className="inline-flex items-center gap-1 min-h-11 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
                   >
                     <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Edit Plan</span>
@@ -1032,7 +1046,7 @@ export function CoachClientDetailView({
                           setSelectedSplitDayIdx(tile.dayIndex);
                           setScreen('workouts');
                         }}
-                        className={`min-w-0 min-h-10 overflow-hidden inline-flex flex-col items-center justify-center py-1.5 px-2 rounded-xl font-label transition-colors active:scale-95 ${
+                        className={`min-w-0 min-h-11 overflow-hidden inline-flex flex-col items-center justify-center py-1.5 px-2 rounded-xl font-label transition-colors active:scale-95 ${
                           tile.done
                             ? 'bg-primary text-on-primary'
                             : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
@@ -1072,7 +1086,7 @@ export function CoachClientDetailView({
                 <button
                   type="button"
                   onClick={() => setScreen('edit-outdoor')}
-                  className="inline-flex items-center gap-1 min-h-10 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
+                  className="inline-flex items-center gap-1 min-h-11 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
                 >
                   <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Edit Goals</span>
@@ -1143,7 +1157,7 @@ export function CoachClientDetailView({
                     disabled={aiLoading}
                     onClick={handleRunAIAnalysis}
                     aria-label="Refresh AI summary"
-                    className="inline-flex items-center gap-1 min-h-10 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors disabled:opacity-60 shrink-0"
+                    className="inline-flex items-center gap-1 min-h-11 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors disabled:opacity-60 shrink-0"
                   >
                     <RefreshCw
                       className={`w-3.5 h-3.5 ${aiLoading ? 'animate-spin' : ''}`}
@@ -1206,7 +1220,7 @@ export function CoachClientDetailView({
                 <button
                   type="button"
                   onClick={() => setScreen('ai')}
-                  className="min-h-10 px-1.5 -ml-1.5 rounded-lg inline-flex items-center gap-1.5 font-label text-xs font-semibold text-primary hover:underline"
+                  className="min-h-11 px-1.5 -ml-1.5 rounded-lg inline-flex items-center gap-1.5 font-label text-xs font-semibold text-primary hover:underline"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                   <span>Open AI Coach Chat</span>
@@ -1215,7 +1229,7 @@ export function CoachClientDetailView({
                   <button
                     type="button"
                     onClick={handleApplyAITargets}
-                    className="min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary shrink-0"
+                    className="min-h-11 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary shrink-0"
                   >
                     Apply AI Targets
                   </button>
@@ -1258,7 +1272,7 @@ export function CoachClientDetailView({
             <button
               type="button"
               onClick={() => setScreen('edit-nutrition')}
-              className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary whitespace-nowrap shrink-0"
+              className="min-h-11 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary whitespace-nowrap shrink-0"
             >
               Edit Plan
             </button>
@@ -1415,7 +1429,7 @@ export function CoachClientDetailView({
                           <button
                             type="button"
                             onClick={() => setScreen('edit-nutrition')}
-                            className="min-h-10 px-2 -mr-2 rounded-lg font-label text-[11px] font-semibold text-on-surface-variant hover:text-on-surface shrink-0"
+                            className="min-h-11 px-2.5 -mr-2.5 rounded-lg font-label text-[11px] font-semibold text-on-surface-variant hover:text-on-surface shrink-0"
                           >
                             Edit
                           </button>
@@ -1561,7 +1575,7 @@ export function CoachClientDetailView({
             <button
               type="button"
               onClick={() => setScreen('edit-workout')}
-              className="min-h-10 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary whitespace-nowrap shrink-0"
+              className="min-h-11 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary whitespace-nowrap shrink-0"
             >
               Edit Plan
             </button>
@@ -1596,7 +1610,7 @@ export function CoachClientDetailView({
                       key={dayIdx}
                       type="button"
                       onClick={() => setSelectedSplitDayIdx(dayIdx)}
-                      className={`min-w-0 w-full min-h-10 sm:min-h-11 px-0.5 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-colors ${
+                      className={`min-w-0 w-full min-h-11 px-0.5 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-colors ${
                         active
                           ? 'bg-primary text-on-primary border-primary'
                           : 'bg-surface-container-low border-outline-variant/70 text-on-surface hover:bg-surface-container'
@@ -1644,7 +1658,7 @@ export function CoachClientDetailView({
                           durationMin: !day.isRest ? 0 : 45,
                         }))
                       }
-                      className="min-h-10 px-3 py-1.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface whitespace-nowrap shrink-0"
+                      className="min-h-11 px-3 py-1.5 rounded-full bg-surface border border-outline-variant font-label text-xs font-semibold text-on-surface whitespace-nowrap shrink-0"
                     >
                       {activeSplitDay.isRest ? 'Set Training' : 'Set Rest'}
                     </button>
@@ -1669,7 +1683,7 @@ export function CoachClientDetailView({
                               setScreen('exercise-guide');
                             }}
                             aria-label={`Open exercise guide for ${ex.name}`}
-                            className="flex-1 min-w-0 text-left group flex items-center gap-2 rounded-lg -mx-1 px-1.5 py-0.5 hover:bg-surface-container-low/70 transition-colors"
+                            className="flex-1 min-w-0 min-h-11 text-left group flex items-center gap-2 rounded-lg -mx-1 px-1.5 py-0.5 hover:bg-surface-container-low/70 transition-colors"
                           >
                             <div className="flex flex-col min-w-0 flex-1">
                               <span className="font-title text-sm font-semibold text-on-surface group-hover:text-brand-green transition-colors truncate">
@@ -1692,7 +1706,7 @@ export function CoachClientDetailView({
                                   type="text"
                                   value={editingSetsReps}
                                   onChange={(e) => setEditingSetsReps(e.target.value)}
-                                  className="w-16 sm:w-20 min-w-0 min-h-10 px-2 rounded-lg bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs"
+                                  className="w-16 sm:w-20 min-w-0 min-h-11 px-2 rounded-lg bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs"
                                 />
                                 <button
                                   type="button"
@@ -1708,7 +1722,7 @@ export function CoachClientDetailView({
                                     setEditingExId(null);
                                   }}
                                   aria-label="Save sets and reps"
-                                  className="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center"
+                                  className="w-11 h-11 rounded-xl bg-primary text-on-primary flex items-center justify-center"
                                 >
                                   <Check className="w-4 h-4" aria-hidden="true" />
                                 </button>
@@ -1720,7 +1734,7 @@ export function CoachClientDetailView({
                                   setEditingExId(ex.id);
                                   setEditingSetsReps(ex.setsReps);
                                 }}
-                                className="min-h-10 px-3 py-1 rounded-xl bg-surface-container-low font-mono text-xs font-semibold text-on-surface"
+                                className="min-h-11 px-3 py-1 rounded-xl bg-surface-container-low font-mono text-xs font-semibold text-on-surface"
                               >
                                 {ex.setsReps}
                               </button>
@@ -1735,7 +1749,7 @@ export function CoachClientDetailView({
                                 }))
                               }
                               aria-label={`Remove ${ex.name}`}
-                              className="w-10 h-10 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center"
+                              className="w-11 h-11 rounded-xl text-on-surface-variant hover:text-brand-coral hover:bg-brand-coral/10 flex items-center justify-center"
                             >
                               <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -1750,7 +1764,7 @@ export function CoachClientDetailView({
                           setSelectedMuscles(focusToBodyMuscles(activeSplitDay.focus));
                           setScreen('add-exercise');
                         }}
-                        className="min-h-10 rounded-xl border border-dashed border-brand-blue/45 bg-water-tint/40 px-3 py-2 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-water-tint/75"
+                        className="min-h-11 rounded-xl border border-dashed border-brand-blue/45 bg-water-tint/40 px-3 py-2 font-label text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 hover:bg-water-tint/75"
                       >
                         <Sparkles className="w-4 h-4 text-brand-blue-dark" aria-hidden="true" />
                         <span>Add Exercise via Body Map</span>
@@ -1821,7 +1835,7 @@ export function CoachClientDetailView({
                                   });
                                   setScreen('exercise-guide');
                                 }}
-                                className="w-full min-h-10 text-left flex items-center justify-between text-xs gap-2 py-1.5 rounded-lg hover:bg-surface/70 px-1 -mx-1 transition-colors group"
+                                className="w-full min-h-11 text-left flex items-center justify-between text-xs gap-2 py-1.5 rounded-lg hover:bg-surface/70 px-1 -mx-1 transition-colors group"
                               >
                                 <span className="font-body text-on-surface group-hover:text-brand-green transition-colors truncate">
                                   {ex.name}
@@ -1957,7 +1971,7 @@ export function CoachClientDetailView({
                   type="button"
                   onClick={() => setPickerSearch('')}
                   aria-label="Clear search"
-                  className="absolute right-1 w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
+                  className="absolute right-0.5 w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -2077,7 +2091,7 @@ export function CoachClientDetailView({
               <button
                 type="button"
                 onClick={() => onMarkReviewed(client.id)}
-                className="min-h-10 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold whitespace-nowrap shrink-0"
+                className="min-h-11 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold whitespace-nowrap shrink-0"
               >
                 Mark Reviewed
               </button>
@@ -2247,7 +2261,7 @@ export function CoachClientDetailView({
             type="button"
             disabled={aiLoading}
             onClick={handleRunAIAnalysis}
-            className="min-h-10 px-3.5 sm:px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary disabled:opacity-60 whitespace-nowrap shrink-0"
+            className="min-h-11 px-3.5 sm:px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary disabled:opacity-60 whitespace-nowrap shrink-0"
           >
             {aiLoading ? 'Analyzing...' : 'Audit 7 Days'}
           </button>
@@ -2269,7 +2283,7 @@ export function CoachClientDetailView({
                 <button
                   type="button"
                   onClick={handleApplyAITargets}
-                  className="min-h-10 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary shrink-0"
+                  className="min-h-11 px-3.5 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary shrink-0"
                 >
                   Apply Targets
                 </button>
@@ -2307,7 +2321,7 @@ export function CoachClientDetailView({
                 type="button"
                 disabled={chatLoading}
                 onClick={() => handleSendCoachChat(promptText)}
-                className="min-h-10 px-3.5 py-2 rounded-2xl bg-surface border border-outline-variant text-left font-body text-xs text-on-surface hover:bg-surface-container-low"
+                className="min-h-11 px-3.5 py-2 rounded-2xl bg-surface border border-outline-variant text-left font-body text-xs text-on-surface hover:bg-surface-container-low"
               >
                 {promptText}
               </button>

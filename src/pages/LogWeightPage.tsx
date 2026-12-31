@@ -127,7 +127,14 @@ export function LogWeightPage() {
     }
   };
 
-  useAndroidBackHandler(true, handleCancel);
+  useAndroidBackHandler(
+    true,
+    () => {
+      handleCancel();
+      return true;
+    },
+    0
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -189,7 +196,7 @@ export function LogWeightPage() {
             type="button"
             onClick={handleCancel}
             aria-label="Cancel and go back"
-            className="justify-self-start inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_1px_3px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+            className="justify-self-start inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_1px_3px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -198,7 +205,7 @@ export function LogWeightPage() {
             type="button"
             onClick={handleSave}
             aria-label="Save weight entry"
-            className="justify-self-end inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_1px_3px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
+            className="justify-self-end inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline-variant text-on-surface shadow-[0_1px_3px_rgba(20,22,25,0.06)] hover:bg-surface-container-low active:scale-95 transition-all"
           >
             <Check className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -242,7 +249,7 @@ export function LogWeightPage() {
                   handleToggleUnit();
                 }}
                 aria-label="Toggle weight unit"
-                className="min-h-[40px] px-2 -mr-2 rounded-lg inline-flex items-center justify-center font-body text-[17px] leading-none font-medium text-brand-blue hover:underline"
+                className="min-h-[44px] px-2 -mr-2 rounded-lg inline-flex items-center justify-center font-body text-[17px] leading-none font-medium text-brand-blue hover:underline"
               >
                 {unit}
               </button>
@@ -254,7 +261,7 @@ export function LogWeightPage() {
             <label htmlFor="log-weight-date" className="font-title text-[15px] font-medium text-on-surface">
               Date
             </label>
-            <div className="relative min-h-[40px] px-2 -mr-2 rounded-lg inline-flex items-center">
+            <div className="relative min-h-[44px] px-2 -mr-2 rounded-lg inline-flex items-center">
               <span className="font-body text-[17px] leading-none font-medium text-brand-blue">
                 {formattedDate}
               </span>
@@ -289,7 +296,7 @@ export function LogWeightPage() {
             </label>
             <label
               htmlFor="log-weight-photo"
-              className="min-h-[40px] inline-flex items-center gap-1.5 font-body text-[15px] font-medium text-brand-blue cursor-pointer hover:underline"
+              className="min-h-[44px] inline-flex items-center gap-1.5 font-body text-[15px] font-medium text-brand-blue cursor-pointer hover:underline"
             >
               <Camera className="w-[18px] h-[18px]" aria-hidden="true" />
               <span>{photoDataUrl ? 'Change photo' : 'Add photo'}</span>
@@ -331,7 +338,7 @@ export function LogWeightPage() {
                 type="button"
                 onClick={handleRemovePhoto}
                 aria-label="Remove photo"
-                className="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                className="w-11 h-11 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

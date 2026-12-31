@@ -31,10 +31,14 @@ export function PlusActionSheet() {
     return () => document.removeEventListener('keydown', handleEsc);
   }, [plusSheetOpen, setPlusSheetOpen]);
 
-  useAndroidBackHandler(plusSheetOpen, () => {
-    setPlusSheetOpen(false);
-    return true;
-  });
+  useAndroidBackHandler(
+    plusSheetOpen,
+    () => {
+      setPlusSheetOpen(false);
+      return true;
+    },
+    10
+  );
 
   if (!plusSheetOpen) return null;
 
@@ -70,7 +74,7 @@ export function PlusActionSheet() {
             type="button"
             onClick={() => setPlusSheetOpen(false)}
             aria-label="Close quick actions"
-            className="absolute right-0 top-0 inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
+            className="absolute right-0 top-0 inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>

@@ -53,13 +53,18 @@ export function ShareWorkoutModal({
   const shareCaptionTimerRef = useRef<number | null>(null);
   const previewBlobRef = useRef<Blob | null>(null);
 
-  useAndroidBackHandler(true, () => {
-    if (previewUrl) {
-      setPreviewUrl(null);
-    } else {
-      onClose();
-    }
-  });
+  useAndroidBackHandler(
+    true,
+    () => {
+      if (previewUrl) {
+        setPreviewUrl(null);
+      } else {
+        onClose();
+      }
+      return true;
+    },
+    10
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -325,14 +330,14 @@ export function ShareWorkoutModal({
             type="button"
             onClick={onClose}
             aria-label="Close share screen"
-            className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all"
+            className="w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition-all"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
           <h1 className="font-headline text-[17px] font-bold tracking-tight text-white">
             Share workout
           </h1>
-          <span className="w-10" aria-hidden="true" />
+          <span className="w-11" aria-hidden="true" />
         </header>
 
         {/* Main Centered Content */}
@@ -348,7 +353,7 @@ export function ShareWorkoutModal({
                   )
                 }
                 aria-label="Previous sticker layout"
-                className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all"
+                className="w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all"
               >
                 <ChevronLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -523,7 +528,7 @@ export function ShareWorkoutModal({
                   setShareSlideIdx((prev) => (prev + 1) % SHARE_SLIDE_COUNT)
                 }
                 aria-label="Next sticker layout"
-                className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all"
+                className="w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center shrink-0 hover:bg-white/20 active:scale-95 transition-all"
               >
                 <ChevronRight className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -541,7 +546,7 @@ export function ShareWorkoutModal({
                   onClick={() => setShareSlideIdx(idx)}
                   aria-label={`Sticker layout ${idx + 1}`}
                   aria-pressed={shareSlideIdx === idx}
-                  className="min-h-[44px] min-w-[40px] px-1 flex items-center justify-center"
+                  className="min-h-[44px] min-w-[44px] px-1 flex items-center justify-center"
                 >
                   <span
                     className={`h-1.5 rounded-full transition-all ${
@@ -653,7 +658,7 @@ export function ShareWorkoutModal({
                 type="button"
                 aria-label="Close save preview"
                 onClick={() => setPreviewUrl(null)}
-                className="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white"
+                className="w-11 h-11 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -663,6 +668,7 @@ export function ShareWorkoutModal({
               <img
                 src={previewUrl}
                 alt={`${focusHeadline} workout sticker`}
+                onError={() => setPreviewUrl(null)}
                 className="w-full h-auto block"
               />
             </div>

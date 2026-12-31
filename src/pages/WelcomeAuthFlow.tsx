@@ -50,7 +50,14 @@ export function WelcomeAuthFlow() {
     };
   }, []);
 
-  useAndroidBackHandler(privacyOpen, () => setPrivacyOpen(false));
+  useAndroidBackHandler(
+    privacyOpen,
+    () => {
+      setPrivacyOpen(false);
+      return true;
+    },
+    -5
+  );
 
   useEffect(() => {
     if (!privacyOpen) return;
@@ -271,7 +278,7 @@ export function WelcomeAuthFlow() {
               <button
                 type="button"
                 onClick={() => setPrivacyOpen(true)}
-                className="text-brand-green font-semibold hover:underline"
+                className="inline-flex items-center min-h-[44px] px-1 text-brand-green font-semibold hover:underline"
               >
                 Privacy Policy
               </button>
@@ -344,7 +351,7 @@ export function WelcomeAuthFlow() {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors shrink-0"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors shrink-0"
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -378,7 +385,7 @@ export function WelcomeAuthFlow() {
                 type="button"
                 disabled={resetSending}
                 onClick={() => void handleForgotPassword()}
-                className="self-center min-h-[40px] px-3 py-1 font-label text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors disabled:opacity-60"
+                className="self-center min-h-[44px] px-3 py-1 font-label text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors disabled:opacity-60"
               >
                 {resetSending ? 'Sending reset link…' : 'Forgot password?'}
               </button>
@@ -444,7 +451,7 @@ export function WelcomeAuthFlow() {
               <button
                 type="button"
                 onClick={() => setAuthStep('signup')}
-                className="font-label font-semibold text-primary hover:underline inline-block py-1"
+                className="font-label font-semibold text-primary hover:underline inline-flex items-center min-h-[44px] px-1.5"
               >
                 Sign Up For Free
               </button>
@@ -574,7 +581,7 @@ export function WelcomeAuthFlow() {
               <div className="absolute inset-0 bg-gradient-to-t from-primary/60 via-transparent to-transparent" />
 
               {/* Top AI Scan Status */}
-              <div className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/85 backdrop-blur-md border border-on-primary/15">
+              <div className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary/85 backdrop-blur-md border border-on-primary/15">
                 <span className="w-2 h-2 rounded-full bg-brand-lime" />
                 <span className="font-label text-[11px] font-medium text-on-primary">
                   AI Food Scan
@@ -591,7 +598,7 @@ export function WelcomeAuthFlow() {
                     44g P · 28g C · 36g F
                   </div>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-mono text-xs font-semibold tabular-nums shrink-0">
+                <span className="px-2.5 py-1 rounded-md bg-primary text-on-primary font-mono text-xs font-semibold tabular-nums shrink-0">
                   620 kcal
                 </span>
               </div>
@@ -620,7 +627,7 @@ export function WelcomeAuthFlow() {
                     Personal plans &amp; daily check-ins
                   </div>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
+                <span className="px-2.5 py-1 rounded-md bg-primary text-on-primary font-label text-[11px] font-semibold shrink-0">
                   Active
                 </span>
               </div>
@@ -640,7 +647,7 @@ export function WelcomeAuthFlow() {
                     onClick={() => scrollToSlide(idx)}
                     aria-label={`Slide ${idx + 1}`}
                     aria-selected={isSelected}
-                    className="min-w-[36px] min-h-[44px] flex items-center justify-center rounded-full"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full"
                   >
                     <span
                       className={`h-1.5 rounded-full transition-all duration-200 ${

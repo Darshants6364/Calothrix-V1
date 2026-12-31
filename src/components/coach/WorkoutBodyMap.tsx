@@ -191,7 +191,8 @@ export function filterCatalogByBodyMuscles(
 }
 
 export function getCoveredBodyMuscles(
-  exercises: Array<Pick<WorkoutPlanExercise, 'name' | 'muscleGroup'>>
+  exercises: Array<Pick<WorkoutPlanExercise, 'name' | 'muscleGroup'>>,
+  catalog: CatalogExercise[] = EXERCISE_CATALOG
 ): BodyMuscleId[] {
   const covered = new Set<BodyMuscleId>();
   const allIds = Object.keys(BODY_MUSCLE_META) as BodyMuscleId[];
@@ -199,7 +200,7 @@ export function getCoveredBodyMuscles(
   for (const ex of exercises) {
     const normName = ex.name.trim().toLowerCase();
     const normGroup = (ex.muscleGroup ?? '').trim().toLowerCase();
-    const catEntry = EXERCISE_CATALOG.find((c) => c.name.trim().toLowerCase() === normName);
+    const catEntry = catalog.find((c) => c.name.trim().toLowerCase() === normName);
 
     if (catEntry) {
       for (const id of allIds) {
@@ -242,7 +243,8 @@ export function focusToBodyMuscles(focus: string): BodyMuscleId[] {
 export function suggestExercisesForBodyMuscles(
   selectedMuscles: BodyMuscleId[],
   alreadySelectedNames: string[],
-  equipmentFilter: EquipmentFilter = 'All'
+  equipmentFilter: EquipmentFilter = 'All',
+  catalog: CatalogExercise[] = EXERCISE_CATALOG
 ): CatalogExercise[] {
   if (selectedMuscles.length === 0) return [];
   const used = new Set(alreadySelectedNames.map((n) => n.trim().toLowerCase()));
@@ -250,7 +252,7 @@ export function suggestExercisesForBodyMuscles(
   const perMuscleLimit = selectedMuscles.length === 1 ? 3 : selectedMuscles.length === 2 ? 2 : 1;
 
   for (const muscle of selectedMuscles) {
-    const candidates = filterCatalogByBodyMuscles(EXERCISE_CATALOG, [muscle], equipmentFilter, '');
+    const candidates = filterCatalogByBodyMuscles(catalog, [muscle], equipmentFilter, '');
     let addedForMuscle = 0;
     for (const item of candidates) {
       const key = item.name.trim().toLowerCase();
@@ -444,7 +446,7 @@ export function WorkoutBodyMap({
           type="button"
           onClick={onReset}
           disabled={selectedMuscles.length === 0}
-          className="min-h-10 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container active:scale-95 transition-all disabled:opacity-45 shrink-0 whitespace-nowrap"
+          className="min-h-[44px] px-3 rounded-xl border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container active:scale-95 transition-all disabled:opacity-45 shrink-0 whitespace-nowrap"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Reset</span>
@@ -470,7 +472,7 @@ export function WorkoutBodyMap({
               type="button"
               onClick={() => setViewMode(mode.id)}
               aria-pressed={viewMode === mode.id}
-              className={`min-h-10 px-2.5 sm:px-3 rounded-full font-label text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 ${
+              className={`min-h-[44px] px-2.5 sm:px-3 rounded-full font-label text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 ${
                 viewMode === mode.id
                   ? 'bg-primary text-on-primary shadow-xs'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -490,7 +492,7 @@ export function WorkoutBodyMap({
                 type="button"
                 onClick={() => handleShortcutZone(zone.muscles)}
                 aria-pressed={active}
-                className={`min-h-10 px-2.5 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                className={`min-h-[44px] px-2.5 rounded-full font-label text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   active
                     ? 'bg-primary border border-primary text-on-primary'
                     : 'bg-surface-container-low border border-outline-variant/70 text-on-surface-variant hover:text-on-surface'
@@ -834,7 +836,7 @@ export function WorkoutBodyMap({
                 key={m.id}
                 type="button"
                 onClick={() => onToggleMuscle(m.id)}
-                className="min-h-10 inline-flex items-center gap-1.5 rounded-full bg-primary border border-primary text-on-primary px-3 py-1 font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-full bg-primary border border-primary text-on-primary px-3 py-1 font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all whitespace-nowrap shrink-0"
               >
                 <span>{m.label}</span>
                 <X className="w-3.5 h-3.5 text-on-primary/80 shrink-0" aria-hidden="true" />
