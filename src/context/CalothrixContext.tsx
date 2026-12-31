@@ -965,7 +965,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   >(null);
   const currentId = useRef<string | null>(null);
   const signedOutGeneration = useRef(0);
-  const skipNextClientSaveRef = useRef<string | null>(null);
+  const skipNextClientSaveRef = useRef<{ userId: string; snapshot: CalothrixStoreState } | null>(null);
   const latestClientStoreRef = useRef(store);
   latestClientStoreRef.current = store;
   const lastSyncedDisplayNameRef = useRef<string>('');
@@ -1117,9 +1117,16 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     ) {
       return;
     }
-    if (skipNextClientSaveRef.current === userId) {
+    if (
+      skipNextClientSaveRef.current &&
+      skipNextClientSaveRef.current.userId === userId &&
+      skipNextClientSaveRef.current.snapshot === store
+    ) {
       skipNextClientSaveRef.current = null;
       return;
+    }
+    if (skipNextClientSaveRef.current && skipNextClientSaveRef.current.snapshot !== store) {
+      skipNextClientSaveRef.current = null;
     }
     const savingUserId = userId!;
     const timer = window.setTimeout(() => {
@@ -1779,7 +1786,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
           authCompleted: prevStore.authCompleted,
         })
       ) {
-        skipNextClientSaveRef.current = userId;
+        skipNextClientSaveRef.current = { userId, snapshot: nextStore };
         void saveState(userId, 'client', nextStore).catch((error) => setToastMessage(errorText(error)));
       }
     }
@@ -2106,7 +2113,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     setStore(nextStore);
     setPendingTrainerConsent(false);
     if (userId) {
-      skipNextClientSaveRef.current = userId;
+      skipNextClientSaveRef.current = { userId, snapshot: nextStore };
       try {
         await saveState(userId, 'client', nextStore);
         showToast(
@@ -2232,9 +2239,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     setStore(nextStore);
 
     if (userId) {
-      skipNextClientSaveRef.current = userId;
+      skipNextClientSaveRef.current = { userId, snapshot: nextStore };
       try {
         await saveState(userId, 'client', nextStore);
+        setNetworkVersion((v) => v + 1);
       } catch (error) {
         showToast(errorText(error));
       }
@@ -2485,6 +2493,25 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     return sorted[0]?.weight ?? null;
   }, [store.weightEntries]);
 
+  const persistClientStoreNow = (nextStore: CalothrixStoreState) => {
+    latestClientStoreRef.current = nextStore;
+    if (
+      userId &&
+      shouldAllowClientStateAutoSave({
+        userId,
+        activePortal,
+        accountRoles,
+        authCompleted: nextStore.authCompleted,
+      })
+    ) {
+      skipNextClientSaveRef.current = { userId, snapshot: nextStore };
+      void saveState(userId, 'client', nextStore).catch((error) =>
+        setToastMessage(errorText(error))
+      );
+    }
+    setStore(nextStore);
+  };
+
   const addWeightEntry = (weight: number, dateISO: string, photoDataUrl?: string) => {
     const dObj = parseISODate(dateISO);
     const dateLabel = formatWeightDateLabel(dObj);
@@ -2498,14 +2525,21 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       hasPhoto: Boolean(photoDataUrl),
       photoDataUrl,
     };
-    setStore((prev) => ({
+    const prev = latestClientStoreRef.current;
+    const nextStore: CalothrixStoreState = {
       ...prev,
       weightEntries: [entry, ...prev.weightEntries],
       goals:
         prev.goals.weightStartKg === null && prev.weightEntries.length === 0
           ? { ...prev.goals, weightStartKg: weight }
           : prev.goals,
-    }));
+    };
+    if (photoDataUrl) {
+      persistClientStoreNow(nextStore);
+    } else {
+      latestClientStoreRef.current = nextStore;
+      setStore(nextStore);
+    }
     const weightText = formatWeight(weight, getWeightUnit(store.userProfile?.units));
     notifyLinkedCoach(
       {
@@ -2520,32 +2554,35 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const toggleWeightPhoto = (id: string) => {
-    setStore((prev) => ({
+    const prev = latestClientStoreRef.current;
+    persistClientStoreNow({
       ...prev,
       weightEntries: prev.weightEntries.map((item) =>
         item.id === id ? { ...item, hasPhoto: !item.hasPhoto } : item
       ),
-    }));
+    });
     showToast('Progress photo updated');
   };
 
   const attachWeightPhoto = (id: string, photoDataUrl: string) => {
-    setStore((prev) => ({
+    const prev = latestClientStoreRef.current;
+    persistClientStoreNow({
       ...prev,
       weightEntries: prev.weightEntries.map((item) =>
         item.id === id ? { ...item, hasPhoto: true, photoDataUrl } : item
       ),
-    }));
+    });
     showToast('Check-in photo saved');
   };
 
   const removeWeightPhoto = (id: string) => {
-    setStore((prev) => ({
+    const prev = latestClientStoreRef.current;
+    persistClientStoreNow({
       ...prev,
       weightEntries: prev.weightEntries.map((item) =>
         item.id === id ? { ...item, hasPhoto: false, photoDataUrl: undefined } : item
       ),
-    }));
+    });
     showToast('Check-in photo removed');
   };
 
@@ -3028,7 +3065,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    skipNextClientSaveRef.current = user.id;
+    skipNextClientSaveRef.current = { userId: user.id, snapshot: next };
     latestClientStoreRef.current = next;
     lastSyncedDisplayNameRef.current = `${user.id}:${next.userProfile?.name || name}`;
     setStore(next);
@@ -3856,7 +3893,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     applyVerifiedContext(ctx);
     await clearOnboarding(userId).catch(() => {});
     clearPending();
-    skipNextClientSaveRef.current = userId;
+    skipNextClientSaveRef.current = { userId, snapshot: next };
     latestClientStoreRef.current = next;
     lastSyncedDisplayNameRef.current = `${userId}:${resolvedName}`;
     setStore(next);
