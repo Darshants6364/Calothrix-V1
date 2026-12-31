@@ -40,8 +40,7 @@ export function BottomNav() {
   }, []);
 
   if (
-    (activePage === 'workout' &&
-      (workoutSubView === 'active-session' || workoutSubView === 'hiit')) ||
+    (activePage === 'workout' && workoutSubView === 'active-session') ||
     activePage === 'log-weight' ||
     activePage === 'outdoor' ||
     activePage === 'outdoor-history'

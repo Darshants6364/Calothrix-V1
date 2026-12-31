@@ -9,18 +9,23 @@ import {
   SlidersHorizontal,
   Sparkles,
   UserPlus,
-  Zap,
 } from 'lucide-react';
 import { ConnectTrainerView } from '../components/food-library/ConnectTrainerView';
+import { ShareOutdoorModal } from '../components/outdoor/ShareOutdoorModal';
 import { ActiveSessionView } from '../components/workout/ActiveSessionView';
 import { AskAIWorkoutView } from '../components/workout/AskAIWorkoutView';
-import { HIITWorkoutView } from '../components/workout/HIITWorkoutView';
+import {
+  CompletedOutdoorShowcase,
+  OutdoorActivitiesLauncherCard,
+} from '../components/workout/OutdoorWorkoutCard';
 import { ShareWorkoutModal } from '../components/workout/ShareWorkoutModal';
 import {
   groupExercisesByMuscle,
   parseSetsCount,
 } from '../components/workout/exerciseCatalog';
+import { OutdoorSummaryPage } from './OutdoorSummaryPage';
 import { parseISODate, useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
+import type { OutdoorActivitySession } from '../types/calothrix';
 import { formatWeight, getWeightUnit } from '../utils/units';
 import { WorkoutIllustrationSVG } from '../components/coach/CoachEmptyState';
 
@@ -65,6 +70,7 @@ export function WorkoutPage() {
   const {
     days,
     todayDate,
+    todayISO,
     navigateTo,
     connectTrainer,
     trainerConnected,
@@ -75,11 +81,15 @@ export function WorkoutPage() {
     setWorkoutSubView,
     logWorkoutSession,
     completedWorkoutsByDate,
+    outdoorSessions,
+    deleteOutdoorSession,
     trackedExercises,
     userProfile,
+    showToast,
   } = useCalothrix();
 
   const weightUnit = getWeightUnit(userProfile.units);
+  const isImperial = userProfile.units === 'imperial';
 
   const [selectedWeekdayIdx, setSelectedWeekdayIdx] = useState<number>(() =>
     todayDate.getDay()
@@ -98,10 +108,25 @@ export function WorkoutPage() {
     | undefined
   >(undefined);
   const [shareCompletedOpen, setShareCompletedOpen] = useState(false);
+  const [selectedOutdoorSession, setSelectedOutdoorSession] =
+    useState<OutdoorActivitySession | null>(null);
+  const [shareOutdoorSession, setShareOutdoorSession] =
+    useState<OutdoorActivitySession | null>(null);
 
   useAndroidBackHandler(
-    shareCompletedOpen || workoutSubView === 'connect-trainer',
+    shareCompletedOpen ||
+      Boolean(shareOutdoorSession) ||
+      Boolean(selectedOutdoorSession) ||
+      workoutSubView === 'connect-trainer',
     () => {
+      if (shareOutdoorSession) {
+        setShareOutdoorSession(null);
+        return;
+      }
+      if (selectedOutdoorSession) {
+        setSelectedOutdoorSession(null);
+        return;
+      }
       if (shareCompletedOpen) {
         setShareCompletedOpen(false);
         return;
@@ -111,6 +136,26 @@ export function WorkoutPage() {
       }
     }
   );
+
+  const outdoorSessionsByDate = useMemo(() => {
+    const map: Record<string, OutdoorActivitySession[]> = {};
+    for (const s of outdoorSessions) {
+      const list = map[s.dateISO] ?? [];
+      list.push(s);
+      map[s.dateISO] = list;
+    }
+    for (const key of Object.keys(map)) {
+      map[key].sort((a, b) => b.completedAtISO.localeCompare(a.completedAtISO));
+    }
+    return map;
+  }, [outdoorSessions]);
+
+  const latestOutdoorSession = useMemo(() => {
+    if (outdoorSessions.length === 0) return null;
+    return [...outdoorSessions].sort((a, b) =>
+      b.completedAtISO.localeCompare(a.completedAtISO)
+    )[0];
+  }, [outdoorSessions]);
 
   const activeWorkoutPlan = useMemo(() => {
     if (workoutPlan) return workoutPlan;
@@ -179,12 +224,36 @@ export function WorkoutPage() {
     );
   }
 
-  if (workoutSubView === 'hiit') {
+  if (selectedOutdoorSession) {
     return (
-      <HIITWorkoutView
-        onBack={() => setWorkoutSubView('setup')}
-        onFinished={() => setWorkoutSubView('setup')}
-      />
+      <>
+        <OutdoorSummaryPage
+          session={selectedOutdoorSession}
+          isImperial={isImperial}
+          onClose={() => setSelectedOutdoorSession(null)}
+          onBackHome={() => {
+            setSelectedOutdoorSession(null);
+            navigateTo('today');
+          }}
+          onShare={(session) => setShareOutdoorSession(session)}
+          onOpenTimeline={() => {
+            setSelectedOutdoorSession(null);
+            navigateTo('outdoor-history');
+          }}
+          onDelete={(session) => {
+            deleteOutdoorSession(session.id);
+            setSelectedOutdoorSession(null);
+            showToast('Activity deleted');
+          }}
+        />
+        {shareOutdoorSession && (
+          <ShareOutdoorModal
+            session={shareOutdoorSession}
+            isImperial={isImperial}
+            onClose={() => setShareOutdoorSession(null)}
+          />
+        )}
+      </>
     );
   }
 
@@ -241,6 +310,9 @@ export function WorkoutPage() {
       !isRestDay && selectedDaySummary
         ? completedWorkoutsByDate[selectedDaySummary.dateISO]
         : undefined;
+    const selectedDayOutdoorSessions = selectedDaySummary
+      ? outdoorSessionsByDate[selectedDaySummary.dateISO] ?? []
+      : [];
 
     // Find next scheduled workout day after selectedWeekdayIdx
     let nextWorkoutOffset: number | null = null;
@@ -313,6 +385,7 @@ export function WorkoutPage() {
                   planDay && !planDay.isRest && planDay.exercises.length > 0
                 );
                 const isLogged = Boolean(completedWorkoutsByDate[d.dateISO]);
+                const hasOutdoor = (outdoorSessionsByDate[d.dateISO]?.length ?? 0) > 0;
                 const isSelected = idx === selectedWeekdayIdx;
 
                 return (
@@ -323,7 +396,7 @@ export function WorkoutPage() {
                     aria-pressed={isSelected}
                     aria-label={`${d.weekdayShort} ${d.dayNum}${
                       isScheduled && planDay ? `, ${planDay.focus}` : ', Rest day'
-                    }`}
+                    }${hasOutdoor ? ', outdoor activity logged' : ''}`}
                     className="flex flex-col items-center gap-1 py-0.5 group"
                   >
                     <span
@@ -344,18 +417,18 @@ export function WorkoutPage() {
                     >
                       {d.dayNum}
                     </span>
-                    {isScheduled ? (
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          isLogged
-                            ? 'bg-primary'
-                            : 'border-[1.5px] border-primary'
-                        }`}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <span className="w-1.5 h-1.5" aria-hidden="true" />
-                    )}
+                    <span className="h-1.5 flex items-center justify-center gap-0.5" aria-hidden="true">
+                      {isScheduled && (
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            isLogged ? 'bg-primary' : 'border-[1.5px] border-primary'
+                          }`}
+                        />
+                      )}
+                      {hasOutdoor && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-brand-green" />
+                      )}
+                    </span>
                   </button>
                 );
               })}
@@ -457,6 +530,19 @@ export function WorkoutPage() {
                   </button>
                 </section>
 
+                {/* Completed Outdoor Activity Showcase alongside Completed Workout */}
+                {selectedDayOutdoorSessions.length > 0 && (
+                  <CompletedOutdoorShowcase
+                    sessions={selectedDayOutdoorSessions}
+                    dateLabel={dateLabel}
+                    isImperial={isImperial}
+                    onShare={(session) => setShareOutdoorSession(session)}
+                    onViewSummary={(session) => setSelectedOutdoorSession(session)}
+                    onTrackMore={() => navigateTo('outdoor', { returnTo: 'workout' })}
+                    onOpenTimeline={() => navigateTo('outdoor-history')}
+                  />
+                )}
+
                 {/* Up Next Section */}
                 {nextPlanDay && nextWorkoutOffset !== null && (
                   <section className="flex flex-col gap-2">
@@ -495,6 +581,19 @@ export function WorkoutPage() {
               </>
             ) : (
               <>
+                {/* Completed Outdoor Activity Showcase at top when gym workout isn't completed */}
+                {selectedDayOutdoorSessions.length > 0 && (
+                  <CompletedOutdoorShowcase
+                    sessions={selectedDayOutdoorSessions}
+                    dateLabel={dateLabel}
+                    isImperial={isImperial}
+                    onShare={(session) => setShareOutdoorSession(session)}
+                    onViewSummary={(session) => setSelectedOutdoorSession(session)}
+                    onTrackMore={() => navigateTo('outdoor', { returnTo: 'workout' })}
+                    onOpenTimeline={() => navigateTo('outdoor-history')}
+                  />
+                )}
+
                 {/* Selected Day Summary */}
                 <section className="flex items-start justify-between gap-3 pt-1">
                   <div className="flex flex-col gap-0.5 min-w-0">
@@ -631,30 +730,17 @@ export function WorkoutPage() {
               </>
             )}
 
-            {/* Quick Cardio & HIIT Box */}
-            <button
-              type="button"
-              onClick={() => setWorkoutSubView('hiit')}
-              className="rounded-[20px] border border-outline-variant bg-surface p-4 flex items-center gap-3.5 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all"
-            >
-              <span className="w-11 h-11 rounded-2xl bg-[#141619] text-white flex items-center justify-center shrink-0">
-                <Zap className="w-5 h-5 fill-white/20" aria-hidden="true" />
-              </span>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
-                    HIIT Conditioning
-                  </p>
-                  <span className="px-2 py-0.5 rounded-full bg-brand-lime/25 text-brand-green font-label text-[10px] font-semibold shrink-0">
-                    Intervals
-                  </span>
-                </div>
-                <p className="font-label text-xs leading-4 text-on-surface-variant font-normal mt-0.5 truncate">
-                  Tabata, EMOM &amp; custom work/rest circuit timer
-                </p>
-              </div>
-              <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
-            </button>
+            {/* Outdoor Activities Launcher (shown when none completed on selected day) */}
+            {selectedDayOutdoorSessions.length === 0 && (
+              <OutdoorActivitiesLauncherCard
+                latestSession={latestOutdoorSession}
+                todayISO={todayISO}
+                isImperial={isImperial}
+                onStartOutdoor={() => navigateTo('outdoor', { returnTo: 'workout' })}
+                onViewSession={(session) => setSelectedOutdoorSession(session)}
+                onOpenTimeline={() => navigateTo('outdoor-history')}
+              />
+            )}
           </main>
         </div>
 
@@ -672,6 +758,14 @@ export function WorkoutPage() {
             exercisesCount={completedRecord.exercisesCount}
             setsCount={completedRecord.setsCount}
             onClose={() => setShareCompletedOpen(false)}
+          />
+        )}
+
+        {shareOutdoorSession && (
+          <ShareOutdoorModal
+            session={shareOutdoorSession}
+            isImperial={isImperial}
+            onClose={() => setShareOutdoorSession(null)}
           />
         )}
       </div>
@@ -708,27 +802,50 @@ export function WorkoutPage() {
             aria-label="Unscheduled week"
             className="grid grid-cols-7 gap-1 text-center lg:bg-surface lg:px-5 lg:py-3.5 lg:rounded-2xl lg:border lg:border-outline-variant"
           >
-            {days.map((d) => (
-              <button
-                key={d.dateISO}
-                type="button"
-                onClick={() => {
-                  setSelectedAiDayIdx(undefined);
-                  setSelectedAiMode('chat');
-                  setWorkoutSubView('ask-ai');
-                }}
-                aria-label={`${d.weekdayShort} ${d.dayNum}`}
-                className="flex flex-col items-center gap-1 py-0.5 group"
-              >
-                <span className="font-label text-[11px] font-medium leading-[14px] text-on-surface-variant">
-                  {d.weekdayShort.charAt(0)}
-                </span>
-                <span className="w-9 h-9 rounded-full flex items-center justify-center font-mono text-xs font-semibold tabular-nums transition-colors border border-dashed border-surface-container-highest text-on-surface-variant/60 group-hover:border-outline-variant group-hover:text-on-surface">
-                  {d.dayNum}
-                </span>
-              </button>
-            ))}
+            {days.map((d) => {
+              const hasOutdoor = (outdoorSessionsByDate[d.dateISO]?.length ?? 0) > 0;
+              return (
+                <button
+                  key={d.dateISO}
+                  type="button"
+                  onClick={() => {
+                    setSelectedAiDayIdx(undefined);
+                    setSelectedAiMode('chat');
+                    setWorkoutSubView('ask-ai');
+                  }}
+                  aria-label={`${d.weekdayShort} ${d.dayNum}${
+                    hasOutdoor ? ', outdoor activity logged' : ''
+                  }`}
+                  className="flex flex-col items-center gap-1 py-0.5 group"
+                >
+                  <span className="font-label text-[11px] font-medium leading-[14px] text-on-surface-variant">
+                    {d.weekdayShort.charAt(0)}
+                  </span>
+                  <span className="w-9 h-9 rounded-full flex items-center justify-center font-mono text-xs font-semibold tabular-nums transition-colors border border-dashed border-surface-container-highest text-on-surface-variant/60 group-hover:border-outline-variant group-hover:text-on-surface">
+                    {d.dayNum}
+                  </span>
+                  <span className="h-1.5 flex items-center justify-center" aria-hidden="true">
+                    {hasOutdoor && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-brand-green" />
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </section>
+
+          {/* Completed Today Outdoor Showcase (before setting up a gym split) */}
+          {(outdoorSessionsByDate[todayISO]?.length ?? 0) > 0 && (
+            <CompletedOutdoorShowcase
+              sessions={outdoorSessionsByDate[todayISO]}
+              dateLabel={`Today · ${todayDate.getDate()} ${MONTHS_SHORT[todayDate.getMonth()]}`}
+              isImperial={isImperial}
+              onShare={(session) => setShareOutdoorSession(session)}
+              onViewSummary={(session) => setSelectedOutdoorSession(session)}
+              onTrackMore={() => navigateTo('outdoor', { returnTo: 'workout' })}
+              onOpenTimeline={() => navigateTo('outdoor-history')}
+            />
+          )}
 
           {/* Hero Prompt */}
           <section
@@ -798,36 +915,29 @@ export function WorkoutPage() {
               />
             </button>
 
-            {/* Standalone HIIT Box */}
-            <button
-              type="button"
-              onClick={() => setWorkoutSubView('hiit')}
-              className="lg:col-span-2 rounded-[20px] bg-surface border border-outline-variant p-5 flex items-center gap-4 text-left hover:bg-surface-container-low active:scale-[0.99] transition-all min-h-[84px]"
-            >
-              <span className="w-11 h-11 rounded-2xl bg-[#141619] text-white flex items-center justify-center shrink-0">
-                <Zap className="w-[22px] h-[22px] fill-white/20" aria-hidden="true" />
-              </span>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-title text-[15px] leading-5 font-semibold text-on-surface truncate">
-                    HIIT Conditioning
-                  </p>
-                  <span className="px-2 py-0.5 rounded-full bg-brand-lime/25 text-brand-green font-label text-[10px] font-semibold shrink-0">
-                    Intervals
-                  </span>
-                </div>
-                <p className="font-label text-xs leading-4 text-on-surface-variant font-normal mt-0.5">
-                  Start Tabata, EMOM, or custom interval circuits anytime without a weekly split.
-                </p>
-              </div>
-              <ChevronRight
-                className="w-5 h-5 text-on-surface-variant shrink-0"
-                aria-hidden="true"
+            {/* Standalone Outdoor Activities Box */}
+            {(outdoorSessionsByDate[todayISO]?.length ?? 0) === 0 && (
+              <OutdoorActivitiesLauncherCard
+                latestSession={latestOutdoorSession}
+                todayISO={todayISO}
+                isImperial={isImperial}
+                className="lg:col-span-2"
+                onStartOutdoor={() => navigateTo('outdoor', { returnTo: 'workout' })}
+                onViewSession={(session) => setSelectedOutdoorSession(session)}
+                onOpenTimeline={() => navigateTo('outdoor-history')}
               />
-            </button>
+            )}
           </div>
         </main>
       </div>
+
+      {shareOutdoorSession && (
+        <ShareOutdoorModal
+          session={shareOutdoorSession}
+          isImperial={isImperial}
+          onClose={() => setShareOutdoorSession(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1435,8 +1435,8 @@ interface CalothrixContextValue {
   streakDays: number;
   workoutPlan: WorkoutPlan | null;
   saveWorkoutPlan: (plan: WorkoutPlan, options?: { silent?: boolean }) => void;
-  workoutSubView: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session' | 'hiit';
-  setWorkoutSubView: (view: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session' | 'hiit') => void;
+  workoutSubView: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session';
+  setWorkoutSubView: (view: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session') => void;
   todayTrainerOpen: boolean;
   setTodayTrainerOpen: (open: boolean) => void;
 
@@ -1574,7 +1574,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [photosReturnPage, setPhotosReturnPage] = useState<AppPage>('progress');
   const [logWeightReturnPage, setLogWeightReturnPage] = useState<AppPage>('progress');
   const [outdoorReturnPage, setOutdoorReturnPage] = useState<AppPage>('today');
-  const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer' | 'active-session' | 'hiit'>('setup');
+  const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer' | 'active-session'>('setup');
   const [todayTrainerOpen, setTodayTrainerOpen] = useState(false);
   const [pendingTrainerConsent, setPendingTrainerConsent] = useState(false);
   const [progressTab, setProgressTab] = useState<ProgressTab>('overview');

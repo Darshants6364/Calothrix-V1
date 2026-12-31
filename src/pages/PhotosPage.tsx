@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Columns2,
   Plus,
-  Scale,
   Share,
   SlidersHorizontal,
   Trash2,
@@ -416,100 +415,31 @@ export function PhotosPage() {
             onBack={() => navigateTo(photosReturnPage)}
             backLabel={backLabel}
             rightSlot={
-              <button
-                type="button"
-                onClick={() => handleShare()}
-                aria-label="Share photos summary"
-                className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
-              >
-                <Share className="w-[18px] h-[18px]" aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-1.5 justify-self-end">
+                <button
+                  type="button"
+                  disabled={isUploading}
+                  onClick={() => handleOpenPhotoPicker()}
+                  aria-label="Add check-in photo"
+                  className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary active:scale-95 transition-all duration-100 shrink-0 disabled:opacity-60"
+                >
+                  <Camera className="w-[18px] h-[18px]" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleShare()}
+                  aria-label="Share photos summary"
+                  className="w-10 h-10 rounded-full border border-outline-variant bg-surface flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-100 shrink-0"
+                >
+                  <Share className="w-[18px] h-[18px]" aria-hidden="true" />
+                </button>
+              </div>
             }
           />
         </div>
       </div>
 
       <main className="flex-1 w-full max-w-md lg:max-w-5xl mx-auto px-4 sm:px-5 lg:px-8 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
-        {/* Top Summary Strip + Primary Action */}
-        <section
-          aria-label="Progress photo summary"
-          className="rounded-[20px] bg-surface border border-outline-variant overflow-hidden"
-        >
-          <div className="grid grid-cols-3 divide-x divide-outline-variant px-2 py-4 sm:px-5">
-            <div className="px-2 sm:px-3 min-w-0">
-              <div className="font-label text-[11px] font-medium text-on-surface-variant">
-                Photos
-              </div>
-              <div className="font-headline text-xl sm:text-2xl font-bold text-on-surface tabular-nums leading-tight mt-0.5">
-                {entriesWithPhotosDesc.length}
-              </div>
-              <div className="font-label text-[11px] text-on-surface-variant truncate mt-0.5 tabular-nums">
-                {sortedDesc.length === 1
-                  ? 'of 1 check-in'
-                  : `of ${sortedDesc.length} check-ins`}
-              </div>
-            </div>
-
-            <div className="px-2 sm:px-3 min-w-0">
-              <div className="font-label text-[11px] font-medium text-on-surface-variant">
-                Timeline
-              </div>
-              <div className="font-title text-sm sm:text-base font-semibold text-on-surface leading-tight mt-1 truncate">
-                {overallOldest && overallNewest && overallOldest.id !== overallNewest.id
-                  ? `${formatShortDayMonth(overallOldest.dateISO)} → ${formatShortDayMonth(
-                      overallNewest.dateISO
-                    )}`
-                  : overallNewest
-                  ? formatShortDayMonth(overallNewest.dateISO)
-                  : 'No logs'}
-              </div>
-              <div className="font-label text-[11px] text-on-surface-variant truncate mt-0.5 tabular-nums">
-                {overallOldest && overallNewest && overallOldest.id !== overallNewest.id
-                  ? `${daysBetweenISO(overallOldest.dateISO, overallNewest.dateISO)} days`
-                  : 'Start logging'}
-              </div>
-            </div>
-
-            <div className="px-2 sm:px-3 min-w-0">
-              <div className="font-label text-[11px] font-medium text-on-surface-variant">
-                Change
-              </div>
-              <div className="mt-0.5">
-                {overallDelta !== null ? (
-                  renderDeltaBadge(overallDelta, 'md')
-                ) : (
-                  <span className="font-title text-sm sm:text-base font-semibold text-on-surface-variant">
-                    —
-                  </span>
-                )}
-              </div>
-              <div className="font-label text-[11px] text-on-surface-variant truncate mt-0.5 tabular-nums">
-                {latestWeight !== null ? `Latest ${fmtWt(latestWeight)}` : 'No weight'}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 px-4 py-3 bg-surface-container-low/70 border-t border-outline-variant">
-            <button
-              type="button"
-              disabled={isUploading}
-              onClick={() => handleOpenPhotoPicker()}
-              className="flex-1 min-h-[44px] rounded-full bg-primary text-on-primary px-5 font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-[0.99] transition-all disabled:opacity-60"
-            >
-              <Camera className="w-[18px] h-[18px]" aria-hidden="true" />
-              <span>{isUploading ? 'Processing photo...' : 'Add check-in photo'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateTo('log-weight', { returnTo: 'photos' })}
-              className="min-h-[44px] rounded-full border border-outline-variant bg-surface px-4 font-label text-sm font-semibold text-on-surface inline-flex items-center justify-center gap-2 hover:bg-surface-container-low active:scale-[0.99] transition-all"
-            >
-              <Scale className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
-              <span>Log weight</span>
-            </button>
-          </div>
-        </section>
-
         {/* Interactive Comparison Studio */}
         <section
           ref={compareSectionRef}

@@ -186,8 +186,7 @@ function AppShell() {
           } lg:bottom-8 left-1/2 ${
             (!isMemberActive && !isCoachActive) ||
             (isMemberActive &&
-              ((activePage === 'workout' &&
-                (workoutSubView === 'active-session' || workoutSubView === 'hiit')) ||
+              ((activePage === 'workout' && workoutSubView === 'active-session') ||
                 activePage === 'log-weight' ||
                 activePage === 'outdoor' ||
                 activePage === 'outdoor-history'))
@@ -268,8 +267,7 @@ function AppShell() {
   };
 
   const isFullScreenSession =
-    (activePage === 'workout' &&
-      (workoutSubView === 'active-session' || workoutSubView === 'hiit')) ||
+    (activePage === 'workout' && workoutSubView === 'active-session') ||
     activePage === 'log-weight' ||
     activePage === 'outdoor' ||
     activePage === 'outdoor-history';
