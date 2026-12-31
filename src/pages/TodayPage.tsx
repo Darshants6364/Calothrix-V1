@@ -413,11 +413,11 @@ export function TodayPage() {
       </button>
 
       {/* Right: 3 Stacked Macro Cards */}
-      <div className="flex flex-col gap-2 justify-between h-full">
+      <div className="flex flex-col gap-2 h-full">
         <button
           type="button"
           onClick={() => navigateTo('nutrition', { nutritionTab: 'protein', todaySlide: 0 })}
-          className="rounded-2xl bg-surface px-3.5 py-2.5 border border-outline-variant flex flex-col gap-1 text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
+          className="flex-1 rounded-2xl bg-surface px-3.5 py-2.5 border border-outline-variant flex flex-col justify-center gap-1 text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
         >
           <div className="flex items-center justify-between gap-1">
             <span className="font-title text-[15px] font-semibold text-on-surface">Protein</span>
@@ -442,7 +442,7 @@ export function TodayPage() {
         <button
           type="button"
           onClick={() => navigateTo('nutrition', { nutritionTab: 'carbs', todaySlide: 0 })}
-          className="rounded-2xl bg-surface px-3.5 py-2.5 border border-outline-variant flex flex-col gap-1 text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
+          className="flex-1 rounded-2xl bg-surface px-3.5 py-2.5 border border-outline-variant flex flex-col justify-center gap-1 text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
         >
           <div className="flex items-center justify-between gap-1">
             <span className="font-title text-[15px] font-semibold text-on-surface">Carbs</span>
@@ -467,7 +467,7 @@ export function TodayPage() {
         <button
           type="button"
           onClick={() => navigateTo('nutrition', { nutritionTab: 'fat', todaySlide: 0 })}
-          className="rounded-2xl bg-surface px-3.5 py-2.5 border border-outline-variant flex flex-col gap-1 text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
+          className="flex-1 rounded-2xl bg-surface px-3.5 py-2.5 border border-outline-variant flex flex-col justify-center gap-1 text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
         >
           <div className="flex items-center justify-between gap-1">
             <span className="font-title text-[15px] font-semibold text-on-surface">Fat</span>
@@ -514,7 +514,7 @@ export function TodayPage() {
     workoutPlan?.split ?? goals.preferredSplit ?? 'Push / pull / legs';
 
   const WorkoutCard = (
-    <article className="rounded-3xl bg-surface p-4 min-[380px]:p-5 border border-outline-variant flex flex-col justify-between gap-3.5 h-full">
+    <article className="rounded-3xl bg-surface p-4 min-[380px]:p-5 border border-outline-variant flex flex-col justify-between gap-2.5 min-[380px]:gap-3 h-full">
       {/* Top Row: Combined active summary + Open activity */}
       <div className="flex items-center justify-between gap-2">
         <span className="font-headline text-[15px] min-[380px]:text-base font-bold text-on-surface tabular-nums truncate">
@@ -523,7 +523,7 @@ export function TodayPage() {
         <button
           type="button"
           onClick={() => navigateTo('activity', { activityTab: 'outdoor', todaySlide: 1 })}
-          className="min-h-[44px] px-3 -mr-3 rounded-full inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface shrink-0 whitespace-nowrap"
+          className="min-h-[44px] -my-2.5 px-3 -mr-3 rounded-full inline-flex items-center font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface shrink-0 whitespace-nowrap"
         >
           Open activity
         </button>
@@ -554,7 +554,7 @@ export function TodayPage() {
           type="button"
           onClick={() => navigateTo('activity', { activityTab: 'time', todaySlide: 1 })}
           aria-label="View workout days progress"
-          className="relative w-[132px] h-24 min-[380px]:w-[148px] min-[380px]:h-28 flex items-center justify-center shrink-0 rounded-2xl bg-surface active:scale-[0.98] transition-transform duration-100"
+          className="relative w-[130px] h-[88px] min-[380px]:w-[146px] min-[380px]:h-[96px] flex items-center justify-center shrink-0 rounded-2xl bg-surface active:scale-[0.98] transition-transform duration-100"
         >
           <WorkoutBarbellWidget
             completedDays={completedWorkoutDays}
