@@ -1,10 +1,22 @@
 import type {
   MealEntry,
   MealSlot,
+  OutdoorActivityType,
   TrackedExercise,
   WorkoutExerciseLog,
   WorkoutPlanDay,
 } from './calothrix';
+
+export interface CoachClientOutdoorSession {
+  id: string;
+  dateISO: string;
+  type: OutdoorActivityType;
+  distanceKm: number;
+  durationSeconds: number;
+  avgSpeedKmh: number;
+  caloriesBurned: number;
+  completedAt: string;
+}
 
 export interface CoachClientDayWorkout {
   focusHeadline: string;
@@ -78,6 +90,7 @@ export interface CoachClient {
   days7: CoachClientDayLog[];
   weeklySchedule: WorkoutPlanDay[];
   trackedPrs: TrackedExercise[];
+  outdoorSessions?: CoachClientOutdoorSession[];
   messages: CoachMessage[];
   hasSharedData?: boolean;
   sharedNutrition?: boolean;

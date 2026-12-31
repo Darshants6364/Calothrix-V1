@@ -108,8 +108,11 @@ export function CoachEditOutdoorGoalsView({
               {parsedSteps.toLocaleString()} steps
             </h2>
             <p className="font-label text-xs text-on-surface-variant tabular-nums">
-              ≈ {approxDistKm(parsedSteps).toFixed(1)} km walking · {weeklyDays}{' '}
-              {weeklyDays === 1 ? 'day' : 'days'} / week
+              {(Number.isFinite(Number(distanceInput)) && Number(distanceInput) > 0
+                ? Math.min(100, Math.max(0.5, Number(distanceInput)))
+                : approxDistKm(parsedSteps)
+              ).toFixed(1)}{' '}
+              km target · {weeklyDays} {weeklyDays === 1 ? 'day' : 'days'} / week
             </p>
           </section>
 
