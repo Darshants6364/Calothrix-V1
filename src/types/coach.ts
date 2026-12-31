@@ -82,6 +82,7 @@ export interface CoachClient {
   hasSharedData?: boolean;
   sharedNutrition?: boolean;
   sharedWorkouts?: boolean;
+  sharedProgressPhotos?: boolean;
 }
 
 export interface CoachClientRequest {

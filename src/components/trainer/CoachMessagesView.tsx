@@ -4,12 +4,14 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   Calendar,
+  Camera,
   Dumbbell,
   FilePenLine,
   Footprints,
   PlusCircle,
   Scale,
   Send,
+  ShieldCheck,
   UtensilsCrossed,
 } from 'lucide-react';
 import {
@@ -97,7 +99,14 @@ export function CoachMessagesView({
   const [filter, setFilter] = useState<CoachFeedFilter>('all');
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
-  const { userId, showToast } = useCalothrix();
+  const [updatingPhotoAccess, setUpdatingPhotoAccess] = useState(false);
+  const {
+    userId,
+    userProfile,
+    respondToPhotoRequest,
+    openPrivacySettings,
+    showToast,
+  } = useCalothrix();
   const [version, setVersion] = useState(0);
   const rows = useRemoteList(userId && trainerProfile.id ? `${userId}/${trainerProfile.id}` : null, () => listMessages(userId!, 'client'), version);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -481,6 +490,102 @@ export function CoachMessagesView({
           )}
           {entry.body && (
             <p className="font-body text-xs text-on-surface-variant leading-4">{entry.body}</p>
+          )}
+        </article>
+      );
+    }
+
+    if (entry.kind === 'photo-request' || entry.kind === 'photo-access') {
+      const isRequest = entry.kind === 'photo-request';
+      const photosAllowed =
+        userProfile.profileVisibility !== 'Private' &&
+        userProfile.shareProgressPhotosWithTrainer === true;
+
+      return (
+        <article
+          key={entry.id}
+          className={`${
+            isRequest ? '' : 'self-end w-full max-w-[92%]'
+          } bg-surface border border-outline-variant rounded-[24px] p-3.5 flex flex-col gap-2.5`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-label text-[11px] font-medium uppercase tracking-wider text-primary">
+              {isRequest ? (
+                <Camera className="w-[15px] h-[15px]" aria-hidden="true" />
+              ) : (
+                <ShieldCheck className="w-[15px] h-[15px]" aria-hidden="true" />
+              )}
+              <span>
+                {isRequest
+                  ? entry.badgeLabel ?? 'Photo Access Request'
+                  : `You · ${entry.badgeLabel ?? 'Photo Access Updated'}`}
+              </span>
+            </span>
+            <span className="font-mono text-[11px] font-medium text-on-surface-variant tabular-nums shrink-0">
+              {entry.timeLabel}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <h2 className="font-title text-[15px] leading-5 font-semibold text-on-surface">
+              {entry.title}
+            </h2>
+            {entry.body && (
+              <p className="font-body text-xs text-on-surface-variant leading-4">{entry.body}</p>
+            )}
+          </div>
+
+          {isRequest && (
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              {photosAllowed ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-brand-lime/25 text-primary font-label text-xs font-semibold">
+                    Access enabled
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onBack();
+                      openPrivacySettings();
+                    }}
+                    className="min-h-[44px] px-3.5 py-2 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors"
+                  >
+                    Manage in Privacy
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={updatingPhotoAccess}
+                    onClick={async () => {
+                      if (updatingPhotoAccess) return;
+                      setUpdatingPhotoAccess(true);
+                      try {
+                        await respondToPhotoRequest('allow');
+                        setVersion((previous) => previous + 1);
+                      } finally {
+                        setUpdatingPhotoAccess(false);
+                      }
+                    }}
+                    className="min-h-[44px] px-4 py-2 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all disabled:opacity-60"
+                  >
+                    {updatingPhotoAccess ? 'Saving…' : 'Allow access'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={updatingPhotoAccess}
+                    onClick={() => {
+                      onBack();
+                      openPrivacySettings();
+                    }}
+                    className="min-h-[44px] px-3.5 py-2 rounded-full border border-outline-variant bg-surface-container-low font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors disabled:opacity-60"
+                  >
+                    Privacy
+                  </button>
+                </>
+              )}
+            </div>
           )}
         </article>
       );

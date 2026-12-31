@@ -1,5 +1,5 @@
 import { rememberOnboarding, restoreOnboarding, clearOnboarding } from '../services/pendingOnboarding';
-import { backend, clearMediaCache, supabase, errorText, flushState, getNetwork, loadState, saveState, sendMessage, unpackMedia, uploadPrivate, useRemoteList } from '../services/supabase';
+import { backend, clearMediaCache, supabase, errorText, flushState, getNetwork, listMessages, loadState, saveState, sendMessage, unpackMedia, uploadPrivate, useRemoteList } from '../services/supabase';
 import {
   clearPendingOutdoorQueue,
   deleteOutdoorActivityFromSupabase,
@@ -19,7 +19,7 @@ import {
   upsertLocalCoachingInquiry,
 } from '../services/publicCatalogService';
 import { clearActiveOutdoorDraft } from '../utils/outdoorMetrics';
-import { encodeActivityMessage, isUuid, type ActivityEventPayload } from '../utils/activityFeed';
+import { encodeActivityMessage, isUuid, parseActivityMessage, type ActivityEventPayload } from '../utils/activityFeed';
 import { formatShortDateNoComma, formatWeight, getWeightUnit } from '../utils/units';
 import { safeRandomUUID } from '../utils/uuid';
 import {
@@ -97,6 +97,17 @@ export interface DayStreakInfo {
   status: StreakCircleStatus;
   progress: number;
   kcal: number;
+}
+
+export interface PendingPhotoAccessRequest {
+  id: string;
+  coachId: string;
+  coachName: string;
+  coachInitials: string;
+  coachAvatarUrl?: string;
+  requestedAtISO: string;
+  title: string;
+  body?: string;
 }
 
 export interface CoachCertification {
@@ -239,6 +250,7 @@ const DEFAULT_USER_PROFILE: UserProfile = {
   autoFillRecentMeals: true,
   shareNutritionWithTrainer: true,
   shareWorkoutActivity: true,
+  shareProgressPhotosWithTrainer: false,
   profileVisibility: 'Trainer only',
   usageAnalytics: false,
 };
@@ -750,7 +762,13 @@ interface CalothrixContextValue {
     allowSharing: boolean;
     shareNutrition: boolean;
     shareWorkouts: boolean;
+    shareProgressPhotos?: boolean;
   }) => Promise<void>;
+  pendingPhotoRequest: PendingPhotoAccessRequest | null;
+  respondToPhotoRequest: (decision: 'allow' | 'decline' | 'manage') => Promise<void>;
+  requestedProfileSubView: 'privacy' | null;
+  clearRequestedProfileSubView: () => void;
+  openPrivacySettings: () => void;
   syncTrainerWorkoutPlan: (plan: WorkoutPlan, coachNote?: string) => void;
   addTrainerRecipe: (recipe: Omit<TrainerRecipe, 'id'>) => void;
   syncPrescribedMealsToClient: (
@@ -962,6 +980,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer' | 'active-session'>('setup');
   const [todayTrainerOpen, setTodayTrainerOpen] = useState(false);
   const [pendingTrainerConsent, setPendingTrainerConsent] = useState(false);
+  const [handledPhotoRequests, setHandledPhotoRequests] = useState<Record<string, string>>({});
+  const [requestedProfileSubView, setRequestedProfileSubView] = useState<'privacy' | null>(null);
   const [progressTab, setProgressTab] = useState<ProgressTab>('overview');
   const [nutritionTab, setNutritionTab] = useState<NutritionTab>('all');
   const [activityTab, setActivityTab] = useState<ActivityTab>('outdoor');
@@ -1734,13 +1754,37 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         }
       }
     }
-    setStore((prev) => ({
-      ...prev,
+    const prevStore = latestClientStoreRef.current;
+    const nextStore: CalothrixStoreState = {
+      ...prevStore,
       userProfile: {
-        ...(prev.userProfile ?? DEFAULT_USER_PROFILE),
+        ...(prevStore.userProfile ?? DEFAULT_USER_PROFILE),
         ...safePatch,
       },
-    }));
+    };
+    const isPrivacyUpdate =
+      'shareNutritionWithTrainer' in safePatch ||
+      'shareWorkoutActivity' in safePatch ||
+      'shareProgressPhotosWithTrainer' in safePatch ||
+      'profileVisibility' in safePatch;
+
+    if (isPrivacyUpdate) {
+      latestClientStoreRef.current = nextStore;
+      if (
+        userId &&
+        shouldAllowClientStateAutoSave({
+          userId,
+          activePortal,
+          accountRoles,
+          authCompleted: prevStore.authCompleted,
+        })
+      ) {
+        skipNextClientSaveRef.current = userId;
+        void saveState(userId, 'client', nextStore).catch((error) => setToastMessage(errorText(error)));
+      }
+    }
+
+    setStore(nextStore);
   };
 
   const clientRemoteIdentity =
@@ -1754,6 +1798,13 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     program: 'Calothrix Coach',
     avatarUrl: clientLink.coach_avatar || undefined,
   } : DEFAULT_TRAINER_PROFILE;
+  const clientCoachMessages = useRemoteList(
+    clientRemoteIdentity && clientLink?.coach_id
+      ? `client-msgs:${userId}:${clientLink.coach_id}`
+      : null,
+    () => listMessages(userId!, 'client'),
+    networkVersion
+  );
   const favoriteFoods = store.favoriteFoods ?? [];
   const assignments = useRemoteList(
     clientRemoteIdentity && clientLink?.coach_id ? `${userId}/${clientLink.coach_id}` : null,
@@ -2038,11 +2089,13 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     allowSharing: boolean;
     shareNutrition: boolean;
     shareWorkouts: boolean;
+    shareProgressPhotos?: boolean;
   }) => {
     const patch: Partial<UserProfile> = {
       profileVisibility: prefs.allowSharing ? 'Trainer only' : 'Private',
       shareNutritionWithTrainer: prefs.allowSharing && prefs.shareNutrition,
       shareWorkoutActivity: prefs.allowSharing && prefs.shareWorkouts,
+      shareProgressPhotosWithTrainer: prefs.allowSharing && Boolean(prefs.shareProgressPhotos),
     };
     const prevStore = latestClientStoreRef.current;
     const nextStore: CalothrixStoreState = {
@@ -2065,6 +2118,155 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         showToast(errorText(error));
       }
     }
+  };
+
+  const photoRequestStorageKey =
+    userId && clientLink?.coach_id
+      ? `calothrix_photo_req_handled_v1:${userId}:${clientLink.coach_id}`
+      : null;
+
+  const pendingPhotoRequest: PendingPhotoAccessRequest | null = useMemo(() => {
+    if (!userId || !trainerConnected || !clientLink?.coach_id || activePortal !== 'client') {
+      return null;
+    }
+    const photosCurrentlyAllowed =
+      userProfile.profileVisibility !== 'Private' &&
+      userProfile.shareProgressPhotosWithTrainer === true;
+    if (photosCurrentlyAllowed) return null;
+
+    const threadRows = clientCoachMessages.filter((row) => row.coach_id === clientLink.coach_id);
+    if (threadRows.length === 0) return null;
+
+    let latestRequest: { row: (typeof threadRows)[number]; event: ActivityEventPayload } | null = null;
+    let latestResponseAt = '';
+
+    for (const row of threadRows) {
+      const event = parseActivityMessage(row.body);
+      if (!event) continue;
+      if (event.kind === 'photo-request' && row.sender_id === clientLink.coach_id) {
+        latestRequest = { row, event };
+      } else if (event.kind === 'photo-access' && row.sender_id === userId) {
+        latestResponseAt = row.created_at;
+      }
+    }
+
+    if (!latestRequest) return null;
+    if (latestResponseAt && latestResponseAt >= latestRequest.row.created_at) return null;
+
+    let storedHandledAt = photoRequestStorageKey ? handledPhotoRequests[photoRequestStorageKey] ?? '' : '';
+    if (!storedHandledAt && photoRequestStorageKey && typeof window !== 'undefined') {
+      try {
+        storedHandledAt = window.localStorage.getItem(photoRequestStorageKey) ?? '';
+      } catch {
+        storedHandledAt = '';
+      }
+    }
+    if (storedHandledAt && storedHandledAt >= latestRequest.row.created_at) return null;
+
+    return {
+      id: latestRequest.row.id,
+      coachId: clientLink.coach_id,
+      coachName: trainerProfile.name,
+      coachInitials: trainerProfile.initials,
+      coachAvatarUrl: trainerProfile.avatarUrl,
+      requestedAtISO: latestRequest.row.created_at,
+      title: latestRequest.event.title,
+      body: latestRequest.event.body,
+    };
+  }, [
+    activePortal,
+    clientCoachMessages,
+    clientLink?.coach_id,
+    handledPhotoRequests,
+    photoRequestStorageKey,
+    trainerConnected,
+    trainerProfile.avatarUrl,
+    trainerProfile.initials,
+    trainerProfile.name,
+    userId,
+    userProfile.profileVisibility,
+    userProfile.shareProgressPhotosWithTrainer,
+  ]);
+
+  const clearRequestedProfileSubView = useCallback(() => {
+    setRequestedProfileSubView(null);
+  }, []);
+
+  const openPrivacySettings = useCallback(() => {
+    setRequestedProfileSubView('privacy');
+    setActivePage('profile');
+  }, []);
+
+  const respondToPhotoRequest = async (decision: 'allow' | 'decline' | 'manage') => {
+    const req = pendingPhotoRequest;
+    const coachId = req?.coachId || clientLink?.coach_id;
+    const handledAt = req?.requestedAtISO || new Date().toISOString();
+
+    if (photoRequestStorageKey) {
+      setHandledPhotoRequests((prev) => ({ ...prev, [photoRequestStorageKey]: handledAt }));
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(photoRequestStorageKey, handledAt);
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+    }
+
+    if (decision === 'manage') {
+      openPrivacySettings();
+      return;
+    }
+
+    const allow = decision === 'allow';
+    const patch: Partial<UserProfile> = allow
+      ? { profileVisibility: 'Trainer only', shareProgressPhotosWithTrainer: true }
+      : { shareProgressPhotosWithTrainer: false };
+
+    const prevStore = latestClientStoreRef.current;
+    const nextStore: CalothrixStoreState = {
+      ...prevStore,
+      userProfile: { ...(prevStore.userProfile ?? DEFAULT_USER_PROFILE), ...patch },
+    };
+    latestClientStoreRef.current = nextStore;
+    setStore(nextStore);
+
+    if (userId) {
+      skipNextClientSaveRef.current = userId;
+      try {
+        await saveState(userId, 'client', nextStore);
+      } catch (error) {
+        showToast(errorText(error));
+      }
+    }
+
+    if (userId && coachId && isUuid(userId) && isUuid(coachId)) {
+      const eventPayload: ActivityEventPayload = allow
+        ? {
+            kind: 'photo-access',
+            action: 'added',
+            title: 'Progress photo access enabled',
+            body: 'Allowed trainer to view check-in progress photos for visual comparison.',
+          }
+        : {
+            kind: 'photo-access',
+            action: 'updated',
+            title: 'Progress photos kept private',
+            body: 'Client kept progress photos private. Manage visibility anytime in Privacy.',
+          };
+      try {
+        await sendMessage(userId, coachId, encodeActivityMessage(eventPayload));
+      } catch {
+        // Non-blocking notification
+      }
+    }
+
+    setNetworkVersion((v) => v + 1);
+    showToast(
+      allow
+        ? 'Progress photo access enabled for your trainer'
+        : 'Progress photos kept private (manage anytime in Privacy)'
+    );
   };
 
   const syncTrainerWorkoutPlan = (plan: WorkoutPlan, coachNote?: string) => {
@@ -4247,6 +4449,11 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     switchTrainer,
     pendingTrainerConsent,
     resolveTrainerConsent,
+    pendingPhotoRequest,
+    respondToPhotoRequest,
+    requestedProfileSubView,
+    clearRequestedProfileSubView,
+    openPrivacySettings,
     syncTrainerWorkoutPlan,
     addTrainerRecipe,
     syncPrescribedMealsToClient,

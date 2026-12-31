@@ -15,7 +15,7 @@ import {
 } from '../../services/publicCatalogService';
 import type { RemoteMessage } from '../../services/supabase';
 import type { CoachClient, PublicCoachingInquiry } from '../../types/coach';
-import { parseActivityMessage } from '../../utils/activityFeed';
+import { parseActivityMessage, summarizeActivityEvent } from '../../utils/activityFeed';
 import { formatShortDateNoComma, formatShortDateTimeNoComma } from '../../utils/units';
 import { TrainerAvatar } from '../TrainerAvatar';
 
@@ -42,15 +42,7 @@ function formatInboxTimestamp(iso?: string): string {
 
 function summarizeRemoteMessage(row: RemoteMessage): string {
   const event = parseActivityMessage(row.body);
-  if (event) {
-    if (event.kind === 'recipe') return `Shared recipe: ${event.title}`;
-    if (event.kind === 'nutrition') return `Updated nutrition plan: ${event.title}`;
-    if (event.kind === 'workout') return `Updated workout: ${event.title}`;
-    if (event.kind === 'schedule') return `Schedule updated: ${event.title}`;
-    if (event.kind === 'client-recipe') return `Logged ${event.title}`;
-    if (event.kind === 'client-workout') return `Completed ${event.title}`;
-    return event.title || 'Update';
-  }
+  if (event) return summarizeActivityEvent(event);
   return row.body;
 }
 

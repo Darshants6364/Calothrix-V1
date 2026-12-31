@@ -125,6 +125,7 @@ export interface UserProfile {
   autoFillRecentMeals?: boolean;
   shareNutritionWithTrainer?: boolean;
   shareWorkoutActivity?: boolean;
+  shareProgressPhotosWithTrainer?: boolean;
   profileVisibility?: 'Private' | 'Trainer only';
   usageAnalytics?: boolean;
 }

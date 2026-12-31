@@ -122,11 +122,21 @@ export async function getNetwork(): Promise<NetworkLink[]> {
   const rows = (data ?? []) as NetworkLink[];
   return Promise.all(
     rows.map(async (row) => {
-      const [client_avatar, coach_avatar] = await Promise.all([
+      const hasSharedPhotos =
+        row.tracking &&
+        typeof row.tracking === 'object' &&
+        Array.isArray(row.tracking.progressPhotos) &&
+        row.tracking.progressPhotos.length > 0;
+      const [client_avatar, coach_avatar, unpackedPhotos] = await Promise.all([
         row.client_avatar ? unpackMedia(row.client_avatar) : Promise.resolve(null),
         row.coach_avatar ? unpackMedia(row.coach_avatar) : Promise.resolve(null),
+        hasSharedPhotos ? unpackMedia(row.tracking.progressPhotos) : Promise.resolve(null),
       ]);
-      return { ...row, client_avatar, coach_avatar };
+      const tracking =
+        hasSharedPhotos && unpackedPhotos
+          ? { ...row.tracking, progressPhotos: unpackedPhotos }
+          : row.tracking;
+      return { ...row, tracking, client_avatar, coach_avatar };
     })
   );
 }

@@ -3,7 +3,9 @@ import {
   ArrowLeft,
   Camera,
   Check,
+  Lock,
   Share2,
+  ShieldCheck,
   Trophy,
 } from 'lucide-react';
 import type { CoachClient } from '../../types/coach';
@@ -449,32 +451,41 @@ export function CoachClientProgressView({
                     Progress Photos
                   </h2>
                   <span className="font-label text-[11px] text-on-surface-variant">
-                    Optional · Shared by client
+                    {client.sharedProgressPhotos
+                      ? 'Visible · Shared by client'
+                      : 'Private · Client opt-in required'}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onRequestPhoto(client.id)}
-                    className={`inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full border font-label text-xs font-semibold transition-colors ${
-                      client.photoRequested
-                        ? 'bg-primary border-primary text-on-primary'
-                        : 'bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container'
-                    }`}
-                  >
-                    {client.photoRequested ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Requested</span>
-                      </>
-                    ) : (
-                      <>
-                        <Camera className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Request</span>
-                      </>
-                    )}
-                  </button>
+                  {client.sharedProgressPhotos ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-brand-lime/25 text-primary font-label text-xs font-semibold">
+                      <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Access enabled</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onRequestPhoto(client.id)}
+                      className={`inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full border font-label text-xs font-semibold transition-colors ${
+                        client.photoRequested
+                          ? 'bg-primary border-primary text-on-primary'
+                          : 'bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container'
+                      }`}
+                    >
+                      {client.photoRequested ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Requested</span>
+                        </>
+                      ) : (
+                        <>
+                          <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Request</span>
+                        </>
+                      )}
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -509,28 +520,39 @@ export function CoachClientProgressView({
                           className="w-full h-36 object-cover"
                         />
                       )}
-                      <div className="px-2.5 py-2 flex items-center justify-between">
-                        <span className="font-label text-xs font-semibold text-on-surface">
+                      <div className="px-2.5 py-2 flex items-center justify-between gap-2">
+                        <span className="font-label text-xs font-semibold text-on-surface truncate">
                           {photo.label}
                         </span>
                         <span
-                          className={`font-mono text-xs font-semibold tabular-nums ${
+                          className={`font-mono text-xs font-semibold tabular-nums shrink-0 ${
                             idx === 1 ? 'text-brand-green' : 'text-on-surface-variant'
                           }`}
                         >
-                          {photo.weightKg.toFixed(1)} kg
+                          {photo.weightKg > 0 ? `${photo.weightKg.toFixed(1)} kg` : photo.dateLabel}
                         </span>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="rounded-2xl bg-surface-container-low border border-dashed border-outline-variant p-4 text-center flex flex-col items-center gap-1">
+                <div className="rounded-2xl bg-surface-container-low border border-dashed border-outline-variant p-4 text-center flex flex-col items-center gap-1.5">
+                  {!client.sharedProgressPhotos && (
+                    <Lock className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
+                  )}
                   <span className="font-title text-sm font-semibold text-on-surface">
-                    No photos shared yet
+                    {client.sharedProgressPhotos
+                      ? 'No progress photos logged yet'
+                      : client.photoRequested
+                      ? 'Waiting for photo access approval'
+                      : 'Progress photos are private'}
                   </span>
                   <span className="font-body text-xs text-on-surface-variant">
-                    Tap Request to nudge {client.name.split(' ')[0]} for a check-in photo, or Share stats directly.
+                    {client.sharedProgressPhotos
+                      ? `${client.name.split(' ')[0]} enabled photo visibility. Photos uploaded with weight check-ins will appear here automatically.`
+                      : client.photoRequested
+                      ? `An access request pop-up was sent to ${client.name.split(' ')[0]}. Photos will appear here once approved in their app or Privacy settings.`
+                      : `Tap Request to send a photo-access pop-up to ${client.name.split(' ')[0]}, or Share stats directly.`}
                   </span>
                 </div>
               )}

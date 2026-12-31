@@ -1,7 +1,7 @@
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { backend, errorText, flushState, getNetwork, listMessages, loadState, packMedia, saveState, sendMessage, useRemoteList, useRemoteListStatus } from '../services/supabase';
-import { encodeActivityMessage, isUuid, type ActivityEventPayload } from '../utils/activityFeed';
+import { encodeActivityMessage, isUuid, parseActivityMessage, type ActivityEventPayload } from '../utils/activityFeed';
 import { formatShortDateTimeNoComma } from '../utils/units';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -514,7 +514,58 @@ export function CoachDashboardPage() {
       hasTrackingObject &&
       ('completedWorkoutsByDate' in tracking || 'workoutPlan' in tracking || 'trackedExercises' in tracking)
     );
-    const hasSharedData = sharedNutrition || sharedWorkouts;
+    const sharedProgressPhotos = Boolean(
+      hasTrackingObject && tracking.shareProgressPhotosWithTrainer === true
+    );
+    const hasSharedData = sharedNutrition || sharedWorkouts || sharedProgressPhotos;
+    const rawSharedPhotos =
+      sharedProgressPhotos && Array.isArray(tracking?.progressPhotos)
+        ? (tracking.progressPhotos as Array<{
+            id?: string;
+            dateISO?: string;
+            dateLabel?: string;
+            shortDate?: string;
+            weight?: number;
+            imageUrl?: string;
+          }>)
+            .filter(
+              (item) =>
+                item && typeof item.imageUrl === 'string' && item.imageUrl.trim().length > 0
+            )
+            .sort((a, b) => String(a.dateISO ?? '').localeCompare(String(b.dateISO ?? '')))
+        : [];
+    const syncedProgressPhotos =
+      rawSharedPhotos.length === 1
+        ? [
+            {
+              id: rawSharedPhotos[0].id || 'photo-latest',
+              label: rawSharedPhotos[0].shortDate || 'Check-in',
+              imageUrl: rawSharedPhotos[0].imageUrl!,
+              weightKg: Number(rawSharedPhotos[0].weight ?? 0),
+              dateLabel: rawSharedPhotos[0].dateLabel || rawSharedPhotos[0].shortDate || 'Recent',
+            },
+          ]
+        : rawSharedPhotos.length >= 2
+        ? [
+            {
+              id: rawSharedPhotos[0].id || 'photo-start',
+              label: 'Start',
+              imageUrl: rawSharedPhotos[0].imageUrl!,
+              weightKg: Number(rawSharedPhotos[0].weight ?? 0),
+              dateLabel: rawSharedPhotos[0].dateLabel || rawSharedPhotos[0].shortDate || 'Start',
+            },
+            {
+              id: rawSharedPhotos[rawSharedPhotos.length - 1].id || 'photo-current',
+              label: 'Current',
+              imageUrl: rawSharedPhotos[rawSharedPhotos.length - 1].imageUrl!,
+              weightKg: Number(rawSharedPhotos[rawSharedPhotos.length - 1].weight ?? 0),
+              dateLabel:
+                rawSharedPhotos[rawSharedPhotos.length - 1].dateLabel ||
+                rawSharedPhotos[rawSharedPhotos.length - 1].shortDate ||
+                'Latest',
+            },
+          ]
+        : [];
     const emptyGoals: CalothrixGoals = {
       kcal: 0,
       protein: 0,
@@ -544,7 +595,25 @@ export function CoachDashboardPage() {
       coachNote: own?.coachNote,
       includeSeedMeals: false,
     });
-    const messages = cloudMessages.filter((message) => message.client_id === link.client_id).map((message) => ({
+    const clientMessageRows = cloudMessages.filter((message) => message.client_id === link.client_id);
+    let latestPhotoRequestAt = '';
+    let latestPhotoResponseAt = '';
+    for (const message of clientMessageRows) {
+      const ev = parseActivityMessage(message.body);
+      if (!ev) continue;
+      if (ev.kind === 'photo-request' && message.sender_id === userId) {
+        latestPhotoRequestAt = message.created_at;
+      } else if (ev.kind === 'photo-access' && message.sender_id === link.client_id) {
+        latestPhotoResponseAt = message.created_at;
+      }
+    }
+    const hasPendingPhotoRequest = Boolean(
+      !sharedProgressPhotos &&
+        (latestPhotoResponseAt
+          ? latestPhotoRequestAt > latestPhotoResponseAt
+          : Boolean(latestPhotoRequestAt || own?.photoRequested))
+    );
+    const messages = clientMessageRows.map((message) => ({
       id: message.id,
       sender: message.sender_id === userId ? 'coach' as const : 'client' as const,
       text: message.body,
@@ -574,13 +643,16 @@ export function CoachDashboardPage() {
       hasSharedData,
       sharedNutrition,
       sharedWorkouts,
+      sharedProgressPhotos,
       dietPreference: !hasSharedData
         ? 'Data sharing off'
         : sharedNutrition && sharedWorkouts
         ? 'Live app sync'
         : sharedNutrition
         ? 'Nutrition shared'
-        : 'Workouts shared',
+        : sharedWorkouts
+        ? 'Workouts shared'
+        : 'Photos shared',
       goalLabel: !hasSharedData ? 'No goal shared yet' : client.goalLabel,
       weekLabel: '',
       totalWeeks: 0,
@@ -601,7 +673,7 @@ export function CoachDashboardPage() {
       mealsPerDay: own?.prescribedMeals?.length ? own.mealsPerDay : undefined,
       prescribedMeals: own?.prescribedMeals ?? [],
       weeklySchedule: own?.weeklySchedule ?? client.weeklySchedule,
-      photoRequested: own?.photoRequested ?? false,
+      photoRequested: hasPendingPhotoRequest,
       kcalTarget: pickTarget(own?.kcalTarget, client.kcalTarget),
       proteinTarget: pickTarget(own?.proteinTarget, client.proteinTarget),
       carbsTarget: pickTarget(own?.carbsTarget, client.carbsTarget),
@@ -629,7 +701,7 @@ export function CoachDashboardPage() {
       startWeightKg: hasWeightLogs ? client.startWeightKg : undefined,
       targetWeightKg: sharedNutrition ? client.targetWeightKg : 0,
       trackedPrs: client.trackedPrs,
-      progressPhotos: [],
+      progressPhotos: syncedProgressPhotos,
       messages,
     };
   }), [cloudNetwork, cloudMessages, userId, workspace.rosterClients, todayDate]);
@@ -1323,15 +1395,34 @@ export function CoachDashboardPage() {
 
   const handleRequestPhoto = async (clientId: string) => {
     if (!userId) return;
-    try { await sendMessage(clientId, userId, 'Please share a new progress photo when you’re ready.'); setRemoteVersion((v) => v + 1); }
-    catch (error) { showToast(errorText(error)); return; }
+    const targetClient = allClients.find((c) => c.id === clientId);
+    if (targetClient?.sharedProgressPhotos) {
+      showToast(`${targetClient.name.split(' ')[0]} already enabled photo access`);
+      return;
+    }
+    try {
+      await sendMessage(
+        clientId,
+        userId,
+        encodeActivityMessage({
+          kind: 'photo-request',
+          action: 'added',
+          title: 'Progress photo access request',
+          body: 'Requested access to view check-in progress photos for visual comparison.',
+        })
+      );
+      setRemoteVersion((v) => v + 1);
+    } catch (error) {
+      showToast(errorText(error));
+      return;
+    }
     setWorkspace((prev) => ({
       ...prev,
       rosterClients: withClientOverlay(prev, clientId).map((c) =>
         c.id === clientId ? { ...c, photoRequested: true } : c
       ),
     }));
-    showToast('Progress photo request sent');
+    showToast('Photo access request pop-up sent');
   };
 
   const handleSaveNutritionPlan = async (

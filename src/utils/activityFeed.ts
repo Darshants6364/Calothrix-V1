@@ -6,7 +6,9 @@ export type ActivityEventKind =
   | 'schedule'
   | 'client-recipe'
   | 'client-workout'
-  | 'client-weight';
+  | 'client-weight'
+  | 'photo-request'
+  | 'photo-access';
 
 export interface ActivityEventPayload {
   kind: ActivityEventKind;
@@ -31,6 +33,8 @@ const VALID_KINDS = new Set<ActivityEventKind>([
   'client-recipe',
   'client-workout',
   'client-weight',
+  'photo-request',
+  'photo-access',
 ]);
 
 export function isUuid(value: string | null | undefined): boolean {
@@ -138,7 +142,23 @@ export function activityBadgeLabel(event: ActivityEventPayload): string {
       return 'Workout Completed';
     case 'client-weight':
       return 'Weight Logged';
+    case 'photo-request':
+      return 'Photo Access Request';
+    case 'photo-access':
+      return event.action === 'updated' ? 'Photo Access Updated' : 'Photo Access Enabled';
   }
+}
+
+export function summarizeActivityEvent(event: ActivityEventPayload): string {
+  if (event.kind === 'recipe') return `Shared recipe: ${event.title}`;
+  if (event.kind === 'nutrition') return `Updated nutrition plan: ${event.title}`;
+  if (event.kind === 'workout') return `Updated workout: ${event.title}`;
+  if (event.kind === 'schedule') return `Schedule updated: ${event.title}`;
+  if (event.kind === 'client-recipe') return `Logged ${event.title}`;
+  if (event.kind === 'client-workout') return `Completed ${event.title}`;
+  if (event.kind === 'photo-request') return 'Requested progress photo access';
+  if (event.kind === 'photo-access') return event.title || 'Updated progress photo access';
+  return event.title || 'Update';
 }
 
 export function normalizeLookupTitle(title: string | undefined): string {

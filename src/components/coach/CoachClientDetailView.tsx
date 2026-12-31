@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
+  Camera,
   Check,
   ChevronRight,
   Droplets,
@@ -19,6 +20,7 @@ import {
   Scale,
   Search,
   Send,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Trophy,
@@ -2124,9 +2126,11 @@ export function CoachClientDetailView({
                     const isSchedule = event.kind === 'schedule';
                     const isWorkout = event.kind === 'workout' || event.kind === 'client-workout';
                     const isWeight = event.kind === 'client-weight';
-                    const toneClass = isRecipe || isOutdoor
+                    const isPhotoRequest = event.kind === 'photo-request';
+                    const isPhotoAccess = event.kind === 'photo-access';
+                    const toneClass = isRecipe || isOutdoor || isPhotoAccess
                       ? 'text-accent-emerald'
-                      : isSchedule || isNutrition || isWeight
+                      : isSchedule || isNutrition || isWeight || isPhotoRequest
                       ? 'text-primary'
                       : 'text-accent-coral';
 
@@ -2151,6 +2155,10 @@ export function CoachClientDetailView({
                               <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
                             ) : isWeight ? (
                               <Scale className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : isPhotoRequest ? (
+                              <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : isPhotoAccess ? (
+                              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                             ) : event.kind === 'client-workout' ? (
                               <Dumbbell className="w-3.5 h-3.5" aria-hidden="true" />
                             ) : isWorkout ? (

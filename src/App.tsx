@@ -14,6 +14,7 @@ import { ProfileGoalsModal } from './components/ProfileGoalsModal';
 import { ProPaywallModal } from './components/ProPaywallModal';
 import { SplashScreen } from './components/SplashScreen';
 import { TrainerInviteApprovalModal } from './components/trainer/TrainerInviteApprovalModal';
+import { TrainerPhotoRequestModal } from './components/trainer/TrainerPhotoRequestModal';
 import { TrainerSharingConsentModal } from './components/trainer/TrainerSharingConsentModal';
 import { CalothrixProvider, useCalothrix } from './context/CalothrixContext';
 import { markBootSplashShown, wasBootSplashShown } from './utils/authArchitecture';
@@ -302,6 +303,7 @@ function AppShell() {
       <ProPaywallModal />
       <TrainerInviteApprovalModal />
       <TrainerSharingConsentModal />
+      <TrainerPhotoRequestModal />
 
       {toastOverlay}
       {splashOverlay}

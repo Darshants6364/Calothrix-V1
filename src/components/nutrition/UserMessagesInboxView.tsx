@@ -29,7 +29,7 @@ import {
   type RemoteMessage,
 } from '../../services/supabase';
 import type { PublicCoachProfile, PublicCoachingInquiry } from '../../types/coach';
-import { isUuid, parseActivityMessage } from '../../utils/activityFeed';
+import { isUuid, parseActivityMessage, summarizeActivityEvent } from '../../utils/activityFeed';
 import { formatShortDateNoComma, formatShortDateTimeNoComma } from '../../utils/units';
 import { TrainerAvatar } from '../TrainerAvatar';
 import { CoachMessagesView } from '../trainer/CoachMessagesView';
@@ -60,15 +60,7 @@ function formatInboxTimestamp(iso?: string): string {
 
 function summarizeActiveMessage(row: RemoteMessage): string {
   const event = parseActivityMessage(row.body);
-  if (event) {
-    if (event.kind === 'recipe') return `Shared recipe: ${event.title}`;
-    if (event.kind === 'nutrition') return `Updated nutrition plan: ${event.title}`;
-    if (event.kind === 'workout') return `Updated workout: ${event.title}`;
-    if (event.kind === 'schedule') return `Schedule updated: ${event.title}`;
-    if (event.kind === 'client-recipe') return `Logged ${event.title}`;
-    if (event.kind === 'client-workout') return `Completed ${event.title}`;
-    return event.title || 'Coach update';
-  }
+  if (event) return summarizeActivityEvent(event);
   return row.body;
 }
 

@@ -752,3 +752,46 @@ test("Today's Activities middle Workout section renders real-time WorkoutBarbell
   assert.match(barbellCode, /#C6F24E/);
 });
 
+test('Progress photo access request uses interactive pop-up, Privacy visibility toggle, and DB opt-in gate', () => {
+  const privacyCode = readProjectFile('src/components/profile/PrivacyView.tsx');
+  const consentModalCode = readProjectFile('src/components/trainer/TrainerSharingConsentModal.tsx');
+  const photoRequestModalCode = readProjectFile('src/components/trainer/TrainerPhotoRequestModal.tsx');
+  const appCode = readProjectFile('src/App.tsx');
+  const coachDashCode = readProjectFile('src/pages/CoachDashboardPage.tsx');
+  const coachProgressCode = readProjectFile('src/components/coach/CoachClientProgressView.tsx');
+  const coachMsgsCode = readProjectFile('src/components/trainer/CoachMessagesView.tsx');
+  const migrationCode = readProjectFile(
+    'supabase/migrations/20261231050000_calothrix_progress_photo_sharing.sql'
+  );
+
+  // Privacy toggle & consent modal
+  assert.match(privacyCode, /shareProgressPhotosWithTrainer/);
+  assert.match(privacyCode, /aria-label="Share progress photos"/);
+  assert.match(consentModalCode, /shareProgressPhotos/);
+
+  // Interactive member photo access pop-up + back navigation guards
+  assert.match(photoRequestModalCode, /requested progress photo access/);
+  assert.match(photoRequestModalCode, /respondToPhotoRequest\(decision\)/);
+  assert.match(photoRequestModalCode, /handleDecision\('allow'\)/);
+  assert.match(photoRequestModalCode, /handleDecision\('decline'\)/);
+  assert.match(photoRequestModalCode, /useAndroidBackHandler\([\s\S]*?15\s*\);/);
+  assert.match(appCode, /<TrainerPhotoRequestModal \/>/);
+
+  // Trainer sends structured photo-request event (never raw chat text) & syncs shared photos
+  assert.ok(
+    !coachDashCode.includes('Please share a new progress photo when you’re ready.'),
+    'handleRequestPhoto must not send a plain chat message'
+  );
+  assert.match(coachDashCode, /kind:\s*'photo-request'/);
+  assert.match(coachDashCode, /tracking\.shareProgressPhotosWithTrainer === true/);
+  assert.match(coachProgressCode, /client\.sharedProgressPhotos/);
+  assert.match(coachMsgsCode, /entry\.kind === 'photo-request'/);
+
+  // Fail-closed SQL & Storage RLS gate
+  assert.match(migrationCode, /calothrix_can_read_peer_progress_photo/);
+  assert.match(migrationCode, /coalesce\(s\.payload->'userProfile'->>'shareProgressPhotosWithTrainer', 'false'\) = 'true'/);
+  assert.match(migrationCode, /s\.payload->'userProfile'->>'profileVisibility' = 'Trainer only'/);
+  assert.match(migrationCode, /t\.trainer_status = 'approved'/);
+});
+
+

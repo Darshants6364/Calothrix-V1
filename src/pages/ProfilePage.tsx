@@ -47,6 +47,8 @@ export function ProfilePage() {
     setProModalOpen,
     showToast,
     signOut,
+    requestedProfileSubView,
+    clearRequestedProfileSubView,
   } = useCalothrix();
 
   const plansCatalog = useCatalogPlans();
@@ -87,6 +89,13 @@ export function ProfilePage() {
   useEffect(() => {
     setAvatarFailed(false);
   }, [userProfile.avatarUrl]);
+
+  useEffect(() => {
+    if (requestedProfileSubView) {
+      setActiveSubView(requestedProfileSubView);
+      clearRequestedProfileSubView();
+    }
+  }, [requestedProfileSubView, clearRequestedProfileSubView]);
 
   useAndroidBackHandler(
     Boolean(activeSubView),

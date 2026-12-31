@@ -56,10 +56,14 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
 
   const shareNutritionWithTrainer = userProfile.shareNutritionWithTrainer ?? true;
   const shareWorkoutActivity = userProfile.shareWorkoutActivity ?? true;
+  const shareProgressPhotosWithTrainer = userProfile.shareProgressPhotosWithTrainer ?? false;
   const profileVisibility = userProfile.profileVisibility ?? 'Trainer only';
 
   const toggleSwitch = (
-    key: 'shareNutritionWithTrainer' | 'shareWorkoutActivity',
+    key:
+      | 'shareNutritionWithTrainer'
+      | 'shareWorkoutActivity'
+      | 'shareProgressPhotosWithTrainer',
     current: boolean,
     label: string
   ) => {
@@ -215,6 +219,39 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
                 </button>
               </div>
 
+              <div className="px-4 py-3 min-h-[56px] flex items-center justify-between gap-4">
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-title text-[15px] font-semibold text-on-surface">
+                    Share progress photos
+                  </span>
+                  <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                    Check-in photos for trainer progress comparison
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={shareProgressPhotosWithTrainer}
+                  aria-label="Share progress photos"
+                  onClick={() =>
+                    toggleSwitch(
+                      'shareProgressPhotosWithTrainer',
+                      shareProgressPhotosWithTrainer,
+                      'Share progress photos'
+                    )
+                  }
+                  className={`relative w-11 h-6 rounded-full transition-colors duration-100 shrink-0 after:content-[''] after:absolute after:-inset-2.5 ${
+                    shareProgressPhotosWithTrainer ? 'bg-primary' : 'bg-surface-container-high'
+                  }`}
+                >
+                  <span
+                    className={`block w-5 h-5 rounded-full bg-surface transition-transform duration-100 ${
+                      shareProgressPhotosWithTrainer ? 'translate-x-[22px]' : 'translate-x-[2px]'
+                    }`}
+                  />
+                </button>
+              </div>
+
               <div className="px-4 py-3 min-h-[56px] flex flex-wrap items-center justify-between gap-2.5">
                 <span className="font-title text-[15px] font-semibold text-on-surface min-w-0">
                   Profile visibility
@@ -252,6 +289,11 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
                 </div>
               </div>
             </div>
+            {profileVisibility === 'Private' && (
+              <p className="px-1 font-label text-xs text-on-surface-variant">
+                Profile visibility is Private, so your trainer cannot view shared logs or progress photos until switched to Trainer only.
+              </p>
+            )}
           </section>
 
           {/* Data Section */}

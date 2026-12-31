@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Dumbbell, ShieldCheck, Utensils } from 'lucide-react';
+import { Camera, Dumbbell, ShieldCheck, Utensils } from 'lucide-react';
 import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 
 export function TrainerSharingConsentModal() {
@@ -14,24 +14,34 @@ export function TrainerSharingConsentModal() {
 
   const [shareNutrition, setShareNutrition] = useState(true);
   const [shareWorkouts, setShareWorkouts] = useState(true);
+  const [shareProgressPhotos, setShareProgressPhotos] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!pendingTrainerConsent) return;
     setShareNutrition(userProfile.shareNutritionWithTrainer ?? true);
     setShareWorkouts(userProfile.shareWorkoutActivity ?? true);
-  }, [pendingTrainerConsent, userProfile.shareNutritionWithTrainer, userProfile.shareWorkoutActivity]);
+    setShareProgressPhotos(userProfile.shareProgressPhotosWithTrainer ?? false);
+  }, [
+    pendingTrainerConsent,
+    userProfile.shareNutritionWithTrainer,
+    userProfile.shareWorkoutActivity,
+    userProfile.shareProgressPhotosWithTrainer,
+  ]);
 
   const coachName = trainerProfile.name.replace(/^Coach\s+/i, '').trim() || trainerProfile.name;
+
+  const anySelected = shareNutrition || shareWorkouts || shareProgressPhotos;
 
   const handleSave = async (allowSharing: boolean) => {
     if (saving) return;
     setSaving(true);
     try {
       await resolveTrainerConsent({
-        allowSharing: allowSharing && (shareNutrition || shareWorkouts),
+        allowSharing: allowSharing && anySelected,
         shareNutrition: allowSharing ? shareNutrition : false,
         shareWorkouts: allowSharing ? shareWorkouts : false,
+        shareProgressPhotos: allowSharing ? shareProgressPhotos : false,
       });
     } finally {
       setSaving(false);
@@ -151,6 +161,39 @@ export function TrainerSharingConsentModal() {
                   />
                 </span>
               </button>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={shareProgressPhotos}
+                onClick={() => setShareProgressPhotos((prev) => !prev)}
+                className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-left"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-8 h-8 rounded-full bg-surface border border-outline-variant flex items-center justify-center text-on-surface shrink-0">
+                    <Camera className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-sm font-semibold text-on-surface">
+                      Progress photos
+                    </span>
+                    <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                      Check-in photos for visual comparison
+                    </span>
+                  </div>
+                </div>
+                <span
+                  className={`relative w-11 h-6 rounded-full transition-colors duration-100 shrink-0 ${
+                    shareProgressPhotos ? 'bg-primary' : 'bg-surface-container-high'
+                  }`}
+                >
+                  <span
+                    className={`block w-5 h-5 mt-0.5 rounded-full bg-surface transition-transform duration-100 ${
+                      shareProgressPhotos ? 'translate-x-[22px]' : 'translate-x-[2px]'
+                    }`}
+                  />
+                </span>
+              </button>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 pt-1">
@@ -170,7 +213,7 @@ export function TrainerSharingConsentModal() {
               >
                 {saving
                   ? 'Saving…'
-                  : shareNutrition || shareWorkouts
+                  : anySelected
                   ? 'Share data'
                   : 'Keep private'}
               </button>
