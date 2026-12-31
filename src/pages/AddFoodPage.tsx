@@ -538,13 +538,13 @@ export function AddFoodPage() {
 
   useEffect(() => {
     if (!mealMenuOpen) return;
-    const handleOutside = (e: MouseEvent) => {
+    const handleOutside = (e: PointerEvent) => {
       if (mealMenuRef.current && !mealMenuRef.current.contains(e.target as Node)) {
         setMealMenuOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener('pointerdown', handleOutside);
+    return () => document.removeEventListener('pointerdown', handleOutside);
   }, [mealMenuOpen]);
 
   useEffect(() => {

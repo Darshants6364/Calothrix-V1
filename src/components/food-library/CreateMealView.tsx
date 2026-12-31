@@ -79,7 +79,7 @@ export function CreateMealView({
 
   useEffect(() => {
     if (!slotMenuOpen) return;
-    const onOutside = (e: MouseEvent) => {
+    const onOutside = (e: PointerEvent) => {
       if (slotMenuRef.current && !slotMenuRef.current.contains(e.target as Node)) {
         setSlotMenuOpen(false);
       }
@@ -87,10 +87,10 @@ export function CreateMealView({
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSlotMenuOpen(false);
     };
-    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('pointerdown', onOutside);
     document.addEventListener('keydown', onEsc);
     return () => {
-      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('pointerdown', onOutside);
       document.removeEventListener('keydown', onEsc);
     };
   }, [slotMenuOpen]);

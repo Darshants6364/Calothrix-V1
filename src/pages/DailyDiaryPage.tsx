@@ -293,7 +293,8 @@ export function DailyDiaryPage() {
   );
 
   useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
+    if (!copyMenuOpen && !calOpen) return;
+    const handleOutside = (e: PointerEvent) => {
       if (copyMenuOpen && copyRef.current && !copyRef.current.contains(e.target as Node)) {
         setCopyMenuOpen(false);
       }
@@ -307,10 +308,10 @@ export function DailyDiaryPage() {
         setCalOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('pointerdown', handleOutside);
     document.addEventListener('keydown', handleEsc);
     return () => {
-      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('pointerdown', handleOutside);
       document.removeEventListener('keydown', handleEsc);
     };
   }, [copyMenuOpen, calOpen]);

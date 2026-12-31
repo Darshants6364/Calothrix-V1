@@ -369,10 +369,10 @@ export function TodayPage() {
           <Flame className="w-4 h-4 text-primary fill-primary shrink-0" aria-hidden="true" />
         </div>
 
-        <div className="relative w-28 h-28 min-[380px]:w-32 min-[380px]:h-32 mx-auto my-auto flex items-center justify-center">
+        <div className="relative w-[104px] h-[104px] min-[360px]:w-28 min-[360px]:h-28 min-[380px]:w-32 min-[380px]:h-32 mx-auto my-auto flex items-center justify-center">
           <svg
             viewBox="0 0 120 120"
-            className="w-28 h-28 min-[380px]:w-32 min-[380px]:h-32"
+            className="w-[104px] h-[104px] min-[360px]:w-28 min-[360px]:h-28 min-[380px]:w-32 min-[380px]:h-32"
             style={{ transform: 'rotate(38deg)' }}
             aria-hidden="true"
           >

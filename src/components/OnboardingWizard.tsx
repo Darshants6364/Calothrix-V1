@@ -1557,6 +1557,10 @@ export function OnboardingWizard() {
                 id="onboarding-email-input"
                 type="email"
                 autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="next"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
