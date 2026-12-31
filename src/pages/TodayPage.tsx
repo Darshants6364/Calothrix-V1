@@ -529,37 +529,32 @@ export function TodayPage() {
         </button>
       </div>
 
-      {/* Middle Row: Gym Workout summary + Barbell days progress widget */}
-      <div className="flex flex-col gap-2.5">
+      {/* Middle Row: Gym Workout summary + Side barbell days widget (preserves exact card height) */}
+      <div className="flex items-center justify-between gap-2.5 min-[380px]:gap-3">
         <button
           type="button"
           onClick={() => navigateTo('activity', { activityTab: 'exercises', todaySlide: 1 })}
-          className="w-full min-h-[44px] flex items-start justify-between gap-3 text-left rounded-2xl active:scale-[0.985] transition-transform duration-100"
+          className="flex flex-col items-start text-left min-w-0 flex-1 active:scale-[0.98] transition-transform duration-100"
         >
-          <div className="flex flex-col min-w-0 flex-1">
-            <span className="font-label text-xs font-medium text-on-surface-variant">
-              Workout
-            </span>
-            <span className="font-headline text-[24px] min-[380px]:text-[26px] leading-tight font-bold text-on-surface tracking-[-0.02em] truncate mt-0.5">
-              {workoutFocusTitle}
-            </span>
-            <span className="font-body text-xs text-on-surface-variant truncate mt-0.5">
-              {workoutSplitSubtitle}
-            </span>
-          </div>
-          <div className="flex items-center gap-1 pt-0.5 shrink-0">
-            <span className="font-title text-sm font-bold text-on-surface tabular-nums whitespace-nowrap">
-              {gymMins} min, {gymBurn} kcal
-            </span>
-            <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
-          </div>
+          <span className="font-label text-xs font-medium text-on-surface-variant">
+            Workout
+          </span>
+          <span className="font-headline text-[24px] min-[380px]:text-[28px] leading-tight font-bold text-on-surface tracking-[-0.02em] truncate max-w-full mt-0.5">
+            {workoutFocusTitle}
+          </span>
+          <span className="font-body text-xs text-on-surface-variant truncate max-w-full mt-0.5">
+            {workoutSplitSubtitle}
+          </span>
+          <span className="font-title text-sm font-bold text-on-surface tabular-nums mt-1.5">
+            {gymMins} min, {gymBurn} kcal
+          </span>
         </button>
 
         <button
           type="button"
           onClick={() => navigateTo('activity', { activityTab: 'time', todaySlide: 1 })}
           aria-label="View workout days progress"
-          className="w-full min-h-[64px] rounded-2xl bg-surface px-1 py-1.5 flex items-center justify-center hover:bg-surface-container-low/50 active:scale-[0.985] transition-all duration-100"
+          className="relative w-[132px] h-24 min-[380px]:w-[148px] min-[380px]:h-28 flex items-center justify-center shrink-0 rounded-2xl bg-surface active:scale-[0.98] transition-transform duration-100"
         >
           <WorkoutBarbellWidget
             completedDays={completedWorkoutDays}

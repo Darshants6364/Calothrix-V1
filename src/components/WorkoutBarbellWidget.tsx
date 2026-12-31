@@ -3,11 +3,11 @@ interface WorkoutBarbellWidgetProps {
   targetDays: number;
 }
 
-const VIEW_W = 296;
-const VIEW_H = 74;
+const VIEW_W = 220;
+const VIEW_H = 82;
 const CX = VIEW_W / 2;
-const BAR_Y = 37;
-const CENTER_GAP_HALF = 37;
+const BAR_Y = 41;
+const CENTER_GAP_HALF = 28;
 
 export function WorkoutBarbellWidget({
   completedDays,
@@ -18,25 +18,25 @@ export function WorkoutBarbellWidget({
   const plateCount = Math.min(7, safeTarget);
   const filledPairs = Math.min(plateCount, safeCompleted);
 
-  const plateGap = plateCount <= 3 ? 5 : plateCount <= 5 ? 4 : 3;
+  const plateGap = plateCount <= 3 ? 4 : plateCount <= 5 ? 3 : 2.5;
   const plateWidth =
     plateCount === 1
-      ? 18
+      ? 14
       : plateCount === 2
-        ? 16
+        ? 13
         : plateCount === 3
-          ? 15
+          ? 12
           : plateCount === 4
-            ? 13
+            ? 10.5
             : plateCount === 5
-              ? 11
+              ? 9
               : plateCount === 6
-                ? 9.5
-                : 8.5;
+                ? 7.8
+                : 6.8;
 
-  const maxH = 58;
-  const minH = plateCount === 1 ? 58 : plateCount === 2 ? 46 : 34;
-  const rx = Math.min(5, plateWidth * 0.34);
+  const maxH = 66;
+  const minH = plateCount === 1 ? 66 : plateCount === 2 ? 50 : 38;
+  const rx = Math.min(4.2, plateWidth * 0.34);
 
   const plates = Array.from({ length: plateCount }, (_, i) => {
     const height =
@@ -54,15 +54,15 @@ export function WorkoutBarbellWidget({
   return (
     <svg
       viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-      className="w-full max-w-[304px] h-auto block select-none"
+      className="w-full h-auto block select-none"
       role="img"
       aria-label={`${safeCompleted} of ${safeTarget} weekly workout days completed`}
     >
       {/* Horizontal Barbell Shaft */}
       <rect
-        x={10}
+        x={4}
         y={BAR_Y - 4}
-        width={VIEW_W - 20}
+        width={VIEW_W - 8}
         height={8}
         rx={4}
         fill="#8E96A4"
@@ -71,10 +71,10 @@ export function WorkoutBarbellWidget({
       {/* Center Readout Above Bar + Sublabel Below Bar */}
       <text
         x={CX}
-        y={25.5}
+        y={28}
         textAnchor="middle"
         className="fill-on-surface font-headline"
-        fontSize="17"
+        fontSize="19"
         fontWeight="700"
         style={{ fontVariantNumeric: 'tabular-nums' }}
       >
@@ -82,10 +82,10 @@ export function WorkoutBarbellWidget({
       </text>
       <text
         x={CX}
-        y={56}
+        y={61}
         textAnchor="middle"
         className="fill-on-surface-variant font-label"
-        fontSize="10.5"
+        fontSize="11.5"
         fontWeight="600"
       >
         days done
