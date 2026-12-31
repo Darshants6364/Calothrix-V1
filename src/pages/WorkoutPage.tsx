@@ -530,21 +530,6 @@ export function WorkoutPage() {
                   </button>
                 </section>
 
-                {/* Completed Outdoor Activity Showcase alongside Completed Workout */}
-                {selectedDayOutdoorSessions.length > 0 && (
-                  <CompletedOutdoorShowcase
-                    sessions={selectedDayOutdoorSessions}
-                    dateLabel={dateLabel}
-                    isImperial={isImperial}
-                    onShare={(session) => setShareOutdoorSession(session)}
-                    onViewSummary={(session) => setSelectedOutdoorSession(session)}
-                    onTrackMore={(type?: OutdoorActivityType) =>
-                      navigateTo('outdoor', { returnTo: 'workout', outdoorActivityType: type })
-                    }
-                    onOpenTimeline={() => navigateTo('outdoor-history')}
-                  />
-                )}
-
                 {/* Up Next Section */}
                 {nextPlanDay && nextWorkoutOffset !== null && (
                   <section className="flex flex-col gap-2">
@@ -719,8 +704,8 @@ export function WorkoutPage() {
               </>
             )}
 
-            {/* Outdoor Activities — Completed showcase below Workout/Rest, or launcher when none logged today */}
-            {!completedRecord && selectedDayOutdoorSessions.length > 0 ? (
+            {/* Outdoor Activities — Always below Workout / Up Next / Rest */}
+            {selectedDayOutdoorSessions.length > 0 ? (
               <CompletedOutdoorShowcase
                 sessions={selectedDayOutdoorSessions}
                 dateLabel={dateLabel}
@@ -732,7 +717,7 @@ export function WorkoutPage() {
                 }
                 onOpenTimeline={() => navigateTo('outdoor-history')}
               />
-            ) : selectedDayOutdoorSessions.length === 0 ? (
+            ) : (
               <OutdoorActivitiesLauncherCard
                 latestSession={latestOutdoorSession}
                 todayISO={todayISO}
@@ -743,7 +728,7 @@ export function WorkoutPage() {
                 onViewSession={(session) => setSelectedOutdoorSession(session)}
                 onOpenTimeline={() => navigateTo('outdoor-history')}
               />
-            ) : null}
+            )}
           </main>
         </div>
 
