@@ -8,6 +8,7 @@ import {
   Dumbbell,
   Edit3,
   FilePenLine,
+  Footprints,
   Loader2,
   Lock,
   MessageSquare,
@@ -56,6 +57,7 @@ import { BreakfastIcon, DinnerIcon, LunchIcon, SnacksIcon } from '../Icons';
 import { MacroConcentricRings } from './CoachCharts';
 import { CoachClientProgressView } from './CoachClientProgressView';
 import { CoachEditNutritionPlanView } from './CoachEditNutritionPlanView';
+import { CoachEditOutdoorGoalsView } from './CoachEditOutdoorGoalsView';
 import { CoachEditWorkoutPlanView } from './CoachEditWorkoutPlanView';
 import { CoachRecipeDetailView } from './CoachRecipeDetailView';
 import { ExerciseGuideView } from '../workout/ExerciseGuideView';
@@ -64,6 +66,7 @@ type ClientPageScreen =
   | 'overview'
   | 'progress'
   | 'edit-nutrition'
+  | 'edit-outdoor'
   | 'edit-workout'
   | 'nutrition'
   | 'meal-detail'
@@ -113,8 +116,20 @@ interface CoachClientDetailViewProps {
       fatTarget: number;
       fibreTarget: number;
       waterTargetMl: number;
+      dailyStepsGoal?: number;
+      dailyDistanceGoalKm?: number;
+      weeklyOutdoorDays?: number;
       coachNote: string;
       prescribedMeals: CoachPrescribedMeal[];
+    }
+  ) => void;
+  onSaveOutdoorGoals: (
+    clientId: string,
+    updates: {
+      dailyStepsGoal: number;
+      dailyDistanceGoalKm: number;
+      weeklyOutdoorDays: number;
+      coachNote: string;
     }
   ) => void;
   onSaveWorkoutPlan: (
@@ -141,6 +156,7 @@ export function CoachClientDetailView({
   onMarkReviewed,
   onRequestPhoto,
   onSaveNutritionPlan,
+  onSaveOutdoorGoals,
   onSaveWorkoutPlan,
   onUpdateDayComment,
   onUpdateWeeklySchedule,
@@ -420,6 +436,9 @@ export function CoachClientDetailView({
       fatTarget: rec.fat,
       fibreTarget: rec.fibre,
       waterTargetMl: rec.waterMl,
+      dailyStepsGoal: client.dailyStepsGoal,
+      dailyDistanceGoalKm: client.dailyDistanceGoalKm,
+      weeklyOutdoorDays: client.weeklyOutdoorDays,
       coachNote: rec.rationale || client.coachNote,
       prescribedMeals: client.prescribedMeals ?? [],
     });
@@ -591,6 +610,22 @@ export function CoachClientDetailView({
   }
 
   // =========================================================================
+  // SUB-PAGE: EDIT OUTDOOR GOALS
+  // =========================================================================
+  if (screen === 'edit-outdoor') {
+    return (
+      <CoachEditOutdoorGoalsView
+        client={client}
+        onBack={() => setScreen('overview')}
+        onSave={(updates) => {
+          onSaveOutdoorGoals(client.id, updates);
+          setScreen('overview');
+        }}
+      />
+    );
+  }
+
+  // =========================================================================
   // SUB-PAGE: EDIT WORKOUT PLAN (Screen 5)
   // =========================================================================
   if (screen === 'edit-workout') {
@@ -683,6 +718,9 @@ export function CoachClientDetailView({
               fatTarget: client.fatTarget,
               fibreTarget: client.fibreTarget,
               waterTargetMl: client.waterTargetMl,
+              dailyStepsGoal: client.dailyStepsGoal,
+              dailyDistanceGoalKm: client.dailyDistanceGoalKm,
+              weeklyOutdoorDays: client.weeklyOutdoorDays,
               coachNote: client.coachNote,
               prescribedMeals: nextMeals,
             });
@@ -1011,6 +1049,73 @@ export function CoachClientDetailView({
                 )}
               </section>
             </div>
+
+            {/* Outdoor Activity Goals Card */}
+            <section
+              aria-label="Outdoor goals"
+              className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-9 h-9 rounded-full bg-brand-green/15 text-brand-green flex items-center justify-center shrink-0">
+                    <Footprints className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div className="flex flex-col min-w-0">
+                    <h2 className="font-title text-[15px] font-semibold text-on-surface leading-tight">
+                      Outdoor Goals
+                    </h2>
+                    <span className="font-label text-xs text-on-surface-variant truncate">
+                      Daily steps, distance &amp; weekly target
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setScreen('edit-outdoor')}
+                  className="inline-flex items-center gap-1 min-h-10 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
+                >
+                  <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Edit Goals</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 divide-x divide-outline-variant/70 pt-2.5 border-t border-outline-variant/60">
+                <div className="pr-2 min-w-0">
+                  <div className="font-label text-[11px] font-medium text-on-surface-variant">
+                    Daily steps
+                  </div>
+                  <div className="font-mono text-sm font-semibold text-on-surface tabular-nums truncate mt-0.5">
+                    {(client.dailyStepsGoal && client.dailyStepsGoal >= 1000
+                      ? client.dailyStepsGoal
+                      : 8000
+                    ).toLocaleString()}
+                  </div>
+                </div>
+                <div className="px-2.5 min-w-0">
+                  <div className="font-label text-[11px] font-medium text-on-surface-variant">
+                    Daily dist
+                  </div>
+                  <div className="font-mono text-sm font-semibold text-on-surface tabular-nums truncate mt-0.5">
+                    {(client.dailyDistanceGoalKm && client.dailyDistanceGoalKm >= 0.5
+                      ? client.dailyDistanceGoalKm
+                      : 5
+                    ).toFixed(1)}{' '}
+                    km
+                  </div>
+                </div>
+                <div className="pl-2.5 min-w-0">
+                  <div className="font-label text-[11px] font-medium text-on-surface-variant">
+                    Outdoor days
+                  </div>
+                  <div className="font-mono text-sm font-semibold text-brand-green tabular-nums truncate mt-0.5">
+                    {client.weeklyOutdoorDays && client.weeklyOutdoorDays >= 1
+                      ? Math.min(7, client.weeklyOutdoorDays)
+                      : 4}{' '}
+                    d/wk
+                  </div>
+                </div>
+              </div>
+            </section>
 
             {/* AI Summary Card */}
             <section
@@ -2001,10 +2106,11 @@ export function CoachClientDetailView({
                     const isCoachEvent = msg.sender === 'coach';
                     const isRecipe = event.kind === 'recipe' || event.kind === 'client-recipe';
                     const isNutrition = event.kind === 'nutrition';
+                    const isOutdoor = event.kind === 'outdoor';
                     const isSchedule = event.kind === 'schedule';
                     const isWorkout = event.kind === 'workout' || event.kind === 'client-workout';
                     const isWeight = event.kind === 'client-weight';
-                    const toneClass = isRecipe
+                    const toneClass = isRecipe || isOutdoor
                       ? 'text-accent-emerald'
                       : isSchedule || isNutrition || isWeight
                       ? 'text-primary'
@@ -2023,6 +2129,8 @@ export function CoachClientDetailView({
                           >
                             {isRecipe ? (
                               <PlusCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : isOutdoor ? (
+                              <Footprints className="w-3.5 h-3.5" aria-hidden="true" />
                             ) : isNutrition ? (
                               <UtensilsCrossed className="w-3.5 h-3.5" aria-hidden="true" />
                             ) : isSchedule ? (

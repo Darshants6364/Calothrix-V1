@@ -293,6 +293,9 @@ export interface CalothrixGoals {
   cupSizeMl?: number;
   hydrationUnit?: 'Milliliters (ml)' | 'Fluid ounces (oz)';
   workoutDayBoostMl?: number;
+  dailyStepsGoal?: number;
+  dailyDistanceGoalKm?: number;
+  weeklyOutdoorDays?: number;
 }
 
 export interface DaySummary {

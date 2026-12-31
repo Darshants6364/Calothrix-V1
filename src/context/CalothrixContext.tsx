@@ -1001,6 +1001,9 @@ function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreSta
       cupSizeMl: 250,
       hydrationUnit: 'Milliliters (ml)',
       workoutDayBoostMl: 500,
+      dailyStepsGoal: 8000,
+      dailyDistanceGoalKm: 5,
+      weeklyOutdoorDays: 4,
     },
     mealsByDate,
     mealsByDay,
@@ -1075,6 +1078,9 @@ function buildFreshClientState(today: Date = getLocalTodayDate()): CalothrixStor
       cupSizeMl: 250,
       hydrationUnit: 'Milliliters (ml)',
       workoutDayBoostMl: 400,
+      dailyStepsGoal: 8000,
+      dailyDistanceGoalKm: 5,
+      weeklyOutdoorDays: 4,
     },
     mealsByDate: {},
     mealsByDay: {},
@@ -2392,8 +2398,44 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     const revision = nutritionAssignment?.updated_at;
     if (!revision || assignmentApplied.current === `${userId}/${revision}`) return;
     assignmentApplied.current = `${userId}/${revision}`;
-    const goals = nutritionAssignment?.payload?.goals;
-    if (goals) setStore((prev) => prev.coachNutritionRevision === revision ? prev : { ...prev, coachNutritionRevision: revision, goals: { ...prev.goals, ...goals } });
+    const goals = nutritionAssignment?.payload?.goals as Record<string, unknown> | undefined;
+    if (goals && typeof goals === 'object') {
+      setStore((prev) => {
+        if (prev.coachNutritionRevision === revision) return prev;
+        const patch: Record<string, unknown> = { ...goals };
+        for (const key of ['kcal', 'protein', 'carbs', 'fat', 'fibre', 'waterGoalMl'] as const) {
+          if (key in goals) {
+            const val = Number(goals[key]);
+            if (!Number.isFinite(val) || val <= 0) {
+              delete patch[key];
+            }
+          }
+        }
+        const stepsRaw = Number(goals.dailyStepsGoal);
+        if (!('dailyStepsGoal' in goals) || !Number.isFinite(stepsRaw) || stepsRaw < 1000) {
+          delete patch.dailyStepsGoal;
+        } else {
+          patch.dailyStepsGoal = Math.round(Math.min(50000, Math.max(1000, stepsRaw)));
+        }
+        const distRaw = Number(goals.dailyDistanceGoalKm);
+        if (!('dailyDistanceGoalKm' in goals) || !Number.isFinite(distRaw) || distRaw < 0.5) {
+          delete patch.dailyDistanceGoalKm;
+        } else {
+          patch.dailyDistanceGoalKm = Number(Math.min(100, Math.max(0.5, distRaw)).toFixed(1));
+        }
+        const daysRaw = Number(goals.weeklyOutdoorDays);
+        if (!('weeklyOutdoorDays' in goals) || !Number.isFinite(daysRaw) || daysRaw < 1) {
+          delete patch.weeklyOutdoorDays;
+        } else {
+          patch.weeklyOutdoorDays = Math.round(Math.min(7, Math.max(1, daysRaw)));
+        }
+        return {
+          ...prev,
+          coachNutritionRevision: revision,
+          goals: { ...prev.goals, ...patch },
+        };
+      });
+    }
   }, [nutritionAssignment?.updated_at, userId]);
 
   useEffect(() => {

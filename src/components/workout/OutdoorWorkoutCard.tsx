@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Navigation, Share } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Footprints, Navigation, Share } from 'lucide-react';
 import { OutdoorActivityIcon } from '../outdoor/OutdoorActivityIcon';
 import type { OutdoorActivitySession, OutdoorActivityType } from '../../types/calothrix';
 import {
@@ -53,6 +53,9 @@ interface CompletedOutdoorShowcaseProps {
   sessions: OutdoorActivitySession[];
   dateLabel: string;
   isImperial: boolean;
+  dailyStepsGoal: number;
+  daySteps: number;
+  onEditGoals?: () => void;
   onShare: (session: OutdoorActivitySession) => void;
   onViewSummary: (session: OutdoorActivitySession) => void;
   onTrackMore: (type?: OutdoorActivityType) => void;
@@ -63,6 +66,9 @@ export function CompletedOutdoorShowcase({
   sessions,
   dateLabel,
   isImperial,
+  dailyStepsGoal,
+  daySteps,
+  onEditGoals,
   onShare,
   onViewSummary,
   onTrackMore,
@@ -97,6 +103,8 @@ export function CompletedOutdoorShowcase({
 
   const totalKcal = sessions.reduce((sum, s) => sum + s.caloriesBurned, 0);
   const totalDistanceKm = sessions.reduce((sum, s) => sum + s.distanceKm, 0);
+  const safeStepGoal = Math.max(1000, dailyStepsGoal);
+  const stepPct = Math.min(100, Math.round((daySteps / safeStepGoal) * 100));
 
   const goPrev = () => {
     setActiveIndex((prev) => (prev <= 0 ? sessions.length - 1 : prev - 1));
@@ -341,6 +349,38 @@ export function CompletedOutdoorShowcase({
         </div>
       </div>
 
+      {/* Daily Steps Goal Progress Strip */}
+      <div className="rounded-xl bg-surface-container-low/75 px-3 py-2.5 flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Footprints className="w-3.5 h-3.5 text-brand-green shrink-0" aria-hidden="true" />
+            <span className="font-label text-[11px] font-semibold text-on-surface truncate">
+              Daily steps
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="font-mono text-[11px] font-semibold text-on-surface tabular-nums">
+              {daySteps.toLocaleString()} / {safeStepGoal.toLocaleString()}
+            </span>
+            {onEditGoals && (
+              <button
+                type="button"
+                onClick={onEditGoals}
+                className="font-label text-[11px] font-semibold text-on-surface-variant hover:text-on-surface hover:underline"
+              >
+                Goal
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+          <div
+            className="h-full rounded-full bg-brand-green transition-all duration-300"
+            style={{ width: `${stepPct}%` }}
+          />
+        </div>
+      </div>
+
       {/* Swipe Pagination Controls */}
       {hasMultiple && (
         <div className="flex items-center justify-between pt-0.5">
@@ -421,7 +461,10 @@ interface OutdoorActivitiesLauncherCardProps {
   latestSession: OutdoorActivitySession | null;
   todayISO: string;
   isImperial: boolean;
+  dailyStepsGoal: number;
+  daySteps: number;
   className?: string;
+  onEditGoals?: () => void;
   onStartOutdoor: (type?: OutdoorActivityType) => void;
   onViewSession: (session: OutdoorActivitySession) => void;
   onOpenTimeline: () => void;
@@ -431,11 +474,16 @@ export function OutdoorActivitiesLauncherCard({
   latestSession,
   todayISO,
   isImperial,
+  dailyStepsGoal,
+  daySteps,
   className = '',
+  onEditGoals,
   onStartOutdoor,
   onViewSession,
   onOpenTimeline,
 }: OutdoorActivitiesLauncherCardProps) {
+  const safeStepGoal = Math.max(1000, dailyStepsGoal);
+  const stepPct = Math.min(100, Math.round((daySteps / safeStepGoal) * 100));
   return (
     <article
       className={`rounded-[20px] border border-outline-variant bg-surface overflow-hidden flex flex-col ${className}`}
@@ -483,6 +531,38 @@ export function OutdoorActivitiesLauncherCard({
             </button>
           );
         })}
+      </div>
+
+      {/* Daily Steps Goal Strip */}
+      <div className="mx-4 mb-3.5 rounded-xl bg-surface-container-low/75 px-3 py-2 flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Footprints className="w-3.5 h-3.5 text-brand-green shrink-0" aria-hidden="true" />
+            <span className="font-label text-[11px] font-semibold text-on-surface truncate">
+              Step goal
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="font-mono text-[11px] font-semibold text-on-surface tabular-nums">
+              {daySteps.toLocaleString()} / {safeStepGoal.toLocaleString()}
+            </span>
+            {onEditGoals && (
+              <button
+                type="button"
+                onClick={onEditGoals}
+                className="font-label text-[11px] font-semibold text-on-surface-variant hover:text-on-surface hover:underline"
+              >
+                Edit
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+          <div
+            className="h-full rounded-full bg-brand-green transition-all duration-300"
+            style={{ width: `${stepPct}%` }}
+          />
+        </div>
       </div>
 
       {/* Latest completed outdoor activity preview row */}

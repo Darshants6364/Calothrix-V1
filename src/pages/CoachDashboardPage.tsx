@@ -80,10 +80,6 @@ import { safeRandomUUID } from '../utils/uuid';
 import {
   buildLiveUserClient,
   createClientFromRequest,
-  createInitialClientRequests,
-  createInitialClients,
-  createInitialCoachRecipes,
-  createInitialPlans,
 } from '../data/coachSeedData';
 import type { CalothrixGoals, MealSlot, WorkoutPlan, WorkoutPlanDay } from '../types/calothrix';
 import type {
@@ -613,6 +609,18 @@ export function CoachDashboardPage() {
       fatTarget: pickTarget(own?.fatTarget, client.fatTarget),
       fibreTarget: pickTarget(own?.fibreTarget, client.fibreTarget),
       waterTargetMl: pickTarget(own?.waterTargetMl, client.waterTargetMl),
+      dailyStepsGoal:
+        pickTarget(own?.dailyStepsGoal, client.dailyStepsGoal ?? 0) >= 1000
+          ? pickTarget(own?.dailyStepsGoal, client.dailyStepsGoal ?? 0)
+          : undefined,
+      dailyDistanceGoalKm:
+        pickTarget(own?.dailyDistanceGoalKm, client.dailyDistanceGoalKm ?? 0) >= 0.5
+          ? pickTarget(own?.dailyDistanceGoalKm, client.dailyDistanceGoalKm ?? 0)
+          : undefined,
+      weeklyOutdoorDays:
+        pickTarget(own?.weeklyOutdoorDays, client.weeklyOutdoorDays ?? 0) >= 1
+          ? Math.min(7, pickTarget(own?.weeklyOutdoorDays, client.weeklyOutdoorDays ?? 0))
+          : undefined,
       days7: client.days7.map((day) => ({
         ...day,
         coachDayComment: own?.days7.find((item) => item.dateISO === day.dateISO)?.coachDayComment,
@@ -1355,12 +1363,49 @@ export function CoachDashboardPage() {
       fatTarget: number;
       fibreTarget: number;
       waterTargetMl: number;
+      dailyStepsGoal?: number;
+      dailyDistanceGoalKm?: number;
+      weeklyOutdoorDays?: number;
       coachNote: string;
       prescribedMeals: CoachPrescribedMeal[];
     }
   ) => {
+    const existingForGoals = allClients.find((c) => c.id === clientId);
+    const nextStepsGoal =
+      typeof updates.dailyStepsGoal === 'number' && updates.dailyStepsGoal >= 1000
+        ? Math.round(Math.min(50000, updates.dailyStepsGoal))
+        : existingForGoals?.dailyStepsGoal && existingForGoals.dailyStepsGoal >= 1000
+        ? existingForGoals.dailyStepsGoal
+        : undefined;
+    const nextDistanceGoalKm =
+      typeof updates.dailyDistanceGoalKm === 'number' && updates.dailyDistanceGoalKm >= 0.5
+        ? Number(Math.min(100, updates.dailyDistanceGoalKm).toFixed(1))
+        : existingForGoals?.dailyDistanceGoalKm && existingForGoals.dailyDistanceGoalKm >= 0.5
+        ? existingForGoals.dailyDistanceGoalKm
+        : undefined;
+    const nextWeeklyOutdoorDays =
+      typeof updates.weeklyOutdoorDays === 'number' && updates.weeklyOutdoorDays >= 1
+        ? Math.round(Math.min(7, updates.weeklyOutdoorDays))
+        : existingForGoals?.weeklyOutdoorDays && existingForGoals.weeklyOutdoorDays >= 1
+        ? existingForGoals.weeklyOutdoorDays
+        : undefined;
+    const syncedGoalsPayload: Record<string, number> = {
+      kcal: updates.kcalTarget,
+      protein: updates.proteinTarget,
+      carbs: updates.carbsTarget,
+      fat: updates.fatTarget,
+      fibre: updates.fibreTarget,
+      waterGoalMl: updates.waterTargetMl,
+      ...(nextStepsGoal !== undefined ? { dailyStepsGoal: nextStepsGoal } : {}),
+      ...(nextDistanceGoalKm !== undefined ? { dailyDistanceGoalKm: nextDistanceGoalKm } : {}),
+      ...(nextWeeklyOutdoorDays !== undefined ? { weeklyOutdoorDays: nextWeeklyOutdoorDays } : {}),
+    };
     try {
-      await saveAssignmentSection(clientId, 'nutrition', { goals: { kcal: updates.kcalTarget, protein: updates.proteinTarget, carbs: updates.carbsTarget, fat: updates.fatTarget, fibre: updates.fibreTarget, waterGoalMl: updates.waterTargetMl }, recipes: toTrainerMeals(updates.prescribedMeals), note: updates.coachNote });
+      await saveAssignmentSection(clientId, 'nutrition', {
+        goals: syncedGoalsPayload,
+        recipes: toTrainerMeals(updates.prescribedMeals),
+        note: updates.coachNote,
+      });
       if (userId && isUuid(clientId)) {
         void sendMessage(
           clientId,
@@ -1404,6 +1449,9 @@ export function CoachDashboardPage() {
         fat: updates.fatTarget,
         fibre: updates.fibreTarget,
         waterGoalMl: updates.waterTargetMl,
+        ...(nextStepsGoal !== undefined ? { dailyStepsGoal: nextStepsGoal } : {}),
+        ...(nextDistanceGoalKm !== undefined ? { dailyDistanceGoalKm: nextDistanceGoalKm } : {}),
+        ...(nextWeeklyOutdoorDays !== undefined ? { weeklyOutdoorDays: nextWeeklyOutdoorDays } : {}),
       });
       setWorkspace((prev) => ({
         ...prev,
@@ -1431,6 +1479,9 @@ export function CoachDashboardPage() {
               fatTarget: updates.fatTarget,
               fibreTarget: updates.fibreTarget,
               waterTargetMl: updates.waterTargetMl,
+              dailyStepsGoal: nextStepsGoal,
+              dailyDistanceGoalKm: nextDistanceGoalKm,
+              weeklyOutdoorDays: nextWeeklyOutdoorDays,
               coachNote: updates.coachNote,
               prescribedMeals: updates.prescribedMeals,
               status: c.status === 'review' ? 'ontrack' : c.status,
@@ -1440,6 +1491,89 @@ export function CoachDashboardPage() {
       ),
     }));
     showToast('Saved client nutrition plan');
+  };
+
+  const handleSaveOutdoorGoals = async (
+    clientId: string,
+    updates: {
+      dailyStepsGoal: number;
+      dailyDistanceGoalKm: number;
+      weeklyOutdoorDays: number;
+      coachNote: string;
+    }
+  ) => {
+    const targetClient = allClients.find((c) => c.id === clientId);
+    const nextSteps = Math.round(Math.min(50000, Math.max(1000, updates.dailyStepsGoal)));
+    const nextDistanceKm = Number(Math.min(100, Math.max(0.5, updates.dailyDistanceGoalKm)).toFixed(1));
+    const nextWeeklyDays = Math.round(Math.min(7, Math.max(1, updates.weeklyOutdoorDays)));
+    const outdoorGoalsPayload: Record<string, number> = {
+      ...(targetClient?.kcalTarget && targetClient.kcalTarget > 0 ? { kcal: targetClient.kcalTarget } : {}),
+      ...(targetClient?.proteinTarget && targetClient.proteinTarget > 0 ? { protein: targetClient.proteinTarget } : {}),
+      ...(targetClient?.carbsTarget && targetClient.carbsTarget > 0 ? { carbs: targetClient.carbsTarget } : {}),
+      ...(targetClient?.fatTarget && targetClient.fatTarget > 0 ? { fat: targetClient.fatTarget } : {}),
+      ...(targetClient?.fibreTarget && targetClient.fibreTarget > 0 ? { fibre: targetClient.fibreTarget } : {}),
+      ...(targetClient?.waterTargetMl && targetClient.waterTargetMl > 0 ? { waterGoalMl: targetClient.waterTargetMl } : {}),
+      dailyStepsGoal: nextSteps,
+      dailyDistanceGoalKm: nextDistanceKm,
+      weeklyOutdoorDays: nextWeeklyDays,
+    };
+    try {
+      await saveAssignmentSection(clientId, 'nutrition', {
+        goals: outdoorGoalsPayload,
+        recipes: toTrainerMeals(targetClient?.prescribedMeals ?? []),
+        note: updates.coachNote || targetClient?.coachNote || '',
+      });
+      if (userId && isUuid(clientId)) {
+        void sendMessage(
+          clientId,
+          userId,
+          encodeActivityMessage({
+            kind: 'outdoor',
+            action: 'updated',
+            title: `${nextSteps.toLocaleString()} steps / day`,
+            meta: `${nextDistanceKm.toFixed(1)} km / day · ${nextWeeklyDays} ${
+              nextWeeklyDays === 1 ? 'day' : 'days'
+            } / week`,
+            body: updates.coachNote.trim() || 'Daily outdoor activity targets updated.',
+          })
+        )
+          .then(() => setRemoteVersion((v) => v + 1))
+          .catch(() => {});
+      }
+    } catch (error) {
+      showToast(errorText(error));
+      return;
+    }
+
+    if (clientId === 'c-live-user') {
+      updateGoals({
+        dailyStepsGoal: nextSteps,
+        dailyDistanceGoalKm: nextDistanceKm,
+        weeklyOutdoorDays: nextWeeklyDays,
+      });
+      setWorkspace((prev) => ({
+        ...prev,
+        liveClientCoachNote: updates.coachNote || prev.liveClientCoachNote,
+      }));
+      showToast('Saved & synced outdoor goals to client app');
+      return;
+    }
+
+    setWorkspace((prev) => ({
+      ...prev,
+      rosterClients: withClientOverlay(prev, clientId).map((c) =>
+        c.id === clientId
+          ? {
+              ...c,
+              dailyStepsGoal: nextSteps,
+              dailyDistanceGoalKm: nextDistanceKm,
+              weeklyOutdoorDays: nextWeeklyDays,
+              coachNote: updates.coachNote || c.coachNote,
+            }
+          : c
+      ),
+    }));
+    showToast('Saved & synced outdoor goals to client app');
   };
 
   const handleSaveWorkoutPlan = async (
@@ -1713,6 +1847,7 @@ export function CoachDashboardPage() {
       (plan.id.startsWith('plan-w-') || hasWorkout) &&
       plan.prescribedMeals.length === 0;
     if (!isWorkoutOnly) {
+      const existingClient = allClients.find((c) => c.id === clientId);
       rows.push({
         ...common,
         kind: 'nutrition',
@@ -1725,6 +1860,15 @@ export function CoachDashboardPage() {
               fat: safeFinite(plan.fat),
               fibre: safeFinite(plan.fibre),
               waterGoalMl: safeFinite(plan.waterGoalMl, 2500),
+              ...(existingClient?.dailyStepsGoal && existingClient.dailyStepsGoal >= 1000
+                ? { dailyStepsGoal: existingClient.dailyStepsGoal }
+                : {}),
+              ...(existingClient?.dailyDistanceGoalKm && existingClient.dailyDistanceGoalKm >= 0.5
+                ? { dailyDistanceGoalKm: existingClient.dailyDistanceGoalKm }
+                : {}),
+              ...(existingClient?.weeklyOutdoorDays && existingClient.weeklyOutdoorDays >= 1
+                ? { weeklyOutdoorDays: existingClient.weeklyOutdoorDays }
+                : {}),
             },
             recipes: toTrainerMeals(plan.prescribedMeals),
             note: plan.dietaryNotes || '',
@@ -2567,6 +2711,7 @@ export function CoachDashboardPage() {
           onMarkReviewed={handleMarkReviewed}
           onRequestPhoto={handleRequestPhoto}
           onSaveNutritionPlan={handleSaveNutritionPlan}
+          onSaveOutdoorGoals={handleSaveOutdoorGoals}
           onSaveWorkoutPlan={handleSaveWorkoutPlan}
           onUpdateDayComment={handleUpdateDayComment}
           onUpdateWeeklySchedule={handleUpdateWeeklySchedule}

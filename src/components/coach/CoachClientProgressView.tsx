@@ -49,7 +49,9 @@ export function CoachClientProgressView({
     const hasWeight = client.currentWeightKg > 0 && client.targetWeightKg > 0;
     const pctToGoal = hasWeight
       ? totalDiff > 0.1
-        ? Math.min(100, Math.max(6, Math.round((achievedDiff / totalDiff) * 100)))
+        ? achievedDiff > 0
+          ? Math.min(100, Math.max(4, Math.round((achievedDiff / totalDiff) * 100)))
+          : 0
         : 100
       : 0;
     const remainingKg = hasWeight
@@ -110,39 +112,46 @@ export function CoachClientProgressView({
   }, [client]);
 
   const weightChart = useMemo(() => {
-    const base7 = client.weightHistory7d.map((w) => w.weightKg);
-    const curr = client.currentWeightKg;
-    const start = stats.startKg;
+    const valid7 = client.weightHistory7d.filter(
+      (w) => Number.isFinite(w.weightKg) && w.weightKg > 0
+    );
 
-    let series: number[];
-    let labels: string[];
-
-    if (range === '7d') {
-      series = base7.length > 1 ? base7 : [curr, curr];
-      labels =
-        client.days7.length === 7
-          ? client.days7.map((d, i) => (i === 6 ? 'Today' : d.weekdayShort))
-          : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'];
-    } else if (range === '30d') {
-      const mid30 = Number(((start + curr) / 2 + 0.3).toFixed(1));
-      series = [
-        Number((mid30 + (start - curr) * 0.25).toFixed(1)),
-        Number((mid30 + (start - curr) * 0.1).toFixed(1)),
-        mid30,
-        Number(((mid30 + curr) / 2).toFixed(1)),
-        curr,
-      ];
-      labels = ['Wk -4', 'Wk -3', 'Wk -2', 'Wk -1', 'Today'];
-    } else {
-      series = [
-        start,
-        Number((start + (curr - start) * 0.25).toFixed(1)),
-        Number((start + (curr - start) * 0.55).toFixed(1)),
-        Number((start + (curr - start) * 0.8).toFixed(1)),
-        curr,
-      ];
-      labels = ['Start', 'Mo 1', 'Mo 2', 'Wk 10', 'Today'];
+    if (range !== '7d') {
+      return {
+        hasEnoughData: false,
+        emptyTitle: `${range.toUpperCase()} trend history not synced yet`,
+        emptyBody:
+          'Only the last 7 days of weight check-ins are currently synced for this client.',
+        delta: 0,
+        labels: [] as string[],
+        coords: [] as Array<readonly [number, number]>,
+        lineD: '',
+        areaD: '',
+        lastCoord: [0, 0] as const,
+      };
     }
+
+    if (valid7.length < 2) {
+      return {
+        hasEnoughData: false,
+        emptyTitle:
+          valid7.length === 1 || client.currentWeightKg > 0
+            ? 'More weight entries needed'
+            : 'No weight entries yet',
+        emptyBody: `Trend chart appears after ${client.name.split(' ')[0]} logs at least 2 weight check-ins in the last 7 days.`,
+        delta: 0,
+        labels: [] as string[],
+        coords: [] as Array<readonly [number, number]>,
+        lineD: '',
+        areaD: '',
+        lastCoord: [0, 0] as const,
+      };
+    }
+
+    const series = valid7.map((w) => w.weightKg);
+    const labels = valid7.map((w, idx) =>
+      idx === valid7.length - 1 ? 'Latest' : w.label || w.dateISO.slice(5)
+    );
 
     const delta = Number((series[series.length - 1] - series[0]).toFixed(1));
     const width = 320;
@@ -153,10 +162,7 @@ export function CoachClientProgressView({
     const span = Math.max(0.8, maxVal - minVal);
 
     const coords = series.map((val, idx) => {
-      const x =
-        series.length === 1
-          ? width / 2
-          : 8 + (idx / (series.length - 1)) * (width - 16);
+      const x = 8 + (idx / (series.length - 1)) * (width - 16);
       const y = bottomY - ((val - minVal) / span) * (bottomY - topY);
       return [x, y] as const;
     });
@@ -167,8 +173,18 @@ export function CoachClientProgressView({
     const areaD = `${lineD} L ${coords[coords.length - 1][0].toFixed(1)} 88 L ${coords[0][0].toFixed(1)} 88 Z`;
     const lastCoord = coords[coords.length - 1];
 
-    return { delta, labels, coords, lineD, areaD, lastCoord };
-  }, [client, range, stats.startKg]);
+    return {
+      hasEnoughData: true,
+      emptyTitle: '',
+      emptyBody: '',
+      delta,
+      labels,
+      coords,
+      lineD,
+      areaD,
+      lastCoord,
+    };
+  }, [client.currentWeightKg, client.name, client.weightHistory7d, range]);
 
   const photos = client.progressPhotos ?? [];
   const weekText = client.weekLabel || '';
@@ -302,7 +318,7 @@ export function CoachClientProgressView({
                         ? `${client.currentWeightKg.toFixed(1)} kg`
                         : 'Not set'}
                     </span>
-                    {client.currentWeightKg > 0 && (
+                    {weightChart.hasEnoughData && (
                       <span
                         className={`font-mono text-xs font-semibold tabular-nums ${
                           (stats.isGain ? weightChart.delta >= 0 : weightChart.delta <= 0)
@@ -340,7 +356,7 @@ export function CoachClientProgressView({
               </div>
 
               <div className="pt-2 border-t border-outline-variant/60">
-                {client.currentWeightKg > 0 ? (
+                {weightChart.hasEnoughData ? (
                   <>
                     <svg
                       viewBox="0 0 320 92"
@@ -412,10 +428,10 @@ export function CoachClientProgressView({
                 ) : (
                   <div className="rounded-2xl bg-surface-container-low border border-dashed border-outline-variant py-6 px-4 text-center flex flex-col items-center gap-1">
                     <span className="font-title text-sm font-semibold text-on-surface">
-                      No weight entries yet
+                      {weightChart.emptyTitle}
                     </span>
                     <span className="font-body text-xs text-on-surface-variant">
-                      Trend chart appears after {client.name.split(' ')[0]} logs a weight entry.
+                      {weightChart.emptyBody}
                     </span>
                   </div>
                 )}

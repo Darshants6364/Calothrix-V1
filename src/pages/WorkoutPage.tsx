@@ -26,6 +26,7 @@ import {
 import { OutdoorSummaryPage } from './OutdoorSummaryPage';
 import { parseISODate, useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
 import type { OutdoorActivitySession, OutdoorActivityType } from '../types/calothrix';
+import { estimateStepsForSession, parseHeightCm } from '../utils/outdoorMetrics';
 import { formatWeight, getWeightUnit } from '../utils/units';
 import { WorkoutIllustrationSVG } from '../components/coach/CoachEmptyState';
 
@@ -84,12 +85,15 @@ export function WorkoutPage() {
     outdoorSessions,
     deleteOutdoorSession,
     trackedExercises,
+    goals,
     userProfile,
     showToast,
   } = useCalothrix();
 
   const weightUnit = getWeightUnit(userProfile.units);
   const isImperial = userProfile.units === 'imperial';
+  const heightCm = parseHeightCm(userProfile.height);
+  const dailyStepsGoal = goals.dailyStepsGoal ?? 8000;
 
   const [selectedWeekdayIdx, setSelectedWeekdayIdx] = useState<number>(() =>
     todayDate.getDay()
@@ -156,6 +160,16 @@ export function WorkoutPage() {
       b.completedAtISO.localeCompare(a.completedAtISO)
     )[0];
   }, [outdoorSessions]);
+
+  const todayOutdoorSessions = useMemo(
+    () => outdoorSessionsByDate[todayISO] ?? [],
+    [outdoorSessionsByDate, todayISO]
+  );
+
+  const todayOutdoorSteps = useMemo(
+    () => todayOutdoorSessions.reduce((sum, s) => sum + estimateStepsForSession(s, heightCm), 0),
+    [todayOutdoorSessions, heightCm]
+  );
 
   const activeWorkoutPlan = useMemo(() => {
     if (workoutPlan) return workoutPlan;
@@ -313,6 +327,10 @@ export function WorkoutPage() {
     const selectedDayOutdoorSessions = selectedDaySummary
       ? outdoorSessionsByDate[selectedDaySummary.dateISO] ?? []
       : [];
+    const selectedDaySteps = selectedDayOutdoorSessions.reduce(
+      (sum, s) => sum + estimateStepsForSession(s, heightCm),
+      0
+    );
 
     // Find next scheduled workout day after selectedWeekdayIdx
     let nextWorkoutOffset: number | null = null;
@@ -710,6 +728,9 @@ export function WorkoutPage() {
                 sessions={selectedDayOutdoorSessions}
                 dateLabel={dateLabel}
                 isImperial={isImperial}
+                dailyStepsGoal={dailyStepsGoal}
+                daySteps={selectedDaySteps}
+                onEditGoals={() => navigateTo('profile')}
                 onShare={(session) => setShareOutdoorSession(session)}
                 onViewSummary={(session) => setSelectedOutdoorSession(session)}
                 onTrackMore={(type?: OutdoorActivityType) =>
@@ -722,6 +743,9 @@ export function WorkoutPage() {
                 latestSession={latestOutdoorSession}
                 todayISO={todayISO}
                 isImperial={isImperial}
+                dailyStepsGoal={dailyStepsGoal}
+                daySteps={selectedDaySteps}
+                onEditGoals={() => navigateTo('profile')}
                 onStartOutdoor={(type?: OutdoorActivityType) =>
                   navigateTo('outdoor', { returnTo: 'workout', outdoorActivityType: type })
                 }
@@ -891,12 +915,15 @@ export function WorkoutPage() {
             </button>
 
             {/* Standalone Outdoor Activities Box (always below Setup choices) */}
-            {(outdoorSessionsByDate[todayISO]?.length ?? 0) > 0 ? (
+            {todayOutdoorSessions.length > 0 ? (
               <div className="lg:col-span-2">
                 <CompletedOutdoorShowcase
-                  sessions={outdoorSessionsByDate[todayISO]}
+                  sessions={todayOutdoorSessions}
                   dateLabel={`Today · ${todayDate.getDate()} ${MONTHS_SHORT[todayDate.getMonth()]}`}
                   isImperial={isImperial}
+                  dailyStepsGoal={dailyStepsGoal}
+                  daySteps={todayOutdoorSteps}
+                  onEditGoals={() => navigateTo('profile')}
                   onShare={(session) => setShareOutdoorSession(session)}
                   onViewSummary={(session) => setSelectedOutdoorSession(session)}
                   onTrackMore={(type?: OutdoorActivityType) =>
@@ -910,7 +937,10 @@ export function WorkoutPage() {
                 latestSession={latestOutdoorSession}
                 todayISO={todayISO}
                 isImperial={isImperial}
+                dailyStepsGoal={dailyStepsGoal}
+                daySteps={todayOutdoorSteps}
                 className="lg:col-span-2"
+                onEditGoals={() => navigateTo('profile')}
                 onStartOutdoor={(type?: OutdoorActivityType) =>
                   navigateTo('outdoor', { returnTo: 'workout', outdoorActivityType: type })
                 }
