@@ -4,10 +4,10 @@ interface WorkoutBarbellWidgetProps {
 }
 
 const VIEW_W = 220;
-const VIEW_H = 82;
+const VIEW_H = 84;
 const CX = VIEW_W / 2;
-const BAR_Y = 41;
-const CENTER_GAP_HALF = 28;
+const BAR_Y = 39;
+const CENTER_GAP_HALF = 30;
 
 export function WorkoutBarbellWidget({
   completedDays,
@@ -31,8 +31,8 @@ export function WorkoutBarbellWidget({
             : plateCount === 5
               ? 9
               : plateCount === 6
-                ? 7.8
-                : 6.8;
+                ? 7.6
+                : 6.6;
 
   const maxH = 66;
   const minH = plateCount === 1 ? 66 : plateCount === 2 ? 50 : 38;
@@ -68,10 +68,10 @@ export function WorkoutBarbellWidget({
         fill="#8E96A4"
       />
 
-      {/* Center Readout Above Bar + Sublabel Below Bar */}
+      {/* Center Readout Above Bar + Stacked Sublabel Below Bar */}
       <text
         x={CX}
-        y={28}
+        y={26}
         textAnchor="middle"
         className="fill-on-surface font-headline"
         fontSize="19"
@@ -82,13 +82,18 @@ export function WorkoutBarbellWidget({
       </text>
       <text
         x={CX}
-        y={61}
+        y={55}
         textAnchor="middle"
         className="fill-on-surface-variant font-label"
-        fontSize="11.5"
+        fontSize="11"
         fontWeight="600"
       >
-        days done
+        <tspan x={CX} dy="0">
+          days
+        </tspan>
+        <tspan x={CX} dy="12">
+          done
+        </tspan>
       </text>
 
       {/* Symmetrical Graduated Weight Plates (Fill Inside-Out in Real Time) */}

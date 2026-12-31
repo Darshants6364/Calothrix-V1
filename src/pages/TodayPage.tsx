@@ -667,8 +667,8 @@ export function TodayPage() {
       aria-label="Open water tracker"
       className="w-full h-full rounded-3xl bg-surface p-4 min-[380px]:p-5 border border-outline-variant flex items-center justify-center text-left hover:border-outline/50 active:scale-[0.98] transition-all duration-100"
     >
-      <div className="flex items-center justify-center gap-3 min-[380px]:gap-5 sm:gap-7 max-w-full min-w-0">
-        <div className="relative w-28 h-28 min-[380px]:w-36 min-[380px]:h-36 sm:w-40 sm:h-40 rounded-full bg-water-tint overflow-hidden flex items-center justify-center shrink-0">
+      <div className="flex items-center justify-center gap-4 sm:gap-7 max-w-full min-w-0">
+        <div className="relative w-[140px] h-[140px] min-[380px]:w-[164px] min-[380px]:h-[164px] sm:w-[184px] sm:h-[184px] rounded-full bg-water-tint overflow-hidden flex items-center justify-center shrink-0">
           <svg
             viewBox="0 0 120 120"
             preserveAspectRatio="none"
@@ -686,27 +686,27 @@ export function TodayPage() {
               fill="url(#waterWaveGrad)"
             />
           </svg>
-          <span className="relative z-10 px-2.5 py-0.5 rounded-full bg-surface/85 backdrop-blur-xs shadow-xs font-headline text-xl min-[380px]:text-2xl font-bold text-on-surface tabular-nums">
+          <span className="relative z-10 px-3 py-1 rounded-full bg-surface/85 backdrop-blur-xs shadow-xs font-headline text-2xl min-[380px]:text-[26px] font-bold text-on-surface tabular-nums">
             {waterPct}%
           </span>
         </div>
 
         <div className="flex flex-col items-start min-w-0">
-          <span className="font-label text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
+          <span className="font-label text-xs min-[380px]:text-[13px] font-semibold text-on-surface-variant uppercase tracking-wider">
             Water Intake
           </span>
-          <div className="flex items-baseline gap-1.5 mt-1.5 flex-wrap min-w-0">
-            <span className="font-display text-3xl min-[380px]:text-4xl font-bold text-on-surface tabular-nums leading-none">
+          <div className="flex items-baseline gap-1.5 mt-1.5 min-w-0">
+            <span className="font-display text-[34px] min-[380px]:text-[40px] font-bold text-on-surface tabular-nums leading-none whitespace-nowrap">
               {waterDisplayValue}
             </span>
-            <span className="font-title text-lg font-semibold text-on-surface-variant">
+            <span className="font-title text-lg min-[380px]:text-xl font-semibold text-on-surface-variant">
               {waterDisplayUnit}
             </span>
           </div>
-          <span className="font-body text-sm text-on-surface-variant tabular-nums mt-2">
+          <span className="font-body text-[13px] min-[380px]:text-sm text-on-surface-variant tabular-nums mt-2">
             of {waterGoalDisplay} daily goal
           </span>
-          <span className="font-body text-sm text-on-surface-variant tabular-nums mt-0.5">
+          <span className="font-body text-[13px] min-[380px]:text-sm font-medium text-on-surface-variant tabular-nums mt-1">
             {activeWaterDay.ml < goals.waterGoalMl
               ? `${waterLeftDisplay} to go`
               : 'Daily goal reached'}
@@ -816,7 +816,7 @@ export function TodayPage() {
         </section>
 
         {/* Mobile Carousel (< lg) */}
-        <section aria-label="Daily trackers" className="lg:hidden flex flex-col gap-2.5">
+        <section aria-label="Daily trackers" className="lg:hidden flex flex-col gap-2 -mb-1">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-title text-base sm:text-lg font-semibold text-on-surface truncate min-w-0">
               {slideMeta.title}
@@ -841,7 +841,7 @@ export function TodayPage() {
           <div
             role="tablist"
             aria-label="Daily tracker views"
-            className="flex items-center justify-center gap-0.5"
+            className="flex items-center justify-center -my-3"
           >
             {[
               nutritionTitle,
@@ -858,7 +858,7 @@ export function TodayPage() {
                   aria-selected={isActive}
                   aria-label={label}
                   onClick={() => scrollToSlide(idx)}
-                  className="min-h-[44px] min-w-[44px] px-1.5 flex items-center justify-center"
+                  className="min-h-[44px] min-w-[44px] -mx-2 flex items-center justify-center"
                 >
                   <span
                     className={`h-2 rounded-full transition-all duration-150 ${
