@@ -740,3 +740,15 @@ test('Backend-driven catalog endpoints, hooks, and prioritized back-navigation l
   assert.match(messagesInbox, /useAndroidBackHandler\([\s\S]*?return true;\s*\},\s*10\s*\);/);
 });
 
+test("Today's Activities middle Workout section renders real-time WorkoutBarbellWidget on white background", () => {
+  const todayCode = readProjectFile('src/pages/TodayPage.tsx');
+  const barbellCode = readProjectFile('src/components/WorkoutBarbellWidget.tsx');
+
+  assert.match(todayCode, /import \{ WorkoutBarbellWidget \} from '\.\.\/components\/WorkoutBarbellWidget';/);
+  assert.match(todayCode, /<WorkoutBarbellWidget[\s\S]*?completedDays=\{completedWorkoutDays\}[\s\S]*?targetDays=\{goals\.weeklyWorkoutDays\}/);
+  assert.ok(!todayCode.includes('workoutRingOffset'), 'Old circular workout progress ring should be removed');
+  assert.match(barbellCode, /role="img"/);
+  assert.match(barbellCode, /\{safeCompleted\} \/ \{safeTarget\}/);
+  assert.match(barbellCode, /#C6F24E/);
+});
+

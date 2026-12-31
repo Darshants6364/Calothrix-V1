@@ -35,6 +35,7 @@ import {
   useCalothrix,
 } from '../context/CalothrixContext';
 import { WeightGaugeCard } from '../components/WeightGaugeCard';
+import { WorkoutBarbellWidget } from '../components/WorkoutBarbellWidget';
 import {
   formatWeight,
   formatWeightValue,
@@ -262,7 +263,6 @@ export function TodayPage() {
         : `${todayOutdoorDistText} · ${todayOutdoorSteps.toLocaleString()} steps · ${todayOutdoorCalories} kcal`
       : 'Walk, jog, run & cycle';
   const workoutPct = Math.min(100, Math.round((completedWorkoutDays / safeWeeklyWorkoutDays) * 100));
-  const workoutRingOffset = (314.16 * (1 - Math.min(1, completedWorkoutDays / safeWeeklyWorkoutDays))).toFixed(2);
 
   const useOz = goals.hydrationUnit
     ? goals.hydrationUnit === 'Fluid ounces (oz)'
@@ -529,61 +529,42 @@ export function TodayPage() {
         </button>
       </div>
 
-      {/* Middle Row: Gym Workout summary + Weekly days ring */}
-      <div className="flex items-center justify-between gap-3">
+      {/* Middle Row: Gym Workout summary + Barbell days progress widget */}
+      <div className="flex flex-col gap-2.5">
         <button
           type="button"
           onClick={() => navigateTo('activity', { activityTab: 'exercises', todaySlide: 1 })}
-          className="flex flex-col items-start text-left min-w-0 flex-1 active:scale-[0.98] transition-transform duration-100"
+          className="w-full min-h-[44px] flex items-start justify-between gap-3 text-left rounded-2xl active:scale-[0.985] transition-transform duration-100"
         >
-          <span className="font-label text-xs font-medium text-on-surface-variant">
-            Workout
-          </span>
-          <span className="font-headline text-[26px] min-[380px]:text-[30px] leading-tight font-bold text-on-surface tracking-[-0.02em] truncate max-w-full mt-0.5">
-            {workoutFocusTitle}
-          </span>
-          <span className="font-body text-xs text-on-surface-variant truncate max-w-full mt-0.5">
-            {workoutSplitSubtitle}
-          </span>
-          <span className="font-title text-sm font-bold text-on-surface tabular-nums mt-1.5">
-            {gymMins} min, {gymBurn} kcal
-          </span>
+          <div className="flex flex-col min-w-0 flex-1">
+            <span className="font-label text-xs font-medium text-on-surface-variant">
+              Workout
+            </span>
+            <span className="font-headline text-[24px] min-[380px]:text-[26px] leading-tight font-bold text-on-surface tracking-[-0.02em] truncate mt-0.5">
+              {workoutFocusTitle}
+            </span>
+            <span className="font-body text-xs text-on-surface-variant truncate mt-0.5">
+              {workoutSplitSubtitle}
+            </span>
+          </div>
+          <div className="flex items-center gap-1 pt-0.5 shrink-0">
+            <span className="font-title text-sm font-bold text-on-surface tabular-nums whitespace-nowrap">
+              {gymMins} min, {gymBurn} kcal
+            </span>
+            <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+          </div>
         </button>
 
         <button
           type="button"
           onClick={() => navigateTo('activity', { activityTab: 'time', todaySlide: 1 })}
           aria-label="View workout days progress"
-          className="relative w-24 h-24 min-[380px]:w-28 min-[380px]:h-28 flex items-center justify-center shrink-0 active:scale-[0.98] transition-transform duration-100"
+          className="w-full min-h-[64px] rounded-2xl bg-surface px-1 py-1.5 flex items-center justify-center hover:bg-surface-container-low/50 active:scale-[0.985] transition-all duration-100"
         >
-          <svg
-            viewBox="0 0 120 120"
-            className="w-24 h-24 min-[380px]:w-28 min-[380px]:h-28 -rotate-90"
-            aria-hidden="true"
-          >
-            <circle cx="60" cy="60" r="50" fill="none" stroke="#E2E4E9" strokeWidth="11" />
-            <circle
-              cx="60"
-              cy="60"
-              r="50"
-              fill="none"
-              stroke="#C6F24E"
-              strokeWidth="11"
-              strokeLinecap="butt"
-              strokeDasharray="314.16"
-              strokeDashoffset={workoutRingOffset}
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-            <span className="font-headline text-[19px] font-bold text-on-surface tabular-nums leading-none">
-              {completedWorkoutDays} / {goals.weeklyWorkoutDays}
-            </span>
-            <span className="font-label text-[11px] text-on-surface-variant mt-1 leading-tight">
-              days
-              <br />
-              done
-            </span>
-          </div>
+          <WorkoutBarbellWidget
+            completedDays={completedWorkoutDays}
+            targetDays={goals.weeklyWorkoutDays}
+          />
         </button>
       </div>
 
