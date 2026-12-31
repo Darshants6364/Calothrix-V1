@@ -25,7 +25,7 @@ import {
 } from '../components/workout/exerciseCatalog';
 import { OutdoorSummaryPage } from './OutdoorSummaryPage';
 import { parseISODate, useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
-import type { OutdoorActivitySession } from '../types/calothrix';
+import type { OutdoorActivitySession, OutdoorActivityType } from '../types/calothrix';
 import { formatWeight, getWeightUnit } from '../utils/units';
 import { WorkoutIllustrationSVG } from '../components/coach/CoachEmptyState';
 
@@ -538,7 +538,9 @@ export function WorkoutPage() {
                     isImperial={isImperial}
                     onShare={(session) => setShareOutdoorSession(session)}
                     onViewSummary={(session) => setSelectedOutdoorSession(session)}
-                    onTrackMore={() => navigateTo('outdoor', { returnTo: 'workout' })}
+                    onTrackMore={(type?: OutdoorActivityType) =>
+                      navigateTo('outdoor', { returnTo: 'workout', outdoorActivityType: type })
+                    }
                     onOpenTimeline={() => navigateTo('outdoor-history')}
                   />
                 )}
@@ -581,19 +583,6 @@ export function WorkoutPage() {
               </>
             ) : (
               <>
-                {/* Completed Outdoor Activity Showcase at top when gym workout isn't completed */}
-                {selectedDayOutdoorSessions.length > 0 && (
-                  <CompletedOutdoorShowcase
-                    sessions={selectedDayOutdoorSessions}
-                    dateLabel={dateLabel}
-                    isImperial={isImperial}
-                    onShare={(session) => setShareOutdoorSession(session)}
-                    onViewSummary={(session) => setSelectedOutdoorSession(session)}
-                    onTrackMore={() => navigateTo('outdoor', { returnTo: 'workout' })}
-                    onOpenTimeline={() => navigateTo('outdoor-history')}
-                  />
-                )}
-
                 {/* Selected Day Summary */}
                 <section className="flex items-start justify-between gap-3 pt-1">
                   <div className="flex flex-col gap-0.5 min-w-0">
@@ -730,17 +719,31 @@ export function WorkoutPage() {
               </>
             )}
 
-            {/* Outdoor Activities Launcher (shown when none completed on selected day) */}
-            {selectedDayOutdoorSessions.length === 0 && (
+            {/* Outdoor Activities — Completed showcase below Workout/Rest, or launcher when none logged today */}
+            {!completedRecord && selectedDayOutdoorSessions.length > 0 ? (
+              <CompletedOutdoorShowcase
+                sessions={selectedDayOutdoorSessions}
+                dateLabel={dateLabel}
+                isImperial={isImperial}
+                onShare={(session) => setShareOutdoorSession(session)}
+                onViewSummary={(session) => setSelectedOutdoorSession(session)}
+                onTrackMore={(type?: OutdoorActivityType) =>
+                  navigateTo('outdoor', { returnTo: 'workout', outdoorActivityType: type })
+                }
+                onOpenTimeline={() => navigateTo('outdoor-history')}
+              />
+            ) : selectedDayOutdoorSessions.length === 0 ? (
               <OutdoorActivitiesLauncherCard
                 latestSession={latestOutdoorSession}
                 todayISO={todayISO}
                 isImperial={isImperial}
-                onStartOutdoor={() => navigateTo('outdoor', { returnTo: 'workout' })}
+                onStartOutdoor={(type?: OutdoorActivityType) =>
+                  navigateTo('outdoor', { returnTo: 'workout', outdoorActivityType: type })
+                }
                 onViewSession={(session) => setSelectedOutdoorSession(session)}
                 onOpenTimeline={() => navigateTo('outdoor-history')}
               />
-            )}
+            ) : null}
           </main>
         </div>
 
@@ -834,19 +837,6 @@ export function WorkoutPage() {
             })}
           </section>
 
-          {/* Completed Today Outdoor Showcase (before setting up a gym split) */}
-          {(outdoorSessionsByDate[todayISO]?.length ?? 0) > 0 && (
-            <CompletedOutdoorShowcase
-              sessions={outdoorSessionsByDate[todayISO]}
-              dateLabel={`Today · ${todayDate.getDate()} ${MONTHS_SHORT[todayDate.getMonth()]}`}
-              isImperial={isImperial}
-              onShare={(session) => setShareOutdoorSession(session)}
-              onViewSummary={(session) => setSelectedOutdoorSession(session)}
-              onTrackMore={() => navigateTo('outdoor', { returnTo: 'workout' })}
-              onOpenTimeline={() => navigateTo('outdoor-history')}
-            />
-          )}
-
           {/* Hero Prompt */}
           <section
             aria-label="Setup prompt"
@@ -915,14 +905,30 @@ export function WorkoutPage() {
               />
             </button>
 
-            {/* Standalone Outdoor Activities Box */}
-            {(outdoorSessionsByDate[todayISO]?.length ?? 0) === 0 && (
+            {/* Standalone Outdoor Activities Box (always below Setup choices) */}
+            {(outdoorSessionsByDate[todayISO]?.length ?? 0) > 0 ? (
+              <div className="lg:col-span-2">
+                <CompletedOutdoorShowcase
+                  sessions={outdoorSessionsByDate[todayISO]}
+                  dateLabel={`Today · ${todayDate.getDate()} ${MONTHS_SHORT[todayDate.getMonth()]}`}
+                  isImperial={isImperial}
+                  onShare={(session) => setShareOutdoorSession(session)}
+                  onViewSummary={(session) => setSelectedOutdoorSession(session)}
+                  onTrackMore={(type?: OutdoorActivityType) =>
+                    navigateTo('outdoor', { returnTo: 'workout', outdoorActivityType: type })
+                  }
+                  onOpenTimeline={() => navigateTo('outdoor-history')}
+                />
+              </div>
+            ) : (
               <OutdoorActivitiesLauncherCard
                 latestSession={latestOutdoorSession}
                 todayISO={todayISO}
                 isImperial={isImperial}
                 className="lg:col-span-2"
-                onStartOutdoor={() => navigateTo('outdoor', { returnTo: 'workout' })}
+                onStartOutdoor={(type?: OutdoorActivityType) =>
+                  navigateTo('outdoor', { returnTo: 'workout', outdoorActivityType: type })
+                }
                 onViewSession={(session) => setSelectedOutdoorSession(session)}
                 onOpenTimeline={() => navigateTo('outdoor-history')}
               />

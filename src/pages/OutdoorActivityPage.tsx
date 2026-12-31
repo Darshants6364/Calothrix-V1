@@ -53,6 +53,7 @@ export function OutdoorActivityPage() {
   const {
     navigateTo,
     outdoorReturnPage,
+    preferredOutdoorActivity,
     selectedDateISO,
     userProfile,
     latestWeight,
@@ -65,7 +66,9 @@ export function OutdoorActivityPage() {
   const isImperial = userProfile.units === 'imperial';
   const weightKg = Math.max(35, Math.min(200, latestWeight ?? 70));
 
-  const [selectedActivity, setSelectedActivity] = useState<OutdoorActivityType>('walking');
+  const [selectedActivity, setSelectedActivity] = useState<OutdoorActivityType>(
+    () => preferredOutdoorActivity ?? 'walking'
+  );
   const [sportPickerOpen, setSportPickerOpen] = useState(false);
   const [trackingState, setTrackingState] = useState<'idle' | 'active' | 'paused'>('idle');
   const [elapsedMs, setElapsedMs] = useState(0);

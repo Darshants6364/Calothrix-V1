@@ -446,59 +446,59 @@ export function PhotosPage() {
           aria-labelledby="photos-compare-heading"
           className="rounded-[20px] bg-surface border border-outline-variant p-4 sm:p-5 scroll-mt-20"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
+          <div className="mb-3.5">
+            <div className="flex items-center justify-between gap-2">
               <h2
                 id="photos-compare-heading"
-                className="font-title text-lg font-semibold text-on-surface"
+                className="font-title text-lg font-semibold text-on-surface leading-tight shrink-0"
               >
                 Compare
               </h2>
-              <p className="font-body text-xs text-on-surface-variant">
-                {sortedDesc.length >= 2
-                  ? compareMode === 'slider'
-                    ? 'Drag across the frame to inspect changes'
-                    : 'View two check-ins side by side'
-                  : 'Add at least two check-ins to unlock comparison'}
-              </p>
-            </div>
 
-            {sortedDesc.length >= 2 && (
-              <div
-                role="tablist"
-                aria-label="Comparison mode"
-                className="inline-flex items-center p-1 rounded-full bg-surface-container border border-outline-variant/60"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={compareMode === 'slider'}
-                  onClick={() => setCompareMode('slider')}
-                  className={`min-h-[36px] px-3 rounded-full font-label text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-                    compareMode === 'slider'
-                      ? 'bg-surface text-on-surface shadow-sm'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
+              {sortedDesc.length >= 2 && (
+                <div
+                  role="tablist"
+                  aria-label="Comparison mode"
+                  className="inline-flex items-center p-0.5 rounded-full bg-surface-container border border-outline-variant/60 shrink-0"
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Slider</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={compareMode === 'side-by-side'}
-                  onClick={() => setCompareMode('side-by-side')}
-                  className={`min-h-[36px] px-3 rounded-full font-label text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-                    compareMode === 'side-by-side'
-                      ? 'bg-surface text-on-surface shadow-sm'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  <Columns2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Side by side</span>
-                </button>
-              </div>
-            )}
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={compareMode === 'slider'}
+                    onClick={() => setCompareMode('slider')}
+                    className={`h-8 px-2.5 rounded-full font-label text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
+                      compareMode === 'slider'
+                        ? 'bg-surface text-on-surface shadow-sm'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>Slider</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={compareMode === 'side-by-side'}
+                    onClick={() => setCompareMode('side-by-side')}
+                    className={`h-8 px-2.5 rounded-full font-label text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
+                      compareMode === 'side-by-side'
+                        ? 'bg-surface text-on-surface shadow-sm'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    <Columns2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>Side by side</span>
+                  </button>
+                </div>
+              )}
+            </div>
+            <p className="font-body text-xs text-on-surface-variant mt-0.5">
+              {sortedDesc.length >= 2
+                ? compareMode === 'slider'
+                  ? 'Drag across the frame to inspect changes'
+                  : 'View two check-ins side by side'
+                : 'Add at least two check-ins to unlock comparison'}
+            </p>
           </div>
 
           {sortedDesc.length < 2 ? (

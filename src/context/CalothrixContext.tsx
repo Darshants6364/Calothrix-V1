@@ -75,6 +75,7 @@ import type {
   MealSlot,
   NutritionTab,
   OutdoorActivitySession,
+  OutdoorActivityType,
   ProgressTab,
   QuickActionMode,
   SavedMeal,
@@ -1278,6 +1279,7 @@ interface NavigationOptions {
   libraryTab?: FoodLibraryTab;
   mealSlot?: MealSlot | null;
   returnTo?: AppPage;
+  outdoorActivityType?: OutdoorActivityType;
 }
 
 interface CalothrixContextValue {
@@ -1288,6 +1290,8 @@ interface CalothrixContextValue {
   photosReturnPage: AppPage;
   logWeightReturnPage: AppPage;
   outdoorReturnPage: AppPage;
+  preferredOutdoorActivity: OutdoorActivityType;
+  setPreferredOutdoorActivity: (type: OutdoorActivityType) => void;
   navigateTo: (page: AppPage, options?: NavigationOptions) => void;
   progressTab: ProgressTab;
   setProgressTab: (tab: ProgressTab) => void;
@@ -1574,6 +1578,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [photosReturnPage, setPhotosReturnPage] = useState<AppPage>('progress');
   const [logWeightReturnPage, setLogWeightReturnPage] = useState<AppPage>('progress');
   const [outdoorReturnPage, setOutdoorReturnPage] = useState<AppPage>('today');
+  const [preferredOutdoorActivity, setPreferredOutdoorActivity] = useState<OutdoorActivityType>('walking');
   const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer' | 'active-session'>('setup');
   const [todayTrainerOpen, setTodayTrainerOpen] = useState(false);
   const [pendingTrainerConsent, setPendingTrainerConsent] = useState(false);
@@ -1828,6 +1833,9 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         setOutdoorReturnPage(options.returnTo);
       } else if (activePage !== 'outdoor' && activePage !== 'outdoor-history') {
         setOutdoorReturnPage(activePage);
+      }
+      if (options?.outdoorActivityType) {
+        setPreferredOutdoorActivity(options.outdoorActivityType);
       }
     }
     setActivePage(page);
@@ -4738,6 +4746,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     photosReturnPage,
     logWeightReturnPage,
     outdoorReturnPage,
+    preferredOutdoorActivity,
+    setPreferredOutdoorActivity,
     navigateTo,
     progressTab,
     setProgressTab,
