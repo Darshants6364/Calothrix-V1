@@ -36,9 +36,56 @@ export function clearMediaCache() {
   pendingUploads.clear();
 }
 
+const PRIVATE_SIGNED_URL_RE = /\/storage\/v1\/object\/sign\/calothrix-private\/([^?#]+)/i;
+const IMAGE_DATA_URL_RE = /^data:image\/(jpeg|jpg|pjpeg|png|x-png|webp|gif|heic|heif|avif);base64,/i;
+
+function normalizeImageMimeType(mime: string): string {
+  const lower = (mime || '').toLowerCase().trim();
+  if (lower === 'image/jpg' || lower === 'image/pjpeg') return 'image/jpeg';
+  if (lower === 'image/x-png') return 'image/png';
+  return lower || 'image/jpeg';
+}
+
+function recoverPrivateMediaPath(text: string): string | null {
+  const match = text.match(PRIVATE_SIGNED_URL_RE);
+  if (!match?.[1]) return null;
+  try {
+    const decoded = decodeURIComponent(match[1]).replace(/^\/+/, '');
+    return decoded ? `${prefix}${decoded}` : null;
+  } catch {
+    return `${prefix}${match[1].replace(/^\/+/, '')}`;
+  }
+}
+
+async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx === -1) {
+    const res = await fetch(dataUrl);
+    return res.blob();
+  }
+  const header = dataUrl.slice(0, commaIdx);
+  const mimeMatch = header.match(/^data:([^;]+)/i);
+  const contentType = normalizeImageMimeType(mimeMatch?.[1] ?? 'image/jpeg');
+  if (/;base64$/i.test(header)) {
+    const binary = atob(dataUrl.slice(commaIdx + 1));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: contentType });
+  }
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  return blob.type === contentType ? blob : new Blob([blob], { type: contentType });
+}
+
 export async function uploadPrivate(file: Blob, userId: string) {
   const path = `${userId}/${safeRandomUUID()}`;
-  const { error } = await backend().storage.from(bucket).upload(path, file);
+  const contentType = file.type ? normalizeImageMimeType(file.type) : undefined;
+  const { error } = await backend()
+    .storage
+    .from(bucket)
+    .upload(path, file, contentType ? { contentType } : undefined);
   if (error) throw error;
   return `${prefix}${path}`;
 }
@@ -51,28 +98,31 @@ async function mapMedia(value: any, transform: (value: string) => Promise<string
 }
 export const packMedia = (value: unknown, userId: string) => mapMedia(value, async (text) => {
   if (signedToPath.has(text)) return signedToPath.get(text)!;
-  if (!/^data:image\/(jpeg|jpg|png|webp|gif|heic|heif|avif);base64,/.test(text)) return text;
+  const recovered = recoverPrivateMediaPath(text);
+  if (recovered) return recovered;
+  if (!IMAGE_DATA_URL_RE.test(text)) return text;
   const cache = pendingUploads.get(userId) ?? new Map<string, Promise<string>>();
   pendingUploads.set(userId, cache);
   if (!cache.has(text)) {
-    cache.set(text, fetch(text).then((res) => res.blob()).then((blob) => uploadPrivate(blob, userId)).catch((error) => { cache.delete(text); throw error; }));
+    cache.set(text, dataUrlToBlob(text).then((blob) => uploadPrivate(blob, userId)).catch((error) => { cache.delete(text); throw error; }));
     if (cache.size > 64) cache.delete(cache.keys().next().value!);
   }
   return cache.get(text)!;
 });
 export const unpackMedia = <T,>(value: T): Promise<T> => mapMedia(value, async (text) => {
-  if (!text.startsWith(prefix)) return text;
-  const cached = pathToSigned.get(text);
+  const canonical = text.startsWith(prefix) ? text : recoverPrivateMediaPath(text);
+  if (!canonical) return text;
+  const cached = pathToSigned.get(canonical);
   if (cached && cached.expiresAt - SIGNED_URL_REFRESH_BUFFER_MS > Date.now()) {
     return cached.signedUrl;
   }
-  const { data } = await backend().storage.from(bucket).createSignedUrl(text.slice(prefix.length), SIGNED_URL_TTL_SECONDS);
-  if (!data?.signedUrl) return cached?.signedUrl ?? text;
+  const { data, error } = await backend().storage.from(bucket).createSignedUrl(canonical.slice(prefix.length), SIGNED_URL_TTL_SECONDS);
+  if (error || !data?.signedUrl) return cached?.signedUrl ?? canonical;
   const expiresAt = Date.now() + SIGNED_URL_TTL_SECONDS * 1000;
   if (cached?.signedUrl && cached.signedUrl !== data.signedUrl) {
     signedToPath.delete(cached.signedUrl);
   }
-  pathToSigned.set(text, { signedUrl: data.signedUrl, expiresAt });
+  pathToSigned.set(canonical, { signedUrl: data.signedUrl, expiresAt });
   if (pathToSigned.size > 256) {
     const oldestKey = pathToSigned.keys().next().value;
     if (oldestKey) {
@@ -81,7 +131,7 @@ export const unpackMedia = <T,>(value: T): Promise<T> => mapMedia(value, async (
       pathToSigned.delete(oldestKey);
     }
   }
-  signedToPath.set(data.signedUrl, text);
+  signedToPath.set(data.signedUrl, canonical);
   return data.signedUrl;
 });
 export async function loadState<T>(userId: string, section: string): Promise<T | null> {

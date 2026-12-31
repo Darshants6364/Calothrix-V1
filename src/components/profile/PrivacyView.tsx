@@ -1,31 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Check, ChevronDown, ChevronRight, Loader2, Lock, Users } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 import type { UserProfile } from '../../types/calothrix';
 import { exportTextData } from '../../utils/saveImage';
 
 type ProfileVisibilityOption = NonNullable<UserProfile['profileVisibility']>;
 
-const VISIBILITY_OPTIONS: Array<{
-  value: ProfileVisibilityOption;
-  label: string;
-  description: string;
-  icon: typeof Lock;
-}> = [
-  {
-    value: 'Private',
-    label: 'Private',
-    description: 'Hidden from your trainer until changed',
-    icon: Lock,
-  },
-  {
-    value: 'Trainer only',
-    label: 'Trainer only',
-    description: 'Connected trainer can view shared data',
-    icon: Users,
-  },
-];
+const VISIBILITY_OPTIONS: ProfileVisibilityOption[] = ['Private', 'Trainer only'];
 
 interface PrivacyViewProps {
   onBack: () => void;
@@ -119,9 +101,6 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
   const shareProgressPhotosWithTrainer = userProfile.shareProgressPhotosWithTrainer ?? false;
   const profileVisibility: ProfileVisibilityOption =
     userProfile.profileVisibility ?? 'Trainer only';
-  const selectedVisibility =
-    VISIBILITY_OPTIONS.find((opt) => opt.value === profileVisibility) ?? VISIBILITY_OPTIONS[1];
-  const SelectedVisibilityIcon = selectedVisibility.icon;
 
   const handleSelectVisibility = (option: ProfileVisibilityOption) => {
     setVisibilityMenuOpen(false);
@@ -347,19 +326,11 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
                     aria-expanded={visibilityMenuOpen}
                     aria-controls="profile-visibility-listbox"
                     onClick={() => setVisibilityMenuOpen((prev) => !prev)}
-                    className={`min-h-[44px] pl-3 pr-2.5 rounded-[14px] border inline-flex items-center gap-2 font-label text-xs font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
-                      visibilityMenuOpen
-                        ? 'bg-surface border-primary/40 ring-4 ring-primary/5 text-on-surface shadow-xs'
-                        : 'bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container hover:border-outline/40'
-                    }`}
+                    className="min-h-[44px] pl-2.5 pr-1.5 rounded-lg inline-flex items-center gap-1 font-label text-[13px] font-medium text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors duration-150"
                   >
-                    <SelectedVisibilityIcon
-                      className="w-3.5 h-3.5 text-on-surface-variant shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>{selectedVisibility.label}</span>
+                    <span>{profileVisibility}</span>
                     <ChevronDown
-                      className={`w-4 h-4 text-on-surface-variant shrink-0 transition-transform duration-200 ${
+                      className={`w-4 h-4 text-on-surface-variant/80 shrink-0 transition-transform duration-150 ${
                         visibilityMenuOpen ? 'rotate-180' : ''
                       }`}
                       aria-hidden="true"
@@ -372,47 +343,26 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
                         id="profile-visibility-listbox"
                         role="listbox"
                         aria-labelledby="profile-visibility-label"
-                        initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                        initial={{ opacity: 0, y: -4, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -4, scale: 0.97 }}
-                        transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                        className="absolute right-0 top-[calc(100%+8px)] z-30 w-64 max-w-[calc(100vw-2.5rem)] origin-top-right rounded-[18px] bg-surface border border-outline-variant p-1.5 shadow-[0_14px_34px_-10px_rgba(20,22,25,0.16),0_4px_12px_-4px_rgba(20,22,25,0.06)] flex flex-col gap-0.5"
+                        exit={{ opacity: 0, y: -3, scale: 0.98 }}
+                        transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                        className="absolute right-0 top-[calc(100%+4px)] z-30 w-[148px] origin-top-right rounded-xl bg-surface border border-outline-variant/60 p-1 shadow-[0_8px_24px_-8px_rgba(20,22,25,0.12)] flex flex-col"
                       >
                         {VISIBILITY_OPTIONS.map((option) => {
-                          const OptionIcon = option.icon;
-                          const selected = profileVisibility === option.value;
+                          const selected = profileVisibility === option;
                           return (
                             <button
-                              key={option.value}
+                              key={option}
                               type="button"
                               role="option"
                               aria-selected={selected}
-                              onClick={() => handleSelectVisibility(option.value)}
-                              className={`w-full min-h-[54px] px-2.5 py-2 rounded-[13px] flex items-center gap-2.5 text-left transition-colors duration-100 ${
-                                selected
-                                  ? 'bg-surface-container-low text-on-surface'
-                                  : 'text-on-surface hover:bg-surface-container-low/70'
-                              }`}
+                              onClick={() => handleSelectVisibility(option)}
+                              className="w-full min-h-[44px] px-3 rounded-lg flex items-center justify-between gap-2 text-left font-label text-[13px] font-medium text-on-surface hover:bg-surface-container-low/80 transition-colors duration-100"
                             >
-                              <span
-                                className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 transition-colors duration-100 ${
-                                  selected
-                                    ? 'bg-primary text-on-primary shadow-xs'
-                                    : 'bg-surface-container text-on-surface-variant'
-                                }`}
-                              >
-                                <OptionIcon className="w-4 h-4" aria-hidden="true" />
-                              </span>
-                              <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                                <span className="font-title text-[13px] font-semibold leading-tight text-on-surface">
-                                  {option.label}
-                                </span>
-                                <span className="font-label text-[11px] font-medium leading-tight text-on-surface-variant">
-                                  {option.description}
-                                </span>
-                              </span>
+                              <span className="truncate">{option}</span>
                               <Check
-                                className={`w-4 h-4 text-primary shrink-0 transition-opacity duration-100 ${
+                                className={`w-4 h-4 text-brand-blue shrink-0 transition-opacity duration-150 ${
                                   selected ? 'opacity-100' : 'opacity-0'
                                 }`}
                                 aria-hidden="true"

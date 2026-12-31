@@ -1283,6 +1283,7 @@ export function CoachDashboardPage() {
   ) => {
     setSelectedClientInitialScreen(screen);
     setSelectedClientId(clientId);
+    setRemoteVersion((v) => v + 1);
   };
 
   const handleCopyCode = async () => {

@@ -36,7 +36,7 @@ export function CoachClientProgressView({
 }: CoachClientProgressViewProps) {
   const [range, setRange] = useState<WeightRangeKey>('7d');
   const [shareOpen, setShareOpen] = useState(false);
-  const [failedPhotoIds, setFailedPhotoIds] = useState<Record<string, boolean>>({});
+  const [failedPhotoUrls, setFailedPhotoUrls] = useState<Record<string, boolean>>({});
 
   const stats = useMemo(() => {
     const startKg =
@@ -445,29 +445,29 @@ export function CoachClientProgressView({
               aria-label="Progress photos"
               className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
             >
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex flex-col min-w-0">
-                  <h2 className="font-title text-[16px] font-semibold text-on-surface">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col min-w-0 flex-1">
+                  <h2 className="font-title text-[15px] sm:text-[16px] font-semibold text-on-surface leading-tight truncate">
                     Progress Photos
                   </h2>
-                  <span className="font-label text-[11px] text-on-surface-variant">
+                  <span className="font-label text-[11px] text-on-surface-variant truncate">
                     {client.sharedProgressPhotos
-                      ? 'Visible · Shared by client'
-                      : 'Private · Client opt-in required'}
+                      ? 'Shared by client'
+                      : 'Opt-in required'}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
                   {client.sharedProgressPhotos ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-brand-lime/25 text-primary font-label text-xs font-semibold">
-                      <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Access enabled</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md bg-brand-lime/25 text-primary font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap">
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Enabled</span>
                     </span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => onRequestPhoto(client.id)}
-                      className={`inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full border font-label text-xs font-semibold transition-colors ${
+                      className={`inline-flex items-center gap-1 min-h-[44px] px-2.5 sm:px-3 rounded-full border font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
                         client.photoRequested
                           ? 'bg-primary border-primary text-on-primary'
                           : 'bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container'
@@ -475,12 +475,12 @@ export function CoachClientProgressView({
                     >
                       {client.photoRequested ? (
                         <>
-                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>Requested</span>
                         </>
                       ) : (
                         <>
-                          <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                          <Camera className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>Request</span>
                         </>
                       )}
@@ -490,9 +490,9 @@ export function CoachClientProgressView({
                   <button
                     type="button"
                     onClick={() => setShareOpen(true)}
-                    className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+                    className="inline-flex items-center gap-1 min-h-[44px] px-2.5 sm:px-3 rounded-full bg-primary text-on-primary font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap hover:bg-secondary active:scale-95 transition-all"
                   >
-                    <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>Share</span>
                   </button>
                 </div>
@@ -500,22 +500,29 @@ export function CoachClientProgressView({
 
               {photos.length > 0 ? (
                 <div className="grid grid-cols-2 gap-2.5">
-                  {photos.slice(0, 2).map((photo, idx) => (
+                  {photos.slice(0, 2).map((photo, idx) => {
+                    const imageUrl = photo.imageUrl?.trim() ?? '';
+                    const isUnresolved = !imageUrl || imageUrl.startsWith('calothrix-media:');
+                    const showFallback = isUnresolved || Boolean(failedPhotoUrls[imageUrl]);
+                    return (
                     <div
                       key={photo.id}
                       className="rounded-2xl bg-surface-container-low border border-outline-variant/80 overflow-hidden flex flex-col"
                     >
-                      {failedPhotoIds[photo.id] ? (
-                        <div className="w-full h-36 flex items-center justify-center bg-surface-container font-headline text-2xl font-bold text-on-surface-variant">
-                          {client.initials}
+                      {showFallback ? (
+                        <div className="w-full h-36 px-2 flex flex-col items-center justify-center gap-1.5 bg-surface-container text-center">
+                          <Camera className="w-5 h-5 text-on-surface-variant" aria-hidden="true" />
+                          <span className="font-label text-[11px] font-medium text-on-surface-variant leading-tight">
+                            {isUnresolved ? 'Photo access pending' : 'Photo unavailable'}
+                          </span>
                         </div>
                       ) : (
                         <img
-                          src={photo.imageUrl}
+                          src={imageUrl}
                           alt={`${client.name} ${photo.label}`}
                           referrerPolicy="no-referrer"
                           onError={() =>
-                            setFailedPhotoIds((prev) => ({ ...prev, [photo.id]: true }))
+                            setFailedPhotoUrls((prev) => ({ ...prev, [imageUrl]: true }))
                           }
                           className="w-full h-36 object-cover"
                         />
@@ -533,7 +540,8 @@ export function CoachClientProgressView({
                         </span>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="rounded-2xl bg-surface-container-low border border-dashed border-outline-variant p-4 text-center flex flex-col items-center gap-1.5">
