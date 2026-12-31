@@ -26,6 +26,7 @@ import { LogWeightPage } from './pages/LogWeightPage';
 import { NutritionPage } from './pages/NutritionPage';
 import { OutdoorActivityPage } from './pages/OutdoorActivityPage';
 import { OutdoorHistoryPage } from './pages/OutdoorHistoryPage';
+import { PhotosPage } from './pages/PhotosPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ProgressPage } from './pages/ProgressPage';
 import { TodayPage } from './pages/TodayPage';
@@ -40,7 +41,6 @@ function AppShell() {
     activePage,
     workoutSubView,
     todayTrainerOpen,
-    progressTab,
     toastMessage,
     authReady,
     isOAuthReturning,
@@ -165,7 +165,7 @@ function AppShell() {
     (isCoachActive ||
       (isMemberActive &&
         ((activePage === 'today' && !todayTrainerOpen) ||
-          (activePage === 'progress' && progressTab !== 'photos') ||
+          activePage === 'progress' ||
           (activePage === 'workout' && workoutSubView === 'setup'))));
 
   const toastOverlay = (
@@ -249,6 +249,8 @@ function AppShell() {
         return <LogWeightPage />;
       case 'weight':
         return <WeightPage />;
+      case 'photos':
+        return <PhotosPage />;
       case 'water':
         return <WaterPage />;
       case 'outdoor':

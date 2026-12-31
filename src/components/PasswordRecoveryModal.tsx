@@ -30,8 +30,8 @@ export function PasswordRecoveryModal() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
-    if (newPassword.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (newPassword.length < 10) {
+      setError('Password must be at least 10 characters.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -68,7 +68,7 @@ export function PasswordRecoveryModal() {
               Set a new password
             </h2>
             <p className="font-body text-sm text-on-surface-variant">
-              Enter a new password for your Calothrix account.
+              Enter a new password for your Calothrix account (10 characters minimum).
             </p>
           </div>
           <button
@@ -92,7 +92,7 @@ export function PasswordRecoveryModal() {
                 setNewPassword(e.target.value);
                 if (error) setError('');
               }}
-              placeholder="New password"
+              placeholder="New password (min 10 chars)"
               aria-label="New password"
               className="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-base sm:text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
             />

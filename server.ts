@@ -1028,7 +1028,13 @@ async function startServer() {
       const certIssuer = sanitizeOptionalShortText(body.certIssuer, 120);
       const certLicense = sanitizeOptionalShortText(body.certLicense, 120);
       const certFileName = sanitizeOptionalShortText(body.certFileName, 160);
-      const certificatePath = sanitizeOptionalShortText(body.certificatePath, 260);
+      const rawCertificatePath = sanitizeOptionalShortText(body.certificatePath, 260);
+      const certificatePath =
+        rawCertificatePath &&
+        rawCertificatePath.startsWith(`${user.id}/`) &&
+        !rawCertificatePath.includes('..')
+          ? rawCertificatePath
+          : null;
       const preferredInviteCode = sanitizeOptionalShortText(body.preferredInviteCode, 40) ?? undefined;
 
       const existingAccRes = await admin
@@ -1039,6 +1045,11 @@ async function startServer() {
       if (existingAccRes.error) throw existingAccRes.error;
 
       const existingAcc = existingAccRes.data as Record<string, any> | null;
+      if (existingAcc?.trainer_status === 'rejected') {
+        return res.status(403).json({
+          error: 'Trainer access was previously declined for this account. Contact support to appeal.',
+        });
+      }
       const requireManualApproval = process.env.TRAINER_REQUIRE_ADMIN_APPROVAL === 'true';
       const alreadyApproved = existingAcc?.trainer_status === 'approved';
       const nextTrainerStatus: TrainerStatus =
@@ -1302,22 +1313,29 @@ async function startServer() {
         admin.from('calothrix_outdoor_activities').delete().eq('user_id', user.id)
       );
 
-      await admin
-        .from('calothrix_messages')
-        .delete()
-        .or(`client_id.eq.${user.id},coach_id.eq.${user.id},sender_id.eq.${user.id}`);
-      await admin
-        .from('calothrix_assignments')
-        .delete()
-        .or(`client_id.eq.${user.id},coach_id.eq.${user.id}`);
-      await admin
-        .from('calothrix_links')
-        .delete()
-        .or(`client_id.eq.${user.id},coach_id.eq.${user.id}`);
-      await admin.from('calothrix_state').delete().eq('user_id', user.id);
-      await admin.from('calothrix_subscriptions').delete().eq('user_id', user.id);
-      await admin.from('calothrix_user_roles').delete().eq('user_id', user.id);
-      await admin.from('calothrix_accounts').delete().eq('user_id', user.id);
+      const deleteResults = [
+        await admin
+          .from('calothrix_messages')
+          .delete()
+          .or(`client_id.eq.${user.id},coach_id.eq.${user.id},sender_id.eq.${user.id}`),
+        await admin
+          .from('calothrix_assignments')
+          .delete()
+          .or(`client_id.eq.${user.id},coach_id.eq.${user.id}`),
+        await admin
+          .from('calothrix_links')
+          .delete()
+          .or(`client_id.eq.${user.id},coach_id.eq.${user.id}`),
+        await admin.from('calothrix_state').delete().eq('user_id', user.id),
+        await admin.from('calothrix_subscriptions').delete().eq('user_id', user.id),
+        await admin.from('calothrix_user_roles').delete().eq('user_id', user.id),
+        await admin.from('calothrix_accounts').delete().eq('user_id', user.id),
+      ];
+      for (const result of deleteResults) {
+        if (result.error && !isMissingOptionalRelationError(result.error)) {
+          throw result.error;
+        }
+      }
 
       const { error: deleteErr } = await admin.auth.admin.deleteUser(user.id);
       if (deleteErr) throw deleteErr;

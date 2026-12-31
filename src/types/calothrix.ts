@@ -8,6 +8,7 @@ export type AppPage =
   | 'progress'
   | 'log-weight'
   | 'weight'
+  | 'photos'
   | 'water'
   | 'outdoor'
   | 'outdoor-history'

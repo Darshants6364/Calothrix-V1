@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Camera,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -30,6 +31,7 @@ const TRACKER_ITEMS: Array<{
   { page: 'nutrition', label: 'Nutrition', icon: Utensils },
   { page: 'activity', label: 'Activity', icon: Zap },
   { page: 'weight', label: 'Weight', icon: Scale },
+  { page: 'photos', label: 'Photos', icon: Camera },
   { page: 'water', label: 'Water', icon: Droplets, accent: 'text-brand-blue' },
 ];
 
