@@ -75,6 +75,7 @@ import type {
   MealSlot,
   NutritionTab,
   OutdoorActivitySession,
+  OutdoorActivityType,
   ProgressTab,
   QuickActionMode,
   SavedMeal,
@@ -1000,6 +1001,9 @@ function buildInitialState(today: Date = getLocalTodayDate()): CalothrixStoreSta
       cupSizeMl: 250,
       hydrationUnit: 'Milliliters (ml)',
       workoutDayBoostMl: 500,
+      dailyStepsGoal: 8000,
+      dailyDistanceGoalKm: 5,
+      weeklyOutdoorDays: 4,
     },
     mealsByDate,
     mealsByDay,
@@ -1074,6 +1078,9 @@ function buildFreshClientState(today: Date = getLocalTodayDate()): CalothrixStor
       cupSizeMl: 250,
       hydrationUnit: 'Milliliters (ml)',
       workoutDayBoostMl: 400,
+      dailyStepsGoal: 8000,
+      dailyDistanceGoalKm: 5,
+      weeklyOutdoorDays: 4,
     },
     mealsByDate: {},
     mealsByDay: {},
@@ -1278,6 +1285,7 @@ interface NavigationOptions {
   libraryTab?: FoodLibraryTab;
   mealSlot?: MealSlot | null;
   returnTo?: AppPage;
+  outdoorActivityType?: OutdoorActivityType;
 }
 
 interface CalothrixContextValue {
@@ -1285,8 +1293,11 @@ interface CalothrixContextValue {
   activityReturnPage: AppPage;
   nutritionReturnPage: AppPage;
   weightReturnPage: AppPage;
+  photosReturnPage: AppPage;
   logWeightReturnPage: AppPage;
   outdoorReturnPage: AppPage;
+  preferredOutdoorActivity: OutdoorActivityType;
+  setPreferredOutdoorActivity: (type: OutdoorActivityType) => void;
   navigateTo: (page: AppPage, options?: NavigationOptions) => void;
   progressTab: ProgressTab;
   setProgressTab: (tab: ProgressTab) => void;
@@ -1405,6 +1416,7 @@ interface CalothrixContextValue {
   addWeightEntry: (weight: number, dateISO: string, photoDataUrl?: string) => void;
   toggleWeightPhoto: (id: string) => void;
   attachWeightPhoto: (id: string, photoDataUrl: string) => void;
+  removeWeightPhoto: (id: string) => void;
   measurements: BodyMeasurement[];
   updateMeasurement: (id: string, value: number) => void;
 
@@ -1433,8 +1445,8 @@ interface CalothrixContextValue {
   streakDays: number;
   workoutPlan: WorkoutPlan | null;
   saveWorkoutPlan: (plan: WorkoutPlan, options?: { silent?: boolean }) => void;
-  workoutSubView: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session' | 'hiit';
-  setWorkoutSubView: (view: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session' | 'hiit') => void;
+  workoutSubView: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session';
+  setWorkoutSubView: (view: 'setup' | 'ask-ai' | 'connect-trainer' | 'active-session') => void;
   todayTrainerOpen: boolean;
   setTodayTrainerOpen: (open: boolean) => void;
 
@@ -1550,6 +1562,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     return readOAuthRedirectPending()?.provider ?? null;
   });
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
+  const passwordRecoveryActiveRef = useRef(false);
   const [networkVersion, setNetworkVersion] = useState(0);
   const authBusy = useRef(false);
   const oauthExchangeInFlightRef = useRef(false);
@@ -1568,9 +1581,11 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [activityReturnPage, setActivityReturnPage] = useState<AppPage>('workout');
   const [nutritionReturnPage, setNutritionReturnPage] = useState<AppPage>('today');
   const [weightReturnPage, setWeightReturnPage] = useState<AppPage>('today');
+  const [photosReturnPage, setPhotosReturnPage] = useState<AppPage>('progress');
   const [logWeightReturnPage, setLogWeightReturnPage] = useState<AppPage>('progress');
   const [outdoorReturnPage, setOutdoorReturnPage] = useState<AppPage>('today');
-  const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer' | 'active-session' | 'hiit'>('setup');
+  const [preferredOutdoorActivity, setPreferredOutdoorActivity] = useState<OutdoorActivityType>('walking');
+  const [workoutSubView, setWorkoutSubView] = useState<'setup' | 'ask-ai' | 'connect-trainer' | 'active-session'>('setup');
   const [todayTrainerOpen, setTodayTrainerOpen] = useState(false);
   const [pendingTrainerConsent, setPendingTrainerConsent] = useState(false);
   const [progressTab, setProgressTab] = useState<ProgressTab>('overview');
@@ -1747,7 +1762,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!toastMessage) return;
-    const timer = window.setTimeout(() => setToastMessage(null), 2200);
+    const durationMs = toastMessage.length > 48 ? 5200 : toastMessage.length > 28 ? 3600 : 2400;
+    const timer = window.setTimeout(() => setToastMessage(null), durationMs);
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
@@ -1792,10 +1808,19 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     if (page === 'weight') {
       if (options?.returnTo && options.returnTo !== 'weight' && options.returnTo !== 'log-weight') {
         setWeightReturnPage(options.returnTo);
-      } else if (activePage === 'progress' || activePage === 'today') {
+      } else if (activePage === 'progress' || activePage === 'today' || activePage === 'photos') {
         setWeightReturnPage(activePage);
       } else if (activePage !== 'weight' && activePage !== 'log-weight') {
         setWeightReturnPage('today');
+      }
+    }
+    if (page === 'photos') {
+      if (options?.returnTo && options.returnTo !== 'photos' && options.returnTo !== 'log-weight') {
+        setPhotosReturnPage(options.returnTo);
+      } else if (activePage === 'progress' || activePage === 'today' || activePage === 'weight') {
+        setPhotosReturnPage(activePage);
+      } else if (activePage !== 'photos' && activePage !== 'log-weight') {
+        setPhotosReturnPage('progress');
       }
     }
     if (page === 'log-weight') {
@@ -1814,6 +1839,9 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         setOutdoorReturnPage(options.returnTo);
       } else if (activePage !== 'outdoor' && activePage !== 'outdoor-history') {
         setOutdoorReturnPage(activePage);
+      }
+      if (options?.outdoorActivityType) {
+        setPreferredOutdoorActivity(options.outdoorActivityType);
       }
     }
     setActivePage(page);
@@ -2370,8 +2398,44 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     const revision = nutritionAssignment?.updated_at;
     if (!revision || assignmentApplied.current === `${userId}/${revision}`) return;
     assignmentApplied.current = `${userId}/${revision}`;
-    const goals = nutritionAssignment?.payload?.goals;
-    if (goals) setStore((prev) => prev.coachNutritionRevision === revision ? prev : { ...prev, coachNutritionRevision: revision, goals: { ...prev.goals, ...goals } });
+    const goals = nutritionAssignment?.payload?.goals as Record<string, unknown> | undefined;
+    if (goals && typeof goals === 'object') {
+      setStore((prev) => {
+        if (prev.coachNutritionRevision === revision) return prev;
+        const patch: Record<string, unknown> = { ...goals };
+        for (const key of ['kcal', 'protein', 'carbs', 'fat', 'fibre', 'waterGoalMl'] as const) {
+          if (key in goals) {
+            const val = Number(goals[key]);
+            if (!Number.isFinite(val) || val <= 0) {
+              delete patch[key];
+            }
+          }
+        }
+        const stepsRaw = Number(goals.dailyStepsGoal);
+        if (!('dailyStepsGoal' in goals) || !Number.isFinite(stepsRaw) || stepsRaw < 1000) {
+          delete patch.dailyStepsGoal;
+        } else {
+          patch.dailyStepsGoal = Math.round(Math.min(50000, Math.max(1000, stepsRaw)));
+        }
+        const distRaw = Number(goals.dailyDistanceGoalKm);
+        if (!('dailyDistanceGoalKm' in goals) || !Number.isFinite(distRaw) || distRaw < 0.5) {
+          delete patch.dailyDistanceGoalKm;
+        } else {
+          patch.dailyDistanceGoalKm = Number(Math.min(100, Math.max(0.5, distRaw)).toFixed(1));
+        }
+        const daysRaw = Number(goals.weeklyOutdoorDays);
+        if (!('weeklyOutdoorDays' in goals) || !Number.isFinite(daysRaw) || daysRaw < 1) {
+          delete patch.weeklyOutdoorDays;
+        } else {
+          patch.weeklyOutdoorDays = Math.round(Math.min(7, Math.max(1, daysRaw)));
+        }
+        return {
+          ...prev,
+          coachNutritionRevision: revision,
+          goals: { ...prev.goals, ...patch },
+        };
+      });
+    }
   }, [nutritionAssignment?.updated_at, userId]);
 
   useEffect(() => {
@@ -2877,6 +2941,16 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     showToast('Check-in photo saved');
   };
 
+  const removeWeightPhoto = (id: string) => {
+    setStore((prev) => ({
+      ...prev,
+      weightEntries: prev.weightEntries.map((item) =>
+        item.id === id ? { ...item, hasPhoto: false, photoDataUrl: undefined } : item
+      ),
+    }));
+    showToast('Check-in photo removed');
+  };
+
   const measurements = store.measurements ?? [];
 
   const updateMeasurement = (id: string, value: number) => {
@@ -3188,12 +3262,44 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const pendingKey = 'calothrix_pending_onboarding_v2';
+  const PENDING_TTL_MS = 10 * 60 * 1000;
+  const writePending = (draft: AuthOptions) => {
+    const payload = JSON.stringify({ ...draft, _savedAt: Date.now() });
+    try { sessionStorage.setItem(pendingKey, payload); } catch { /* Ignore storage quota errors before OAuth redirect. */ }
+    try { localStorage.setItem(pendingKey, payload); } catch { /* Ignore storage quota errors before OAuth redirect. */ }
+  };
+  const clearPending = () => {
+    try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted storage */ }
+    try { localStorage.removeItem(pendingKey); } catch { /* Restricted storage */ }
+  };
   const readPending = (email: string): AuthOptions => {
+    const parse = (raw: string | null): AuthOptions | null => {
+      if (!raw) return null;
+      try {
+        const pending = JSON.parse(raw) as AuthOptions & { _savedAt?: unknown };
+        if (!pending || typeof pending !== 'object') return null;
+        if (typeof pending._savedAt === 'number' && Date.now() - pending._savedAt > PENDING_TTL_MS) {
+          return null;
+        }
+        const normalized = email.trim().toLowerCase();
+        if (pending.email && normalized && String(pending.email).trim().toLowerCase() !== normalized) {
+          return null;
+        }
+        const { _savedAt: _ignored, password: _pw, certificate: _cert, ...safe } = pending;
+        return safe;
+      } catch {
+        return null;
+      }
+    };
     try {
-      const pending = JSON.parse(sessionStorage.getItem(pendingKey) ?? 'null');
-      const normalized = email.trim().toLowerCase();
-      return pending && (!pending.email || String(pending.email).trim().toLowerCase() === normalized) ? pending : {};
-    } catch { return {}; }
+      const fromSession = parse(sessionStorage.getItem(pendingKey));
+      if (fromSession) return fromSession;
+    } catch { /* Restricted storage */ }
+    try {
+      const fromLocal = parse(localStorage.getItem(pendingKey));
+      if (fromLocal) return fromLocal;
+    } catch { /* Restricted storage */ }
+    return {};
   };
 
   const applyVerifiedContext = (ctx: VerifiedAccountContext) => {
@@ -3370,9 +3476,12 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       'login';
 
     // If user just completed trainer onboarding steps with email/password or OAuth, submit application now
+    // Never auto-resubmit accounts that are already pending review or were rejected.
     if (
       requestedPortal === 'coach' &&
       options.onboardingCompleted &&
+      ctx.trainerStatus !== 'pending' &&
+      ctx.trainerStatus !== 'rejected' &&
       (!ctx.roles.includes('coach') || ctx.trainerStatus !== 'approved')
     ) {
       ctx = await submitTrainerApplication({
@@ -3434,10 +3543,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     applyVerifiedContext(ctx);
     currentId.current = user.id;
     setUserId(user.id);
-    clearPortalIntent();
 
     // Handle Coach Portal outcomes
     if (decision.action === 'allow-coach') {
+      clearPortalIntent();
       setPortalMismatch(null);
       setPendingRoleOnboarding(null);
       setActivePortal('coach');
@@ -3449,13 +3558,14 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         setCoachProfileState((prev) => ({ ...prev, ...ws.coachInfo }));
       }
       await clearOnboarding(user.id).catch(() => {});
-      try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted storage */ }
+      clearPending();
       setAuthStep('welcome');
       if (options.toast) showToast(options.toast);
       return;
     }
 
     if (decision.action === 'coach-pending' || decision.action === 'coach-rejected' || decision.action === 'mismatch-missing-coach') {
+      clearPortalIntent();
       setActivePortal('coach');
       setPendingRoleOnboarding(null);
       setPortalMismatch({
@@ -3473,6 +3583,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (decision.action === 'start-trainer-onboarding') {
+      // Keep portal intent as 'coach' so a reload or OS file-picker return never drops the user into Member onboarding.
+      savePortalIntent('coach', 'signup');
       setActivePortal('coach');
       setPortalMismatch(null);
       setCoachProfileState({ inviteCode: '', specialties: [], clientVolume: '' });
@@ -3483,12 +3595,15 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
     // Handle Member Portal outcomes
     if (decision.action === 'start-member-onboarding') {
+      savePortalIntent('client', 'signup');
       setActivePortal('client');
       setPortalMismatch(null);
       setPendingRoleOnboarding('client');
       setAuthStep('onboarding-name');
       return;
     }
+
+    clearPortalIntent();
 
     // allow-member-tracker or require-member-subscription
     setPortalMismatch(null);
@@ -3503,7 +3618,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     if (generation !== signedOutGeneration.current) return;
 
     await clearOnboarding(user.id).catch(() => {});
-    try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted storage */ }
+    clearPending();
 
     if (shouldRequireOnboarding) {
       setPendingRoleOnboarding('client');
@@ -3619,8 +3734,23 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       setAuthReady(true);
     }, 18000);
 
+    const isRecoveryUrl = (search: string, hash: string) => {
+      const s = search.startsWith('?') ? search.slice(1) : search;
+      const h = hash.startsWith('#') ? hash.slice(1) : hash;
+      return (
+        new URLSearchParams(s).get('type') === 'recovery' ||
+        new URLSearchParams(h).get('type') === 'recovery'
+      );
+    };
+
+    if (typeof window !== 'undefined' && isRecoveryUrl(window.location.search, window.location.hash)) {
+      passwordRecoveryActiveRef.current = true;
+      setIsPasswordRecovery(true);
+    }
+
     const { data } = auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
+        passwordRecoveryActiveRef.current = true;
         oauthExchangeInFlightRef.current = false;
         nativeAuthInFlightRef.current = false;
         clearOAuthRedirectPending();
@@ -3634,6 +3764,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       if (event === 'SIGNED_OUT') {
         signedOutGeneration.current++;
         currentId.current = null;
+        passwordRecoveryActiveRef.current = false;
         skipNextClientSaveRef.current = null;
         lastSyncedDisplayNameRef.current = '';
         assignmentApplied.current = '';
@@ -3660,9 +3791,21 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session?.user) {
+        if (passwordRecoveryActiveRef.current) {
+          oauthExchangeInFlightRef.current = false;
+          setIsOAuthReturning(false);
+          setOauthPendingProvider(null);
+          setOauthReturningProvider(null);
+          setAuthReady(true);
+          return;
+        }
         oauthExchangeInFlightRef.current = true;
         setTimeout(async () => {
-          if (authBusy.current || currentId.current === session.user.id) {
+          if (
+            passwordRecoveryActiveRef.current ||
+            authBusy.current ||
+            currentId.current === session.user.id
+          ) {
             oauthExchangeInFlightRef.current = false;
             stripOAuthParamsFromUrl();
             clearOAuthRedirectPending();
@@ -3674,6 +3817,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
           }
           const { data } = await auth.getSession();
           if (
+            passwordRecoveryActiveRef.current ||
             authBusy.current ||
             currentId.current === session.user.id ||
             data.session?.user.id !== session.user.id
@@ -3693,7 +3837,19 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
             readPending(data.session.user.email ?? ''),
             data.session.access_token
           )
-            .catch((error) => showToast(errorText(error)))
+            .catch(async (error) => {
+              showToast(errorText(error));
+              clearPortalIntent();
+              clearPending();
+              const isOnlineNow = typeof navigator === 'undefined' ? true : navigator.onLine;
+              if (!currentId.current && isOnlineNow) {
+                try {
+                  await auth.signOut({ scope: 'local' });
+                } catch {
+                  // Ignore local sign-out failure after failed activation
+                }
+              }
+            })
             .finally(() => {
               authBusy.current = false;
               oauthExchangeInFlightRef.current = false;
@@ -3749,6 +3905,11 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
           setAuthReady(true);
           showToast(callbackErr);
           return;
+        }
+
+        if (isRecoveryUrl(parsed.search, parsed.hash)) {
+          passwordRecoveryActiveRef.current = true;
+          setIsPasswordRecovery(true);
         }
 
         const code = parsed.searchParams.get('code');
@@ -3978,7 +4139,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       applyVerifiedContext(ctx);
       lastSyncedDisplayNameRef.current = `${userId}:${ctx.displayName || resolvedName}`;
       await clearOnboarding(userId).catch(() => {});
-      try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage */ }
+      clearPending();
 
       if (ctx.trainerStatus === 'approved' && ctx.roles.includes('coach')) {
         const nextCoachInfo: CoachProfileInfo = {
@@ -4096,7 +4257,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
     applyVerifiedContext(ctx);
     await clearOnboarding(userId).catch(() => {});
-    try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage */ }
+    clearPending();
     skipNextClientSaveRef.current = userId;
     latestClientStoreRef.current = next;
     lastSyncedDisplayNameRef.current = `${userId}:${resolvedName}`;
@@ -4114,7 +4275,8 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     try {
       clearMediaCache();
       clearPortalIntent();
-      try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage */ }
+      clearOAuthRedirectPending();
+      clearPending();
       setPendingRoleOnboarding(null);
       setPortalMismatch(null);
       if (supabase?.auth) {
@@ -4229,11 +4391,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     stripOAuthParamsFromUrl();
     clearOAuthRedirectPending();
     clearPortalIntent();
-    try {
-      sessionStorage.removeItem(pendingKey);
-    } catch {
-      /* Ignore storage restriction. */
-    }
+    clearPending();
     oauthExchangeInFlightRef.current = false;
     nativeAuthInFlightRef.current = false;
     setIsOAuthReturning(false);
@@ -4254,17 +4412,19 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   };
 
   const completePasswordRecovery = async (newPassword: string) => {
-    if (newPassword.length < 6) {
-      throw new Error('Password must be at least 6 characters.');
+    if (newPassword.length < 10) {
+      throw new Error('Password must be at least 10 characters.');
     }
     const { error } = await backend().auth.updateUser({ password: newPassword });
     if (error) throw error;
+    passwordRecoveryActiveRef.current = false;
     setIsPasswordRecovery(false);
     stripOAuthParamsFromUrl();
     showToast('Password updated');
   };
 
   const cancelPasswordRecovery = () => {
+    passwordRecoveryActiveRef.current = false;
     setIsPasswordRecovery(false);
     stripOAuthParamsFromUrl();
   };
@@ -4294,6 +4454,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     activityReturnPage,
     nutritionReturnPage,
     weightReturnPage,
+    photosReturnPage,
     logWeightReturnPage,
     outdoorReturnPage,
     mealReturnPage,
@@ -4312,6 +4473,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     activityReturnPage,
     nutritionReturnPage,
     weightReturnPage,
+    photosReturnPage,
     logWeightReturnPage,
     outdoorReturnPage,
     mealReturnPage,
@@ -4384,6 +4546,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     }
     if (s.activePage === 'weight') {
       setActivePage(s.weightReturnPage);
+      return true;
+    }
+    if (s.activePage === 'photos') {
+      setActivePage(s.photosReturnPage);
       return true;
     }
     if (s.activePage === 'log-weight') {
@@ -4481,11 +4647,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
             ? safeOptions.avatarUrl
             : undefined,
       };
-      try {
-        sessionStorage.setItem(pendingKey, JSON.stringify(storableOptions));
-      } catch {
-        /* Ignore storage quota errors before OAuth redirect. */
-      }
+      writePending(storableOptions);
       const isNative = Capacitor.isNativePlatform();
       const { data, error } = await backend().auth.signInWithOAuth({
         provider: provider.toLowerCase() as 'google' | 'apple',
@@ -4578,10 +4740,11 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
       }
       clearMediaCache();
       clearPortalIntent();
+      clearOAuthRedirectPending();
       if (userId) {
         clearUserInquiriesCache(userId);
       }
-      try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage. */ }
+      clearPending();
       const { error } = await backend().auth.signOut({ scope: 'local' });
       if (error) throw error;
       setPortalMismatch(null);
@@ -4608,7 +4771,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
         /* Restricted browser storage. */
       }
     }
-    try { sessionStorage.removeItem(pendingKey); } catch { /* Restricted browser storage. */ }
+    clearPending();
     try { await backend().auth.signOut({ scope: 'local' }); } catch { /* Account was already deleted remotely. */ }
     setPortalMismatch(null);
     setPendingRoleOnboarding(null);
@@ -4622,8 +4785,11 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     activityReturnPage,
     nutritionReturnPage,
     weightReturnPage,
+    photosReturnPage,
     logWeightReturnPage,
     outdoorReturnPage,
+    preferredOutdoorActivity,
+    setPreferredOutdoorActivity,
     navigateTo,
     progressTab,
     setProgressTab,
@@ -4699,6 +4865,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     addWeightEntry,
     toggleWeightPhoto,
     attachWeightPhoto,
+    removeWeightPhoto,
     measurements,
     updateMeasurement,
     trackedExercises: store.trackedExercises,

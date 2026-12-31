@@ -61,6 +61,13 @@ const SESSION_DURATIONS: Array<{ label: SessionDurationOption; minutes: number }
   { label: '75+ min', minutes: 75 },
 ];
 
+const STEP_GOAL_PRESETS = [
+  { value: 5000, label: '5k' },
+  { value: 7500, label: '7.5k' },
+  { value: 10000, label: '10k' },
+  { value: 12000, label: '12k' },
+] as const;
+
 
 function ProgressSegments({
   filled,
@@ -123,6 +130,7 @@ export function OnboardingWizard() {
     'Strength & Lifting',
   ]);
   const [sessionDuration, setSessionDuration] = useState<SessionDurationOption>('45 min');
+  const [dailyStepsInput, setDailyStepsInput] = useState('8000');
   const [trainerCode, setTrainerCode] = useState(getInviteFromLocation);
 
   const [sex, setSex] = useState<'Male' | 'Female'>('Male');
@@ -281,6 +289,17 @@ export function OnboardingWizard() {
     return totalIn > 40 ? Math.round(totalIn * 2.54) : 175;
   }, [isMetric, heightCm, heightFt, heightIn]);
 
+  const resolvedDailySteps = useMemo(() => {
+    const parsed = Number(dailyStepsInput.replace(/,/g, ''));
+    if (!Number.isFinite(parsed) || parsed <= 0) return 8000;
+    return Math.round(Math.min(50000, Math.max(1000, parsed)));
+  }, [dailyStepsInput]);
+
+  const approxStepDistanceKm = useMemo(() => {
+    const strideM = (Math.max(120, Math.min(230, resolvedHeightCm)) / 100) * 0.415;
+    return Number(Math.max(0.5, (resolvedDailySteps * strideM) / 1000).toFixed(1));
+  }, [resolvedDailySteps, resolvedHeightCm]);
+
   const computedPlan = useMemo(() => {
     const parsedAge = Math.max(14, Math.min(99, Number(age) || 27));
     // Use a neutral estimate only for previewing daily calories if the user skips weight.
@@ -410,6 +429,9 @@ export function OnboardingWizard() {
         weeklyWorkoutDays: workoutsPerWeek,
         workoutMinutes: durationMins,
         trainingDays,
+        dailyStepsGoal: resolvedDailySteps,
+        dailyDistanceGoalKm: approxStepDistanceKm,
+        weeklyOutdoorDays: Math.min(7, Math.max(3, workoutsPerWeek)),
         weightStartKg: resolvedWeightKg,
         weightGoalKg: computedPlan.targetWeightKg,
         weightGoalType: computedPlan.weightGoalType,
@@ -812,6 +834,65 @@ export function OnboardingWizard() {
                   })}
                 </div>
               </section>
+
+              {/* Daily Step Goal */}
+              <section className="flex flex-col gap-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="font-title text-[15px] font-semibold text-on-surface">
+                    Daily step goal
+                  </h3>
+                  <span className="font-label text-xs text-on-surface-variant tabular-nums">
+                    ≈{' '}
+                    {isMetric
+                      ? `${approxStepDistanceKm.toFixed(1)} km`
+                      : `${(approxStepDistanceKm * 0.621371).toFixed(1)} mi`}{' '}
+                    walking
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5 min-[380px]:gap-2" role="group" aria-label="Daily step goal presets">
+                  {STEP_GOAL_PRESETS.map((preset) => {
+                    const isSelected = resolvedDailySteps === preset.value;
+                    return (
+                      <button
+                        key={preset.value}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setDailyStepsInput(String(preset.value))}
+                        className={`min-h-11 px-1 min-[380px]:px-2 rounded-xl font-mono text-xs font-semibold tabular-nums whitespace-nowrap transition-colors ${
+                          isSelected
+                            ? 'bg-surface-container-low border-2 border-primary text-on-surface'
+                            : 'bg-surface border border-outline-variant text-on-surface hover:bg-surface-container-low'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <label
+                    htmlFor="onboarding-daily-steps-input"
+                    className="font-label text-xs font-medium text-on-surface-variant shrink-0"
+                  >
+                    Custom target
+                  </label>
+                  <input
+                    id="onboarding-daily-steps-input"
+                    type="number"
+                    inputMode="numeric"
+                    min={1000}
+                    max={50000}
+                    step={500}
+                    value={dailyStepsInput}
+                    onChange={(e) => setDailyStepsInput(e.target.value)}
+                    placeholder="8000"
+                    className="flex-1 min-h-11 px-3.5 rounded-xl bg-surface border border-outline-variant text-on-surface font-mono text-base sm:text-sm font-semibold tabular-nums text-right focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  />
+                  <span className="font-label text-xs text-on-surface-variant shrink-0">
+                    steps/day
+                  </span>
+                </div>
+              </section>
             </main>
           </div>
 
@@ -1057,12 +1138,12 @@ export function OnboardingWizard() {
             <ProgressSegments filled={5} />
 
             <main className="flex flex-col gap-6 pt-2">
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <h2 className="font-headline text-2xl font-bold leading-[30px] tracking-[-0.25px] text-on-surface text-balance min-w-0">
+              <div className="flex items-center justify-between gap-2 flex-nowrap">
+                <h2 className="flex-1 min-w-0 font-headline text-[20px] min-[390px]:text-[22px] font-bold leading-[26px] min-[390px]:leading-[28px] tracking-[-0.25px] text-on-surface text-balance">
                   Just a few more questions
                 </h2>
                 <div
-                  className="inline-flex rounded-full bg-surface-container p-1 shrink-0"
+                  className="inline-flex items-center rounded-full bg-surface-container p-0.5 shrink-0 border border-outline-variant/60"
                   role="group"
                   aria-label="Measurement system"
                 >
@@ -1070,10 +1151,10 @@ export function OnboardingWizard() {
                     type="button"
                     aria-pressed={isMetric}
                     onClick={() => switchUnitMode(true)}
-                    className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold transition-colors ${
+                    className={`min-h-8 px-2.5 rounded-full font-label text-[11px] font-semibold whitespace-nowrap transition-colors ${
                       isMetric
                         ? 'bg-surface text-on-surface shadow-sm'
-                        : 'text-on-surface-variant'
+                        : 'text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
                     Metric
@@ -1082,10 +1163,10 @@ export function OnboardingWizard() {
                     type="button"
                     aria-pressed={!isMetric}
                     onClick={() => switchUnitMode(false)}
-                    className={`min-h-10 px-3.5 rounded-full font-label text-xs font-semibold transition-colors ${
+                    className={`min-h-8 px-2.5 rounded-full font-label text-[11px] font-semibold whitespace-nowrap transition-colors ${
                       !isMetric
                         ? 'bg-surface text-on-surface shadow-sm'
-                        : 'text-on-surface-variant'
+                        : 'text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
                     Imperial
@@ -1343,6 +1424,15 @@ export function OnboardingWizard() {
                       {computedPlan.fatPct}%
                     </span>
                   </div>
+                </div>
+
+                <div className="pt-3 border-t border-on-primary/10 flex items-center justify-between gap-2 text-xs">
+                  <span className="font-label font-medium text-on-primary/70">
+                    Outdoor target
+                  </span>
+                  <span className="font-mono font-semibold text-[#34D399] tabular-nums">
+                    {resolvedDailySteps.toLocaleString()} steps / day
+                  </span>
                 </div>
               </section>
             </main>

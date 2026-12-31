@@ -487,11 +487,14 @@ export function markBootSplashShown() {
 }
 
 export function markOAuthRedirectPending(provider: 'Google' | 'Apple', returnStep?: string) {
+  const serialized = JSON.stringify({ provider, returnStep, createdAt: Date.now() });
   try {
-    sessionStorage.setItem(
-      OAUTH_REDIRECT_KEY,
-      JSON.stringify({ provider, returnStep, createdAt: Date.now() })
-    );
+    sessionStorage.setItem(OAUTH_REDIRECT_KEY, serialized);
+  } catch {
+    // Ignore storage restriction
+  }
+  try {
+    localStorage.setItem(OAUTH_REDIRECT_KEY, serialized);
   } catch {
     // Ignore storage restriction
   }
@@ -502,27 +505,44 @@ export function readOAuthRedirectPending(): {
   returnStep?: string;
   createdAt: number;
 } | null {
-  try {
-    const raw = sessionStorage.getItem(OAUTH_REDIRECT_KEY);
+  const parse = (
+    raw: string | null
+  ): { provider: 'Google' | 'Apple'; returnStep?: string; createdAt: number } | null => {
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as {
-      provider?: unknown;
-      returnStep?: unknown;
-      createdAt?: unknown;
-    };
-    if (
-      (parsed.provider === 'Google' || parsed.provider === 'Apple') &&
-      typeof parsed.createdAt === 'number' &&
-      Date.now() - parsed.createdAt <= OAUTH_REDIRECT_TTL_MS
-    ) {
-      return {
-        provider: parsed.provider,
-        returnStep: typeof parsed.returnStep === 'string' ? parsed.returnStep : undefined,
-        createdAt: parsed.createdAt,
+    try {
+      const parsed = JSON.parse(raw) as {
+        provider?: unknown;
+        returnStep?: unknown;
+        createdAt?: unknown;
       };
+      if (
+        (parsed.provider === 'Google' || parsed.provider === 'Apple') &&
+        typeof parsed.createdAt === 'number' &&
+        Date.now() - parsed.createdAt <= OAUTH_REDIRECT_TTL_MS
+      ) {
+        return {
+          provider: parsed.provider,
+          returnStep: typeof parsed.returnStep === 'string' ? parsed.returnStep : undefined,
+          createdAt: parsed.createdAt,
+        };
+      }
+    } catch {
+      // Ignore malformed storage
     }
+    return null;
+  };
+
+  try {
+    const fromSession = parse(sessionStorage.getItem(OAUTH_REDIRECT_KEY));
+    if (fromSession) return fromSession;
   } catch {
-    // Ignore malformed storage
+    // Ignore storage restriction
+  }
+  try {
+    const fromLocal = parse(localStorage.getItem(OAUTH_REDIRECT_KEY));
+    if (fromLocal) return fromLocal;
+  } catch {
+    // Ignore storage restriction
   }
   return null;
 }
@@ -530,6 +550,11 @@ export function readOAuthRedirectPending(): {
 export function clearOAuthRedirectPending() {
   try {
     sessionStorage.removeItem(OAUTH_REDIRECT_KEY);
+  } catch {
+    // Ignore storage restriction
+  }
+  try {
+    localStorage.removeItem(OAUTH_REDIRECT_KEY);
   } catch {
     // Ignore storage restriction
   }

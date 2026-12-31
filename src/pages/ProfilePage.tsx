@@ -5,6 +5,7 @@ import { ConnectTrainerView } from '../components/food-library/ConnectTrainerVie
 import { CalorieMacroTargetsView } from '../components/profile/CalorieMacroTargetsView';
 import { DailyHydrationView } from '../components/profile/DailyHydrationView';
 import { HelpSupportView } from '../components/profile/HelpSupportView';
+import { OutdoorGoalsView } from '../components/profile/OutdoorGoalsView';
 import { PrivacyView } from '../components/profile/PrivacyView';
 import { ProfileDetailsView } from '../components/profile/ProfileDetailsView';
 import { SettingsView } from '../components/profile/SettingsView';
@@ -21,6 +22,7 @@ type ProfileSubView =
   | 'calorie-macros'
   | 'target-weight'
   | 'weekly-workout'
+  | 'outdoor-goals'
   | 'daily-hydration'
   | 'trainer-connect'
   | 'settings'
@@ -37,6 +39,7 @@ export function ProfilePage() {
     switchPortal,
     navigateTo,
     userProfile,
+    goals,
     trainerConnected,
     trainerProfile,
     connectTrainer,
@@ -124,6 +127,10 @@ export function ProfilePage() {
 
   if (activeSubView === 'weekly-workout') {
     return <WeeklyWorkoutGoalView onBack={() => setActiveSubView(null)} />;
+  }
+
+  if (activeSubView === 'outdoor-goals') {
+    return <OutdoorGoalsView onBack={() => setActiveSubView(null)} />;
   }
 
   if (activeSubView === 'daily-hydration') {
@@ -283,6 +290,22 @@ export function ProfilePage() {
                   Weekly workout goal
                 </span>
                 <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveSubView('outdoor-goals')}
+                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+              >
+                <span className="font-title text-[15px] font-semibold text-on-surface">
+                  Outdoor goals
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="font-mono text-xs font-medium text-on-surface-variant tabular-nums">
+                    {(goals.dailyStepsGoal ?? 8000).toLocaleString()} steps
+                  </span>
+                  <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+                </div>
               </button>
 
               <button

@@ -416,7 +416,11 @@ export function TrainerOnboardingFlow() {
         activityLevel: `${specialties[0] ?? 'Coaching'} · ${clientVolume}`,
         toast: toastMsg,
       })
-        .catch((error) => setSignupError(errorText(error)))
+        .catch((error) => {
+          const msg = errorText(error);
+          setSignupError(msg);
+          showToast(msg);
+        })
         .finally(() => setSignupSubmitting(false));
       return;
     }

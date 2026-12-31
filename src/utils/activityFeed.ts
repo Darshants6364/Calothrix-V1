@@ -2,6 +2,7 @@ export type ActivityEventKind =
   | 'recipe'
   | 'nutrition'
   | 'workout'
+  | 'outdoor'
   | 'schedule'
   | 'client-recipe'
   | 'client-workout'
@@ -25,6 +26,7 @@ const VALID_KINDS = new Set<ActivityEventKind>([
   'recipe',
   'nutrition',
   'workout',
+  'outdoor',
   'schedule',
   'client-recipe',
   'client-workout',
@@ -126,6 +128,8 @@ export function activityBadgeLabel(event: ActivityEventPayload): string {
       return event.action === 'added' ? 'Nutrition Plan Assigned' : 'Nutrition Plan Updated';
     case 'workout':
       return event.action === 'added' ? 'Workout Plan Assigned' : 'Workout Edited';
+    case 'outdoor':
+      return 'Outdoor Goals Updated';
     case 'schedule':
       return 'Schedule Updated';
     case 'client-recipe':

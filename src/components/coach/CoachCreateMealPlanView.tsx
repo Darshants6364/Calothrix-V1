@@ -333,115 +333,6 @@ export function CoachCreateMealPlanView({
     onShowToast?.('Applied 1,850 kcal Fat Loss template');
   };
 
-  const applyLocalFallback = (raw: string, customKcal: number | null) => {
-    const q = raw.toLowerCase();
-    if (customKcal && customKcal >= 1200 && customKcal <= 4500) {
-      const isVeg = q.includes('veg') || q.includes('plant') || q.includes('paneer');
-      const isLowCarb = q.includes('keto') || q.includes('low carb') || q.includes('low-carb');
-      const isGain =
-        q.includes('muscle') || q.includes('gain') || q.includes('bulk') || customKcal >= 2500;
-      const isCut =
-        q.includes('cut') || q.includes('loss') || q.includes('lean') || customKcal <= 2000;
-
-      const pRatio = isLowCarb ? 0.34 : isCut ? 0.34 : 0.28;
-      const fRatio = isLowCarb ? 0.50 : 0.27;
-      const cRatio = Math.max(0.12, 1 - pRatio - fRatio);
-
-      const targetP = Math.round((customKcal * pRatio) / 4);
-      const targetC = Math.round((customKcal * cRatio) / 4);
-      const targetF = Math.round((customKcal * fRatio) / 9);
-
-      const scaleSlot = (share: number) => ({
-        kcal: Math.round(customKcal * share),
-        protein: Math.round(targetP * share),
-        carbs: Math.round(targetC * share),
-        fat: Math.round(targetF * share),
-      });
-
-      const b = scaleSlot(0.24);
-      const l = scaleSlot(0.32);
-      const d = scaleSlot(0.30);
-      const s = scaleSlot(0.14);
-
-      const planLabel = `${customKcal.toLocaleString()} kcal ${
-        isVeg ? 'Vegetarian ' : isLowCarb ? 'Low-Carb ' : ''
-      }${isGain ? 'Muscle Gain' : isCut ? 'Fat Loss' : 'Balanced'}`;
-
-      setPlanName(planLabel);
-      setProtein(String(targetP));
-      setCarbs(String(targetC));
-      setFat(String(targetF));
-      setFibre(String(isLowCarb ? 25 : isGain ? 35 : 30));
-      setWaterMl(String(customKcal >= 2500 ? 3200 : 2800));
-      setDietaryNotes(
-        `${
-          isVeg
-            ? 'Plant & dairy protein sources'
-            : isLowCarb
-            ? 'Low-glycemic carbs around workouts'
-            : 'Even protein distribution across 4 meals'
-        } · ${customKcal.toLocaleString()} kcal target.`
-      );
-
-      const ts = Date.now();
-      setPrescribedMeals([
-        {
-          id: `pm-fb-${ts}-1`,
-          slot: 'breakfast',
-          title: isVeg ? 'Paneer & Oats Protein Bowl' : 'Greek Yogurt & Berry Whey Bowl',
-          itemsSummary: isVeg
-            ? 'Besan chilla / paneer bhurji & berries'
-            : 'Greek yogurt, oats, berries, whey',
-          ...b,
-          fibre: 7,
-        },
-        {
-          id: `pm-fb-${ts}-2`,
-          slot: 'lunch',
-          title: isVeg ? 'Grilled Paneer Quinoa Bowl' : 'Herb Chicken Rice Bowl',
-          itemsSummary: isVeg
-            ? 'Paneer tikka, quinoa, roasted veggies'
-            : 'Grilled chicken, basmati rice, greens',
-          ...l,
-          fibre: 8,
-        },
-        {
-          id: `pm-fb-${ts}-3`,
-          slot: 'snack',
-          title: isVeg ? 'Roasted Chana & Protein Shake' : 'Whey Shake & Almonds',
-          itemsSummary: isVeg
-            ? 'Whey/soy isolate, roasted chana, almonds'
-            : 'Whey protein, apple, almonds',
-          ...s,
-          fibre: 5,
-        },
-        {
-          id: `pm-fb-${ts}-4`,
-          slot: 'dinner',
-          title: isVeg
-            ? 'Tofu Stir-Fry & Millet'
-            : isLowCarb
-            ? 'Salmon & Avocado Greens'
-            : 'Salmon & Sweet Potato',
-          itemsSummary: isVeg
-            ? 'Crispy tofu, stir-fry greens, millet'
-            : isLowCarb
-            ? 'Baked salmon, avocado, asparagus'
-            : 'Baked salmon, sweet potato, greens',
-          ...d,
-          fibre: 8,
-        },
-      ]);
-      onShowToast?.(`Generated ${planLabel} plan`);
-    } else if (q.includes('muscle') || q.includes('gain') || q.includes('bulk')) {
-      applyAiPreset('muscle-gain');
-    } else if (q.includes('balance') || q.includes('maint')) {
-      applyAiPreset('balanced');
-    } else {
-      applyAiPreset('fat-loss');
-    }
-  };
-
   const handleAiGenerate = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (aiLoading) return;
@@ -492,8 +383,12 @@ export function CoachCreateMealPlanView({
         );
       }
       onShowToast?.(`AI drafted ${generated.name || 'meal plan'}`);
-    } catch {
-      applyLocalFallback(raw, customKcal);
+    } catch (err) {
+      onShowToast?.(
+        err instanceof Error
+          ? err.message
+          : 'Unable to draft meal plan with AI right now. Try again or pick a starter template.'
+      );
     } finally {
       setAiLoading(false);
       setAiOpen(false);

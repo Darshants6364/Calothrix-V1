@@ -258,6 +258,9 @@ interface CoachEditNutritionPlanViewProps {
     fatTarget: number;
     fibreTarget: number;
     waterTargetMl: number;
+    dailyStepsGoal?: number;
+    dailyDistanceGoalKm?: number;
+    weeklyOutdoorDays?: number;
     coachNote: string;
     prescribedMeals: CoachPrescribedMeal[];
   }) => void;
@@ -284,6 +287,21 @@ export function CoachEditNutritionPlanView({
   const [fat, setFat] = useState(Math.max(0, client.fatTarget || 0));
   const [fibre, setFibre] = useState(Math.max(0, client.fibreTarget || 0));
   const [waterMl, setWaterMl] = useState(Math.max(0, client.waterTargetMl || 0));
+  const [dailySteps, setDailySteps] = useState(
+    typeof client.dailyStepsGoal === 'number' && client.dailyStepsGoal >= 1000
+      ? client.dailyStepsGoal
+      : 8000
+  );
+  const [dailyDistanceKm, setDailyDistanceKm] = useState(
+    typeof client.dailyDistanceGoalKm === 'number' && client.dailyDistanceGoalKm >= 0.5
+      ? client.dailyDistanceGoalKm
+      : 5
+  );
+  const [weeklyOutdoorDays, setWeeklyOutdoorDays] = useState(
+    typeof client.weeklyOutdoorDays === 'number' && client.weeklyOutdoorDays >= 1
+      ? Math.min(7, Math.max(1, client.weeklyOutdoorDays))
+      : 4
+  );
   const [coachNote, setCoachNote] = useState(client.coachNote || '');
   const [mealOptions, setMealOptions] = useState<CoachPrescribedMeal[]>(() =>
     buildInitialOptions(client)
@@ -373,22 +391,12 @@ export function CoachEditNutritionPlanView({
         setCoachNote(rec.rationale);
       }
       onShowToast('AI optimized macros from 7-day intake');
-    } catch {
-      const loggedDays = client.days7.filter((d) => d.meals.some((m) => m.kcal > 0));
-      const avgP =
-        loggedDays.length > 0
-          ? Math.round(
-              loggedDays.reduce(
-                (s, d) => s + d.meals.reduce((ms, m) => ms + m.protein, 0),
-                0
-              ) / loggedDays.length
-            )
-          : protein;
-      const nextP = avgP < protein - 15 ? Math.max(120, protein - 10) : protein + 5;
-      const nextC = Math.max(80, carbs - 10);
-      setProtein(nextP);
-      setCarbs(nextC);
-      onShowToast('Adjusted protein & carbs based on 7-day adherence');
+    } catch (err) {
+      onShowToast(
+        err instanceof Error
+          ? err.message
+          : 'Unable to optimize macros right now. Please try again.'
+      );
     } finally {
       setAiLoading(false);
     }
@@ -526,6 +534,9 @@ export function CoachEditNutritionPlanView({
       fatTarget: Math.max(0, fat),
       fibreTarget: Math.max(0, fibre),
       waterTargetMl: Math.max(0, waterMl),
+      dailyStepsGoal: Math.round(Math.min(50000, Math.max(1000, dailySteps || 8000))),
+      dailyDistanceGoalKm: Number(Math.min(100, Math.max(0.5, dailyDistanceKm || 5)).toFixed(1)),
+      weeklyOutdoorDays: Math.min(7, Math.max(1, Math.round(weeklyOutdoorDays || 4))),
       coachNote: coachNote.trim(),
       prescribedMeals: ordered,
     });
@@ -809,6 +820,57 @@ export function CoachEditNutritionPlanView({
                   value={waterMl}
                   onChange={(e) => setWaterMl(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full min-w-0 min-h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
+                />
+              </div>
+            </div>
+
+            {/* Outdoor Activity Goals Row */}
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-outline-variant/60">
+              <div className="flex flex-col gap-1 min-w-0">
+                <label htmlFor="nut-steps" className="font-label text-[11px] font-medium text-on-surface-variant truncate">
+                  Daily steps
+                </label>
+                <input
+                  id="nut-steps"
+                  type="number"
+                  inputMode="numeric"
+                  step={500}
+                  min={1000}
+                  max={50000}
+                  value={dailySteps}
+                  onChange={(e) => setDailySteps(Math.max(0, Number(e.target.value) || 0))}
+                  className="w-full min-w-0 min-h-10 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
+                />
+              </div>
+              <div className="flex flex-col gap-1 min-w-0">
+                <label htmlFor="nut-dist" className="font-label text-[11px] font-medium text-on-surface-variant truncate">
+                  Distance (km)
+                </label>
+                <input
+                  id="nut-dist"
+                  type="number"
+                  inputMode="decimal"
+                  step={0.5}
+                  min={0.5}
+                  max={100}
+                  value={dailyDistanceKm}
+                  onChange={(e) => setDailyDistanceKm(Math.max(0, Number(e.target.value) || 0))}
+                  className="w-full min-w-0 min-h-10 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
+                />
+              </div>
+              <div className="flex flex-col gap-1 min-w-0">
+                <label htmlFor="nut-odays" className="font-label text-[11px] font-medium text-on-surface-variant truncate">
+                  Outdoor d/wk
+                </label>
+                <input
+                  id="nut-odays"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={7}
+                  value={weeklyOutdoorDays}
+                  onChange={(e) => setWeeklyOutdoorDays(Math.max(1, Math.min(7, Number(e.target.value) || 1)))}
+                  className="w-full min-w-0 min-h-10 px-2.5 rounded-xl bg-surface-container-low border border-outline-variant font-mono text-base sm:text-xs font-semibold text-on-surface tabular-nums outline-none focus:border-primary"
                 />
               </div>
             </div>

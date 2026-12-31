@@ -77,6 +77,7 @@ export function TrainerHubPage() {
     logWorkoutSession,
     trackedExercises,
     logMeal,
+    goals,
     userProfile,
     showToast,
   } = useCalothrix();
@@ -518,6 +519,22 @@ export function TrainerHubPage() {
                 </span>
               </div>
             </div>
+
+            {typeof goals.dailyStepsGoal === 'number' && goals.dailyStepsGoal >= 1000 && (
+              <button
+                type="button"
+                onClick={() => navigateTo('outdoor', { returnTo: 'trainer' })}
+                className="w-full pt-2.5 border-t border-outline-variant flex items-center justify-between gap-2 text-left hover:opacity-80 transition-opacity"
+              >
+                <span className="font-label text-xs text-on-surface-variant">
+                  Outdoor target
+                </span>
+                <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-on-surface tabular-nums">
+                  {goals.dailyStepsGoal.toLocaleString()} steps/day
+                  <ChevronRight className="w-3.5 h-3.5 text-on-surface-variant" aria-hidden="true" />
+                </span>
+              </button>
+            )}
           </section>
 
           {/* Plan View Switcher */}

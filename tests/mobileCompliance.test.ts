@@ -79,7 +79,7 @@ test('Outdoor Activity tracker (Walking/Jogging/Running), Google Maps GPS, Timel
   const liveMapCode = readProjectFile('src/components/outdoor/OutdoorLiveMap.tsx');
   const historyCode = readProjectFile('src/pages/OutdoorHistoryPage.tsx');
   const shareOutdoorCode = readProjectFile('src/components/outdoor/ShareOutdoorModal.tsx');
-  const hiitCode = readProjectFile('src/components/workout/HIITWorkoutView.tsx');
+  const outdoorWorkoutCardCode = readProjectFile('src/components/workout/OutdoorWorkoutCard.tsx');
   const todayCode = readProjectFile('src/pages/TodayPage.tsx');
   const workoutCode = readProjectFile('src/pages/WorkoutPage.tsx');
   const androidManifest = readProjectFile('android/app/src/main/AndroidManifest.xml');
@@ -87,8 +87,10 @@ test('Outdoor Activity tracker (Walking/Jogging/Running), Google Maps GPS, Timel
 
   assert.match(todayCode, /Outdoor Activity/);
   assert.match(todayCode, /navigateTo\('outdoor'/);
-  assert.match(workoutCode, /HIIT Conditioning/);
-  assert.match(workoutCode, /setWorkoutSubView\('hiit'\)/);
+  assert.match(workoutCode, /OutdoorActivitiesLauncherCard/);
+  assert.match(workoutCode, /CompletedOutdoorShowcase/);
+  assert.match(outdoorWorkoutCardCode, /Outdoor Activities/);
+  assert.ok(!workoutCode.includes('HIIT Conditioning'), 'HIIT Conditioning should be removed from WorkoutPage');
   assert.match(outdoorMetricsCode, /Walking/);
   assert.match(outdoorMetricsCode, /Jogging/);
   assert.match(outdoorMetricsCode, /Running/);
@@ -110,7 +112,6 @@ test('Outdoor Activity tracker (Walking/Jogging/Running), Google Maps GPS, Timel
   assert.match(historyCode, /useAndroidBackHandler/);
   assert.match(shareOutdoorCode, /navigator\.share/);
   assert.match(outdoorCode, /useAndroidBackHandler/);
-  assert.match(hiitCode, /useAndroidBackHandler/);
 
   const mainCode = readProjectFile('src/main.tsx');
   const contextCode = readProjectFile('src/context/CalothrixContext.tsx');
@@ -118,7 +119,7 @@ test('Outdoor Activity tracker (Walking/Jogging/Running), Google Maps GPS, Timel
   assert.match(contextCode, /activePage !== 'outdoor' && activePage !== 'outdoor-history'/);
   assert.match(contextCode, /addEventListener\('popstate'/);
 
-  for (const code of [outdoorCode, historyCode, shareOutdoorCode, hiitCode]) {
+  for (const code of [outdoorCode, historyCode, shareOutdoorCode, outdoorWorkoutCardCode]) {
     assert.ok(!code.includes('window.confirm') && !code.includes('window.alert') && !code.includes('window.open'));
     assert.ok(!code.includes('100vh') && !code.includes('h-screen'));
   }
@@ -563,18 +564,13 @@ test('Scanner modal, food detail servings, custom food validation, and audio end
   assert.match(serverCode, /'audio\/opus': 'ogg'/);
 });
 
-test('All interactive form inputs use >=16px mobile font size, safe modals, reusable audio, and camera cleanup', () => {
+test('All interactive form inputs use >=16px mobile font size, safe modals, and camera cleanup', () => {
   const coachCertCode = readProjectFile('src/components/coach/CoachProfileSubViews.tsx');
-  const hiitCode = readProjectFile('src/components/workout/HIITWorkoutView.tsx');
   const scannerCode = readProjectFile('src/components/food-library/MealScannerModal.tsx');
   const appCode = readProjectFile('src/App.tsx');
 
   // Android WebChromeClient PDF accept compatibility
   assert.match(coachCertCode, /accept="application\/pdf,\.pdf,image\/\*"/);
-
-  // Reusable audio context unlocked in user gesture handlers
-  assert.match(hiitCode, /audioCtxRef/);
-  assert.doesNotMatch(hiitCode, /new \(window\.AudioContext/);
 
   // Camera stream element cleanup and muted/playsInline mobile requirements
   assert.match(scannerCode, /srcObject\s*=\s*null/);

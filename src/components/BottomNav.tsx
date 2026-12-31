@@ -5,7 +5,7 @@ import type { AppPage } from '../types/calothrix';
 import { CalothrixLogo } from './Icons';
 
 export function BottomNav() {
-  const { activePage, workoutSubView, todayTrainerOpen, progressTab, navigateTo, setPlusSheetOpen, setProfileOpen } = useCalothrix();
+  const { activePage, workoutSubView, todayTrainerOpen, navigateTo, setPlusSheetOpen, setProfileOpen } = useCalothrix();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   useEffect(() => {
@@ -40,8 +40,7 @@ export function BottomNav() {
   }, []);
 
   if (
-    (activePage === 'workout' &&
-      (workoutSubView === 'active-session' || workoutSubView === 'hiit')) ||
+    (activePage === 'workout' && workoutSubView === 'active-session') ||
     activePage === 'log-weight' ||
     activePage === 'outdoor' ||
     activePage === 'outdoor-history'
@@ -111,7 +110,7 @@ export function BottomNav() {
                   : item.id === 'workout'
                   ? activePage === 'workout' || activePage === 'activity'
                   : item.id === 'progress'
-                  ? activePage === 'progress'
+                  ? activePage === 'progress' || activePage === 'photos'
                   : activePage === item.id;
               return (
                 <button
@@ -172,7 +171,7 @@ export function BottomNav() {
       {/* Mobile Floating 5-Slot Bottom Navigation (< lg) — Today, Workout setup & Progress (Overview) */}
       {!keyboardOpen &&
         ((activePage === 'today' && !todayTrainerOpen) ||
-          (activePage === 'progress' && progressTab !== 'photos') ||
+          activePage === 'progress' ||
           (activePage === 'workout' && workoutSubView === 'setup')) && (
         <nav
           aria-label="Primary navigation"

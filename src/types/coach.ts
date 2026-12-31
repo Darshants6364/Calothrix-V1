@@ -61,6 +61,9 @@ export interface CoachClient {
   fatTarget: number;
   fibreTarget: number;
   waterTargetMl: number;
+  dailyStepsGoal?: number;
+  dailyDistanceGoalKm?: number;
+  weeklyOutdoorDays?: number;
   mealsPerDay?: 3 | 4 | 5;
   currentWeightKg: number;
   targetWeightKg: number;

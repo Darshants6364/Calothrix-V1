@@ -554,3 +554,40 @@ test('20. Placeholder names like New Member never overwrite calothrix_accounts d
   assert.match(contextCode, /isPlaceholderDisplayName/);
   assert.match(serverCode, /isPlaceholderDisplayName/);
 });
+
+test('21. OAuth redirect state survives sessionStorage loss, trainer onboarding keeps coach intent, and server blocks rejected self-approval', () => {
+  const memSession = new Map<string, string>();
+  const memLocal = new Map<string, string>();
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    configurable: true,
+    value: {
+      getItem: (k: string) => memSession.get(k) ?? null,
+      setItem: (k: string, v: string) => memSession.set(k, v),
+      removeItem: (k: string) => memSession.delete(k),
+    },
+  });
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (k: string) => memLocal.get(k) ?? null,
+      setItem: (k: string, v: string) => memLocal.set(k, v),
+      removeItem: (k: string) => memLocal.delete(k),
+    },
+  });
+
+  markOAuthRedirectPending('Google', 'trainer-login');
+  memSession.clear();
+  const recovered = readOAuthRedirectPending();
+  assert.equal(recovered?.provider, 'Google');
+  assert.equal(recovered?.returnStep, 'trainer-login');
+  clearOAuthRedirectPending();
+  assert.equal(readOAuthRedirectPending(), null);
+
+  const contextCode = readProjectFile('src/context/CalothrixContext.tsx');
+  const serverCode = readProjectFile('server.ts');
+
+  assert.match(contextCode, /savePortalIntent\('coach', 'signup'\)/);
+  assert.match(contextCode, /passwordRecoveryActiveRef/);
+  assert.match(serverCode, /existingAcc\?\.trainer_status === 'rejected'/);
+  assert.match(serverCode, /rawCertificatePath\.startsWith\(`\$\{user\.id\}\/`\)/);
+});

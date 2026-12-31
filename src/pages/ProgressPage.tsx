@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -6,12 +6,10 @@ import {
   ChevronRight,
   Share,
   User,
-  X,
 } from 'lucide-react';
-import { addDays, toISODate, useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
+import { addDays, toISODate, useCalothrix } from '../context/CalothrixContext';
 import type { ProgressTab } from '../types/calothrix';
 import { copyTextToClipboard } from '../utils/clipboard';
-import { isAllowedImageFile } from '../utils/recipeMedia';
 
 const TABS: Array<{ id: ProgressTab; label: string }> = [
   { id: 'overview', label: 'Overview' },
@@ -29,40 +27,6 @@ function formatShortDayMonth(dateISO: string): string {
   const parts = dateISO.split('-').map(Number);
   if (parts.length !== 3 || !parts[1] || !parts[2]) return dateISO;
   return `${parts[2]} ${MONTHS_SHORT[parts[1] - 1]}`;
-}
-
-async function compressCheckInImage(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Failed to read image'));
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-      if (!dataUrl) {
-        reject(new Error('Empty image data'));
-        return;
-      }
-      const img = new Image();
-      img.onerror = () => resolve(dataUrl);
-      img.onload = () => {
-        const maxDim = 640;
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(dataUrl);
-          return;
-        }
-        ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
-      };
-      img.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
-  });
 }
 
 interface CapsuleBarChartProps {
@@ -235,16 +199,12 @@ function WeightSparkline({ values, goalKg, width, height }: WeightSparklineProps
 export function ProgressPage() {
   const {
     todayDate,
-    todayISO,
     goals,
     userProfile,
     mealsByDate,
     workoutMinutesByDate,
     weightEntries,
     latestWeight,
-    attachWeightPhoto,
-    addWeightEntry,
-    progressTab,
     setProgressTab,
     navigateTo,
     setProfileOpen,
@@ -255,27 +215,8 @@ export function ProgressPage() {
   const fmtWt = (kg: number) =>
     `${(weightUnit === 'lb' ? kg * 2.20462 : kg).toFixed(1)} ${weightUnit}`;
 
-  const [comparePos, setComparePos] = useState<number>(50);
-  const [selectedCheckInId, setSelectedCheckInId] = useState<string | null>(null);
   const [failedPhotoUrls, setFailedPhotoUrls] = useState<Record<string, true>>({});
-
-  useAndroidBackHandler(Boolean(selectedCheckInId), () => setSelectedCheckInId(null));
-
-  useEffect(() => {
-    if (!selectedCheckInId) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedCheckInId(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selectedCheckInId]);
-
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const photoInputRef = useRef<HTMLInputElement | null>(null);
-  const targetEntryIdForPhotoRef = useRef<string | null>(null);
-
-  const activeSection: 'overview' | 'photos' =
-    progressTab === 'photos' ? 'photos' : 'overview';
 
   const selectTab = (tab: ProgressTab) => {
     if (tab === 'calories') {
@@ -292,6 +233,10 @@ export function ProgressPage() {
     }
     if (tab === 'weight') {
       navigateTo('weight', { returnTo: 'progress' });
+      return;
+    }
+    if (tab === 'photos') {
+      navigateTo('photos', { returnTo: 'progress' });
       return;
     }
     setProgressTab(tab);
@@ -380,14 +325,27 @@ export function ProgressPage() {
   const overviewDelta =
     latestWeight !== null && startWeightKg !== null ? latestWeight - startWeightKg : null;
 
-  const checkInEntries = useMemo(() => {
-    const withPhotos = sortedWeightsDesc.filter((w) => w.hasPhoto || w.photoDataUrl);
-    if (withPhotos.length > 0) return withPhotos;
-    return sortedWeightsDesc.slice(0, 3);
-  }, [sortedWeightsDesc]);
+  const photosWithMedia = useMemo(
+    () => sortedWeightsDesc.filter((w) => Boolean(w.photoDataUrl)),
+    [sortedWeightsDesc]
+  );
 
-  const compareBefore = checkInEntries[checkInEntries.length - 1];
-  const compareAfter = checkInEntries[0];
+  const photoPreviewEntries = useMemo(() => {
+    if (photosWithMedia.length > 0) return photosWithMedia.slice(0, 3);
+    return sortedWeightsDesc.slice(0, 3);
+  }, [photosWithMedia, sortedWeightsDesc]);
+
+  const photoDelta =
+    photosWithMedia.length >= 2
+      ? photosWithMedia[0].weight - photosWithMedia[photosWithMedia.length - 1].weight
+      : null;
+
+  const isGainGoal =
+    goals.weightGoalType === 'Gain weight' ||
+    goals.calorieGoalType === 'Muscle gain' ||
+    (goals.weightGoalKg !== null &&
+      startWeightKg !== null &&
+      goals.weightGoalKg > startWeightKg);
 
   const handleShareProgress = async () => {
     const weightText = latestWeight !== null ? fmtWt(latestWeight) : 'Not set';
@@ -406,45 +364,6 @@ export function ProgressPage() {
     showToast(copied ? 'Progress summary copied' : 'Could not share progress right now');
   };
 
-  const handleOpenPhotoPicker = (entryId?: string) => {
-    targetEntryIdForPhotoRef.current = entryId ?? null;
-    if (photoInputRef.current) {
-      photoInputRef.current.value = '';
-      photoInputRef.current.click();
-    }
-  };
-
-  const handleCheckInFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (!isAllowedImageFile(file)) {
-      showToast('Please choose an image file');
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      showToast('Photo must be 10 MB or less');
-      return;
-    }
-    try {
-      const compressed = await compressCheckInImage(file);
-      const targetId = targetEntryIdForPhotoRef.current;
-      if (targetId) {
-        attachWeightPhoto(targetId, compressed);
-      } else if (latestWeightEntry && latestWeightEntry.dateISO === todayISO) {
-        attachWeightPhoto(latestWeightEntry.id, compressed);
-      } else if (latestWeight !== null) {
-        addWeightEntry(latestWeight, todayISO, compressed);
-      } else {
-        showToast('Log a weight first to attach a check-in photo');
-      }
-    } catch {
-      showToast('Could not load selected photo');
-    } finally {
-      targetEntryIdForPhotoRef.current = null;
-    }
-  };
-
   const LogWeightStrip = (
     <button
       type="button"
@@ -455,9 +374,6 @@ export function ProgressPage() {
       <ChevronRight className="w-[18px] h-[18px] text-on-surface" aria-hidden="true" />
     </button>
   );
-
-  const selectedCheckIn =
-    selectedCheckInId ? checkInEntries.find((c) => c.id === selectedCheckInId) ?? null : null;
 
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page text-on-surface flex flex-col">
@@ -484,7 +400,7 @@ export function ProgressPage() {
             className="flex gap-6 overflow-x-auto no-scrollbar px-4 sm:px-5 lg:px-8"
           >
             {TABS.map((tab) => {
-              const selected = activeSection === tab.id;
+              const selected = tab.id === 'overview';
               return (
                 <button
                   key={tab.id}
@@ -511,9 +427,8 @@ export function ProgressPage() {
 
       {/* Main Content */}
       <main className="flex-1 w-full max-w-md lg:max-w-5xl mx-auto px-4 sm:px-5 lg:px-8 pt-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-12">
-        {/* OVERVIEW TAB */}
-        {activeSection === 'overview' && (
-          <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4 items-start">
+        {/* OVERVIEW */}
+        <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4 items-start">
             {/* Calories Summary Card */}
             <article className="w-full rounded-[20px] bg-surface border border-outline-variant p-4 overflow-hidden">
               <button
@@ -752,6 +667,119 @@ export function ProgressPage() {
               ))}
             </article>
 
+            {/* Photos Summary Card */}
+            <article className="w-full lg:col-span-2 rounded-[20px] bg-surface border border-outline-variant overflow-hidden">
+              <button
+                type="button"
+                onClick={() => selectTab('photos')}
+                className="w-full p-4 text-left group hover:bg-surface-container-low/40 transition-colors"
+              >
+                <div className="flex items-center justify-between mb-3.5">
+                  <div>
+                    <h2 className="font-title text-lg font-semibold text-on-surface">Photos</h2>
+                    <p className="font-label text-xs text-on-surface-variant tabular-nums">
+                      {photosWithMedia.length > 0 ? (
+                        <>
+                          {photosWithMedia.length}{' '}
+                          {photosWithMedia.length === 1 ? 'photo' : 'photos'}
+                          {' · Latest '}
+                          {formatShortDayMonth(photosWithMedia[0].dateISO)}
+                          {photoDelta !== null && Math.abs(photoDelta) >= 0.05 && (
+                            <>
+                              {' · '}
+                              <span
+                                className={
+                                  (isGainGoal ? photoDelta >= 0 : photoDelta <= 0)
+                                    ? 'text-brand-green font-semibold'
+                                    : 'text-brand-coral font-semibold'
+                                }
+                              >
+                                {photoDelta <= 0 ? '-' : '+'}
+                                {fmtWt(Math.abs(photoDelta))}
+                              </span>
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        'Track visual progress alongside your weight check-ins'
+                      )}
+                    </p>
+                  </div>
+                  <ChevronRight
+                    className="w-[18px] h-[18px] text-on-surface-variant group-hover:text-on-surface transition-colors shrink-0"
+                    aria-hidden="true"
+                  />
+                </div>
+
+                {photosWithMedia.length > 0 ? (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
+                    {photoPreviewEntries.map((entry) => {
+                      const hasValidUrl =
+                        Boolean(entry.photoDataUrl) && !failedPhotoUrls[entry.photoDataUrl!];
+                      return (
+                        <div
+                          key={entry.id}
+                          className="relative aspect-[3/4] rounded-2xl border border-outline-variant overflow-hidden bg-surface-container-low flex items-center justify-center"
+                        >
+                          {hasValidUrl ? (
+                            <img
+                              src={entry.photoDataUrl}
+                              alt={`Check-in ${formatShortDayMonth(entry.dateISO)}`}
+                              referrerPolicy="no-referrer"
+                              onError={() =>
+                                setFailedPhotoUrls((prev) =>
+                                  prev[entry.photoDataUrl!]
+                                    ? prev
+                                    : { ...prev, [entry.photoDataUrl!]: true }
+                                )
+                              }
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <User className="w-10 h-10 text-on-surface-variant/45" aria-hidden="true" />
+                          )}
+                          <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/75 via-black/30 to-transparent flex items-end px-2.5 pb-2">
+                            <span className="font-mono text-[11px] font-semibold text-white tabular-nums truncate">
+                              {formatShortDayMonth(entry.dateISO)}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <div className="aspect-[3/4] rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/60 flex flex-col items-center justify-center gap-1.5 text-on-surface-variant group-hover:border-primary/35 transition-colors px-2 text-center">
+                      <Camera className="w-5 h-5" aria-hidden="true" />
+                      <span className="font-label text-[11px] font-semibold text-on-surface">
+                        {photosWithMedia.length >= 2 ? 'Compare' : 'Add photo'}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/60 px-4 py-6 flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-2xl bg-brand-lime/25 flex items-center justify-center text-on-surface shrink-0">
+                      <Camera className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-title text-sm font-semibold text-on-surface">
+                        Add your first check-in photo
+                      </div>
+                      <div className="font-body text-xs text-on-surface-variant">
+                        Open your private photo gallery to compare progress over time.
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => selectTab('photos')}
+                className="w-full min-h-[44px] flex items-center justify-between px-4 py-3 bg-surface-container-low/70 border-t border-outline-variant font-label text-sm font-semibold text-on-surface hover:bg-surface-container active:bg-surface-container transition-colors text-left"
+              >
+                <span>{photosWithMedia.length > 0 ? 'Open photo gallery' : 'Add check-in photo'}</span>
+                <ChevronRight className="w-[18px] h-[18px] text-on-surface-variant" aria-hidden="true" />
+              </button>
+            </article>
+
             {/* Manage my goals + Reports */}
             <div className="w-full lg:col-span-2 flex flex-col gap-3">
               <button
@@ -782,284 +810,8 @@ export function ProgressPage() {
                 </button>
               </article>
             </div>
-          </div>
-        )}
-
-        {/* PHOTOS TAB */}
-        {activeSection === 'photos' && (
-          <div className="flex flex-col gap-3 max-w-md lg:max-w-2xl mx-auto">
-            <article className="rounded-[20px] bg-surface border border-outline-variant p-4 overflow-hidden">
-              <div className="flex items-baseline justify-between mb-4">
-                <h2 className="font-title text-lg font-semibold text-on-surface">Compare</h2>
-                <span className="font-label text-[11px] font-medium text-on-surface-variant">
-                  {checkInEntries.length >= 2 ? 'Drag to compare' : 'Need 2 check-ins'}
-                </span>
-              </div>
-
-              {checkInEntries.length < 2 ? (
-                <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/60 px-4 py-8 text-center flex flex-col items-center gap-2">
-                  <Camera className="w-7 h-7 text-on-surface-variant" aria-hidden="true" />
-                  <p className="font-title text-sm font-semibold text-on-surface">
-                    Add another check-in to compare
-                  </p>
-                  <p className="font-body text-xs text-on-surface-variant max-w-xs">
-                    Log a second weight entry or upload check-in photos to unlock the side-by-side comparison slider.
-                  </p>
-                </div>
-              ) : (
-              <div className="relative aspect-[4/4.3] max-h-[42dvh] rounded-2xl overflow-hidden border border-outline-variant select-none">
-                <svg
-                  viewBox="0 0 400 500"
-                  className="w-full h-full block"
-                  preserveAspectRatio="xMidYMid slice"
-                  role="img"
-                  aria-label="Before and after comparison"
-                >
-                  <defs>
-                    <linearGradient id="progressBeforeGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#D4D7DF" />
-                      <stop offset="100%" stopColor="#E2E4E9" />
-                    </linearGradient>
-                    <linearGradient id="progressAfterGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#d9ee8f" />
-                      <stop offset="100%" stopColor="#C6F24E" />
-                    </linearGradient>
-                    <clipPath id="progressAfterClip">
-                      <rect x={comparePos * 4} y={0} width={400 - comparePos * 4} height={500} />
-                    </clipPath>
-                  </defs>
-
-                  {/* Before layer */}
-                  {compareBefore?.photoDataUrl ? (
-                    <image
-                      href={compareBefore.photoDataUrl}
-                      x={0}
-                      y={0}
-                      width={400}
-                      height={500}
-                      preserveAspectRatio="xMidYMid slice"
-                    />
-                  ) : (
-                    <g>
-                      <rect x={0} y={0} width={400} height={500} fill="url(#progressBeforeGrad)" />
-                      <circle cx={200} cy={175} r={34} fill="#525660" opacity="0.4" />
-                      <path
-                        d="M142 365 C142 260 258 260 258 365 L258 500 L142 500 Z"
-                        fill="#525660"
-                        opacity="0.35"
-                      />
-                    </g>
-                  )}
-
-                  {/* After layer clipped to slider */}
-                  <g clipPath="url(#progressAfterClip)">
-                    {compareAfter?.photoDataUrl ? (
-                      <image
-                        href={compareAfter.photoDataUrl}
-                        x={0}
-                        y={0}
-                        width={400}
-                        height={500}
-                        preserveAspectRatio="xMidYMid slice"
-                      />
-                    ) : (
-                      <g>
-                        <rect x={0} y={0} width={400} height={500} fill="url(#progressAfterGrad)" />
-                        <circle cx={200} cy={175} r={34} fill="#141619" opacity="0.38" />
-                        <path
-                          d="M148 365 C148 260 252 260 252 365 L252 500 L148 500 Z"
-                          fill="#141619"
-                          opacity="0.34"
-                        />
-                      </g>
-                    )}
-                  </g>
-
-                  {/* Divider line */}
-                  <line
-                    x1={comparePos * 4}
-                    x2={comparePos * 4}
-                    y1={0}
-                    y2={500}
-                    stroke="#FFFFFF"
-                    strokeWidth="3"
-                  />
-                  <circle
-                    cx={comparePos * 4}
-                    cy={250}
-                    r={14}
-                    fill="#FFFFFF"
-                    stroke="#1E2025"
-                    strokeWidth="2"
-                  />
-                </svg>
-
-                <span className="absolute top-2.5 left-2.5 max-w-[44%] truncate px-2.5 py-0.5 rounded-full bg-surface text-on-surface font-mono text-xs font-semibold shadow-sm pointer-events-none">
-                  {compareBefore
-                    ? `${formatShortDayMonth(compareBefore.dateISO)} · ${fmtWt(compareBefore.weight)}`
-                    : startWeightKg !== null
-                    ? fmtWt(startWeightKg)
-                    : 'Not set'}
-                </span>
-                <span className="absolute top-2.5 right-2.5 max-w-[44%] truncate px-2.5 py-0.5 rounded-full bg-on-surface text-surface font-mono text-xs font-semibold shadow-sm pointer-events-none">
-                  {compareAfter
-                    ? `${compareAfter.dateISO === todayISO ? 'Today' : formatShortDayMonth(compareAfter.dateISO)} · ${fmtWt(compareAfter.weight)}`
-                    : latestWeight !== null
-                    ? `Today · ${fmtWt(latestWeight)}`
-                    : 'Not set'}
-                </span>
-
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={comparePos}
-                  onChange={(e) => setComparePos(Number(e.target.value))}
-                  aria-label="Compare before and after"
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize"
-                />
-              </div>
-              )}
-            </article>
-
-            <div className="flex items-baseline justify-between pt-2">
-              <h2 className="font-title text-lg font-semibold text-on-surface">Check-ins</h2>
-              <span className="font-label text-xs font-medium text-on-surface-variant tabular-nums">
-                {checkInEntries.length} {checkInEntries.length === 1 ? 'photo' : 'photos'}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              {checkInEntries.map((entry, idx) => {
-                const bgClass =
-                  idx % 3 === 0
-                    ? 'bg-water-tint'
-                    : idx % 3 === 1
-                    ? 'bg-surface-page'
-                    : 'bg-surface-container';
-                return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    onClick={() => setSelectedCheckInId(entry.id)}
-                    aria-label={`Check-in ${formatShortDayMonth(entry.dateISO)}`}
-                    className={`relative aspect-[3/4] rounded-2xl border border-outline-variant overflow-hidden flex items-end justify-center ${bgClass} hover:opacity-95 transition-opacity`}
-                  >
-                    {entry.photoDataUrl && !failedPhotoUrls[entry.photoDataUrl] ? (
-                      <img
-                        src={entry.photoDataUrl}
-                        alt={`Check-in ${formatShortDayMonth(entry.dateISO)}`}
-                        onError={() =>
-                          setFailedPhotoUrls((prev) =>
-                            prev[entry.photoDataUrl!] ? prev : { ...prev, [entry.photoDataUrl!]: true }
-                          )
-                        }
-                        className="absolute inset-0 w-full h-full object-cover"
-                      />
-                    ) : (
-                      <User className="w-16 h-16 text-on-surface-variant/45 mb-2" aria-hidden="true" />
-                    )}
-                    <span className="relative z-10 mb-1.5 ml-1.5 mr-auto px-2 py-0.5 rounded-full bg-surface text-on-surface font-mono text-[11px] font-semibold shadow-sm">
-                      {formatShortDayMonth(entry.dateISO)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleOpenPhotoPicker()}
-              className="w-full min-h-[44px] rounded-full bg-primary text-on-primary font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-[0.99] transition-all"
-            >
-              <Camera className="w-[18px] h-[18px]" aria-hidden="true" />
-              <span>Add check-in photo</span>
-            </button>
-          </div>
-        )}
-      </main>
-
-      <input
-        ref={photoInputRef}
-        type="file"
-        accept="image/*"
-        onChange={handleCheckInFileChange}
-        className="hidden"
-        aria-label="Upload check-in photo"
-      />
-
-      {/* Check-in Inspection Modal */}
-      {selectedCheckIn && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="checkin-detail-title"
-          className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setSelectedCheckInId(null)}
-        >
-          <div
-            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-outline-variant p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2
-                  id="checkin-detail-title"
-                  className="font-headline text-xl font-bold text-on-surface"
-                >
-                  {formatShortDayMonth(selectedCheckIn.dateISO)} Check-in
-                </h2>
-                <p className="font-mono text-sm font-semibold text-on-surface-variant tabular-nums">
-                  {fmtWt(selectedCheckIn.weight)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedCheckInId(null)}
-                aria-label="Close"
-                className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center text-on-surface"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="aspect-[4/5] max-h-[48dvh] rounded-2xl bg-surface-container-low border border-outline-variant overflow-hidden flex items-center justify-center">
-              {selectedCheckIn.photoDataUrl && !failedPhotoUrls[selectedCheckIn.photoDataUrl] ? (
-                <img
-                  src={selectedCheckIn.photoDataUrl}
-                  alt={`Check-in ${selectedCheckIn.dateISO}`}
-                  onError={() =>
-                    setFailedPhotoUrls((prev) =>
-                      prev[selectedCheckIn.photoDataUrl!]
-                        ? prev
-                        : { ...prev, [selectedCheckIn.photoDataUrl!]: true }
-                    )
-                  }
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="flex flex-col items-center gap-2 text-on-surface-variant">
-                  <User className="w-20 h-20 opacity-45" aria-hidden="true" />
-                  <span className="font-label text-xs font-medium">No photo uploaded yet</span>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                const targetId = selectedCheckIn.id;
-                setSelectedCheckInId(null);
-                handleOpenPhotoPicker(targetId);
-              }}
-              className="w-full rounded-full bg-primary text-on-primary py-3 font-label text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-secondary active:scale-[0.98] transition-all"
-            >
-              <Camera className="w-4 h-4" aria-hidden="true" />
-              <span>{selectedCheckIn.photoDataUrl ? 'Replace photo' : 'Upload photo'}</span>
-            </button>
-          </div>
         </div>
-      )}
+      </main>
     </div>
   );
 }

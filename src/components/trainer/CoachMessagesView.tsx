@@ -6,6 +6,7 @@ import {
   Calendar,
   Dumbbell,
   FilePenLine,
+  Footprints,
   PlusCircle,
   Scale,
   Send,
@@ -294,12 +295,22 @@ export function CoachMessagesView({
   };
 
   const renderEntry = (entry: CoachFeedEntry) => {
-    if (entry.kind === 'recipe' || entry.kind === 'nutrition' || entry.kind === 'client-recipe') {
+    if (
+      entry.kind === 'recipe' ||
+      entry.kind === 'nutrition' ||
+      entry.kind === 'outdoor' ||
+      entry.kind === 'client-recipe'
+    ) {
       const isNutrition = entry.kind === 'nutrition';
+      const isOutdoor = entry.kind === 'outdoor';
       const isClientRecipe = entry.kind === 'client-recipe';
       const badgeText =
         entry.badgeLabel ??
-        (isNutrition ? 'Nutrition Plan Updated' : 'New Recipe Added');
+        (isOutdoor
+          ? 'Outdoor Goals Updated'
+          : isNutrition
+          ? 'Nutrition Plan Updated'
+          : 'New Recipe Added');
 
       return (
         <article
@@ -314,7 +325,9 @@ export function CoachMessagesView({
                 isNutrition ? 'text-primary' : 'text-accent-emerald'
               }`}
             >
-              {isNutrition ? (
+              {isOutdoor ? (
+                <Footprints className="w-[15px] h-[15px]" aria-hidden="true" />
+              ) : isNutrition ? (
                 <UtensilsCrossed className="w-[15px] h-[15px]" aria-hidden="true" />
               ) : (
                 <PlusCircle className="w-[15px] h-[15px]" aria-hidden="true" />

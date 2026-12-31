@@ -35,6 +35,9 @@ export function ProfileGoalsModal() {
   const [waterGoalInput, setWaterGoalInput] = useState(() =>
     waterUseOz ? String(mlToFlOz(goals.waterGoalMl)) : (goals.waterGoalMl / 1000).toFixed(1)
   );
+  const [stepsGoalInput, setStepsGoalInput] = useState(() =>
+    String(goals.dailyStepsGoal ?? 8000)
+  );
 
   useEffect(() => {
     setKcal(String(goals.kcal));
@@ -47,6 +50,7 @@ export function ProfileGoalsModal() {
     setWaterGoalInput(
       waterUseOz ? String(mlToFlOz(goals.waterGoalMl)) : (goals.waterGoalMl / 1000).toFixed(1)
     );
+    setStepsGoalInput(String(goals.dailyStepsGoal ?? 8000));
   }, [goals, profileOpen, waterUseOz, weightUnit]);
 
   useEffect(() => {
@@ -76,6 +80,10 @@ export function ProfileGoalsModal() {
     const nextWaterMl = waterUseOz
       ? flOzToMl(Math.max(17, Math.min(270, Number.isFinite(parsedWater) ? parsedWater : 85)))
       : Math.round(Math.max(0.5, Math.min(8.0, Number.isFinite(parsedWater) ? parsedWater : 2.5)) * 1000);
+    const parsedSteps = Number(stepsGoalInput);
+    const nextDailySteps = Math.round(
+      Math.max(1000, Math.min(50000, Number.isFinite(parsedSteps) ? parsedSteps : 8000))
+    );
     updateGoals({
       kcal: Math.max(800, Number(kcal) || 2200),
       protein: Math.max(20, Number(protein) || 160),
@@ -86,6 +94,7 @@ export function ProfileGoalsModal() {
           ? Number(parsedGoalKg.toFixed(1))
           : null,
       waterGoalMl: nextWaterMl,
+      dailyStepsGoal: nextDailySteps,
     });
     setProfileOpen(false);
     showToast('Daily targets updated');
@@ -109,7 +118,7 @@ export function ProfileGoalsModal() {
               Daily Targets
             </h2>
             <p className="font-label text-xs text-on-surface-variant">
-              Synced across Today, Nutrition, Weight & Water
+              Synced across Today, Nutrition, Weight, Water &amp; Outdoor
             </p>
           </div>
           <button
@@ -196,6 +205,21 @@ export function ProfileGoalsModal() {
                 step={waterUseOz ? '1' : '0.1'}
                 value={waterGoalInput}
                 onChange={(e) => setWaterGoalInput(e.target.value)}
+                className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-base sm:text-sm tabular-nums"
+              />
+            </label>
+            <label className="col-span-2 flex flex-col gap-1">
+              <span className="font-label text-xs font-semibold text-on-surface-variant">
+                Daily steps goal
+              </span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1000}
+                max={50000}
+                step={500}
+                value={stepsGoalInput}
+                onChange={(e) => setStepsGoalInput(e.target.value)}
                 className="h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-low font-mono text-base sm:text-sm tabular-nums"
               />
             </label>
