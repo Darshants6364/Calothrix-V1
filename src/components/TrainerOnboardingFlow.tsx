@@ -571,6 +571,10 @@ export function TrainerOnboardingFlow() {
                   id="trainer-login-email"
                   type="email"
                   autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="next"
                   aria-label="Email address"
                   placeholder="Email address"
                   value={loginEmail}
@@ -971,6 +975,10 @@ export function TrainerOnboardingFlow() {
                   id="trainer-email-input"
                   type="email"
                   autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="next"
                   placeholder="you@example.com"
                   value={workEmail}
                   onChange={(e) => {

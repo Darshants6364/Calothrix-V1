@@ -511,7 +511,7 @@ export function CoachInquiryChatPage({
             if (e.target === e.currentTarget && !switching) setConfirmSwitchOpen(false);
           }}
         >
-          <div className="w-full max-w-sm bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+          <div className="w-full max-w-sm max-h-[90dvh] overflow-y-auto bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <h2
                 id="switch-coach-dialog-title"

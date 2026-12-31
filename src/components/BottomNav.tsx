@@ -182,14 +182,14 @@ export function BottomNav() {
               type="button"
               onClick={() => navigateTo('today')}
               aria-current={activePage === 'today' ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
+              className={`flex flex-col items-center justify-center py-1.5 px-0.5 sm:px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
                 activePage === 'today'
                   ? 'bg-surface-container text-on-surface'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
               <Home className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
-              <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+              <span className="font-label text-[10px] sm:text-[11px] font-semibold leading-tight tracking-tight whitespace-nowrap">
                 Today
               </span>
             </button>
@@ -197,10 +197,10 @@ export function BottomNav() {
             <button
               type="button"
               onClick={() => navigateTo('add-food')}
-              className="flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] text-on-surface-variant hover:text-on-surface"
+              className="flex flex-col items-center justify-center py-1.5 px-0.5 sm:px-2 rounded-full transition-colors duration-100 min-h-[44px] text-on-surface-variant hover:text-on-surface"
             >
               <Utensils className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
-              <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+              <span className="font-label text-[10px] sm:text-[11px] font-semibold leading-tight tracking-tight whitespace-nowrap">
                 Nutrition
               </span>
             </button>
@@ -220,14 +220,14 @@ export function BottomNav() {
               type="button"
               onClick={() => navigateTo('workout')}
               aria-current={activePage === 'workout' ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
+              className={`flex flex-col items-center justify-center py-1.5 px-0.5 sm:px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
                 activePage === 'workout'
                   ? 'bg-surface-container text-on-surface'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
               <Dumbbell className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
-              <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+              <span className="font-label text-[10px] sm:text-[11px] font-semibold leading-tight tracking-tight whitespace-nowrap">
                 Workout
               </span>
             </button>
@@ -236,14 +236,14 @@ export function BottomNav() {
               type="button"
               onClick={() => navigateTo('progress')}
               aria-current={activePage === 'progress' ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
+              className={`flex flex-col items-center justify-center py-1.5 px-0.5 sm:px-2 rounded-full transition-colors duration-100 min-h-[44px] ${
                 activePage === 'progress'
                   ? 'bg-surface-container text-on-surface'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
               <BarChart3 className="w-[21px] h-[21px] mb-0.5" aria-hidden="true" />
-              <span className="font-label text-[11px] font-semibold leading-tight whitespace-nowrap">
+              <span className="font-label text-[10px] sm:text-[11px] font-semibold leading-tight tracking-tight whitespace-nowrap">
                 Progress
               </span>
             </button>

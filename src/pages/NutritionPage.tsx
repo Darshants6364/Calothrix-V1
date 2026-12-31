@@ -1204,7 +1204,7 @@ export function NutritionPage() {
                               {mapCategoryToMealLabel(recipe.category)} · {recipe.kcal} kcal
                             </span>
                             <div className="flex items-center gap-1.5 pt-1 mt-auto min-w-0">
-                              <span className="w-5 h-5 rounded-full bg-brand-lime text-primary font-label text-[9px] font-bold flex items-center justify-center shrink-0">
+                              <span className="w-5 h-5 rounded-full bg-brand-lime text-primary font-label text-[10px] font-bold flex items-center justify-center shrink-0">
                                 {recipe.coachInitials}
                               </span>
                               <span className="font-label text-[11px] font-medium text-on-surface truncate">

@@ -56,7 +56,7 @@ export function QuickAddView({
 
   useEffect(() => {
     if (!mealMenuOpen) return;
-    const handleOutside = (e: MouseEvent) => {
+    const handleOutside = (e: PointerEvent) => {
       if (mealMenuRef.current && !mealMenuRef.current.contains(e.target as Node)) {
         setMealMenuOpen(false);
       }
@@ -64,10 +64,10 @@ export function QuickAddView({
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMealMenuOpen(false);
     };
-    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('pointerdown', handleOutside);
     document.addEventListener('keydown', handleEsc);
     return () => {
-      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('pointerdown', handleOutside);
       document.removeEventListener('keydown', handleEsc);
     };
   }, [mealMenuOpen]);
