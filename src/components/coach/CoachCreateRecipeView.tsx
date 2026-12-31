@@ -30,7 +30,9 @@ import type {
   CoachRecipeItem,
 } from '../../types/coach';
 import {
+  COACH_RECIPE_CATEGORIES,
   compressRecipeImageFile,
+  normalizeCoachRecipeCategory,
   normalizeExternalHttpUrl,
   RECIPE_GALLERY_OPTIONS,
 } from '../../utils/recipeMedia';
@@ -51,18 +53,12 @@ interface CoachCreateRecipeViewProps {
   onShowToast?: (msg: string) => void;
 }
 
-const CATEGORY_OPTIONS: Array<{
-  id: CoachRecipeCategory;
-  label: string;
-}> = [
-  { id: 'breakfast', label: 'Breakfast' },
-  { id: 'lunch-dinner', label: 'Mains' },
-  { id: 'snack', label: 'Snacks' },
-];
+const CATEGORY_OPTIONS = COACH_RECIPE_CATEGORIES;
 
 const TONE_MAP: Record<CoachRecipeCategory, CoachRecipeItem['accentTone']> = {
   breakfast: 'sky',
-  'lunch-dinner': 'green',
+  lunch: 'green',
+  dinner: 'lime',
   snack: 'coral',
 };
 
@@ -122,8 +118,11 @@ export function CoachCreateRecipeView({
   // Basics
   const [title, setTitle] = useState(initialRecipe?.name ?? '');
   const [titleError, setTitleError] = useState(false);
-  const [category, setCategory] = useState<CoachRecipeCategory>(
-    initialRecipe?.category ?? defaultCategory ?? 'lunch-dinner'
+  const [category, setCategory] = useState<CoachRecipeCategory>(() =>
+    normalizeCoachRecipeCategory(
+      initialRecipe?.category ?? defaultCategory ?? 'lunch',
+      initialRecipe ? `${initialRecipe.name} ${initialRecipe.coachNote}` : undefined
+    )
   );
   const [prepMinutes, setPrepMinutes] = useState<number>(initialRecipe?.prepMinutes ?? 15);
   const [serving, setServing] = useState(initialRecipe?.serving ?? '');
@@ -443,7 +442,14 @@ export function CoachCreateRecipeView({
           setTitle(result.name);
           setTitleError(false);
         }
-        if (result.category) setCategory(result.category);
+        if (result.category) {
+          setCategory(
+            normalizeCoachRecipeCategory(
+              result.category,
+              `${result.name ?? ''} ${result.coachNote ?? ''}`
+            )
+          );
+        }
         if (result.prepMinutes > 0) setPrepMinutes(result.prepMinutes);
         if (result.serving) setServing(result.serving);
         setProtein(String(result.protein ?? pNum));
@@ -916,7 +922,7 @@ export function CoachCreateRecipeView({
                   <span className="font-label text-xs font-semibold text-on-surface-variant">
                     Meal Category
                   </span>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {CATEGORY_OPTIONS.map((opt) => {
                       const active = category === opt.id;
                       return (

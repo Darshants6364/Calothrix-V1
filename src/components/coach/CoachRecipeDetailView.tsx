@@ -16,9 +16,11 @@ import {
   UtensilsCrossed,
 } from 'lucide-react';
 import { generateOrAssistRecipeWithAI } from '../../services/coachAiService';
-import type { CoachRecipeCategory, CoachRecipeItem } from '../../types/coach';
+import type { CoachRecipeItem } from '../../types/coach';
 import {
+  COACH_RECIPE_CATEGORY_LABEL,
   compressRecipeImageFile,
+  normalizeCoachRecipeCategory,
   normalizeExternalHttpUrl,
   RECIPE_GALLERY_OPTIONS,
 } from '../../utils/recipeMedia';
@@ -37,11 +39,7 @@ interface CoachRecipeDetailViewProps {
   onShowToast?: (msg: string) => void;
 }
 
-const CATEGORY_LABEL: Record<CoachRecipeCategory, string> = {
-  breakfast: 'Breakfast',
-  'lunch-dinner': 'Mains',
-  snack: 'Snacks',
-};
+const CATEGORY_LABEL = COACH_RECIPE_CATEGORY_LABEL;
 
 export function CoachRecipeDetailView({
   recipe,
@@ -225,7 +223,8 @@ export function CoachRecipeDetailView({
             </button>
             <div className="flex flex-col min-w-0">
               <span className="font-label text-[11px] font-medium text-on-surface-variant truncate">
-                {subtitleOverride ?? `${CATEGORY_LABEL[recipe.category]} · ${recipe.serving}`}
+                {subtitleOverride ??
+                  `${CATEGORY_LABEL[normalizeCoachRecipeCategory(recipe.category, `${recipe.name} ${recipe.coachNote}`)]} · ${recipe.serving}`}
               </span>
               <h1 className="font-headline text-lg sm:text-xl font-bold text-on-surface truncate">
                 {recipe.name}

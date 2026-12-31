@@ -639,5 +639,52 @@ test('All interactive form inputs use >=16px mobile font size, safe modals, and 
   assert.deepEqual(dialogMissingBack, []);
 });
 
+test('Trainer and User recipe categories share exact 4 slots (Breakfast, Lunch, Dinner, Snacks) without Mains', () => {
+  const coachTypes = readProjectFile('src/types/coach.ts');
+  const recipeMedia = readProjectFile('src/utils/recipeMedia.ts');
+  const createRecipeView = readProjectFile('src/components/coach/CoachCreateRecipeView.tsx');
+  const plansTabView = readProjectFile('src/components/coach/CoachPlansTabView.tsx');
+  const recipeDetailView = readProjectFile('src/components/coach/CoachRecipeDetailView.tsx');
+  const planDetailView = readProjectFile('src/components/coach/CoachPlanDetailView.tsx');
+  const createMealPlanView = readProjectFile('src/components/coach/CoachCreateMealPlanView.tsx');
+  const addFoodPage = readProjectFile('src/pages/AddFoodPage.tsx');
+  const trainerHubPage = readProjectFile('src/pages/TrainerHubPage.tsx');
+  const nutritionPage = readProjectFile('src/pages/NutritionPage.tsx');
+  const catalogSvc = readProjectFile('src/services/publicCatalogService.ts');
+  const serverCode = readProjectFile('server.ts');
+  const fourCatMigration = readProjectFile(
+    'supabase/migrations/20261231040000_calothrix_recipe_four_categories.sql'
+  );
 
+  assert.match(
+    coachTypes,
+    /export type CoachRecipeCategory = 'breakfast' \| 'lunch' \| 'dinner' \| 'snack';/
+  );
+  assert.match(
+    recipeMedia,
+    /\{ id: 'breakfast', label: 'Breakfast' \},\s*\{ id: 'lunch', label: 'Lunch' \},\s*\{ id: 'dinner', label: 'Dinner' \},\s*\{ id: 'snack', label: 'Snacks' \}/
+  );
 
+  for (const code of [
+    createRecipeView,
+    plansTabView,
+    recipeDetailView,
+    planDetailView,
+    createMealPlanView,
+    catalogSvc,
+  ]) {
+    assert.ok(!code.includes("'Mains'") && !code.includes('"Mains"'), 'Trainer UI must not display Mains');
+  }
+  assert.ok(!catalogSvc.includes("'Main meal'"), 'publicCatalogService must not map recipes to Main meal');
+
+  for (const code of [plansTabView, planDetailView, createMealPlanView, addFoodPage, trainerHubPage]) {
+    assert.match(code, /Breakfast/);
+    assert.match(code, /Lunch/);
+    assert.match(code, /Dinner/);
+    assert.match(code, /Snacks/);
+  }
+  assert.match(nutritionPage, /COACH_RECIPE_CATEGORIES/);
+  assert.match(nutritionPage, /recipeCategoryToSlot/);
+  assert.match(serverCode, /"breakfast \| lunch \| dinner \| snack"/);
+  assert.match(fourCatMigration, /check \(category in \('breakfast', 'lunch', 'dinner', 'snack'\)\)/);
+});

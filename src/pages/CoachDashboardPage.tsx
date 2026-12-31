@@ -69,7 +69,10 @@ import {
   upsertPublicCoachProfile,
 } from '../services/publicCatalogService';
 import {
+  COACH_RECIPE_CATEGORY_LABEL,
   matchSeedRecipeImage,
+  normalizeCoachRecipeCategory,
+  recipeCategoryToSlot,
   resolvePrescribedMealWithRecipe,
 } from '../utils/recipeMedia';
 import { CalothrixLogo } from '../components/Icons';
@@ -430,7 +433,15 @@ export function CoachDashboardPage() {
             clientRequests: Array.isArray(saved.clientRequests)
               ? saved.clientRequests
               : base.clientRequests,
-            recipes: Array.isArray(saved.recipes) ? saved.recipes : base.recipes,
+            recipes: Array.isArray(saved.recipes)
+              ? saved.recipes.map((r) => ({
+                  ...r,
+                  category: normalizeCoachRecipeCategory(
+                    r.category,
+                    `${r.name ?? ''} ${r.coachNote ?? ''}`
+                  ),
+                }))
+              : base.recipes,
             liveClientComments:
               saved.liveClientComments && typeof saved.liveClientComments === 'object'
                 ? saved.liveClientComments
@@ -2182,18 +2193,15 @@ export function CoachDashboardPage() {
     isUpdate = false
   ) => {
     if (!userId || allClients.length === 0) return;
-    const inferredSlot: MealSlot =
-      recipeInput.category === 'breakfast'
-        ? 'breakfast'
-        : recipeInput.category === 'snack'
-        ? 'snack'
-        : 'lunch';
-    const tagPrefix =
-      recipeInput.category === 'breakfast'
-        ? 'Breakfast'
-        : recipeInput.category === 'snack'
-        ? 'Snacks'
-        : 'Lunch';
+    const normalizedCat = normalizeCoachRecipeCategory(
+      recipeInput.category,
+      `${recipeInput.name} ${recipeInput.coachNote}`
+    );
+    const inferredSlot: MealSlot = recipeCategoryToSlot(
+      normalizedCat,
+      `${recipeInput.name} ${recipeInput.coachNote}`
+    );
+    const tagPrefix = COACH_RECIPE_CATEGORY_LABEL[normalizedCat];
     const slugOf = (value: string) =>
       `coach-recipe-${value.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     const currentSlug = slugOf(recipeInput.name);

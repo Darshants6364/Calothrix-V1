@@ -1861,7 +1861,7 @@ async function startServer() {
         'Respond ONLY with a valid JSON object matching this exact schema:',
         '{',
         '  "name": "Recipe Title",',
-        '  "category": "breakfast | lunch-dinner | snack",',
+        '  "category": "breakfast | lunch | dinner | snack",',
         '  "prepMinutes": 15,',
         '  "serving": "1 bowl · 360 g",',
         '  "kcal": 480,',
@@ -1909,9 +1909,10 @@ async function startServer() {
       });
 
       const parsed = extractJsonObject(raw);
-      const validCategories = new Set(['breakfast', 'lunch-dinner', 'snack']);
-      const rawCat = toStr(parsed.category, toStr(category, 'lunch-dinner')).toLowerCase();
-      const safeCategory = validCategories.has(rawCat) ? rawCat : 'lunch-dinner';
+      const validCategories = new Set(['breakfast', 'lunch', 'dinner', 'snack']);
+      const rawCat = toStr(parsed.category, toStr(category, 'lunch')).toLowerCase();
+      const normalizedCat = rawCat === 'lunch-dinner' || rawCat === 'mains' ? 'lunch' : rawCat === 'snacks' ? 'snack' : rawCat;
+      const safeCategory = validCategories.has(normalizedCat) ? normalizedCat : 'lunch';
 
       const parsedProtein = toInt(parsed.protein, toInt(protein, 32, 0, 250), 0, 250);
       const parsedCarbs = toInt(parsed.carbs, toInt(carbs, 45, 0, 400), 0, 400);

@@ -65,7 +65,7 @@ export function createInitialCoachRecipes(): CoachRecipeItem[] {
     {
       id: 'cr-1',
       name: 'Herb Chicken Rice Bowl',
-      category: 'lunch-dinner',
+      category: 'lunch',
       prepMinutes: 20,
       serving: '1 bowl · 380 g',
       ingredientsSummary: '175g grilled herb chicken breast, 160g jasmine rice, cucumber & greens',
@@ -108,7 +108,7 @@ export function createInitialCoachRecipes(): CoachRecipeItem[] {
     {
       id: 'cr-3',
       name: 'Grilled Salmon & Greens',
-      category: 'lunch-dinner',
+      category: 'dinner',
       prepMinutes: 18,
       serving: '1 plate · 340 g',
       ingredientsSummary: '180g Atlantic salmon fillet, charred broccolini, lemon & olive oil',
@@ -152,7 +152,7 @@ export function createInitialCoachRecipes(): CoachRecipeItem[] {
     {
       id: 'cr-5',
       name: 'Lean Beef Protein Tacos',
-      category: 'lunch-dinner',
+      category: 'dinner',
       prepMinutes: 15,
       serving: '3 tacos',
       ingredientsSummary: '160g 95% lean beef mince, 3 corn tortillas, salsa & shredded lettuce',
@@ -195,7 +195,7 @@ export function createInitialCoachRecipes(): CoachRecipeItem[] {
     {
       id: 'cr-7',
       name: 'Peri-Peri Chicken & Sweet Potato',
-      category: 'lunch-dinner',
+      category: 'lunch',
       prepMinutes: 22,
       serving: '1 meal',
       ingredientsSummary: '170g grilled peri-peri chicken, 160g baked sweet potato & greens',

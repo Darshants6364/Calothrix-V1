@@ -33,8 +33,8 @@ const SLOT_ORDER: Array<{
 }> = [
   { slot: 'breakfast', label: 'Breakfast', time: '8:00 AM' },
   { slot: 'lunch', label: 'Lunch', time: '1:00 PM' },
-  { slot: 'snack', label: 'Snack', time: '4:30 PM' },
   { slot: 'dinner', label: 'Dinner', time: '8:00 PM' },
+  { slot: 'snack', label: 'Snacks', time: '4:30 PM' },
 ];
 
 interface CuratedOptionPreset {
@@ -237,12 +237,13 @@ function buildInitialOptions(client: CoachClient): CoachPrescribedMeal[] {
 }
 
 function recipeCategoryMatchesSlot(
-  cat: CoachRecipeItem['category'],
+  cat: CoachRecipeItem['category'] | string,
   slot: MealSlot
 ): boolean {
-  if (slot === 'breakfast') return cat === 'breakfast';
-  if (slot === 'snack') return cat === 'snack';
-  return cat === 'lunch-dinner';
+  if (cat === 'lunch-dinner') {
+    return slot === 'lunch' || slot === 'dinner';
+  }
+  return cat === slot;
 }
 
 interface CoachEditNutritionPlanViewProps {

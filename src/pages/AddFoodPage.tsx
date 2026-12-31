@@ -1916,7 +1916,6 @@ export function AddFoodPage() {
                             const count = trainerRecipes.filter(
                               (r) => inferRecipeSlot(r) === opt.slot
                             ).length;
-                            if (count === 0) return null;
                             const active = trainerSlotFilter === opt.slot;
                             return (
                               <button

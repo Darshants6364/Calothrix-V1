@@ -6,8 +6,8 @@ import type { MealSlot } from '../types/calothrix';
 const SLOT_OPTIONS: Array<{ slot: MealSlot; label: string }> = [
   { slot: 'breakfast', label: 'Breakfast' },
   { slot: 'lunch', label: 'Lunch' },
-  { slot: 'snack', label: 'Snacks' },
   { slot: 'dinner', label: 'Dinner' },
+  { slot: 'snack', label: 'Snacks' },
 ];
 
 interface QuickAddViewProps {

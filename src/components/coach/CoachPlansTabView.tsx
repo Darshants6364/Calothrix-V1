@@ -10,13 +10,17 @@ import {
   Utensils,
   X,
 } from 'lucide-react';
-import { BreakfastIcon, LunchIcon, SnacksIcon } from '../Icons';
+import { BreakfastIcon, DinnerIcon, LunchIcon, SnacksIcon } from '../Icons';
 import type {
   CoachClient,
   CoachPlanTemplate,
   CoachRecipeCategory,
   CoachRecipeItem,
 } from '../../types/coach';
+import {
+  COACH_RECIPE_CATEGORY_LABEL,
+  normalizeCoachRecipeCategory,
+} from '../../utils/recipeMedia';
 import { formatMuscleBreakdown } from '../workout/exerciseCatalog';
 import { CoachEmptyState } from './CoachEmptyState';
 
@@ -42,11 +46,7 @@ const RECIPE_TONE_BG: Record<CoachRecipeItem['accentTone'], string> = {
   green: 'bg-brand-green/10 border-brand-green/30',
 };
 
-const CATEGORY_LABEL: Record<CoachRecipeCategory, string> = {
-  breakfast: 'Breakfast',
-  'lunch-dinner': 'Mains',
-  snack: 'Snacks',
-};
+const CATEGORY_LABEL = COACH_RECIPE_CATEGORY_LABEL;
 
 type PlanKind = 'workout' | 'meal' | 'combined';
 
@@ -107,9 +107,18 @@ export function CoachPlansTabView({
   const recipeCounts = useMemo(
     () => ({
       all: recipes.length,
-      breakfast: recipes.filter((r) => r.category === 'breakfast').length,
-      'lunch-dinner': recipes.filter((r) => r.category === 'lunch-dinner').length,
-      snack: recipes.filter((r) => r.category === 'snack').length,
+      breakfast: recipes.filter(
+        (r) => normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`) === 'breakfast'
+      ).length,
+      lunch: recipes.filter(
+        (r) => normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`) === 'lunch'
+      ).length,
+      dinner: recipes.filter(
+        (r) => normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`) === 'dinner'
+      ).length,
+      snack: recipes.filter(
+        (r) => normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`) === 'snack'
+      ).length,
     }),
     [recipes]
   );
@@ -143,7 +152,8 @@ export function CoachPlansTabView({
   const filteredRecipes = useMemo(() => {
     const q = recipeSearch.trim().toLowerCase();
     return recipes.filter((r) => {
-      const matchesCat = recipeFilter === 'all' || r.category === recipeFilter;
+      const cat = normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`);
+      const matchesCat = recipeFilter === 'all' || cat === recipeFilter;
       const matchesSearch =
         !q ||
         r.name.toLowerCase().includes(q) ||
@@ -484,7 +494,8 @@ export function CoachPlansTabView({
               [
                 { id: 'all', label: `All (${recipeCounts.all})` },
                 { id: 'breakfast', label: `Breakfast (${recipeCounts.breakfast})` },
-                { id: 'lunch-dinner', label: `Mains (${recipeCounts['lunch-dinner']})` },
+                { id: 'lunch', label: `Lunch (${recipeCounts.lunch})` },
+                { id: 'dinner', label: `Dinner (${recipeCounts.dinner})` },
                 { id: 'snack', label: `Snacks (${recipeCounts.snack})` },
               ] as const
             ).map((tab) => {
@@ -551,7 +562,7 @@ export function CoachPlansTabView({
                       </span>
                       <span className="font-label text-xs text-on-surface-variant tabular-nums truncate mt-0.5">
                         {recipe.kcal} kcal · {recipe.prepMinutes} min ·{' '}
-                        {CATEGORY_LABEL[recipe.category]}
+                        {CATEGORY_LABEL[normalizeCoachRecipeCategory(recipe.category, `${recipe.name} ${recipe.coachNote}`)]}
                         {recipe.youtubeUrl ? ' · Video' : ''}
                       </span>
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-label font-medium text-on-surface-variant tabular-nums mt-1.5">
@@ -740,13 +751,16 @@ function RecipeListThumb({ recipe }: { recipe: CoachRecipeItem }) {
         RECIPE_TONE_BG[recipe.accentTone]
       }`}
     >
-      {recipe.category === 'breakfast' ? (
-        <BreakfastIcon className="w-7 h-7 text-primary" />
-      ) : recipe.category === 'snack' ? (
-        <SnacksIcon className="w-7 h-7 text-primary" />
-      ) : (
-        <LunchIcon className="w-7 h-7 text-primary" />
-      )}
+      {(() => {
+        const cat = normalizeCoachRecipeCategory(
+          recipe.category,
+          `${recipe.name} ${recipe.coachNote}`
+        );
+        if (cat === 'breakfast') return <BreakfastIcon className="w-7 h-7 text-primary" />;
+        if (cat === 'dinner') return <DinnerIcon className="w-7 h-7 text-primary" />;
+        if (cat === 'snack') return <SnacksIcon className="w-7 h-7 text-primary" />;
+        return <LunchIcon className="w-7 h-7 text-primary" />;
+      })()}
     </div>
   );
 }

@@ -1260,7 +1260,13 @@ function normalizeLegacyTerms(state: CalothrixStoreState): CalothrixStoreState {
         tr.imageUrl ??
         matchSeedRecipeImage(
           `${tr.id} ${tr.name}`,
-          tr.slot === 'breakfast' ? 'breakfast' : tr.slot === 'snack' ? 'snack' : 'lunch-dinner'
+          tr.slot === 'breakfast'
+            ? 'breakfast'
+            : tr.slot === 'dinner'
+            ? 'dinner'
+            : tr.slot === 'snack'
+            ? 'snack'
+            : 'lunch'
         ),
     })),
     workoutPlan: state.workoutPlan
@@ -2736,7 +2742,10 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     }>
   ) => {
     const nextRecipes: TrainerRecipe[] = meals.map((m, idx) => {
-      const slotName = m.slot.charAt(0).toUpperCase() + m.slot.slice(1);
+      const slotName =
+        m.slot === 'snack'
+          ? 'Snacks'
+          : m.slot.charAt(0).toUpperCase() + m.slot.slice(1);
       const proteinRatio = (m.protein * 4) / Math.max(1, m.kcal);
       const macroFocus =
         m.protein >= 28 || proteinRatio >= 0.28

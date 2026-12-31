@@ -25,7 +25,12 @@ import {
   useCalothrix,
 } from '../context/CalothrixContext';
 import type { MealSlot, NutritionTab, TimeframeRange } from '../types/calothrix';
-import type { PublicCoachProfile, PublicCoachRecipe } from '../types/coach';
+import type { CoachRecipeCategory, PublicCoachProfile, PublicCoachRecipe } from '../types/coach';
+import {
+  COACH_RECIPE_CATEGORIES,
+  normalizeCoachRecipeCategory,
+  recipeCategoryToSlot,
+} from '../utils/recipeMedia';
 
 const MACRO_TABS: Array<{ id: NutritionTab; label: string }> = [
   { id: 'all', label: 'All' },
@@ -121,6 +126,7 @@ export function NutritionPage() {
   const [selectedWeekIdx, setSelectedWeekIdx] = useState(3); // 0=Wk 1 .. 3=This wk
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(5); // 0..5=current month
   const [publicRecipes, setPublicRecipes] = useState<PublicCoachRecipe[]>([]);
+  const [publicRecipeFilter, setPublicRecipeFilter] = useState<'all' | CoachRecipeCategory>('all');
   const [failedRecipeImgIds, setFailedRecipeImgIds] = useState<Record<string, boolean>>({});
   const [selectedPublicRecipe, setSelectedPublicRecipe] = useState<PublicCoachRecipe | null>(null);
   const [viewingCoachState, setViewingCoachState] = useState<{
@@ -1094,51 +1100,113 @@ export function NutritionPage() {
             </div>
 
             {publicRecipes.length > 0 && (
-              <div className="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
-                {publicRecipes.slice(0, 10).map((recipe) => (
+              <>
+                <div
+                  className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+                  role="tablist"
+                  aria-label="Trainer recipe categories"
+                >
                   <button
-                    key={recipe.id}
                     type="button"
-                    onClick={() => setSelectedPublicRecipe(recipe)}
-                    className="w-44 shrink-0 rounded-2xl border border-outline-variant bg-surface overflow-hidden text-left flex flex-col hover:bg-surface-container-low active:scale-[0.98] transition-all"
+                    role="tab"
+                    aria-selected={publicRecipeFilter === 'all'}
+                    onClick={() => setPublicRecipeFilter('all')}
+                    className={`min-h-9 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                      publicRecipeFilter === 'all'
+                        ? 'bg-primary text-on-primary'
+                        : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
+                    }`}
                   >
-                    <div className="w-full h-24 bg-surface-container-low flex items-center justify-center overflow-hidden">
-                      {recipe.imageUrl && !failedRecipeImgIds[recipe.id] ? (
-                        <img
-                          src={recipe.imageUrl}
-                          alt={recipe.name}
-                          referrerPolicy="no-referrer"
-                          onError={() =>
-                            setFailedRecipeImgIds((prev) => ({ ...prev, [recipe.id]: true }))
-                          }
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <UtensilsCrossed
-                          className="w-6 h-6 text-on-surface-variant/60"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </div>
-                    <div className="p-2.5 flex flex-col gap-1 min-w-0 flex-1">
-                      <span className="font-title text-[13px] font-semibold text-on-surface truncate">
-                        {recipe.name}
-                      </span>
-                      <span className="font-label text-[11px] text-on-surface-variant tabular-nums truncate">
-                        {mapCategoryToMealLabel(recipe.category)} · {recipe.kcal} kcal
-                      </span>
-                      <div className="flex items-center gap-1.5 pt-1 mt-auto min-w-0">
-                        <span className="w-5 h-5 rounded-full bg-brand-lime text-primary font-label text-[9px] font-bold flex items-center justify-center shrink-0">
-                          {recipe.coachInitials}
-                        </span>
-                        <span className="font-label text-[11px] font-medium text-on-surface truncate">
-                          {recipe.coachName}
-                        </span>
-                      </div>
-                    </div>
+                    All ({publicRecipes.length})
                   </button>
-                ))}
-              </div>
+                  {COACH_RECIPE_CATEGORIES.map((cat) => {
+                    const count = publicRecipes.filter(
+                      (r) => normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`) === cat.id
+                    ).length;
+                    const active = publicRecipeFilter === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setPublicRecipeFilter(cat.id)}
+                        className={`min-h-9 px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                          active
+                            ? 'bg-primary text-on-primary'
+                            : 'bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface'
+                        }`}
+                      >
+                        {cat.label} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+                {(() => {
+                  const filteredPublic =
+                    publicRecipeFilter === 'all'
+                      ? publicRecipes
+                      : publicRecipes.filter(
+                          (r) =>
+                            normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`) ===
+                            publicRecipeFilter
+                        );
+                  if (filteredPublic.length === 0) {
+                    return (
+                      <p className="font-body text-xs text-on-surface-variant py-3 text-center">
+                        No {mapCategoryToMealLabel(publicRecipeFilter).toLowerCase()} recipes published yet.
+                      </p>
+                    );
+                  }
+                  return (
+                    <div className="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+                      {filteredPublic.slice(0, 10).map((recipe) => (
+                        <button
+                          key={recipe.id}
+                          type="button"
+                          onClick={() => setSelectedPublicRecipe(recipe)}
+                          className="w-44 shrink-0 rounded-2xl border border-outline-variant bg-surface overflow-hidden text-left flex flex-col hover:bg-surface-container-low active:scale-[0.98] transition-all"
+                        >
+                          <div className="w-full h-24 bg-surface-container-low flex items-center justify-center overflow-hidden">
+                            {recipe.imageUrl && !failedRecipeImgIds[recipe.id] ? (
+                              <img
+                                src={recipe.imageUrl}
+                                alt={recipe.name}
+                                referrerPolicy="no-referrer"
+                                onError={() =>
+                                  setFailedRecipeImgIds((prev) => ({ ...prev, [recipe.id]: true }))
+                                }
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <UtensilsCrossed
+                                className="w-6 h-6 text-on-surface-variant/60"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </div>
+                          <div className="p-2.5 flex flex-col gap-1 min-w-0 flex-1">
+                            <span className="font-title text-[13px] font-semibold text-on-surface truncate">
+                              {recipe.name}
+                            </span>
+                            <span className="font-label text-[11px] text-on-surface-variant tabular-nums truncate">
+                              {mapCategoryToMealLabel(recipe.category)} · {recipe.kcal} kcal
+                            </span>
+                            <div className="flex items-center gap-1.5 pt-1 mt-auto min-w-0">
+                              <span className="w-5 h-5 rounded-full bg-brand-lime text-primary font-label text-[9px] font-bold flex items-center justify-center shrink-0">
+                                {recipe.coachInitials}
+                              </span>
+                              <span className="font-label text-[11px] font-medium text-on-surface truncate">
+                                {recipe.coachName}
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </>
             )}
           </section>
         )}
@@ -1160,13 +1228,10 @@ export function NutritionPage() {
           <div className="w-full max-w-md lg:max-w-3xl mx-auto min-h-[100dvh] bg-surface">
             <FoodDetailView
               food={toPublicFoodDetailItem(selectedPublicRecipe)}
-              initialSlot={
-                selectedPublicRecipe.category === 'breakfast'
-                  ? 'breakfast'
-                  : selectedPublicRecipe.category === 'snack'
-                  ? 'snack'
-                  : 'lunch'
-              }
+              initialSlot={recipeCategoryToSlot(
+                selectedPublicRecipe.category,
+                `${selectedPublicRecipe.name} ${selectedPublicRecipe.coachNote}`
+              )}
               onBack={() => setSelectedPublicRecipe(null)}
               onOpenCoachProfile={() => void handleOpenCoachFromRecipe(selectedPublicRecipe)}
               onLogFoods={(targetSlot: MealSlot, items) => {

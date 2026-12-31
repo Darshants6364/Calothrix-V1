@@ -143,7 +143,7 @@ export interface CoachPlanTemplate {
   createdAtISO: string;
 }
 
-export type CoachRecipeCategory = 'breakfast' | 'lunch-dinner' | 'snack';
+export type CoachRecipeCategory = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 
 export interface CoachRecipeItem {
   id: string;

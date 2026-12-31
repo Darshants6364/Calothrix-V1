@@ -4,6 +4,8 @@ import salmonGreensImg from '../assets/images/recipe_salmon_greens_1797873044479
 import avocadoEggImg from '../assets/images/recipe_avocado_egg_1797873045552.jpg';
 import beefTacosImg from '../assets/images/recipe_beef_tacos_1797873043822.jpg';
 import bananaOatImg from '../assets/images/recipe_banana_oat_1797873044616.jpg';
+import type { CoachRecipeCategory } from '../types/coach';
+import type { MealSlot } from '../types/calothrix';
 
 export const RECIPE_IMAGES = {
   chickenBowl: chickenBowlImg,
@@ -27,9 +29,42 @@ export const RECIPE_GALLERY_OPTIONS: Array<{
   { id: 'banana-oat', label: 'Oat Loaf', url: bananaOatImg },
 ];
 
+export const COACH_RECIPE_CATEGORIES: ReadonlyArray<{
+  id: CoachRecipeCategory;
+  label: string;
+}> = [
+  { id: 'breakfast', label: 'Breakfast' },
+  { id: 'lunch', label: 'Lunch' },
+  { id: 'dinner', label: 'Dinner' },
+  { id: 'snack', label: 'Snacks' },
+];
+
+export const COACH_RECIPE_CATEGORY_LABEL: Record<CoachRecipeCategory, string> = {
+  breakfast: 'Breakfast',
+  lunch: 'Lunch',
+  dinner: 'Dinner',
+  snack: 'Snacks',
+};
+
+export function normalizeCoachRecipeCategory(
+  raw: unknown,
+  hintText?: string
+): CoachRecipeCategory {
+  const val = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (val === 'breakfast') return 'breakfast';
+  if (val === 'lunch') return 'lunch';
+  if (val === 'dinner') return 'dinner';
+  if (val === 'snack' || val === 'snacks') return 'snack';
+  const hint = (hintText ?? '').toLowerCase();
+  if (hint.includes('dinner') || hint.includes('supper')) return 'dinner';
+  if (hint.includes('breakfast') || hint.includes('morning')) return 'breakfast';
+  if (hint.includes('snack')) return 'snack';
+  return 'lunch';
+}
+
 export function matchSeedRecipeImage(
   idOrName?: string,
-  category?: 'breakfast' | 'lunch-dinner' | 'snack'
+  category?: CoachRecipeCategory | 'lunch-dinner'
 ): string | undefined {
   const key = (idOrName ?? '').toLowerCase();
   if (key.includes('cr-1') || key.includes('chicken') || key.includes('peri-peri')) {
@@ -68,7 +103,8 @@ export function matchSeedRecipeImage(
   }
   if (category === 'breakfast') return yogurtBerryImg;
   if (category === 'snack') return bananaOatImg;
-  if (category === 'lunch-dinner') return chickenBowlImg;
+  if (category === 'dinner') return salmonGreensImg;
+  if (category === 'lunch' || category === 'lunch-dinner') return chickenBowlImg;
   return undefined;
 }
 
@@ -189,19 +225,29 @@ export function compressRecipeImageFile(file: File): Promise<string> {
   });
 }
 
-export function slotToRecipeCategory(
-  slot: 'breakfast' | 'lunch' | 'snack' | 'dinner'
-): 'breakfast' | 'lunch-dinner' | 'snack' {
+export function slotToRecipeCategory(slot: MealSlot): CoachRecipeCategory {
   if (slot === 'breakfast') return 'breakfast';
-  if (slot === 'snack') return 'snack';
-  return 'lunch-dinner';
+  if (slot === 'lunch') return 'lunch';
+  if (slot === 'dinner') return 'dinner';
+  return 'snack';
+}
+
+export function recipeCategoryToSlot(
+  category: CoachRecipeCategory | string | undefined,
+  hintText?: string
+): MealSlot {
+  const norm = normalizeCoachRecipeCategory(category, hintText);
+  if (norm === 'breakfast') return 'breakfast';
+  if (norm === 'lunch') return 'lunch';
+  if (norm === 'dinner') return 'dinner';
+  return 'snack';
 }
 
 export function resolvePrescribedMealWithRecipe<
   TMeal extends {
     id: string;
     recipeId?: string;
-    slot: 'breakfast' | 'lunch' | 'snack' | 'dinner';
+    slot: MealSlot;
     title: string;
     itemsSummary: string;
     imageUrl?: string;
@@ -219,7 +265,7 @@ export function resolvePrescribedMealWithRecipe<
   TRecipe extends {
     id: string;
     name: string;
-    category: 'breakfast' | 'lunch-dinner' | 'snack';
+    category: CoachRecipeCategory;
     prepMinutes: number;
     serving: string;
     ingredientsSummary: string;

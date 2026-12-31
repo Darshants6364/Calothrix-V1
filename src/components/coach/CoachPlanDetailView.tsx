@@ -33,6 +33,7 @@ import type {
 } from '../../types/coach';
 import {
   compressRecipeImageFile,
+  normalizeCoachRecipeCategory,
   normalizeExternalHttpUrl,
   RECIPE_GALLERY_OPTIONS,
   resolvePrescribedMealWithRecipe,
@@ -78,8 +79,8 @@ type PlanScreen =
 const SLOT_OPTIONS: Array<{ slot: MealSlot; label: string; Icon: typeof BreakfastIcon }> = [
   { slot: 'breakfast', label: 'Breakfast', Icon: BreakfastIcon },
   { slot: 'lunch', label: 'Lunch', Icon: LunchIcon },
-  { slot: 'snack', label: 'Snack', Icon: SnacksIcon },
   { slot: 'dinner', label: 'Dinner', Icon: DinnerIcon },
+  { slot: 'snack', label: 'Snacks', Icon: SnacksIcon },
 ];
 
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
@@ -339,8 +340,9 @@ export function CoachPlanDetailView({
   const filteredRecipes = useMemo(() => {
     const q = recipeSearch.trim().toLowerCase();
     return recipes.filter((r) => {
+      const cat = normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`);
       const matchesCat =
-        recipeCategoryFilter === 'all' || r.category === recipeCategoryFilter;
+        recipeCategoryFilter === 'all' || cat === recipeCategoryFilter;
       const matchesQuery =
         !q ||
         r.name.toLowerCase().includes(q) ||
@@ -353,9 +355,18 @@ export function CoachPlanDetailView({
   const recipeCounts = useMemo(
     () => ({
       all: recipes.length,
-      breakfast: recipes.filter((r) => r.category === 'breakfast').length,
-      'lunch-dinner': recipes.filter((r) => r.category === 'lunch-dinner').length,
-      snack: recipes.filter((r) => r.category === 'snack').length,
+      breakfast: recipes.filter(
+        (r) => normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`) === 'breakfast'
+      ).length,
+      lunch: recipes.filter(
+        (r) => normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`) === 'lunch'
+      ).length,
+      dinner: recipes.filter(
+        (r) => normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`) === 'dinner'
+      ).length,
+      snack: recipes.filter(
+        (r) => normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`) === 'snack'
+      ).length,
     }),
     [recipes]
   );
@@ -1266,7 +1277,8 @@ export function CoachPlanDetailView({
                   [
                     { id: 'all', label: `All (${recipeCounts.all})` },
                     { id: 'breakfast', label: `Breakfast (${recipeCounts.breakfast})` },
-                    { id: 'lunch-dinner', label: `Mains (${recipeCounts['lunch-dinner']})` },
+                    { id: 'lunch', label: `Lunch (${recipeCounts.lunch})` },
+                    { id: 'dinner', label: `Dinner (${recipeCounts.dinner})` },
                     { id: 'snack', label: `Snacks (${recipeCounts.snack})` },
                   ] as const
                 ).map((tab) => {
@@ -1317,10 +1329,16 @@ export function CoachPlanDetailView({
                 ) : (
                   filteredRecipes.map((recipe) => {
                     const added = isRecipeAddedToSlot(recipe);
+                    const cat = normalizeCoachRecipeCategory(
+                      recipe.category,
+                      `${recipe.name} ${recipe.coachNote}`
+                    );
                     const RecipeIcon =
-                      recipe.category === 'breakfast'
+                      cat === 'breakfast'
                         ? BreakfastIcon
-                        : recipe.category === 'snack'
+                        : cat === 'dinner'
+                        ? DinnerIcon
+                        : cat === 'snack'
                         ? SnacksIcon
                         : LunchIcon;
                     const hasThumb = Boolean(recipe.imageUrl && !brokenImgIds[recipe.id]);

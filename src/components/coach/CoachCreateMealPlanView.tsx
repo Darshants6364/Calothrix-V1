@@ -24,6 +24,7 @@ import type {
 } from '../../types/coach';
 import {
   matchSeedRecipeImage,
+  normalizeCoachRecipeCategory,
   normalizeExternalHttpUrl,
   resolvePrescribedMealWithRecipe,
   slotToRecipeCategory,
@@ -48,8 +49,8 @@ interface CoachCreateMealPlanViewProps {
 const SLOT_OPTIONS: Array<{ slot: MealSlot; label: string; Icon: typeof BreakfastIcon }> = [
   { slot: 'breakfast', label: 'Breakfast', Icon: BreakfastIcon },
   { slot: 'lunch', label: 'Lunch', Icon: LunchIcon },
-  { slot: 'snack', label: 'Snack', Icon: SnacksIcon },
   { slot: 'dinner', label: 'Dinner', Icon: DinnerIcon },
+  { slot: 'snack', label: 'Snacks', Icon: SnacksIcon },
 ];
 
 export function CoachCreateMealPlanView({
@@ -148,8 +149,9 @@ export function CoachCreateMealPlanView({
   const filteredRecipes = useMemo(() => {
     const q = recipeSearch.trim().toLowerCase();
     return recipes.filter((r) => {
+      const cat = normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`);
       const matchesCat =
-        recipeCategoryFilter === 'all' || r.category === recipeCategoryFilter;
+        recipeCategoryFilter === 'all' || cat === recipeCategoryFilter;
       const matchesQuery =
         !q ||
         r.name.toLowerCase().includes(q) ||
@@ -728,7 +730,8 @@ export function CoachCreateMealPlanView({
                   [
                     { id: 'all', label: 'All' },
                     { id: 'breakfast', label: 'Breakfast' },
-                    { id: 'lunch-dinner', label: 'Mains' },
+                    { id: 'lunch', label: 'Lunch' },
+                    { id: 'dinner', label: 'Dinner' },
                     { id: 'snack', label: 'Snacks' },
                   ] as const
                 ).map((tab) => (
@@ -778,10 +781,16 @@ export function CoachCreateMealPlanView({
                 className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2"
               >
                 {filteredRecipes.map((recipe) => {
+                  const cat = normalizeCoachRecipeCategory(
+                    recipe.category,
+                    `${recipe.name} ${recipe.coachNote}`
+                  );
                   const RecipeIcon =
-                    recipe.category === 'breakfast'
+                    cat === 'breakfast'
                       ? BreakfastIcon
-                      : recipe.category === 'snack'
+                      : cat === 'dinner'
+                      ? DinnerIcon
+                      : cat === 'snack'
                       ? SnacksIcon
                       : LunchIcon;
                   const isAddedInSlot = prescribedMeals.some(

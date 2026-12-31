@@ -10,6 +10,10 @@ import type {
 import { supabase } from './supabase';
 import { isUuid } from '../utils/activityFeed';
 import { safeRandomUUID } from '../utils/uuid';
+import {
+  COACH_RECIPE_CATEGORY_LABEL,
+  normalizeCoachRecipeCategory,
+} from '../utils/recipeMedia';
 
 const PUBLIC_COACHES_KEY = 'calothrix_public_coaches_v1';
 const PUBLIC_RECIPES_KEY = 'calothrix_public_recipes_v1';
@@ -59,10 +63,8 @@ export function getInitialsFromName(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-export function mapCategoryToMealLabel(category: CoachRecipeCategory): string {
-  if (category === 'breakfast') return 'Breakfast';
-  if (category === 'snack') return 'Snack';
-  return 'Main meal';
+export function mapCategoryToMealLabel(category: CoachRecipeCategory | string): string {
+  return COACH_RECIPE_CATEGORY_LABEL[normalizeCoachRecipeCategory(category)];
 }
 
 export function parseYearsFromExperience(exp?: string): number | null {
@@ -116,9 +118,9 @@ function rowToCoachProfile(row: Record<string, unknown>): PublicCoachProfile {
 }
 
 function rowToPublicRecipe(row: Record<string, unknown>): PublicCoachRecipe {
-  const cat = String(row.category ?? 'lunch-dinner');
-  const category: CoachRecipeCategory =
-    cat === 'breakfast' || cat === 'snack' ? cat : 'lunch-dinner';
+  const name = String(row.name ?? '');
+  const coachNote = String(row.coach_note ?? '');
+  const category = normalizeCoachRecipeCategory(row.category, `${name} ${coachNote}`);
   return {
     id: String(row.id ?? ''),
     coachId: String(row.coach_id ?? ''),
@@ -379,7 +381,10 @@ export async function unpublishPublicCoachRecipe(recipeId: string): Promise<void
 }
 
 export function getLocalPublicRecipes(): PublicCoachRecipe[] {
-  return readJson<PublicCoachRecipe[]>(PUBLIC_RECIPES_KEY, []);
+  return readJson<PublicCoachRecipe[]>(PUBLIC_RECIPES_KEY, []).map((r) => ({
+    ...r,
+    category: normalizeCoachRecipeCategory(r.category, `${r.name} ${r.coachNote}`),
+  }));
 }
 
 export function getLocalPublicCoachProfile(coachId: string): PublicCoachProfile | null {
@@ -421,7 +426,7 @@ export async function listPublicCoachesMap(): Promise<Record<string, PublicCoach
 }
 
 export async function listPublicCoachRecipes(): Promise<PublicCoachRecipe[]> {
-  const local = readJson<PublicCoachRecipe[]>(PUBLIC_RECIPES_KEY, []);
+  const local = getLocalPublicRecipes();
   if (!supabase) return local;
   try {
     const { data, error } = await supabase
