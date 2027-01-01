@@ -52,6 +52,13 @@ function clampNumber(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
+function formatLocalDateISO(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 function toDbPayload(userId: string, session: OutdoorActivitySession) {
   const safeId = session.id.trim().slice(0, 120);
   const safeType: OutdoorActivityType =
@@ -71,7 +78,7 @@ function toDbPayload(userId: string, session: OutdoorActivitySession) {
     user_id: userId,
     date_iso: /^\d{4}-\d{2}-\d{2}$/.test(session.dateISO)
       ? session.dateISO
-      : new Date().toISOString().slice(0, 10),
+      : formatLocalDateISO(),
     activity_type: safeType,
     distance_km: Number(clampNumber(session.distanceKm, 0, 500).toFixed(3)),
     duration_seconds: Math.round(clampNumber(session.durationSeconds, 1, 86400)),

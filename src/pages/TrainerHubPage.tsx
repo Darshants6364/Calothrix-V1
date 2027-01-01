@@ -87,6 +87,7 @@ export function TrainerHubPage() {
   const [hasUnreadMessages, setHasUnreadMessages] = useState(false);
   const [activeSessionOpen, setActiveSessionOpen] = useState(false);
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false);
+  const [disconnectBusy, setDisconnectBusy] = useState(false);
 
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -147,7 +148,7 @@ export function TrainerHubPage() {
   useAndroidBackHandler(
     showDisconnectConfirm,
     () => {
-      setShowDisconnectConfirm(false);
+      if (!disconnectBusy) setShowDisconnectConfirm(false);
       return true;
     },
     10
@@ -180,11 +181,11 @@ export function TrainerHubPage() {
   useEffect(() => {
     if (!showDisconnectConfirm) return;
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowDisconnectConfirm(false);
+      if (e.key === 'Escape' && !disconnectBusy) setShowDisconnectConfirm(false);
     };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
-  }, [showDisconnectConfirm]);
+  }, [showDisconnectConfirm, disconnectBusy]);
 
   const scheduledDays = useMemo(
     () =>
@@ -997,7 +998,9 @@ export function TrainerHubPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            onClick={() => setShowDisconnectConfirm(false)}
+            onClick={() => {
+              if (!disconnectBusy) setShowDisconnectConfirm(false);
+            }}
             className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-5"
           >
             <motion.div
@@ -1007,7 +1010,7 @@ export function TrainerHubPage() {
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.16, ease: 'easeOut' }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-[24px] bg-surface border border-outline-variant p-5 shadow-xl flex flex-col gap-4"
+              className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-[24px] bg-surface border border-outline-variant p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col gap-4"
             >
               <div className="flex flex-col gap-2">
                 <div className="w-11 h-11 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-accent-coral">
@@ -1028,21 +1031,29 @@ export function TrainerHubPage() {
               <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <button
                   type="button"
+                  disabled={disconnectBusy}
                   onClick={() => setShowDisconnectConfirm(false)}
-                  className="h-11 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-sm font-semibold active:scale-[0.98] transition-all hover:bg-surface-container-low"
+                  className="h-11 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-sm font-semibold active:scale-[0.98] transition-all hover:bg-surface-container-low disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
+                  disabled={disconnectBusy}
                   onClick={async () => {
-                    const disconnected = await disconnectTrainer();
-                    setShowDisconnectConfirm(false);
-                    if (disconnected) navigateTo('today');
+                    if (disconnectBusy) return;
+                    setDisconnectBusy(true);
+                    try {
+                      const disconnected = await disconnectTrainer();
+                      setShowDisconnectConfirm(false);
+                      if (disconnected) navigateTo('today');
+                    } finally {
+                      setDisconnectBusy(false);
+                    }
                   }}
-                  className="h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold active:scale-[0.98] transition-all hover:bg-secondary"
+                  className="h-11 rounded-full bg-primary text-on-primary font-label text-sm font-semibold active:scale-[0.98] transition-all hover:bg-secondary disabled:opacity-60"
                 >
-                  Yes, exit
+                  {disconnectBusy ? 'Disconnecting…' : 'Yes, exit'}
                 </button>
               </div>
             </motion.div>

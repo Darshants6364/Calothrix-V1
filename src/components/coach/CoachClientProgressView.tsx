@@ -421,6 +421,134 @@ export function CoachClientProgressView({
 
         {/* Main Content */}
         <main className="flex-1 px-4 sm:px-5 lg:px-8 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-3.5">
+          {/* Progress Photos Card */}
+          <section
+            aria-label="Progress photos"
+            className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col min-w-0 flex-1">
+                <h2 className="font-title text-[15px] sm:text-[16px] font-semibold text-on-surface leading-tight truncate">
+                  Progress Photos
+                </h2>
+                <span className="font-label text-[11px] text-on-surface-variant truncate">
+                  {client.sharedProgressPhotos ? 'Shared by client' : 'Opt-in required'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {client.sharedProgressPhotos ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md bg-brand-lime/25 text-primary font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap">
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Enabled</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onRequestPhoto(client.id)}
+                    className={`inline-flex items-center gap-1 min-h-[44px] px-2.5 sm:px-3 rounded-full border font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
+                      client.photoRequested
+                        ? 'bg-primary border-primary text-on-primary'
+                        : 'bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container'
+                    }`}
+                  >
+                    {client.photoRequested ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Requested</span>
+                      </>
+                    ) : (
+                      <>
+                        <Camera className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Request</span>
+                      </>
+                    )}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setShareOpen(true)}
+                  className="inline-flex items-center gap-1 min-h-[44px] px-2.5 sm:px-3 rounded-full bg-primary text-on-primary font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap hover:bg-secondary active:scale-95 transition-all"
+                >
+                  <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Share</span>
+                </button>
+              </div>
+            </div>
+
+            {photos.length > 0 ? (
+              <div
+                className={`grid gap-2.5 ${
+                  photos.length > 2 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2'
+                }`}
+              >
+                {photos.slice(0, 4).map((photo, idx) => {
+                  const imageUrl = photo.imageUrl?.trim() ?? '';
+                  const isUnresolved = !imageUrl || imageUrl.startsWith('calothrix-media:');
+                  const showFallback = isUnresolved || Boolean(failedPhotoUrls[imageUrl]);
+                  return (
+                    <div
+                      key={photo.id}
+                      className="rounded-2xl bg-surface-container-low border border-outline-variant/80 overflow-hidden flex flex-col"
+                    >
+                      {showFallback ? (
+                        <div className="w-full h-36 sm:h-40 px-2 flex flex-col items-center justify-center gap-1.5 bg-surface-container text-center">
+                          <Camera className="w-5 h-5 text-on-surface-variant" aria-hidden="true" />
+                          <span className="font-label text-[11px] font-medium text-on-surface-variant leading-tight">
+                            {isUnresolved ? 'Photo access pending' : 'Photo unavailable'}
+                          </span>
+                        </div>
+                      ) : (
+                        <img
+                          src={imageUrl}
+                          alt={`${client.name} ${photo.label}`}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedPhotoUrls((prev) => ({ ...prev, [imageUrl]: true }))
+                          }
+                          className="w-full h-36 sm:h-40 object-cover"
+                        />
+                      )}
+                      <div className="px-2.5 py-2 flex items-center justify-between gap-2">
+                        <span className="font-label text-xs font-semibold text-on-surface truncate">
+                          {photo.label}
+                        </span>
+                        <span
+                          className={`font-mono text-xs font-semibold tabular-nums shrink-0 ${
+                            idx === 1 ? 'text-brand-green' : 'text-on-surface-variant'
+                          }`}
+                        >
+                          {photo.weightKg > 0 ? `${photo.weightKg.toFixed(1)} kg` : photo.dateLabel}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-surface-container-low border border-dashed border-outline-variant p-4 text-center flex flex-col items-center gap-1.5">
+                {!client.sharedProgressPhotos && (
+                  <Lock className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
+                )}
+                <span className="font-title text-sm font-semibold text-on-surface">
+                  {client.sharedProgressPhotos
+                    ? 'No progress photos logged yet'
+                    : client.photoRequested
+                    ? 'Waiting for photo access approval'
+                    : 'Progress photos are private'}
+                </span>
+                <span className="font-body text-xs text-on-surface-variant">
+                  {client.sharedProgressPhotos
+                    ? `${client.name.split(' ')[0]} enabled photo visibility. Photos uploaded with weight check-ins will appear here automatically.`
+                    : client.photoRequested
+                    ? `An access request pop-up was sent to ${client.name.split(' ')[0]}. Photos will appear here once approved in their app or Privacy settings.`
+                    : `Tap Request to send a photo-access pop-up to ${client.name.split(' ')[0]}, or Share stats directly.`}
+                </span>
+              </div>
+            )}
+          </section>
+
           {/* Goal & Phase Summary Card */}
           <section
             aria-label="Client fitness goal"
@@ -628,7 +756,7 @@ export function CoachClientProgressView({
             </div>
           </section>
 
-          {/* Daily Average Intake & Outdoor Goals Progress (Above Progress Photos) */}
+          {/* Daily Average Intake & Outdoor Goals Progress */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
             {/* Daily Average Intake (Clean 4-box macro summary — tap for full weekly detail) */}
             <section
@@ -983,134 +1111,6 @@ export function CoachClientProgressView({
               )}
             </section>
           </div>
-
-          {/* Progress Photos Card (Below Daily Average Intake & Outdoor Goals) */}
-          <section
-            aria-label="Progress photos"
-            className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex flex-col min-w-0 flex-1">
-                <h2 className="font-title text-[15px] sm:text-[16px] font-semibold text-on-surface leading-tight truncate">
-                  Progress Photos
-                </h2>
-                <span className="font-label text-[11px] text-on-surface-variant truncate">
-                  {client.sharedProgressPhotos ? 'Shared by client' : 'Opt-in required'}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                {client.sharedProgressPhotos ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md bg-brand-lime/25 text-primary font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap">
-                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>Enabled</span>
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onRequestPhoto(client.id)}
-                    className={`inline-flex items-center gap-1 min-h-[44px] px-2.5 sm:px-3 rounded-full border font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
-                      client.photoRequested
-                        ? 'bg-primary border-primary text-on-primary'
-                        : 'bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container'
-                    }`}
-                  >
-                    {client.photoRequested ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        <span>Requested</span>
-                      </>
-                    ) : (
-                      <>
-                        <Camera className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        <span>Request</span>
-                      </>
-                    )}
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => setShareOpen(true)}
-                  className="inline-flex items-center gap-1 min-h-[44px] px-2.5 sm:px-3 rounded-full bg-primary text-on-primary font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap hover:bg-secondary active:scale-95 transition-all"
-                >
-                  <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Share</span>
-                </button>
-              </div>
-            </div>
-
-            {photos.length > 0 ? (
-              <div
-                className={`grid gap-2.5 ${
-                  photos.length > 2 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2'
-                }`}
-              >
-                {photos.slice(0, 4).map((photo, idx) => {
-                  const imageUrl = photo.imageUrl?.trim() ?? '';
-                  const isUnresolved = !imageUrl || imageUrl.startsWith('calothrix-media:');
-                  const showFallback = isUnresolved || Boolean(failedPhotoUrls[imageUrl]);
-                  return (
-                    <div
-                      key={photo.id}
-                      className="rounded-2xl bg-surface-container-low border border-outline-variant/80 overflow-hidden flex flex-col"
-                    >
-                      {showFallback ? (
-                        <div className="w-full h-36 sm:h-40 px-2 flex flex-col items-center justify-center gap-1.5 bg-surface-container text-center">
-                          <Camera className="w-5 h-5 text-on-surface-variant" aria-hidden="true" />
-                          <span className="font-label text-[11px] font-medium text-on-surface-variant leading-tight">
-                            {isUnresolved ? 'Photo access pending' : 'Photo unavailable'}
-                          </span>
-                        </div>
-                      ) : (
-                        <img
-                          src={imageUrl}
-                          alt={`${client.name} ${photo.label}`}
-                          referrerPolicy="no-referrer"
-                          onError={() =>
-                            setFailedPhotoUrls((prev) => ({ ...prev, [imageUrl]: true }))
-                          }
-                          className="w-full h-36 sm:h-40 object-cover"
-                        />
-                      )}
-                      <div className="px-2.5 py-2 flex items-center justify-between gap-2">
-                        <span className="font-label text-xs font-semibold text-on-surface truncate">
-                          {photo.label}
-                        </span>
-                        <span
-                          className={`font-mono text-xs font-semibold tabular-nums shrink-0 ${
-                            idx === 1 ? 'text-brand-green' : 'text-on-surface-variant'
-                          }`}
-                        >
-                          {photo.weightKg > 0 ? `${photo.weightKg.toFixed(1)} kg` : photo.dateLabel}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="rounded-2xl bg-surface-container-low border border-dashed border-outline-variant p-4 text-center flex flex-col items-center gap-1.5">
-                {!client.sharedProgressPhotos && (
-                  <Lock className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
-                )}
-                <span className="font-title text-sm font-semibold text-on-surface">
-                  {client.sharedProgressPhotos
-                    ? 'No progress photos logged yet'
-                    : client.photoRequested
-                    ? 'Waiting for photo access approval'
-                    : 'Progress photos are private'}
-                </span>
-                <span className="font-body text-xs text-on-surface-variant">
-                  {client.sharedProgressPhotos
-                    ? `${client.name.split(' ')[0]} enabled photo visibility. Photos uploaded with weight check-ins will appear here automatically.`
-                    : client.photoRequested
-                    ? `An access request pop-up was sent to ${client.name.split(' ')[0]}. Photos will appear here once approved in their app or Privacy settings.`
-                    : `Tap Request to send a photo-access pop-up to ${client.name.split(' ')[0]}, or Share stats directly.`}
-                </span>
-              </div>
-            )}
-          </section>
 
           {/* Weekly Tracking Summary Grid */}
           <section

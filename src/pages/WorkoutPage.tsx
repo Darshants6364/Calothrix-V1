@@ -87,6 +87,7 @@ export function WorkoutPage() {
     trackedExercises,
     goals,
     userProfile,
+    openOutdoorGoalsSettings,
     showToast,
   } = useCalothrix();
 
@@ -738,7 +739,7 @@ export function WorkoutPage() {
                 isImperial={isImperial}
                 dailyStepsGoal={dailyStepsGoal}
                 daySteps={selectedDaySteps}
-                onEditGoals={() => navigateTo('profile')}
+                onEditGoals={openOutdoorGoalsSettings}
                 onShare={(session) => setShareOutdoorSession(session)}
                 onViewSummary={(session) => setSelectedOutdoorSession(session)}
                 onTrackMore={(type?: OutdoorActivityType) =>
@@ -753,7 +754,7 @@ export function WorkoutPage() {
                 isImperial={isImperial}
                 dailyStepsGoal={dailyStepsGoal}
                 daySteps={selectedDaySteps}
-                onEditGoals={() => navigateTo('profile')}
+                onEditGoals={openOutdoorGoalsSettings}
                 onStartOutdoor={(type?: OutdoorActivityType) =>
                   navigateTo('outdoor', { returnTo: 'workout', outdoorActivityType: type })
                 }
@@ -931,7 +932,7 @@ export function WorkoutPage() {
                   isImperial={isImperial}
                   dailyStepsGoal={dailyStepsGoal}
                   daySteps={todayOutdoorSteps}
-                  onEditGoals={() => navigateTo('profile')}
+                  onEditGoals={openOutdoorGoalsSettings}
                   onShare={(session) => setShareOutdoorSession(session)}
                   onViewSummary={(session) => setSelectedOutdoorSession(session)}
                   onTrackMore={(type?: OutdoorActivityType) =>
@@ -948,7 +949,7 @@ export function WorkoutPage() {
                 dailyStepsGoal={dailyStepsGoal}
                 daySteps={todayOutdoorSteps}
                 className="lg:col-span-2"
-                onEditGoals={() => navigateTo('profile')}
+                onEditGoals={openOutdoorGoalsSettings}
                 onStartOutdoor={(type?: OutdoorActivityType) =>
                   navigateTo('outdoor', { returnTo: 'workout', outdoorActivityType: type })
                 }

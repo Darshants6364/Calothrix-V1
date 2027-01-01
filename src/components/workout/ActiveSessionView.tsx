@@ -1260,6 +1260,7 @@ export function ActiveSessionView({
                     alt={`${currentGuide.title} starting position`}
                     loading="eager"
                     decoding="async"
+                    referrerPolicy="no-referrer"
                     onError={() =>
                       setFailedDemoUrls((prev) => ({ ...prev, [demoMedia.start]: true }))
                     }
@@ -1272,6 +1273,7 @@ export function ActiveSessionView({
                     alt={`${currentGuide.title} peak movement`}
                     loading="eager"
                     decoding="async"
+                    referrerPolicy="no-referrer"
                     onError={() =>
                       setFailedDemoUrls((prev) => ({ ...prev, [demoMedia.pull]: true }))
                     }
