@@ -166,6 +166,7 @@ export function CoachClientDetailView({
 }: CoachClientDetailViewProps) {
   const { exercises: exerciseCatalog } = useCatalogExercises();
   const [screen, setScreen] = useState<ClientPageScreen>(initialScreen);
+  const [outdoorReturnScreen, setOutdoorReturnScreen] = useState<'overview' | 'progress'>('overview');
   const [editingExId, setEditingExId] = useState<string | null>(null);
 
   useAndroidBackHandler(
@@ -190,6 +191,10 @@ export function CoachClientDetailView({
       }
       if (screen === 'add-exercise') {
         setScreen('workouts');
+        return true;
+      }
+      if (screen === 'edit-outdoor') {
+        setScreen(outdoorReturnScreen);
         return true;
       }
       setScreen('overview');
@@ -600,6 +605,10 @@ export function CoachClientDetailView({
         coachAvatarUrl={coachAvatarUrl}
         onBack={() => setScreen('overview')}
         onOpenWorkoutLog={() => setScreen('workouts')}
+        onEditOutdoorGoals={() => {
+          setOutdoorReturnScreen('progress');
+          setScreen('edit-outdoor');
+        }}
         onMarkReviewed={onMarkReviewed}
         onRequestPhoto={onRequestPhoto}
         onShowToast={onShowToast}
@@ -632,10 +641,10 @@ export function CoachClientDetailView({
     return (
       <CoachEditOutdoorGoalsView
         client={client}
-        onBack={() => setScreen('overview')}
+        onBack={() => setScreen(outdoorReturnScreen)}
         onSave={(updates) => {
           onSaveOutdoorGoals(client.id, updates);
-          setScreen('overview');
+          setScreen(outdoorReturnScreen);
         }}
       />
     );
@@ -1087,7 +1096,10 @@ export function CoachClientDetailView({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setScreen('edit-outdoor')}
+                  onClick={() => {
+                    setOutdoorReturnScreen('overview');
+                    setScreen('edit-outdoor');
+                  }}
                   className="inline-flex items-center gap-1 min-h-11 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
                 >
                   <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1131,6 +1143,34 @@ export function CoachClientDetailView({
                   </div>
                 </div>
               </div>
+
+              {client.sharedWorkouts && (() => {
+                const weekDates = new Set(client.days7.map((d) => d.dateISO));
+                const todayISO = client.days7[client.days7.length - 1]?.dateISO ?? '';
+                const weekOutdoor = (client.outdoorSessions ?? []).filter((s) => weekDates.has(s.dateISO));
+                const todayDist = weekOutdoor
+                  .filter((s) => s.dateISO === todayISO)
+                  .reduce((sum, s) => sum + s.distanceKm, 0);
+                const activeDays = new Set(weekOutdoor.map((s) => s.dateISO)).size;
+                const weeklyTarget =
+                  client.weeklyOutdoorDays && client.weeklyOutdoorDays >= 1
+                    ? Math.min(7, client.weeklyOutdoorDays)
+                    : 4;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => setScreen('progress')}
+                    className="pt-2 border-t border-outline-variant/60 flex items-center justify-between gap-2 text-left hover:opacity-80 transition-opacity"
+                  >
+                    <span className="font-label text-xs text-on-surface-variant tabular-nums truncate">
+                      {weekOutdoor.length > 0
+                        ? `Today ${todayDist.toFixed(1)} km · ${activeDays}/${weeklyTarget} active days this week`
+                        : 'No outdoor sessions logged this week yet'}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" aria-hidden="true" />
+                  </button>
+                );
+              })()}
             </section>
 
             {/* AI Summary Card */}
@@ -1622,7 +1662,7 @@ export function CoachClientDetailView({
                         {dayObj?.dayShort ?? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dayIdx]}
                       </span>
                       <span
-                        className={`text-[9px] leading-tight font-medium whitespace-nowrap ${
+                        className={`text-[10px] leading-tight font-medium whitespace-nowrap ${
                           active
                             ? 'text-on-primary/80'
                             : dayObj?.isRest

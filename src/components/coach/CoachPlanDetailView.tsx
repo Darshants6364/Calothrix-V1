@@ -1851,7 +1851,7 @@ export function CoachPlanDetailView({
                     {dayObj?.dayShort ?? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dayIdx]}
                   </span>
                   <span
-                    className={`text-[9px] leading-tight font-medium whitespace-nowrap ${
+                    className={`text-[10px] leading-tight font-medium whitespace-nowrap ${
                       active
                         ? 'text-on-primary/80'
                         : dayObj?.isRest
@@ -2492,7 +2492,7 @@ export function CoachPlanDetailView({
               <div className="font-label text-[10px] leading-tight font-semibold whitespace-nowrap">
                 {dayObj?.dayShort ?? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dayIdx]}
               </div>
-              <div className="text-[9px] leading-tight font-medium whitespace-nowrap">
+              <div className="text-[10px] leading-tight font-medium whitespace-nowrap">
                 {dayObj?.isRest ? 'Rest' : `${dayObj?.exercises.length ?? 0} ex`}
               </div>
             </div>

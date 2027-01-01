@@ -445,6 +445,8 @@ export function CoachPersonalDetailsView({
               <input
                 id="coach-phone"
                 type="tel"
+                inputMode="tel"
+                autoComplete="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Phone number"

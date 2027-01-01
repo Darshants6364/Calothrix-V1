@@ -58,7 +58,7 @@ export function TrackerHeader({
 
   useEffect(() => {
     if (!menuOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (e: PointerEvent) => {
       if (
         menuContainerRef.current &&
         !menuContainerRef.current.contains(e.target as Node)
@@ -69,17 +69,17 @@ export function TrackerHeader({
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMenuOpen(false);
     };
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handleClickOutside);
     document.addEventListener('keydown', handleEsc);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', handleClickOutside);
       document.removeEventListener('keydown', handleEsc);
     };
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-outline-variant/60 lg:border-b-0">
-      <div className="flex items-center gap-2 min-w-0 justify-self-start">
+    <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-md px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2.5 grid grid-cols-[minmax(44px,1fr)_auto_minmax(44px,1fr)] items-center gap-1.5 sm:gap-2 border-b border-outline-variant/60 lg:border-b-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 justify-self-start">
         <button
           type="button"
           onClick={onBack ?? (() => navigateTo('today'))}
@@ -97,9 +97,9 @@ export function TrackerHeader({
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
-          className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] rounded-full hover:bg-surface-container-low active:scale-95 transition-all duration-100"
+          className="inline-flex items-center gap-0.5 sm:gap-1 px-2 sm:px-3 py-1.5 min-h-[44px] rounded-full hover:bg-surface-container-low active:scale-95 transition-all duration-100"
         >
-          <span className="font-headline text-[22px] leading-tight font-bold text-on-surface tracking-tight whitespace-nowrap">
+          <span className="font-headline text-[19px] sm:text-[22px] leading-tight font-bold text-on-surface tracking-tight whitespace-nowrap">
             {title}
           </span>
           <ChevronDown

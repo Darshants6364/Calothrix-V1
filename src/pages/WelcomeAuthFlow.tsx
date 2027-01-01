@@ -274,16 +274,15 @@ export function WelcomeAuthFlow() {
           {/* Bottom Legal Notice */}
           <footer className="pb-3 px-3 flex flex-col items-center">
             <p className="font-body text-[11px] leading-[16px] text-on-surface-variant text-center text-pretty">
-              We will collect personal information from and about you and use it for various purposes, including to customise your Calothrix experience. Read more about the purposes, our practices, your choices, and your rights in our{' '}
-              <button
-                type="button"
-                onClick={() => setPrivacyOpen(true)}
-                className="inline-flex items-center min-h-[44px] px-1 text-brand-green font-semibold hover:underline"
-              >
-                Privacy Policy
-              </button>
-              .
+              We will collect personal information from and about you and use it for various purposes, including to customise your Calothrix experience. Read more about the purposes, our practices, your choices, and your rights in our Privacy Policy.
             </p>
+            <button
+              type="button"
+              onClick={() => setPrivacyOpen(true)}
+              className="mt-0.5 inline-flex items-center justify-center min-h-[44px] px-4 rounded-full font-label text-xs text-brand-green font-semibold hover:underline"
+            >
+              Read Privacy Policy
+            </button>
           </footer>
         </div>
       </div>
@@ -322,6 +321,10 @@ export function WelcomeAuthFlow() {
                 <input
                   type="email"
                   autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="next"
                   value={loginEmail}
                   onChange={(e) => {
                     setLoginEmail(e.target.value);
@@ -338,6 +341,7 @@ export function WelcomeAuthFlow() {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
+                  enterKeyHint="go"
                   value={loginPassword}
                   onChange={(e) => {
                     setLoginPassword(e.target.value);
@@ -506,7 +510,7 @@ export function WelcomeAuthFlow() {
                   <span className="font-title text-[12px] font-semibold text-on-primary leading-tight">
                     Protein
                   </span>
-                  <span className="font-label text-[9px] font-medium text-on-primary/80 leading-tight">
+                  <span className="font-label text-[10px] font-medium text-on-primary/80 leading-tight">
                     Last 7 days
                   </span>
                 </div>
@@ -527,7 +531,7 @@ export function WelcomeAuthFlow() {
                             style={{ height: bar.height }}
                           />
                         </div>
-                        <span className="font-label text-[9px] font-medium leading-none text-on-primary/85 shrink-0">
+                        <span className="font-label text-[10px] font-medium leading-none text-on-primary/85 shrink-0">
                           {bar.day}
                         </span>
                       </div>

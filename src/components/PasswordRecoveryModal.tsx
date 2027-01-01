@@ -91,6 +91,7 @@ export function PasswordRecoveryModal() {
             <input
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
+              enterKeyHint="next"
               value={newPassword}
               onChange={(e) => {
                 setNewPassword(e.target.value);
@@ -119,6 +120,7 @@ export function PasswordRecoveryModal() {
             <input
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
+              enterKeyHint="done"
               value={confirmPassword}
               onChange={(e) => {
                 setConfirmPassword(e.target.value);

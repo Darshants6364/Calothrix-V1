@@ -3,12 +3,15 @@ import {
   ArrowLeft,
   Camera,
   Check,
+  Edit3,
+  Footprints,
   Lock,
   Share2,
   ShieldCheck,
   Trophy,
 } from 'lucide-react';
 import type { CoachClient } from '../../types/coach';
+import { estimateStepsForSession } from '../../utils/outdoorMetrics';
 import { CoachShareProgressModal } from './CoachShareProgressModal';
 
 type WeightRangeKey = '7d' | '30d' | '90d';
@@ -19,6 +22,7 @@ interface CoachClientProgressViewProps {
   coachAvatarUrl?: string;
   onBack: () => void;
   onOpenWorkoutLog: () => void;
+  onEditOutdoorGoals?: () => void;
   onMarkReviewed: (clientId: string) => void;
   onRequestPhoto: (clientId: string) => void;
   onShowToast: (msg: string) => void;
@@ -30,13 +34,14 @@ export function CoachClientProgressView({
   coachAvatarUrl,
   onBack,
   onOpenWorkoutLog,
+  onEditOutdoorGoals,
   onMarkReviewed,
   onRequestPhoto,
   onShowToast,
 }: CoachClientProgressViewProps) {
   const [range, setRange] = useState<WeightRangeKey>('7d');
   const [shareOpen, setShareOpen] = useState(false);
-  const [failedPhotoIds, setFailedPhotoIds] = useState<Record<string, boolean>>({});
+  const [failedPhotoUrls, setFailedPhotoUrls] = useState<Record<string, boolean>>({});
 
   const stats = useMemo(() => {
     const startKg =
@@ -74,17 +79,15 @@ export function CoachClientProgressView({
     const avgFat = Math.round(
       loggedDays.reduce((s, d) => s + d.meals.reduce((ms, m) => ms + m.fat, 0), 0) / denom
     );
+    const waterLoggedDays = client.days7.filter((d) => d.waterMl > 0);
     const avgWaterL = (
-      client.days7.reduce((s, d) => s + d.waterMl, 0) /
-      Math.max(1, client.days7.length) /
+      waterLoggedDays.reduce((s, d) => s + d.waterMl, 0) /
+      Math.max(1, waterLoggedDays.length) /
       1000
     ).toFixed(1);
 
     const workoutsDone = client.days7.filter((d) => Boolean(d.workout)).length;
-    const plannedWorkouts = Math.max(
-      1,
-      client.weeklySchedule.filter((s) => !s.isRest).length
-    );
+    const plannedWorkouts = client.weeklySchedule.filter((s) => !s.isRest).length;
     const weeklyVolKg = client.days7.reduce(
       (s, d) => s + (d.workout?.totalVolumeKg ?? 0),
       0
@@ -92,6 +95,60 @@ export function CoachClientProgressView({
 
     const topPr =
       client.trackedPrs.find((p) => p.isTopPr) ?? client.trackedPrs[0] ?? null;
+
+    const stepsGoal =
+      typeof client.dailyStepsGoal === 'number' && client.dailyStepsGoal >= 1000
+        ? client.dailyStepsGoal
+        : 8000;
+    const distanceGoalKm =
+      typeof client.dailyDistanceGoalKm === 'number' && client.dailyDistanceGoalKm >= 0.5
+        ? client.dailyDistanceGoalKm
+        : 5;
+    const weeklyOutdoorGoal =
+      typeof client.weeklyOutdoorDays === 'number' && client.weeklyOutdoorDays >= 1
+        ? Math.min(7, client.weeklyOutdoorDays)
+        : 4;
+
+    const todayISO = client.days7[client.days7.length - 1]?.dateISO ?? '';
+    const weekDates = new Set(client.days7.map((d) => d.dateISO));
+    const outdoorList = client.outdoorSessions ?? [];
+    const weekOutdoorSessions = outdoorList.filter((s) => weekDates.has(s.dateISO));
+    const todayOutdoorSessions = weekOutdoorSessions.filter((s) => s.dateISO === todayISO);
+
+    const todaySteps = todayOutdoorSessions.reduce(
+      (sum, s) => sum + estimateStepsForSession(s, null),
+      0
+    );
+    const todayDistanceKm = todayOutdoorSessions.reduce((sum, s) => sum + s.distanceKm, 0);
+    const weekSteps = weekOutdoorSessions.reduce(
+      (sum, s) => sum + estimateStepsForSession(s, null),
+      0
+    );
+    const weekDistanceKm = weekOutdoorSessions.reduce((sum, s) => sum + s.distanceKm, 0);
+    const weekOutdoorCalories = weekOutdoorSessions.reduce(
+      (sum, s) => sum + s.caloriesBurned,
+      0
+    );
+    const activeOutdoorDateSet = new Set(weekOutdoorSessions.map((s) => s.dateISO));
+    const activeOutdoorDays = activeOutdoorDateSet.size;
+    const avgDailySteps7d = Math.round(weekSteps / Math.max(1, client.days7.length));
+    const avgDailyDist7d = weekDistanceKm / Math.max(1, client.days7.length);
+    const outdoorByDay = client.days7.map((d) => {
+      const daySessions = weekOutdoorSessions.filter((s) => s.dateISO === d.dateISO);
+      const daySteps = daySessions.reduce(
+        (sum, s) => sum + estimateStepsForSession(s, null),
+        0
+      );
+      const dayDistKm = daySessions.reduce((sum, s) => sum + s.distanceKm, 0);
+      return {
+        dateISO: d.dateISO,
+        weekdayInitial: d.weekdayShort[0],
+        active: daySessions.length > 0,
+        hitGoal: daySteps >= stepsGoal || dayDistKm >= distanceGoalKm,
+        steps: daySteps,
+        distanceKm: dayDistKm,
+      };
+    });
 
     return {
       hasWeight,
@@ -110,6 +167,20 @@ export function CoachClientProgressView({
       plannedWorkouts,
       weeklyVolKg,
       topPr,
+      outdoor: {
+        stepsGoal,
+        distanceGoalKm,
+        weeklyOutdoorGoal,
+        todaySteps,
+        todayDistanceKm,
+        weekDistanceKm,
+        weekOutdoorCalories,
+        activeOutdoorDays,
+        avgDailySteps7d,
+        avgDailyDist7d,
+        sessionsCount: weekOutdoorSessions.length,
+        outdoorByDay,
+      },
     };
   }, [client]);
 
@@ -445,29 +516,29 @@ export function CoachClientProgressView({
               aria-label="Progress photos"
               className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
             >
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex flex-col min-w-0">
-                  <h2 className="font-title text-[16px] font-semibold text-on-surface">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col min-w-0 flex-1">
+                  <h2 className="font-title text-[15px] sm:text-[16px] font-semibold text-on-surface leading-tight truncate">
                     Progress Photos
                   </h2>
-                  <span className="font-label text-[11px] text-on-surface-variant">
+                  <span className="font-label text-[11px] text-on-surface-variant truncate">
                     {client.sharedProgressPhotos
-                      ? 'Visible · Shared by client'
-                      : 'Private · Client opt-in required'}
+                      ? 'Shared by client'
+                      : 'Opt-in required'}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
                   {client.sharedProgressPhotos ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-brand-lime/25 text-primary font-label text-xs font-semibold">
-                      <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Access enabled</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md bg-brand-lime/25 text-primary font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap">
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Enabled</span>
                     </span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => onRequestPhoto(client.id)}
-                      className={`inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full border font-label text-xs font-semibold transition-colors ${
+                      className={`inline-flex items-center gap-1 min-h-[44px] px-2.5 sm:px-3 rounded-full border font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
                         client.photoRequested
                           ? 'bg-primary border-primary text-on-primary'
                           : 'bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container'
@@ -475,12 +546,12 @@ export function CoachClientProgressView({
                     >
                       {client.photoRequested ? (
                         <>
-                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>Requested</span>
                         </>
                       ) : (
                         <>
-                          <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                          <Camera className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>Request</span>
                         </>
                       )}
@@ -490,9 +561,9 @@ export function CoachClientProgressView({
                   <button
                     type="button"
                     onClick={() => setShareOpen(true)}
-                    className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary active:scale-95 transition-all"
+                    className="inline-flex items-center gap-1 min-h-[44px] px-2.5 sm:px-3 rounded-full bg-primary text-on-primary font-label text-[11px] sm:text-xs font-semibold whitespace-nowrap hover:bg-secondary active:scale-95 transition-all"
                   >
-                    <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>Share</span>
                   </button>
                 </div>
@@ -500,22 +571,29 @@ export function CoachClientProgressView({
 
               {photos.length > 0 ? (
                 <div className="grid grid-cols-2 gap-2.5">
-                  {photos.slice(0, 2).map((photo, idx) => (
+                  {photos.slice(0, 2).map((photo, idx) => {
+                    const imageUrl = photo.imageUrl?.trim() ?? '';
+                    const isUnresolved = !imageUrl || imageUrl.startsWith('calothrix-media:');
+                    const showFallback = isUnresolved || Boolean(failedPhotoUrls[imageUrl]);
+                    return (
                     <div
                       key={photo.id}
                       className="rounded-2xl bg-surface-container-low border border-outline-variant/80 overflow-hidden flex flex-col"
                     >
-                      {failedPhotoIds[photo.id] ? (
-                        <div className="w-full h-36 flex items-center justify-center bg-surface-container font-headline text-2xl font-bold text-on-surface-variant">
-                          {client.initials}
+                      {showFallback ? (
+                        <div className="w-full h-36 px-2 flex flex-col items-center justify-center gap-1.5 bg-surface-container text-center">
+                          <Camera className="w-5 h-5 text-on-surface-variant" aria-hidden="true" />
+                          <span className="font-label text-[11px] font-medium text-on-surface-variant leading-tight">
+                            {isUnresolved ? 'Photo access pending' : 'Photo unavailable'}
+                          </span>
                         </div>
                       ) : (
                         <img
-                          src={photo.imageUrl}
+                          src={imageUrl}
                           alt={`${client.name} ${photo.label}`}
                           referrerPolicy="no-referrer"
                           onError={() =>
-                            setFailedPhotoIds((prev) => ({ ...prev, [photo.id]: true }))
+                            setFailedPhotoUrls((prev) => ({ ...prev, [imageUrl]: true }))
                           }
                           className="w-full h-36 object-cover"
                         />
@@ -533,7 +611,8 @@ export function CoachClientProgressView({
                         </span>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="rounded-2xl bg-surface-container-low border border-dashed border-outline-variant p-4 text-center flex flex-col items-center gap-1.5">
@@ -555,6 +634,235 @@ export function CoachClientProgressView({
                       : `Tap Request to send a photo-access pop-up to ${client.name.split(' ')[0]}, or Share stats directly.`}
                   </span>
                 </div>
+              )}
+            </section>
+          </div>
+
+          {/* Daily Average Intake & Outdoor Goals Progress (Prioritized right below Photos) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
+            {/* Daily Average Intake */}
+            <section
+              aria-label="Weekly macro averages"
+              className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-title text-[16px] font-semibold text-on-surface">
+                  Daily Average Intake
+                </h2>
+                <span className="font-mono text-xs font-semibold text-on-surface-variant tabular-nums shrink-0">
+                  {client.kcalTarget > 0
+                    ? `${stats.avgKcal.toLocaleString()} / ${client.kcalTarget.toLocaleString()} kcal`
+                    : `${stats.avgKcal.toLocaleString()} kcal`}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                {[
+                  {
+                    label: 'Protein',
+                    val: stats.avgProtein,
+                    target: client.proteinTarget,
+                    barClass: 'bg-macro-protein',
+                  },
+                  {
+                    label: 'Carbs',
+                    val: stats.avgCarbs,
+                    target: client.carbsTarget,
+                    barClass: 'bg-macro-carbs',
+                  },
+                  {
+                    label: 'Fat',
+                    val: stats.avgFat,
+                    target: client.fatTarget,
+                    barClass: 'bg-macro-fat',
+                  },
+                ].map((macro) => {
+                  const pct =
+                    macro.target > 0
+                      ? Math.min(100, Math.round((macro.val / macro.target) * 100))
+                      : 0;
+                  return (
+                    <div key={macro.label} className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className={`w-2.5 h-2.5 rounded-full ${macro.barClass} shrink-0`} />
+                          <span className="font-label text-xs font-semibold text-on-surface">
+                            {macro.label}
+                          </span>
+                        </div>
+                        <span className="font-mono text-xs text-on-surface-variant tabular-nums">
+                          {macro.target > 0 ? `${macro.val}g / ${macro.target}g` : `${macro.val}g`}
+                        </span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${macro.barClass} transition-all duration-300`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Outdoor Goals & Activity Progress */}
+            <section
+              aria-label="Outdoor activity progress"
+              className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <span className="w-8 h-8 rounded-full bg-brand-green/15 text-brand-green flex items-center justify-center shrink-0">
+                    <Footprints className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div className="flex flex-col min-w-0">
+                    <h2 className="font-title text-[15px] sm:text-[16px] font-semibold text-on-surface leading-tight truncate">
+                      Outdoor Goals
+                    </h2>
+                    <span className="font-label text-[11px] text-on-surface-variant truncate tabular-nums">
+                      {stats.outdoor.stepsGoal.toLocaleString()} steps ·{' '}
+                      {stats.outdoor.distanceGoalKm.toFixed(1)} km ·{' '}
+                      {stats.outdoor.weeklyOutdoorGoal} d/wk
+                    </span>
+                  </div>
+                </div>
+                {onEditOutdoorGoals && (
+                  <button
+                    type="button"
+                    onClick={onEditOutdoorGoals}
+                    className="inline-flex items-center gap-1 min-h-[44px] px-2.5 sm:px-3 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0 whitespace-nowrap"
+                  >
+                    <Edit3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                )}
+              </div>
+
+              {!client.sharedWorkouts ? (
+                <div className="rounded-2xl bg-surface-container-low border border-dashed border-outline-variant p-3.5 text-center flex flex-col items-center gap-1">
+                  <Lock className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
+                  <span className="font-title text-xs font-semibold text-on-surface">
+                    Outdoor activity is private
+                  </span>
+                  <span className="font-body text-[11px] text-on-surface-variant">
+                    {client.name.split(' ')[0]} hasn&apos;t enabled workout &amp; outdoor sharing yet.
+                  </span>
+                </div>
+              ) : (
+                <>
+                  {/* Steps Progress Bar */}
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-label text-xs font-semibold text-on-surface">
+                        Daily steps (today)
+                      </span>
+                      <span className="font-mono text-xs text-on-surface-variant tabular-nums">
+                        {stats.outdoor.todaySteps.toLocaleString()} /{' '}
+                        {stats.outdoor.stepsGoal.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-brand-green transition-all duration-300"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round(
+                              (stats.outdoor.todaySteps /
+                                Math.max(1, stats.outdoor.stepsGoal)) *
+                                100
+                            )
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Distance Progress Bar */}
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-label text-xs font-semibold text-on-surface">
+                        Daily distance (today)
+                      </span>
+                      <span className="font-mono text-xs text-on-surface-variant tabular-nums">
+                        {stats.outdoor.todayDistanceKm.toFixed(1)} /{' '}
+                        {stats.outdoor.distanceGoalKm.toFixed(1)} km
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-brand-blue transition-all duration-300"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round(
+                              (stats.outdoor.todayDistanceKm /
+                                Math.max(0.1, stats.outdoor.distanceGoalKm)) *
+                                100
+                            )
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Weekly Outdoor Days + 7-day strip */}
+                  <div className="pt-2.5 border-t border-outline-variant/60 flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2 font-label text-[11px] text-on-surface-variant tabular-nums">
+                      <span>
+                        <strong className="text-on-surface font-semibold">
+                          {stats.outdoor.activeOutdoorDays}/{stats.outdoor.weeklyOutdoorGoal}
+                        </strong>{' '}
+                        active days this week
+                      </span>
+                      <span>
+                        {stats.outdoor.weekDistanceKm.toFixed(1)} km ·{' '}
+                        {stats.outdoor.avgDailySteps7d.toLocaleString()} avg/d
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1 sm:gap-1.5 min-w-0">
+                      {stats.outdoor.outdoorByDay.map((d, idx) => {
+                        const isToday = idx === stats.outdoor.outdoorByDay.length - 1;
+                        return (
+                          <div key={d.dateISO} className="min-w-0 flex flex-col items-center gap-1">
+                            <span
+                              className={`font-label text-[11px] ${
+                                isToday
+                                  ? 'font-bold text-on-surface'
+                                  : 'font-medium text-on-surface-variant'
+                              }`}
+                            >
+                              {d.weekdayInitial}
+                            </span>
+                            {d.hitGoal ? (
+                              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-brand-green text-white flex items-center justify-center">
+                                <Check className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
+                              </span>
+                            ) : d.active ? (
+                              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-brand-green/20 border border-brand-green/50 text-brand-green font-mono text-[10px] font-bold flex items-center justify-center">
+                                {d.distanceKm >= 10
+                                  ? `${Math.round(d.distanceKm)}`
+                                  : d.distanceKm.toFixed(1)}
+                              </span>
+                            ) : (
+                              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-surface-container-low border border-dashed border-outline-variant font-label text-[11px] text-on-surface-variant flex items-center justify-center">
+                                –
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {stats.outdoor.sessionsCount === 0 && (
+                      <p className="font-body text-[11px] text-on-surface-variant text-center pt-0.5">
+                        No outdoor walks, runs, or rides logged in the last 7 days yet.
+                      </p>
+                    )}
+                  </div>
+                </>
               )}
             </section>
           </div>
@@ -593,147 +901,85 @@ export function CoachClientProgressView({
                 Workouts
               </span>
               <span className="font-headline text-lg sm:text-xl font-bold text-on-surface tabular-nums">
-                {stats.workoutsDone}/{stats.plannedWorkouts}
+                {stats.plannedWorkouts > 0
+                  ? `${stats.workoutsDone}/${stats.plannedWorkouts}`
+                  : `${stats.workoutsDone}`}
               </span>
               <span className="font-label text-[11px] text-on-surface-variant truncate">
-                Completed
+                {stats.plannedWorkouts > 0 ? 'Completed' : 'Logged'}
               </span>
             </div>
           </section>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
-            {/* Daily Average Intake */}
-            <section
-              aria-label="Weekly macro averages"
-              className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
-            >
-              <div className="flex items-center justify-between gap-2">
+          {/* Workout Adherence Summary */}
+          <section
+            aria-label="Workout adherence summary"
+            className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col min-w-0">
                 <h2 className="font-title text-[16px] font-semibold text-on-surface">
-                  Daily Average Intake
+                  Workout Adherence
                 </h2>
-                <span className="font-mono text-xs font-semibold text-on-surface-variant tabular-nums">
-                  {stats.avgKcal.toLocaleString()} / {client.kcalTarget.toLocaleString()} kcal
+                <span className="font-label text-xs text-on-surface-variant tabular-nums">
+                  {stats.plannedWorkouts > 0
+                    ? `${stats.workoutsDone} / ${stats.plannedWorkouts} sessions`
+                    : `${stats.workoutsDone} sessions`}{' '}
+                  · {stats.weeklyVolKg.toLocaleString()} kg weekly vol
                 </span>
               </div>
+              <button
+                type="button"
+                onClick={onOpenWorkoutLog}
+                className="min-h-[44px] px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
+              >
+                View Log
+              </button>
+            </div>
 
-              <div className="flex flex-col gap-2.5">
-                {[
-                  {
-                    label: 'Protein',
-                    val: stats.avgProtein,
-                    target: client.proteinTarget,
-                    barClass: 'bg-macro-protein',
-                  },
-                  {
-                    label: 'Carbs',
-                    val: stats.avgCarbs,
-                    target: client.carbsTarget,
-                    barClass: 'bg-macro-carbs',
-                  },
-                  {
-                    label: 'Fat',
-                    val: stats.avgFat,
-                    target: client.fatTarget,
-                    barClass: 'bg-macro-fat',
-                  },
-                ].map((macro) => {
-                  const pct = Math.min(
-                    100,
-                    Math.round((macro.val / Math.max(1, macro.target)) * 100)
-                  );
-                  return (
-                    <div key={macro.label} className="flex flex-col gap-1">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className={`w-2.5 h-2.5 rounded-full ${macro.barClass} shrink-0`} />
-                          <span className="font-label text-xs font-semibold text-on-surface">
-                            {macro.label}
-                          </span>
-                        </div>
-                        <span className="font-mono text-xs text-on-surface-variant tabular-nums">
-                          {macro.val}g / {macro.target}g
-                        </span>
-                      </div>
-                      <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${macro.barClass} transition-all duration-300`}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Workout Adherence Summary */}
-            <section
-              aria-label="Workout adherence summary"
-              className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex flex-col min-w-0">
-                  <h2 className="font-title text-[16px] font-semibold text-on-surface">
-                    Workout Adherence
-                  </h2>
-                  <span className="font-label text-xs text-on-surface-variant tabular-nums">
-                    {stats.workoutsDone} / {stats.plannedWorkouts} sessions ·{' '}
-                    {stats.weeklyVolKg.toLocaleString()} kg weekly vol
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={onOpenWorkoutLog}
-                  className="min-h-[44px] px-3.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
-                >
-                  View Log
-                </button>
-              </div>
-
-              <div className="grid grid-cols-7 gap-1 sm:gap-1.5 min-w-0">
-                {client.days7.map((d, idx) => {
-                  const hasWorkout = Boolean(d.workout);
-                  const isToday = idx === client.days7.length - 1;
-                  return (
-                    <div key={d.dateISO} className="min-w-0 flex flex-col items-center gap-1">
-                      <span
-                        className={`font-label text-[11px] ${
-                          isToday
-                            ? 'font-bold text-on-surface'
-                            : 'font-medium text-on-surface-variant'
-                        }`}
-                      >
-                        {d.weekdayShort[0]}
-                      </span>
-                      {hasWorkout ? (
-                        <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary text-on-primary flex items-center justify-center">
-                          <Check className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
-                        </span>
-                      ) : (
-                        <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-surface-container-low border border-dashed border-outline-variant font-label text-[11px] font-semibold text-on-surface-variant flex items-center justify-center">
-                          R
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {stats.topPr && (
-                <div className="rounded-2xl bg-surface-container-low border border-outline-variant/80 px-3 py-2.5 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Trophy className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                    <span className="font-body text-xs font-medium text-on-surface truncate">
-                      {stats.topPr.name} · {stats.topPr.bestText}
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5 min-w-0">
+              {client.days7.map((d, idx) => {
+                const hasWorkout = Boolean(d.workout);
+                const isToday = idx === client.days7.length - 1;
+                return (
+                  <div key={d.dateISO} className="min-w-0 flex flex-col items-center gap-1">
+                    <span
+                      className={`font-label text-[11px] ${
+                        isToday
+                          ? 'font-bold text-on-surface'
+                          : 'font-medium text-on-surface-variant'
+                      }`}
+                    >
+                      {d.weekdayShort[0]}
                     </span>
+                    {hasWorkout ? (
+                      <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary text-on-primary flex items-center justify-center">
+                        <Check className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
+                      </span>
+                    ) : (
+                      <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-surface-container-low border border-dashed border-outline-variant font-label text-[11px] font-semibold text-on-surface-variant flex items-center justify-center">
+                        R
+                      </span>
+                    )}
                   </div>
-                  <span className="font-label text-xs font-bold text-primary shrink-0">
-                    PR
+                );
+              })}
+            </div>
+
+            {stats.topPr && (
+              <div className="rounded-2xl bg-surface-container-low border border-outline-variant/80 px-3 py-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Trophy className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <span className="font-body text-xs font-medium text-on-surface truncate">
+                    {stats.topPr.name} · {stats.topPr.bestText}
                   </span>
                 </div>
-              )}
-            </section>
-          </div>
+                <span className="font-label text-xs font-bold text-primary shrink-0">
+                  PR
+                </span>
+              </div>
+            )}
+          </section>
 
           {/* Recent Check-ins */}
           <section aria-label="Check-in history" className="flex flex-col gap-2.5">

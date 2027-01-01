@@ -80,7 +80,7 @@ function MealSlotCard({
 
   useEffect(() => {
     if (!menuOpen) return;
-    const handleOutside = (e: MouseEvent) => {
+    const handleOutside = (e: PointerEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         onCloseMenu();
       }
@@ -88,10 +88,10 @@ function MealSlotCard({
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCloseMenu();
     };
-    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('pointerdown', handleOutside);
     document.addEventListener('keydown', handleEsc);
     return () => {
-      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('pointerdown', handleOutside);
       document.removeEventListener('keydown', handleEsc);
     };
   }, [menuOpen, onCloseMenu]);

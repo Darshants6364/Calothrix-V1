@@ -512,12 +512,36 @@ export function CoachDashboardPage() {
     );
     const sharedWorkouts = Boolean(
       hasTrackingObject &&
-      ('completedWorkoutsByDate' in tracking || 'workoutPlan' in tracking || 'trackedExercises' in tracking)
+      ('completedWorkoutsByDate' in tracking || 'workoutPlan' in tracking || 'trackedExercises' in tracking || 'outdoorSessions' in tracking)
     );
     const sharedProgressPhotos = Boolean(
       hasTrackingObject && tracking.shareProgressPhotosWithTrainer === true
     );
     const hasSharedData = sharedNutrition || sharedWorkouts || sharedProgressPhotos;
+    const syncedOutdoorSessions =
+      sharedWorkouts && Array.isArray(tracking?.outdoorSessions)
+        ? (tracking.outdoorSessions as Array<Record<string, unknown>>)
+            .filter(
+              (item) =>
+                item &&
+                typeof item.id === 'string' &&
+                typeof item.dateISO === 'string' &&
+                (item.type === 'walking' ||
+                  item.type === 'jogging' ||
+                  item.type === 'running' ||
+                  item.type === 'cycling')
+            )
+            .map((item) => ({
+              id: String(item.id),
+              dateISO: String(item.dateISO),
+              type: item.type as 'walking' | 'jogging' | 'running' | 'cycling',
+              distanceKm: Math.max(0, Number(item.distanceKm ?? 0) || 0),
+              durationSeconds: Math.max(0, Number(item.durationSeconds ?? 0) || 0),
+              avgSpeedKmh: Math.max(0, Number(item.avgSpeedKmh ?? 0) || 0),
+              caloriesBurned: Math.max(0, Number(item.caloriesBurned ?? 0) || 0),
+              completedAt: String(item.completedAt ?? ''),
+            }))
+        : [];
     const rawSharedPhotos =
       sharedProgressPhotos && Array.isArray(tracking?.progressPhotos)
         ? (tracking.progressPhotos as Array<{
@@ -701,6 +725,7 @@ export function CoachDashboardPage() {
       startWeightKg: hasWeightLogs ? client.startWeightKg : undefined,
       targetWeightKg: sharedNutrition ? client.targetWeightKg : 0,
       trackedPrs: client.trackedPrs,
+      outdoorSessions: syncedOutdoorSessions,
       progressPhotos: syncedProgressPhotos,
       messages,
     };
@@ -721,7 +746,7 @@ export function CoachDashboardPage() {
   const withClientOverlay = (workspace: StoredCoachWorkspace, clientId: string): CoachClient[] => {
     if (workspace.rosterClients.some((client) => client.id === clientId)) return workspace.rosterClients;
     const client = allClients.find((entry) => entry.id === clientId);
-    return client ? [...workspace.rosterClients, { ...client, days7: [], weightHistory7d: [], trackedPrs: [], messages: [], progressPhotos: [], currentWeightKg: 0, startWeightKg: undefined }] : workspace.rosterClients;
+    return client ? [...workspace.rosterClients, { ...client, days7: [], weightHistory7d: [], trackedPrs: [], outdoorSessions: [], messages: [], progressPhotos: [], currentWeightKg: 0, startWeightKg: undefined }] : workspace.rosterClients;
   };
   const saveAssignmentSection = async (clientId: string, kind: 'nutrition' | 'workout' | 'recipes', payload: object) => {
     if (!userId || !isUuid(clientId)) return;
@@ -1283,6 +1308,7 @@ export function CoachDashboardPage() {
   ) => {
     setSelectedClientInitialScreen(screen);
     setSelectedClientId(clientId);
+    setRemoteVersion((v) => v + 1);
   };
 
   const handleCopyCode = async () => {

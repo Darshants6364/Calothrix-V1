@@ -840,7 +840,7 @@ export function CoachEditWorkoutPlanView({
                       {dayObj.dayShort}
                     </span>
                     <span
-                      className={`text-[9px] leading-tight font-medium whitespace-nowrap ${
+                      className={`text-[10px] leading-tight font-medium whitespace-nowrap ${
                         active
                           ? 'text-on-primary/80'
                           : isRest
@@ -1312,7 +1312,7 @@ export function CoachEditWorkoutPlanView({
                     {dayObj.dayShort}
                   </span>
                   <span
-                    className={`text-[9px] leading-tight font-medium whitespace-nowrap ${
+                    className={`text-[10px] leading-tight font-medium whitespace-nowrap ${
                       active
                         ? 'text-on-primary/80'
                         : isRest

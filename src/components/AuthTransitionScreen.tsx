@@ -42,7 +42,7 @@ export function AuthTransitionScreen({
         role="status"
         aria-live="polite"
         aria-label={label}
-        className="fixed inset-0 z-50 bg-surface/85 backdrop-blur-[2px] text-on-surface flex flex-col items-center justify-center px-6 select-none"
+        className="fixed inset-0 z-50 bg-surface/85 backdrop-blur-[2px] text-on-surface flex flex-col items-center justify-center px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] select-none"
       >
         <div className="w-full max-w-xs flex flex-col items-center text-center gap-3">
           <Loader2
@@ -59,7 +59,7 @@ export function AuthTransitionScreen({
             <button
               type="button"
               onClick={onCancel}
-              className="mt-3 min-h-10 px-5 py-2 rounded-full font-label text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+              className="mt-3 min-h-11 px-5 py-2 rounded-full font-label text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -74,7 +74,7 @@ export function AuthTransitionScreen({
       role="status"
       aria-live="polite"
       aria-label="Loading your account…"
-      className="fixed inset-0 z-50 bg-surface text-on-surface flex flex-col items-center justify-center px-6 select-none"
+      className="fixed inset-0 z-50 bg-surface text-on-surface flex flex-col items-center justify-center px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] select-none"
     >
       <div className="w-full max-w-xs flex flex-col items-center text-center gap-4">
         <div className="w-12 h-12 rounded-2xl overflow-hidden bg-primary flex items-center justify-center shadow-[0_8px_20px_-8px_rgba(14,17,22,0.28)]">

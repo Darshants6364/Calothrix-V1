@@ -1,8 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ChevronRight, Loader2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { useAndroidBackHandler, useCalothrix } from '../../context/CalothrixContext';
 import type { UserProfile } from '../../types/calothrix';
 import { exportTextData } from '../../utils/saveImage';
+
+type ProfileVisibilityOption = NonNullable<UserProfile['profileVisibility']>;
+
+const VISIBILITY_OPTIONS: ProfileVisibilityOption[] = ['Private', 'Trainer only'];
 
 interface PrivacyViewProps {
   onBack: () => void;
@@ -29,9 +34,21 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
   } = useCalothrix();
 
   const [accountOptionsOpen, setAccountOptionsOpen] = useState(false);
+  const [visibilityMenuOpen, setVisibilityMenuOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const visibilityDropdownRef = useRef<HTMLDivElement>(null);
+  const visibilityTriggerRef = useRef<HTMLButtonElement>(null);
+
+  useAndroidBackHandler(
+    visibilityMenuOpen,
+    () => {
+      setVisibilityMenuOpen(false);
+      return true;
+    },
+    9
+  );
 
   useAndroidBackHandler(
     deleteModalOpen,
@@ -41,6 +58,31 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
     },
     10
   );
+
+  useEffect(() => {
+    if (!visibilityMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (
+        visibilityDropdownRef.current &&
+        !visibilityDropdownRef.current.contains(e.target as Node)
+      ) {
+        setVisibilityMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setVisibilityMenuOpen(false);
+        visibilityTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [visibilityMenuOpen]);
 
   useEffect(() => {
     if (!deleteModalOpen) return;
@@ -57,7 +99,17 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
   const shareNutritionWithTrainer = userProfile.shareNutritionWithTrainer ?? true;
   const shareWorkoutActivity = userProfile.shareWorkoutActivity ?? true;
   const shareProgressPhotosWithTrainer = userProfile.shareProgressPhotosWithTrainer ?? false;
-  const profileVisibility = userProfile.profileVisibility ?? 'Trainer only';
+  const profileVisibility: ProfileVisibilityOption =
+    userProfile.profileVisibility ?? 'Trainer only';
+
+  const handleSelectVisibility = (option: ProfileVisibilityOption) => {
+    setVisibilityMenuOpen(false);
+    visibilityTriggerRef.current?.focus();
+    if (profileVisibility !== option) {
+      updateUserProfile({ profileVisibility: option });
+      showToast(`Profile visibility: ${option}`);
+    }
+  };
 
   const toggleSwitch = (
     key:
@@ -152,8 +204,8 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
           <section aria-label="Sharing permissions" className="flex flex-col gap-1.5">
             <h2 className="font-title text-lg font-semibold text-on-surface">Sharing</h2>
 
-            <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              <div className="px-4 py-3 min-h-[56px] flex items-center justify-between gap-4">
+            <div className="rounded-[20px] bg-surface border border-outline-variant divide-y divide-outline-variant overflow-visible">
+              <div className="px-4 py-3 min-h-[56px] flex items-center justify-between gap-4 rounded-t-[19px]">
                 <div className="flex flex-col gap-0.5">
                   <span className="font-title text-[15px] font-semibold text-on-surface">
                     Share nutrition with trainer
@@ -252,40 +304,75 @@ export function PrivacyView({ onBack }: PrivacyViewProps) {
                 </button>
               </div>
 
-              <div className="px-4 py-3 min-h-[56px] flex flex-wrap items-center justify-between gap-2.5">
-                <span className="font-title text-[15px] font-semibold text-on-surface min-w-0">
-                  Profile visibility
-                </span>
-                <div
-                  role="group"
-                  aria-label="Profile visibility"
-                  className="inline-flex items-center p-1 rounded-full bg-surface-container-low border border-outline-variant shrink-0 max-w-full"
-                >
-                  {(['Private', 'Trainer only'] as NonNullable<
-                    UserProfile['profileVisibility']
-                  >[]).map((option) => {
-                    const active = profileVisibility === option;
-                    return (
-                      <button
-                        key={option}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => {
-                          if (!active) {
-                            updateUserProfile({ profileVisibility: option });
-                            showToast(`Profile visibility: ${option}`);
-                          }
-                        }}
-                        className={`min-h-[44px] px-3 rounded-full font-label text-xs font-semibold whitespace-nowrap transition-all duration-100 ${
-                          active
-                            ? 'bg-primary text-on-primary shadow-xs'
-                            : 'text-on-surface-variant hover:text-on-surface'
-                        }`}
+              <div className="px-4 py-3 min-h-[56px] flex items-center justify-between gap-3 rounded-b-[19px]">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span
+                    id="profile-visibility-label"
+                    className="font-title text-[15px] font-semibold text-on-surface"
+                  >
+                    Profile visibility
+                  </span>
+                  <span className="font-label text-[11px] font-medium text-on-surface-variant">
+                    Who can view your shared data
+                  </span>
+                </div>
+
+                <div ref={visibilityDropdownRef} className="relative shrink-0">
+                  <button
+                    ref={visibilityTriggerRef}
+                    type="button"
+                    aria-labelledby="profile-visibility-label"
+                    aria-haspopup="listbox"
+                    aria-expanded={visibilityMenuOpen}
+                    aria-controls="profile-visibility-listbox"
+                    onClick={() => setVisibilityMenuOpen((prev) => !prev)}
+                    className="min-h-[44px] pl-2.5 pr-1.5 rounded-lg inline-flex items-center gap-1 font-label text-[13px] font-medium text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors duration-150"
+                  >
+                    <span>{profileVisibility}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-on-surface-variant/80 shrink-0 transition-transform duration-150 ${
+                        visibilityMenuOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  <AnimatePresence>
+                    {visibilityMenuOpen && (
+                      <motion.div
+                        id="profile-visibility-listbox"
+                        role="listbox"
+                        aria-labelledby="profile-visibility-label"
+                        initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -3, scale: 0.98 }}
+                        transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                        className="absolute right-0 top-[calc(100%+4px)] z-30 w-[148px] origin-top-right rounded-xl bg-surface border border-outline-variant/60 p-1 shadow-[0_8px_24px_-8px_rgba(20,22,25,0.12)] flex flex-col"
                       >
-                        {option}
-                      </button>
-                    );
-                  })}
+                        {VISIBILITY_OPTIONS.map((option) => {
+                          const selected = profileVisibility === option;
+                          return (
+                            <button
+                              key={option}
+                              type="button"
+                              role="option"
+                              aria-selected={selected}
+                              onClick={() => handleSelectVisibility(option)}
+                              className="w-full min-h-[44px] px-3 rounded-lg flex items-center justify-between gap-2 text-left font-label text-[13px] font-medium text-on-surface hover:bg-surface-container-low/80 transition-colors duration-100"
+                            >
+                              <span className="truncate">{option}</span>
+                              <Check
+                                className={`w-4 h-4 text-brand-blue shrink-0 transition-opacity duration-150 ${
+                                  selected ? 'opacity-100' : 'opacity-0'
+                                }`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
             </div>
