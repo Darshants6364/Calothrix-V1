@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Camera,
   Check,
+  ChevronRight,
   Footprints,
   Lock,
   Share2,
@@ -11,10 +12,13 @@ import {
 } from 'lucide-react';
 import type { CoachClient } from '../../types/coach';
 import { estimateStepsForSession } from '../../utils/outdoorMetrics';
+import {
+  CoachClientIntakeDetailView,
+  type IntakeMetricKey,
+} from './CoachClientIntakeDetailView';
 import { CoachShareProgressModal } from './CoachShareProgressModal';
 
 type WeightRangeKey = '7d' | '30d' | '90d';
-type NutritionTrendKey = 'protein' | 'kcal' | 'water';
 
 interface CoachClientProgressViewProps {
   client: CoachClient;
@@ -22,6 +26,7 @@ interface CoachClientProgressViewProps {
   coachAvatarUrl?: string;
   onBack: () => void;
   onOpenWorkoutLog: () => void;
+  onAdjustNutritionPlan?: () => void;
   onMarkReviewed: (clientId: string) => void;
   onRequestPhoto: (clientId: string) => void;
   onShowToast: (msg: string) => void;
@@ -33,13 +38,13 @@ export function CoachClientProgressView({
   coachAvatarUrl,
   onBack,
   onOpenWorkoutLog,
+  onAdjustNutritionPlan,
   onMarkReviewed,
   onRequestPhoto,
   onShowToast,
 }: CoachClientProgressViewProps) {
   const [range, setRange] = useState<WeightRangeKey>('7d');
-  const [trendMetric, setTrendMetric] = useState<NutritionTrendKey>('protein');
-  const [selectedTrendIdx, setSelectedTrendIdx] = useState<number | null>(null);
+  const [intakeDetailMetric, setIntakeDetailMetric] = useState<IntakeMetricKey | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [failedPhotoUrls, setFailedPhotoUrls] = useState<Record<string, boolean>>({});
 
@@ -101,6 +106,20 @@ export function CoachClientProgressView({
         logged &&
         client.proteinTarget > 0 &&
         protein >= Math.round(client.proteinTarget * 0.9);
+      const carbsHit =
+        logged &&
+        client.carbsTarget > 0 &&
+        carbs >= Math.round(client.carbsTarget * 0.8) &&
+        carbs <= Math.round(client.carbsTarget * 1.15);
+      const fatHit =
+        logged &&
+        client.fatTarget > 0 &&
+        fat >= Math.round(client.fatTarget * 0.8) &&
+        fat <= Math.round(client.fatTarget * 1.15);
+      const fibreHit =
+        logged &&
+        client.fibreTarget > 0 &&
+        fibre >= Math.round(client.fibreTarget * 0.9);
       const kcalHit =
         logged &&
         client.kcalTarget > 0 &&
@@ -122,11 +141,17 @@ export function CoachClientProgressView({
         fibre,
         waterMl,
         proteinHit,
+        carbsHit,
+        fatHit,
+        fibreHit,
         kcalHit,
         waterHit,
       };
     });
     const proteinHitDays = dailyNutrition7.filter((d) => d.proteinHit).length;
+    const carbsHitDays = dailyNutrition7.filter((d) => d.carbsHit).length;
+    const fatHitDays = dailyNutrition7.filter((d) => d.fatHit).length;
+    const fibreHitDays = dailyNutrition7.filter((d) => d.fibreHit).length;
     const kcalHitDays = dailyNutrition7.filter((d) => d.kcalHit).length;
     const waterHitDays = dailyNutrition7.filter((d) => d.waterHit).length;
 
@@ -226,6 +251,9 @@ export function CoachClientProgressView({
       avgWaterL,
       dailyNutrition7,
       proteinHitDays,
+      carbsHitDays,
+      fatHitDays,
+      fibreHitDays,
       kcalHitDays,
       waterHitDays,
       workoutsDone,
@@ -333,81 +361,25 @@ export function CoachClientProgressView({
   const weekText = client.weekLabel || '';
   const totalWeeks = client.totalWeeks || 0;
 
-  const activeTrend = useMemo(() => {
-    const isWater = trendMetric === 'water';
-    const isKcal = trendMetric === 'kcal';
-    const target = isWater
-      ? client.waterTargetMl
-      : isKcal
-      ? client.kcalTarget
-      : client.proteinTarget;
-    const hitCount = isWater
-      ? stats.waterHitDays
-      : isKcal
-      ? stats.kcalHitDays
-      : stats.proteinHitDays;
-    const loggedCount = isWater ? stats.waterLoggedDaysCount : stats.loggedDaysCount;
-    const values = stats.dailyNutrition7.map((d) =>
-      isWater ? d.waterMl : isKcal ? d.kcal : d.protein
+  if (intakeDetailMetric !== null) {
+    return (
+      <CoachClientIntakeDetailView
+        client={client}
+        initialMetric={intakeDetailMetric}
+        onBack={() => setIntakeDetailMetric(null)}
+        onAdjustNutritionPlan={onAdjustNutritionPlan}
+      />
     );
-    const maxVal = Math.max(...values, 0);
-    const scaleMax = Math.max(target > 0 ? target * 1.18 : 0, maxVal * 1.12, 1);
-    const targetPct =
-      target > 0 ? Math.min(90, Math.max(8, (target / scaleMax) * 100)) : null;
+  }
 
-    const formatVal = (v: number) => {
-      if (isWater) return `${(v / 1000).toFixed(1)} L`;
-      if (isKcal) return `${Math.round(v).toLocaleString()} kcal`;
-      return `${Math.round(v)}g`;
-    };
-
-    const avgLabel = isWater
-      ? `${stats.avgWaterL} L`
-      : isKcal
-      ? `${stats.avgKcal.toLocaleString()} kcal`
-      : `${stats.avgProtein}g`;
-
-    const hitBarClass = isWater
-      ? 'bg-brand-blue'
-      : isKcal
-      ? 'bg-brand-green'
-      : 'bg-macro-protein';
-    const partialBarClass = isWater
-      ? 'bg-brand-sky/55'
-      : isKcal
-      ? 'bg-brand-coral/60'
-      : 'bg-macro-protein/45';
-
-    return {
-      isWater,
-      isKcal,
-      target,
-      hitCount,
-      loggedCount,
-      scaleMax,
-      targetPct,
-      formatVal,
-      avgLabel,
-      hitBarClass,
-      partialBarClass,
-      days: stats.dailyNutrition7.map((d, idx) => {
-        const val = values[idx];
-        const hit = isWater ? d.waterHit : isKcal ? d.kcalHit : d.proteinHit;
-        const hasEntry = isWater ? d.waterMl > 0 : d.logged;
-        const pct = hasEntry ? Math.max(8, Math.min(100, (val / scaleMax) * 100)) : 0;
-        return {
-          ...d,
-          val,
-          hit,
-          hasEntry,
-          pct,
-        };
-      }),
-    };
-  }, [client.kcalTarget, client.proteinTarget, client.waterTargetMl, stats, trendMetric]);
-
-  const selectedTrendDay =
-    selectedTrendIdx !== null ? activeTrend.days[selectedTrendIdx] ?? null : null;
+  const kcalAvgPct =
+    client.kcalTarget > 0
+      ? Math.min(100, Math.round((stats.avgKcal / client.kcalTarget) * 100))
+      : 0;
+  const kcalDelta =
+    client.kcalTarget > 0 && stats.loggedDaysCount > 0
+      ? stats.avgKcal - client.kcalTarget
+      : null;
 
   return (
     <div className="min-h-[100dvh] overflow-x-clip bg-surface-page lg:bg-surface-container-low text-on-surface flex flex-col">
@@ -658,247 +630,195 @@ export function CoachClientProgressView({
 
           {/* Daily Average Intake & Outdoor Goals Progress (Above Progress Photos) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
-            {/* Daily Average Intake + 7-Day Weekly Trend */}
+            {/* Daily Average Intake (Clean 4-box macro summary — tap for full weekly detail) */}
             <section
-              aria-label="Weekly macro averages and trends"
+              aria-label="Daily average intake"
               className="rounded-3xl bg-surface border border-outline-variant/80 shadow-[0_1px_3px_rgba(20,22,25,0.04)] p-4 flex flex-col gap-3"
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex flex-col min-w-0">
-                  <h2 className="font-title text-[16px] font-semibold text-on-surface leading-tight">
-                    Daily Average Intake
-                  </h2>
-                  {client.sharedNutrition && (
-                    <span className="font-label text-[11px] text-on-surface-variant tabular-nums">
-                      7-day avg across {stats.loggedDaysCount} logged{' '}
-                      {stats.loggedDaysCount === 1 ? 'day' : 'days'}
-                    </span>
-                  )}
-                </div>
-                {client.sharedNutrition && (
-                  <span className="font-mono text-xs font-semibold text-on-surface-variant tabular-nums shrink-0 text-right">
-                    {client.kcalTarget > 0
-                      ? `${stats.avgKcal.toLocaleString()} / ${client.kcalTarget.toLocaleString()} kcal`
-                      : `${stats.avgKcal.toLocaleString()} kcal`}
-                  </span>
-                )}
-              </div>
-
               {!client.sharedNutrition ? (
-                <div className="rounded-2xl bg-surface-container-low border border-dashed border-outline-variant p-4 text-center flex flex-col items-center gap-1">
-                  <Lock className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
-                  <span className="font-title text-xs font-semibold text-on-surface">
-                    Nutrition data is private
-                  </span>
-                  <span className="font-body text-[11px] text-on-surface-variant">
-                    {client.name.split(' ')[0]} hasn&apos;t enabled nutrition log sharing yet.
-                  </span>
-                </div>
+                <>
+                  <div className="flex flex-col min-w-0">
+                    <h2 className="font-title text-[16px] font-semibold text-on-surface leading-tight">
+                      Daily Average Intake
+                    </h2>
+                    <span className="font-label text-[11px] text-on-surface-variant">
+                      Opt-in required
+                    </span>
+                  </div>
+                  <div className="rounded-2xl bg-surface-container-low border border-dashed border-outline-variant p-4 text-center flex flex-col items-center gap-1">
+                    <Lock className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
+                    <span className="font-title text-xs font-semibold text-on-surface">
+                      Nutrition data is private
+                    </span>
+                    <span className="font-body text-[11px] text-on-surface-variant">
+                      {client.name.split(' ')[0]} hasn&apos;t enabled nutrition log sharing yet.
+                    </span>
+                  </div>
+                </>
               ) : (
                 <>
-                  <div className="flex flex-col gap-2.5">
-                    {[
-                      {
-                        label: 'Protein',
-                        val: stats.avgProtein,
-                        target: client.proteinTarget,
-                        barClass: 'bg-macro-protein',
-                      },
-                      {
-                        label: 'Carbs',
-                        val: stats.avgCarbs,
-                        target: client.carbsTarget,
-                        barClass: 'bg-macro-carbs',
-                      },
-                      {
-                        label: 'Fat',
-                        val: stats.avgFat,
-                        target: client.fatTarget,
-                        barClass: 'bg-macro-fat',
-                      },
-                      {
-                        label: 'Fibre',
-                        val: stats.avgFibre,
-                        target: client.fibreTarget,
-                        barClass: 'bg-brand-green',
-                      },
-                    ].map((macro) => {
-                      const pct =
-                        macro.target > 0
-                          ? Math.min(100, Math.round((macro.val / macro.target) * 100))
-                          : 0;
-                      return (
-                        <div key={macro.label} className="flex flex-col gap-1">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <span className={`w-2.5 h-2.5 rounded-full ${macro.barClass} shrink-0`} />
-                              <span className="font-label text-xs font-semibold text-on-surface">
-                                {macro.label}
-                              </span>
-                            </div>
-                            <span className="font-mono text-xs text-on-surface-variant tabular-nums">
-                              {macro.target > 0 ? `${macro.val}g / ${macro.target}g` : `${macro.val}g`}
-                            </span>
-                          </div>
-                          <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${macro.barClass} transition-all duration-300`}
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Interactive 7-day trend */}
-                  <div className="pt-3 border-t border-outline-variant/60 flex flex-col gap-2.5">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="font-label text-xs font-semibold text-on-surface">
-                        7-Day Trend
+                  {/* Clickable Card Header */}
+                  <button
+                    type="button"
+                    onClick={() => setIntakeDetailMetric('kcal')}
+                    className="w-full min-h-[44px] flex items-center justify-between gap-2 text-left group"
+                  >
+                    <div className="flex flex-col min-w-0">
+                      <h2 className="font-title text-[16px] font-semibold text-on-surface leading-tight">
+                        Daily Average Intake
+                      </h2>
+                      <span className="font-label text-[11px] text-on-surface-variant tabular-nums">
+                        {stats.loggedDaysCount}/7 days logged ·{' '}
+                        {client.kcalTarget > 0
+                          ? `${stats.kcalHitDays}/7 on calorie target`
+                          : 'Weekly averages'}
                       </span>
-                      <div
-                        className="inline-flex rounded-full bg-surface-container-low p-0.5 border border-outline-variant/70"
-                        role="group"
-                        aria-label="Weekly intake metric"
-                      >
-                        {(
-                          [
-                            ['protein', 'Protein'],
-                            ['kcal', 'Calories'],
-                            ['water', 'Water'],
-                          ] as const
-                        ).map(([key, label]) => (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => {
-                              setTrendMetric(key);
-                              setSelectedTrendIdx(null);
-                            }}
-                            className={`min-h-[44px] px-2.5 rounded-full font-label text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                              trendMetric === key
-                                ? 'bg-primary text-on-primary'
-                                : 'text-on-surface-variant hover:text-on-surface'
+                    </div>
+                    <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-on-surface-variant group-hover:text-on-surface shrink-0 whitespace-nowrap">
+                      <span>Details</span>
+                      <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                  </button>
+
+                  {/* Calorie Summary Row */}
+                  <button
+                    type="button"
+                    onClick={() => setIntakeDetailMetric('kcal')}
+                    className="w-full rounded-2xl bg-surface-container-low border border-outline-variant/60 px-3 py-2.5 flex flex-col gap-1.5 text-left hover:bg-surface-container transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-label text-xs font-semibold text-on-surface">
+                        Average Calories
+                      </span>
+                      <div className="flex items-center gap-1.5 tabular-nums font-mono text-xs shrink-0">
+                        <span className="font-bold text-on-surface">
+                          {stats.loggedDaysCount > 0 ? stats.avgKcal.toLocaleString() : '—'}
+                        </span>
+                        <span className="text-on-surface-variant">
+                          {client.kcalTarget > 0
+                            ? `/ ${client.kcalTarget.toLocaleString()} kcal`
+                            : 'kcal'}
+                        </span>
+                        {kcalDelta !== null && (
+                          <span
+                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                              Math.abs(kcalDelta) <= Math.round(client.kcalTarget * 0.1)
+                                ? 'bg-brand-green-soft text-brand-green'
+                                : 'bg-brand-coral/15 text-macro-protein-text'
                             }`}
                           >
-                            {label}
-                          </button>
-                        ))}
+                            {kcalDelta > 0 ? '+' : ''}
+                            {kcalDelta}
+                          </span>
+                        )}
                       </div>
                     </div>
-
-                    <div className="flex items-center justify-between gap-2 text-[11px] font-label tabular-nums">
-                      <span className="text-on-surface-variant truncate">
-                        {selectedTrendDay ? (
-                          <>
-                            <strong className="text-on-surface font-semibold">
-                              {selectedTrendDay.shortDate}
-                            </strong>
-                            {' · '}
-                            {selectedTrendDay.hasEntry
-                              ? activeTrend.formatVal(selectedTrendDay.val)
-                              : 'Not logged'}
-                            {activeTrend.target > 0
-                              ? ` / ${activeTrend.formatVal(activeTrend.target)}`
-                              : ''}
-                          </>
-                        ) : (
-                          <>
-                            Avg{' '}
-                            <strong className="text-on-surface font-semibold">
-                              {activeTrend.avgLabel}
-                            </strong>
-                            {activeTrend.target > 0
-                              ? ` / ${activeTrend.formatVal(activeTrend.target)}`
-                              : ''}
-                          </>
-                        )}
-                      </span>
-                      <span className="text-on-surface-variant shrink-0">
-                        {activeTrend.target > 0 ? (
-                          <>
-                            <strong className="text-on-surface font-semibold">
-                              {activeTrend.hitCount}/7
-                            </strong>{' '}
-                            on target
-                          </>
-                        ) : (
-                          <>
-                            <strong className="text-on-surface font-semibold">
-                              {activeTrend.loggedCount}/7
-                            </strong>{' '}
-                            logged
-                          </>
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="relative pt-1">
-                      <div className="relative h-24 grid grid-cols-7 gap-1 sm:gap-1.5 items-end">
-                        {activeTrend.targetPct !== null && (
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-x-0 border-t border-dashed border-on-surface/30 z-10"
-                            style={{ bottom: `${activeTrend.targetPct}%` }}
-                          />
-                        )}
-                        {activeTrend.days.map((d, idx) => {
-                          const isSelected = selectedTrendIdx === idx;
-                          const isToday = idx === activeTrend.days.length - 1;
-                          return (
-                            <button
-                              key={d.dateISO}
-                              type="button"
-                              onClick={() =>
-                                setSelectedTrendIdx((prev) => (prev === idx ? null : idx))
-                              }
-                              aria-label={`${d.shortDate}: ${
-                                d.hasEntry ? activeTrend.formatVal(d.val) : 'Not logged'
-                              }${d.hit ? ', hit target' : ''}`}
-                              aria-pressed={isSelected}
-                              className={`relative h-full min-w-0 min-h-[44px] flex flex-col items-center justify-end rounded-lg px-0.5 transition-colors ${
-                                isSelected ? 'bg-surface-container-low' : 'hover:bg-surface-container-low/60'
-                              }`}
-                            >
-                              {d.hasEntry ? (
-                                <span
-                                  className={`w-full max-w-[26px] rounded-t-md transition-all duration-300 ${
-                                    d.hit ? activeTrend.hitBarClass : activeTrend.partialBarClass
-                                  } ${isSelected ? 'ring-2 ring-primary/40' : ''}`}
-                                  style={{ height: `${d.pct}%` }}
-                                />
-                              ) : (
-                                <span
-                                  className={`w-full max-w-[26px] h-1.5 rounded-full bg-surface-container-high ${
-                                    isToday ? 'ring-1 ring-outline-variant' : ''
-                                  }`}
-                                />
-                              )}
-                            </button>
-                          );
-                        })}
+                    {client.kcalTarget > 0 && (
+                      <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            kcalDelta !== null &&
+                            Math.abs(kcalDelta) <= Math.round(client.kcalTarget * 0.1)
+                              ? 'bg-brand-green'
+                              : 'bg-brand-coral'
+                          }`}
+                          style={{ width: `${kcalAvgPct}%` }}
+                        />
                       </div>
+                    )}
+                  </button>
 
-                      <div className="grid grid-cols-7 gap-1 sm:gap-1.5 pt-1.5">
-                        {activeTrend.days.map((d, idx) => {
-                          const isToday = idx === activeTrend.days.length - 1;
-                          const isSelected = selectedTrendIdx === idx;
-                          return (
-                            <span
-                              key={`lbl-${d.dateISO}`}
-                              className={`text-center font-label text-[11px] leading-none ${
-                                isSelected || isToday
-                                  ? 'font-bold text-on-surface'
-                                  : 'font-medium text-on-surface-variant'
-                              }`}
-                            >
-                              {d.weekdayInitial}
+                  {/* 4 Clickable Macro Boxes */}
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        {
+                          key: 'protein' as const,
+                          label: 'Protein',
+                          val: stats.avgProtein,
+                          target: client.proteinTarget,
+                          hits: stats.proteinHitDays,
+                          barClass: 'bg-macro-protein',
+                        },
+                        {
+                          key: 'carbs' as const,
+                          label: 'Carbs',
+                          val: stats.avgCarbs,
+                          target: client.carbsTarget,
+                          hits: stats.carbsHitDays,
+                          barClass: 'bg-macro-carbs',
+                        },
+                        {
+                          key: 'fat' as const,
+                          label: 'Fat',
+                          val: stats.avgFat,
+                          target: client.fatTarget,
+                          hits: stats.fatHitDays,
+                          barClass: 'bg-macro-fat',
+                        },
+                        {
+                          key: 'fibre' as const,
+                          label: 'Fibre',
+                          val: stats.avgFibre,
+                          target: client.fibreTarget,
+                          hits: stats.fibreHitDays,
+                          barClass: 'bg-brand-green',
+                        },
+                      ]
+                    ).map((macro) => {
+                      const rawPct =
+                        macro.target > 0 ? Math.round((macro.val / macro.target) * 100) : 0;
+                      const barPct = Math.min(100, rawPct);
+                      return (
+                        <button
+                          key={macro.key}
+                          type="button"
+                          onClick={() => setIntakeDetailMetric(macro.key)}
+                          className="min-w-0 min-h-[44px] rounded-2xl bg-surface-container-low border border-outline-variant/70 p-3 flex flex-col gap-1.5 text-left hover:bg-surface-container active:scale-[0.98] transition-all"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="inline-flex items-center gap-1.5 min-w-0">
+                              <span
+                                className={`w-2 h-2 rounded-full ${macro.barClass} shrink-0`}
+                                aria-hidden="true"
+                              />
+                              <span className="font-label text-xs font-semibold text-on-surface truncate">
+                                {macro.label}
+                              </span>
                             </span>
-                          );
-                        })}
-                      </div>
-                    </div>
+                            <ChevronRight
+                              className="w-3.5 h-3.5 text-on-surface-variant shrink-0"
+                              aria-hidden="true"
+                            />
+                          </div>
+
+                          <div className="flex items-baseline gap-1 tabular-nums min-w-0">
+                            <span className="font-headline text-base font-bold text-on-surface">
+                              {stats.loggedDaysCount > 0 ? `${macro.val}g` : '—'}
+                            </span>
+                            {macro.target > 0 && (
+                              <span className="font-mono text-[11px] text-on-surface-variant truncate">
+                                / {macro.target}g
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${macro.barClass} transition-all duration-300`}
+                              style={{ width: `${barPct}%` }}
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between gap-1 font-label text-[10px] text-on-surface-variant tabular-nums">
+                            <span>{macro.target > 0 ? `${rawPct}% avg` : 'Avg/day'}</span>
+                            <span>
+                              {macro.target > 0 ? `${macro.hits}/7 hit` : 'View log'}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </>
               )}
