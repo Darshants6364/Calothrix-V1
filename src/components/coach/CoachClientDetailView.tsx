@@ -600,6 +600,7 @@ export function CoachClientDetailView({
         coachAvatarUrl={coachAvatarUrl}
         onBack={() => setScreen('overview')}
         onOpenWorkoutLog={() => setScreen('workouts')}
+        onAdjustNutritionPlan={() => setScreen('edit-nutrition')}
         onMarkReviewed={onMarkReviewed}
         onRequestPhoto={onRequestPhoto}
         onShowToast={onShowToast}
