@@ -1230,33 +1230,24 @@ async function startServer() {
         return res.status(400).json({ error: 'Valid planId (annual or monthly) is required.' });
       }
 
-      if (ctxBefore.subscription.status === 'active') {
-        return res.json(ctxBefore);
-      }
-
-      if (ctxBefore.subscription.trialEndsAt && ctxBefore.subscription.status !== 'trialing') {
-        return res.status(409).json({
-          error: 'Your 7-day free trial has already been used. Subscribe to continue.',
-        });
-      }
-
+      // Direct plan activation while payment gateway checkout is not connected yet.
+      // When a payment gateway (Stripe / Apple / Google) is integrated, verify the receipt
+      // or checkout session here before upserting status: 'active'.
+      const durationDays = planId === 'annual' ? 365 : 30;
       const now = Date.now();
-      const trialEndsAt =
-        ctxBefore.subscription.status === 'trialing' && ctxBefore.subscription.trialEndsAt
-          ? ctxBefore.subscription.trialEndsAt
-          : new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString();
-
+      const currentPeriodEnd = new Date(now + durationDays * 24 * 60 * 60 * 1000).toISOString();
       const planLabel = planId === 'annual' ? 'Calothrix Pro · Annual' : 'Calothrix Pro · Monthly';
 
       const { error: subErr } = await admin.from('calothrix_subscriptions').upsert(
         {
           user_id: user.id,
-          status: 'trialing',
+          status: 'active',
           plan_id: planId,
           plan_label: planLabel,
-          provider: 'trial',
-          trial_ends_at: trialEndsAt,
-          updated_at: new Date().toISOString(),
+          provider: 'legacy',
+          trial_ends_at: null,
+          current_period_end: currentPeriodEnd,
+          updated_at: new Date(now).toISOString(),
         },
         { onConflict: 'user_id' }
       );
@@ -1267,7 +1258,7 @@ async function startServer() {
     } catch (err) {
       console.error('[/api/account/subscription/start-trial]', err);
       return res.status(500).json({
-        error: formatSupabaseApiError(err, 'Could not verify subscription trial.'),
+        error: formatSupabaseApiError(err, 'Could not activate subscription plan.'),
       });
     }
   });
@@ -2393,6 +2384,10 @@ async function startServer() {
     } catch (err) {
       return handleGroqError(res, err);
     }
+  });
+
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
   });
 
   if (!IS_PROD) {

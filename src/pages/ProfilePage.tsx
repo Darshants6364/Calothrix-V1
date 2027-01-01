@@ -12,7 +12,6 @@ import { SettingsView } from '../components/profile/SettingsView';
 import { TargetWeightView } from '../components/profile/TargetWeightView';
 import { WeeklyWorkoutGoalView } from '../components/profile/WeeklyWorkoutGoalView';
 import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
-import { useCatalogPlans } from '../services/appCatalogService';
 import { flushState } from '../services/supabase';
 import { hasDualPortalAccess } from '../utils/authArchitecture';
 import { formatShortDateNoComma } from '../utils/units';
@@ -51,7 +50,6 @@ export function ProfilePage() {
     clearRequestedProfileSubView,
   } = useCalothrix();
 
-  const plansCatalog = useCatalogPlans();
   const canSwitchToTrainerPortal = hasDualPortalAccess({
     accountRoles,
     trainerStatus,
@@ -59,21 +57,21 @@ export function ProfilePage() {
 
   const subscriptionSubtitle = (() => {
     if (!isMemberSubscribed) {
-      return `${plansCatalog.trialDays}-day free trial · View Annual & Monthly plans`;
+      return 'Choose Annual or Monthly plan to unlock Pro';
     }
     if (memberSubscription.status === 'trialing') {
       const formattedTrialEnd = memberSubscription.trialEndsAt
         ? formatShortDateNoComma(memberSubscription.trialEndsAt)
         : '';
       return formattedTrialEnd
-        ? `Free trial active · Ends ${formattedTrialEnd}`
-        : 'Free trial active · View plan details';
+        ? `Free trial active · Ends ${formattedTrialEnd} · Switch plan`
+        : 'Free trial active · Switch to Annual or Monthly';
     }
-    const formattedRenewal = memberSubscription.currentPeriodEnd
+    const formattedEnd = memberSubscription.currentPeriodEnd
       ? formatShortDateNoComma(memberSubscription.currentPeriodEnd)
       : '';
-    return formattedRenewal
-      ? `Active membership · Renews ${formattedRenewal}`
+    return formattedEnd
+      ? `Active membership · Until ${formattedEnd}`
       : 'Active membership · Manage plan';
   })();
 
