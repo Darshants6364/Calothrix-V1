@@ -469,6 +469,7 @@ export function ExerciseGuideView({
                         alt={`${guide.title} starting position (${gender})`}
                         loading="eager"
                         decoding="async"
+                        referrerPolicy="no-referrer"
                         onError={() =>
                           setFailedUrls((prev) => ({ ...prev, [activeMedia.start]: true }))
                         }
@@ -481,6 +482,7 @@ export function ExerciseGuideView({
                         alt={`${guide.title} peak contraction (${gender})`}
                         loading="eager"
                         decoding="async"
+                        referrerPolicy="no-referrer"
                         onError={() =>
                           setFailedUrls((prev) => ({ ...prev, [activeMedia.pull]: true }))
                         }
@@ -654,6 +656,7 @@ export function ExerciseGuideView({
                             alt={alt.title}
                             loading="lazy"
                             decoding="async"
+                            referrerPolicy="no-referrer"
                             onError={() =>
                               setFailedUrls((prev) => ({ ...prev, [thumb]: true }))
                             }

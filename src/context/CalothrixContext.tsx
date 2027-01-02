@@ -766,9 +766,10 @@ interface CalothrixContextValue {
   }) => Promise<void>;
   pendingPhotoRequest: PendingPhotoAccessRequest | null;
   respondToPhotoRequest: (decision: 'allow' | 'decline' | 'manage') => Promise<void>;
-  requestedProfileSubView: 'privacy' | null;
+  requestedProfileSubView: 'privacy' | 'outdoor-goals' | null;
   clearRequestedProfileSubView: () => void;
   openPrivacySettings: () => void;
+  openOutdoorGoalsSettings: () => void;
   syncTrainerWorkoutPlan: (plan: WorkoutPlan, coachNote?: string) => void;
   addTrainerRecipe: (recipe: Omit<TrainerRecipe, 'id'>) => void;
   syncPrescribedMealsToClient: (
@@ -981,7 +982,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
   const [todayTrainerOpen, setTodayTrainerOpen] = useState(false);
   const [pendingTrainerConsent, setPendingTrainerConsent] = useState(false);
   const [handledPhotoRequests, setHandledPhotoRequests] = useState<Record<string, string>>({});
-  const [requestedProfileSubView, setRequestedProfileSubView] = useState<'privacy' | null>(null);
+  const [requestedProfileSubView, setRequestedProfileSubView] = useState<'privacy' | 'outdoor-goals' | null>(null);
   const [progressTab, setProgressTab] = useState<ProgressTab>('overview');
   const [nutritionTab, setNutritionTab] = useState<NutritionTab>('all');
   const [activityTab, setActivityTab] = useState<ActivityTab>('outdoor');
@@ -2201,6 +2202,11 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
 
   const openPrivacySettings = useCallback(() => {
     setRequestedProfileSubView('privacy');
+    setActivePage('profile');
+  }, []);
+
+  const openOutdoorGoalsSettings = useCallback(() => {
+    setRequestedProfileSubView('outdoor-goals');
     setActivePage('profile');
   }, []);
 
@@ -4491,6 +4497,7 @@ export function CalothrixProvider({ children }: { children: React.ReactNode }) {
     requestedProfileSubView,
     clearRequestedProfileSubView,
     openPrivacySettings,
+    openOutdoorGoalsSettings,
     syncTrainerWorkoutPlan,
     addTrainerRecipe,
     syncPrescribedMealsToClient,

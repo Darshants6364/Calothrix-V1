@@ -299,7 +299,10 @@ export async function publishPublicCoachRecipe(
     coachInitials: coach.initials,
     coachAvatarUrl: coach.avatarUrl,
     name: recipe.name,
-    category: recipe.category,
+    category: normalizeCoachRecipeCategory(
+      recipe.category,
+      `${recipe.name} ${recipe.coachNote ?? ''}`
+    ),
     prepMinutes: recipe.prepMinutes,
     serving: recipe.serving,
     ingredientsSummary: recipe.ingredientsSummary,

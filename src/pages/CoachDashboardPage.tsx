@@ -300,6 +300,7 @@ export function CoachDashboardPage() {
   const [coachReadMap, setCoachReadMap] = useState<Record<string, string>>({});
   const [inquiries, setInquiries] = useState<PublicCoachingInquiry[]>([]);
   const [activeInquiry, setActiveInquiry] = useState<PublicCoachingInquiry | null>(null);
+  const [busyInquiryId, setBusyInquiryId] = useState<string | null>(null);
 
   const hasCoachBackTarget =
     Boolean(activeInquiry) ||
@@ -1113,6 +1114,8 @@ export function CoachDashboardPage() {
   };
 
   const handleAcceptInquiry = async (inquiry: PublicCoachingInquiry) => {
+    if (busyInquiryId) return;
+    setBusyInquiryId(inquiry.id);
     try {
       const { inquiry: updated, linkedInCloud, outcome } = await acceptCoachingInquiry(inquiry);
       setInquiries((prev) =>
@@ -1135,20 +1138,30 @@ export function CoachDashboardPage() {
       showToast(`Accepted ${updated.userName} — waiting for their approval`);
     } catch (error) {
       showToast(errorText(error));
+    } finally {
+      setBusyInquiryId(null);
     }
   };
 
   const handleDeclineInquiry = async (inquiry: PublicCoachingInquiry) => {
-    const updated = await updateCoachingInquiryStatus(inquiry.id, 'closed');
-    setInquiries((prev) =>
-      prev.map((item) =>
-        item.id === inquiry.id ? updated ?? { ...item, status: 'closed' } : item
-      )
-    );
-    if (activeInquiry?.id === inquiry.id) {
-      setActiveInquiry(null);
+    if (busyInquiryId) return;
+    setBusyInquiryId(inquiry.id);
+    try {
+      const updated = await updateCoachingInquiryStatus(inquiry.id, 'closed');
+      setInquiries((prev) =>
+        prev.map((item) =>
+          item.id === inquiry.id ? updated ?? { ...item, status: 'closed' } : item
+        )
+      );
+      if (activeInquiry?.id === inquiry.id) {
+        setActiveInquiry(null);
+      }
+      showToast(`Declined request from ${inquiry.userName}`);
+    } catch (error) {
+      showToast(errorText(error));
+    } finally {
+      setBusyInquiryId(null);
     }
-    showToast(`Declined request from ${inquiry.userName}`);
   };
 
   const handleOpenConnectedInquiryClient = (inquiry: PublicCoachingInquiry) => {
@@ -3286,11 +3299,12 @@ export function CoachDashboardPage() {
                               <div className="flex items-center gap-2">
                                 <button
                                   type="button"
+                                  disabled={busyInquiryId === reqInq.id}
                                   onClick={() => void handleDeclineInquiry(reqInq)}
-                                  className="min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1.5"
+                                  className="min-h-11 px-4 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                                 >
                                   <X className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>Cancel</span>
+                                  <span>{busyInquiryId === reqInq.id ? 'Canceling…' : 'Cancel'}</span>
                                 </button>
                                 <div className="flex-1 min-h-11 px-3.5 rounded-full bg-surface-container-low border border-outline-variant/80 font-label text-xs font-semibold text-on-surface-variant inline-flex items-center justify-center gap-1.5">
                                   <Clock className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
@@ -3301,19 +3315,21 @@ export function CoachDashboardPage() {
                               <div className="flex items-center gap-2">
                                 <button
                                   type="button"
+                                  disabled={busyInquiryId === reqInq.id}
                                   onClick={() => void handleDeclineInquiry(reqInq)}
-                                  className="flex-1 min-h-11 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1.5"
+                                  className="flex-1 min-h-11 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                                 >
                                   <X className="w-3.5 h-3.5" aria-hidden="true" />
                                   Decline
                                 </button>
                                 <button
                                   type="button"
+                                  disabled={busyInquiryId === reqInq.id}
                                   onClick={() => void handleAcceptInquiry(reqInq)}
-                                  className="flex-1 min-h-11 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors inline-flex items-center justify-center gap-1.5"
+                                  className="flex-1 min-h-11 rounded-full bg-primary text-on-primary font-label text-xs font-semibold hover:bg-secondary transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
                                 >
                                   <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                                  Accept
+                                  {busyInquiryId === reqInq.id ? 'Accepting…' : 'Accept'}
                                 </button>
                               </div>
                             )}

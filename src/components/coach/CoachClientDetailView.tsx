@@ -166,7 +166,6 @@ export function CoachClientDetailView({
 }: CoachClientDetailViewProps) {
   const { exercises: exerciseCatalog } = useCatalogExercises();
   const [screen, setScreen] = useState<ClientPageScreen>(initialScreen);
-  const [outdoorReturnScreen, setOutdoorReturnScreen] = useState<'overview' | 'progress'>('overview');
   const [editingExId, setEditingExId] = useState<string | null>(null);
 
   useAndroidBackHandler(
@@ -191,10 +190,6 @@ export function CoachClientDetailView({
       }
       if (screen === 'add-exercise') {
         setScreen('workouts');
-        return true;
-      }
-      if (screen === 'edit-outdoor') {
-        setScreen(outdoorReturnScreen);
         return true;
       }
       setScreen('overview');
@@ -605,10 +600,7 @@ export function CoachClientDetailView({
         coachAvatarUrl={coachAvatarUrl}
         onBack={() => setScreen('overview')}
         onOpenWorkoutLog={() => setScreen('workouts')}
-        onEditOutdoorGoals={() => {
-          setOutdoorReturnScreen('progress');
-          setScreen('edit-outdoor');
-        }}
+        onAdjustNutritionPlan={() => setScreen('edit-nutrition')}
         onMarkReviewed={onMarkReviewed}
         onRequestPhoto={onRequestPhoto}
         onShowToast={onShowToast}
@@ -641,10 +633,10 @@ export function CoachClientDetailView({
     return (
       <CoachEditOutdoorGoalsView
         client={client}
-        onBack={() => setScreen(outdoorReturnScreen)}
+        onBack={() => setScreen('overview')}
         onSave={(updates) => {
           onSaveOutdoorGoals(client.id, updates);
-          setScreen(outdoorReturnScreen);
+          setScreen('overview');
         }}
       />
     );
@@ -1096,10 +1088,7 @@ export function CoachClientDetailView({
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    setOutdoorReturnScreen('overview');
-                    setScreen('edit-outdoor');
-                  }}
+                  onClick={() => setScreen('edit-outdoor')}
                   className="inline-flex items-center gap-1 min-h-11 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors shrink-0"
                 >
                   <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />

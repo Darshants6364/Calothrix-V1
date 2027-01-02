@@ -12,7 +12,6 @@ import { SettingsView } from '../components/profile/SettingsView';
 import { TargetWeightView } from '../components/profile/TargetWeightView';
 import { WeeklyWorkoutGoalView } from '../components/profile/WeeklyWorkoutGoalView';
 import { useAndroidBackHandler, useCalothrix } from '../context/CalothrixContext';
-import { useCatalogPlans } from '../services/appCatalogService';
 import { flushState } from '../services/supabase';
 import { hasDualPortalAccess } from '../utils/authArchitecture';
 import { formatShortDateNoComma } from '../utils/units';
@@ -51,7 +50,6 @@ export function ProfilePage() {
     clearRequestedProfileSubView,
   } = useCalothrix();
 
-  const plansCatalog = useCatalogPlans();
   const canSwitchToTrainerPortal = hasDualPortalAccess({
     accountRoles,
     trainerStatus,
@@ -59,27 +57,28 @@ export function ProfilePage() {
 
   const subscriptionSubtitle = (() => {
     if (!isMemberSubscribed) {
-      return `${plansCatalog.trialDays}-day free trial · View Annual & Monthly plans`;
+      return 'Choose Annual or Monthly plan to unlock Pro';
     }
     if (memberSubscription.status === 'trialing') {
       const formattedTrialEnd = memberSubscription.trialEndsAt
         ? formatShortDateNoComma(memberSubscription.trialEndsAt)
         : '';
       return formattedTrialEnd
-        ? `Free trial active · Ends ${formattedTrialEnd}`
-        : 'Free trial active · View plan details';
+        ? `Free trial active · Ends ${formattedTrialEnd} · Switch plan`
+        : 'Free trial active · Switch to Annual or Monthly';
     }
-    const formattedRenewal = memberSubscription.currentPeriodEnd
+    const formattedEnd = memberSubscription.currentPeriodEnd
       ? formatShortDateNoComma(memberSubscription.currentPeriodEnd)
       : '';
-    return formattedRenewal
-      ? `Active membership · Renews ${formattedRenewal}`
+    return formattedEnd
+      ? `Active membership · Until ${formattedEnd}`
       : 'Active membership · Manage plan';
   })();
 
   const [activeSubView, setActiveSubView] = useState<ProfileSubView>(null);
   const [openDetailsInEditMode, setOpenDetailsInEditMode] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   const openProfileDetails = (editMode: boolean) => {
     setOpenDetailsInEditMode(editMode);
@@ -423,20 +422,29 @@ export function ProfilePage() {
 
               <button
                 type="button"
+                disabled={syncing}
                 onClick={async () => {
+                  if (syncing) return;
                   if (!userId) {
                     showToast('Sign in to sync your data');
                     return;
                   }
-                  const ok = await flushState(userId);
-                  showToast(ok ? 'Data is synced' : 'Some latest changes could not sync');
+                  setSyncing(true);
+                  try {
+                    const ok = await flushState(userId);
+                    showToast(ok ? 'Data is synced' : 'Some latest changes could not sync');
+                  } catch {
+                    showToast('Some latest changes could not sync');
+                  } finally {
+                    setSyncing(false);
+                  }
                 }}
-                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors"
+                className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-container-low transition-colors disabled:opacity-60"
               >
                 <span className="font-title text-[15px] font-semibold text-on-surface">Sync</span>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <span className="inline-flex items-center gap-1 font-label text-[11px] font-medium text-on-surface-variant">
-                    <span>{userId ? 'Tap to sync' : 'Not signed in'}</span>
+                    <span>{syncing ? 'Syncing…' : userId ? 'Tap to sync' : 'Not signed in'}</span>
                   </span>
                   <ChevronRight className="w-5 h-5 text-on-surface-variant" aria-hidden="true" />
                 </div>

@@ -29,7 +29,6 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
   const plansCatalog = useCatalogPlans();
   const annualPlan = plansCatalog.plans.find((p) => p.id === 'annual') ?? plansCatalog.plans[0];
   const monthlyPlan = plansCatalog.plans.find((p) => p.id === 'monthly') ?? plansCatalog.plans[1] ?? plansCatalog.plans[0];
-  const trialDays = plansCatalog.trialDays || 7;
 
   const isVisible = required || proModalOpen;
   const canSwitchToCoachPortal = hasDualPortalAccess({
@@ -77,13 +76,8 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
 
   const handleStartTrial = async () => {
     if (submitting) return;
-    if (isPaidActive) {
+    if (isPaidActive && currentPlanId === selectedPlan) {
       setProModalOpen(false);
-      return;
-    }
-    if (isTrialActive && currentPlanId === selectedPlan) {
-      setProModalOpen(false);
-      showToast(`Keeping ${memberSubscription.planLabel}`);
       return;
     }
     setSubmitError('');
@@ -94,9 +88,9 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
       const chosenPlan = selectedPlan === 'annual' ? annualPlan : monthlyPlan;
       const chosenPrice = `${chosenPlan.currencySymbol}${chosenPlan.priceAmount}/${selectedPlan === 'annual' ? 'yr' : 'mo'}`;
       showToast(
-        isTrialActive
-          ? `Switched trial to ${selectedPlan === 'annual' ? 'Annual' : 'Monthly'} (${chosenPrice})`
-          : `${trialDays}-day Pro trial started (${selectedPlan === 'annual' ? 'Annual' : 'Monthly'} ${chosenPrice})`
+        isPaidActive
+          ? `Switched to ${selectedPlan === 'annual' ? 'Annual' : 'Monthly'} (${chosenPrice})`
+          : `Calothrix Pro ${selectedPlan === 'annual' ? 'Annual' : 'Monthly'} activated`
       );
     } catch (error) {
       const msg = errorText(error);
@@ -190,11 +184,9 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
               onClick={() => setStep('plans')}
               className="w-full min-h-12 px-6 py-2.5 rounded-full bg-brand-lime text-[#16171B] font-label text-sm font-semibold flex items-center justify-center hover:brightness-95 active:scale-95 transition-all duration-100"
             >
-              {isPaidActive
-                ? 'View your plan'
-                : isTrialActive
+              {isPaidActive || isTrialActive
                 ? 'Manage your plan'
-                : 'Try them for free'}
+                : 'Choose your plan'}
             </button>
 
             {required ? (
@@ -266,15 +258,17 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
                 {isPaidActive
                   ? 'You have Calothrix Pro'
                   : isTrialActive
-                  ? `Your ${trialDays}-day trial is active`
-                  : 'Your first week is free'}
+                  ? 'Activate your full plan'
+                  : 'Choose your plan'}
               </h1>
               <p className="font-title text-[15px] font-semibold text-[#A1A6B0]">
                 {isPaidActive
-                  ? memberSubscription.planLabel
+                  ? memberSubscription.currentPeriodEnd
+                    ? `${memberSubscription.planLabel} · Until ${formatShortDateNoComma(memberSubscription.currentPeriodEnd)}`
+                    : memberSubscription.planLabel
                   : isTrialActive && memberSubscription.trialEndsAt
                   ? `Trial ends ${formatShortDateNoComma(memberSubscription.trialEndsAt)}`
-                  : 'Choose your plan'}
+                  : 'Instant Monthly or Annual access'}
               </p>
             </div>
 
@@ -368,10 +362,8 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
           <footer className="flex flex-col items-center gap-2.5 sm:gap-3 pt-1">
             <p className="font-body text-sm leading-5 text-[#A1A6B0] text-center text-pretty max-w-[290px]">
               {isPaidActive
-                ? 'All Pro tools — barcode scan, voice logging, and AI meal photo capture — are unlocked on your account.'
-                : isTrialActive
-                ? 'Switch between Annual and Monthly billing preferences anytime before your trial ends.'
-                : `Try it free for ${trialDays} days. Trust the process. See the results for yourself.`}
+                ? 'All Pro tools — barcode scan, voice logging, and AI meal photo capture — are unlocked on your account. Switch between Annual and Monthly anytime.'
+                : 'Pick Annual or Monthly to unlock full Calothrix Pro access right away — no payment required yet.'}
             </p>
 
             {submitError && (
@@ -387,14 +379,12 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
               className="w-full min-h-12 px-6 py-2.5 rounded-full bg-brand-lime text-[#16171B] font-label text-sm font-semibold flex items-center justify-center hover:brightness-95 active:scale-95 transition-all duration-100 disabled:opacity-60"
             >
               {submitting
-                ? 'Updating plan…'
+                ? 'Activating plan…'
                 : isPaidActive
-                ? 'Done'
-                : isTrialActive
                 ? currentPlanId === selectedPlan
-                  ? 'Keep current plan'
-                  : 'Switch trial plan'
-                : 'Try it free'}
+                  ? 'Done'
+                  : `Switch to ${selectedPlan === 'annual' ? 'Annual' : 'Monthly'}`
+                : `Activate ${selectedPlan === 'annual' ? 'Annual' : 'Monthly'} Plan`}
             </button>
 
             <button
@@ -427,7 +417,7 @@ export function ProPaywallModal({ required = false }: { required?: boolean }) {
             )}
 
             <p className="font-label text-[11px] font-medium leading-[14px] tracking-[0.25px] text-[#A1A6B0] text-center text-pretty max-w-[320px]">
-              Billing starts at the end of your {trialDays}-day free trial unless you cancel. Plans renew automatically. Cancel anytime.
+              Direct Monthly and Annual access is enabled while payment checkout is being connected. Switch plans anytime.
             </p>
           </footer>
         </div>
